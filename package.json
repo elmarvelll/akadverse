@@ -8,6 +8,8 @@
     "postinstall": "prisma generate && prisma generate --schema=prisma/elearning/schema.prisma",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/smoke.test.ts",
     "setup:local": "npm run db:local:up && npm run db:local:setup && npm run db:local:seed",
     "db:local:up": "docker compose -f for_Developers/docker-compose.yml up -d --wait",
     "db:local:down": "docker compose -f for_Developers/docker-compose.yml down",

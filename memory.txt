@@ -1,0 +1,9 @@
+Study Zone temporary memory
+
+- Placement authorized: services/e-learning/student/study-zone/
+- Domains: learning-resources; academic-study/my-courses; academic-study/curriculum; career-study/career-roadmaps.
+- Study Zone is separate from My Learning but may reuse approved functions.
+- Study Zone reads from the E-Learning database.
+- Uploaded-material retrieval and final resource-level authorization are pending the build guide.
+- Do not add routes, schema changes, or resource retrieval behavior until the build guide is reviewed.
+- Delete this file when Study Zone implementation is complete.

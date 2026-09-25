@@ -7,7 +7,7 @@ Last verified 2026-09-14. Phase numbers match §44.
 | Phase | Status | Notes |
 |---|---|---|
 | 1 — Foundation | ✅ Done | Separate DB/client, session/semester, role handling, all four profiles, layout/sidebar, proxy/session/role/scope authorization. |
-| 2 — Student | ✅ Done | Dashboard, My Learning (replaced My Courses/Learning Resources/Syllabus; Study Zone left empty), Records & Analytics (Results, GPA/CGPA, Academic History), Course Control. |
+| 2 — Student | ✅ Done | Dashboard, My Learning, Records & Analytics (Results, GPA/CGPA, Academic History), Course Control. Study Zone is now separately scaffolded; feature implementation is pending. |
 | 3 — Faculty | ✅ Done | Dashboard + timetable, My Subjects (assigned offerings, weekly content, document upload), Results Record entry+submit. |
 | 4 — Level Adviser | ✅ Done | Registrations view, Approvals (approve/reject), department+level scoped. |
 | 5 — HOD | ✅ Done | Lecturer/Level-Adviser assignment (+ history), registration + result-upload approvals, results by level/course/student. |

@@ -10,7 +10,7 @@ A role-based academic portal at `/e-learning/<role>/...` for six roles — Stude
 
 ## Who uses it
 
-- **Student** — dashboard, Course Control (Course Registration, Add/Drop, Registration Status), **My Learning** (registered courses, syllabus/outcomes, weekly documents), Records & Analytics (Results, GPA/CGPA, Academic History). Study Zone is an empty placeholder.
+- **Student** — dashboard, Course Control (Course Registration, Add/Drop, Registration Status), **My Learning** (registered courses, syllabus/outcomes, weekly documents), Records & Analytics (Results, GPA/CGPA, Academic History), and the newly scaffolded Study Zone. Study Zone has no routes or feature behavior yet; see [`../study-zone/`](../study-zone/README.md).
 - **Faculty** — dashboard (timetable), **My Subjects** (assigned offerings, weekly content, document upload), Results Record (entry + submit).
 - **Level Adviser** — not a role, a responsibility a Faculty account can additionally hold (`FacultyProfile.isLevelAdviser`); reviews/approves registrations for their own department+level.
 - **HOD** — reviews/approves course structures (approval publishes them), assigns lecturers (several + one coordinator) and Level Advisers (with history), approves registrations and result uploads, views results by level/course/student — scoped to their own department.
