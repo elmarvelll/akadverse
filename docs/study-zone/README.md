@@ -29,7 +29,12 @@ services/e-learning/student/study-zone/
 - [`decisions/`](decisions/) — decisions recorded for this area.
 - [`log/2026-09.md`](log/2026-09.md) — implementation log.
 - [`todo/roadmap.md`](todo/roadmap.md) — open implementation work.
+- [`AkadVerse_Study_Zone_NextJS_Development_Plan.md`](AkadVerse_Study_Zone_NextJS_Development_Plan.md) — the supplied long-form Next.js V1 build plan.
 
 ## Current constraints
 
 Study Zone will read academic data from the separate E-Learning database. It may reuse existing My Learning functions, but it must not silently become a second My Learning implementation. Uploaded-material retrieval and its final resource-level authorization flow remain pending the build guide.
+
+## Build-plan status
+
+The supplied build plan is preserved in this folder as a planning reference. It proposes a broader shared-platform shape, including `apps/web`, `apps/worker`, pnpm workspaces, shared packages, Redis/BullMQ, Redpanda, an AI Gateway, and Vitest/Playwright. Those proposals are not yet implementation authorization because the current repository is a root-level Next.js app with existing E-Learning and Marketplace boundaries. Any change that materially reconciles the current repository with those proposals will be recorded as a separate decision before implementation.
