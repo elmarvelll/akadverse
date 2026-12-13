@@ -2,7 +2,7 @@
 
 AkadVerse is the host. The student dashboard's existing Productivity Layer card
 opens `/studashboard/productivity-layer`. The working standalone implementation
-was adapted into `src/features/productivity`; the Figma reference is not imported.
+was adapted into `src/app/studashboard/productivity-layer/_components`; the Figma reference is not imported.
 The original `schedule-manager` app remains available for exporting local data.
 
 ## Identity and access

@@ -1,8 +1,8 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
-import { SaveNotificationRegion } from "../../src/features/productivity/SaveNotifications";
-import { saveNotifications } from "../../src/features/productivity/notifications";
-import { ProductivityError } from "../../src/features/productivity/errors";
+import { SaveNotificationRegion } from "../../src/app/studashboard/productivity-layer/_components/SaveNotifications";
+import { saveNotifications } from "../../src/app/studashboard/productivity-layer/_components/notifications";
+import { ProductivityError } from "../../services/productivity-layer/shared/errors";
 
 declare global { interface Window { toastTest: { start: () => void; succeed: () => void; fail: () => void; rerender: () => void; clear: () => void } } }
 let resolve: () => void, reject: (error: Error) => void;

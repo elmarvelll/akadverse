@@ -1,6 +1,6 @@
-import type { TaskDataset } from "@/features/productivity/tasks/domain";
-import type { HabitData } from "@/features/productivity/habits/domain";
-import type { Dataset, Student } from "@/features/productivity/schedule/domain";
+import type { TaskDataset } from "@/services/productivity-layer/shared/tasks/domain";
+import type { HabitData } from "@/services/productivity-layer/shared/habits/domain";
+import type { Dataset, Student } from "@/services/productivity-layer/shared/schedule/domain";
 
 export interface ProductivityData { tasks: TaskDataset; habits: HabitData; schedule: Dataset }
 export interface ProductivityContext { student: Student; data: ProductivityData }

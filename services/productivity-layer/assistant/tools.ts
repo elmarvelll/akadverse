@@ -4,12 +4,12 @@ import { prisma } from "@/lib/prisma";
 import { badRequest, conflict, notFound } from "@/lib/service-error";
 import { executeProductivityAs, type ProductivityExecutionHooks } from "../operations";
 import { publicProductivityError } from "../errors";
-import { taskTimetableEntries } from "@/features/productivity/schedule/timetable";
-import type { WorkspaceSnapshot } from "@/features/productivity/workspace/data";
-import { rangeDays } from "@/features/productivity/analytics/periods";
-import { taskViewStatus, type Task } from "@/features/productivity/tasks/domain";
-import { localNow, slotEndDate, type Dataset } from "@/features/productivity/schedule/domain";
-import type { Habit } from "@/features/productivity/habits/domain";
+import { taskTimetableEntries } from "@/services/productivity-layer/shared/schedule/timetable";
+import type { WorkspaceSnapshot } from "@/services/productivity-layer/shared/workspace/data";
+import { rangeDays } from "@/services/productivity-layer/shared/analytics/periods";
+import { taskViewStatus, type Task } from "@/services/productivity-layer/shared/tasks/domain";
+import { localNow, slotEndDate, type Dataset } from "@/services/productivity-layer/shared/schedule/domain";
+import type { Habit } from "@/services/productivity-layer/shared/habits/domain";
 import { validateTool } from "./schema";
 import { assertTurn, json, lockOwner, type Scope } from "./store";
 

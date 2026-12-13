@@ -2,7 +2,7 @@
 
 Errors appear beside the failed form or in the section's alert. They identify the operation, the known cause, and a recovery action. Account/session errors remove the data-bearing workspace and provide sign-in/reload links. Unexpected render failures have a route fallback with a retry action.
 
-`src/features/productivity/errors.ts` defines intentional messages safe to display. Domain validation and storage parsers use this type. Unexpected JavaScript errors receive a contextual fallback rather than exposing their raw message.
+`services/productivity-layer/shared/errors.ts` defines intentional messages safe to display. Domain validation and storage parsers use this type. Unexpected JavaScript errors receive a contextual fallback rather than exposing their raw message.
 
 `services/productivity-layer/errors.ts` classifies database failures without returning credentials, URLs, SQL, or Prisma's exception text:
 

@@ -2,9 +2,9 @@ import { it } from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PipMarkdown } from "@/features/productivity/assistant/PipMarkdown";
-import { PipWorking } from "@/features/productivity/assistant/PipWorking";
-import { PipAvatar } from "@/features/productivity/assistant/PipAvatar";
+import { PipMarkdown } from "@/app/studashboard/productivity-layer/_components/assistant/PipMarkdown";
+import { PipWorking } from "@/app/studashboard/productivity-layer/_components/assistant/PipWorking";
+import { PipAvatar } from "@/app/studashboard/productivity-layer/_components/assistant/PipAvatar";
 it("renders persisted PIP Markdown with semantic headings, lists, tables, code and protected links", () => {
   const text = "## Tomorrow\n\n**Study** and *revise*.\n\n1. First\n2. Second\n\n- Parent\n  - Nested\n\n> Take a break\n\n| Time | Activity |\n| --- | --- |\n| 09:00 | Study |\n\n```js\nconst done = true;\n```\n\n[Reference](https://example.com)";
   const html = renderToStaticMarkup(<PipMarkdown text={text}/>);

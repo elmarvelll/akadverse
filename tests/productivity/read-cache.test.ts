@@ -1,7 +1,7 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
-import { ProductivityReadCache } from "@/features/productivity/read-cache";
-import { workspaceLocation } from "@/features/productivity/workspace/navigation";
+import { ProductivityReadCache } from "@/app/studashboard/productivity-layer/_components/read-cache";
+import { workspaceLocation } from "@/services/productivity-layer/shared/workspace/navigation";
 
 it("deduplicates pending reads, reuses fresh values and retains stale content after refresh failure", async () => {
   let now = 0, calls = 0;

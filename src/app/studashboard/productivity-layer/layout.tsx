@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import "@/features/productivity/styles.css";
+import "@/app/studashboard/productivity-layer/_components/styles.css";
 
 export const metadata = { title: "Productivity Layer | AkadVerse" };
 export default function ProductivityLayout({ children }: { children: ReactNode }) {

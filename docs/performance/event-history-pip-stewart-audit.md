@@ -113,9 +113,9 @@ The first Stewart database run in the sandbox could not connect to loopback Post
 
 - `services/productivity-layer/views.ts`: overlap history reads without taking a write lock.
 - `services/productivity-layer/assistant/store.ts`: overlap scoped turn admission reads.
-- `src/features/productivity/assistant/AssistantPanel.tsx`: initialize new chat from its committed creation response; preserve prior UI optimizations.
-- `src/features/productivity/client.ts`: canonical all-dates history cache options.
-- `src/features/productivity/schedule/ScheduleManager.tsx`: skip hidden timetable/conflict computation.
+- `src/app/studashboard/productivity-layer/_components/assistant/AssistantPanel.tsx`: initialize new chat from its committed creation response; preserve prior UI optimizations.
+- `src/app/studashboard/productivity-layer/_components/client.ts`: canonical all-dates history cache options.
+- `src/app/studashboard/productivity-layer/_components/schedule/ScheduleManager.tsx`: skip hidden timetable/conflict computation.
 - `services/e-learning/student/stewart/conversations.ts`: overlap authorized history reads.
 - `src/app/api/e-learning/stewart/conversations/[id]/messages/route.ts`: skip/overlap attachment metadata; stage timings.
 - `services/e-learning/student/stewart/explain.ts` and new `timing.ts`: safe per-stage measurements without changing explanation payloads.

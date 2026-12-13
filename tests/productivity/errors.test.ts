@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { Prisma } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { badRequest, forbidden, unauthorized } from "@/lib/service-error";
-import { ProductivityError, productivityErrorMessage } from "@/features/productivity/errors";
+import { ProductivityError, productivityErrorMessage } from "@/services/productivity-layer/shared/errors";
 import { publicProductivityError, OfficialTimetableError } from "@/services/productivity-layer/errors";
 import { databaseDiagnostic, timed } from "@/services/productivity-layer/diagnostics";
-import { SlotConflictError } from "@/features/productivity/schedule/domain";
-import { loadAcademicRange } from "@/features/productivity/analytics/periods";
-import { validateTaskInput } from "@/features/productivity/tasks/domain";
-import { validateHabit } from "@/features/productivity/habits/domain";
+import { SlotConflictError } from "@/services/productivity-layer/shared/schedule/domain";
+import { loadAcademicRange } from "@/services/productivity-layer/shared/analytics/periods";
+import { validateTaskInput } from "@/services/productivity-layer/shared/tasks/domain";
+import { validateHabit } from "@/services/productivity-layer/shared/habits/domain";
 import { eventInput, timezone } from "@/services/productivity-layer/validation";
 
 const sensitive = "postgresql://private:password@private-host/private-database?token=secret";

@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { badRequest, conflict, forbidden, notFound } from "@/lib/service-error";
 import { object, text } from "../validation";
-import { capacity, canAccept, inviteUrl } from "@/features/productivity/buddy/domain";
+import { capacity, canAccept, inviteUrl } from "@/services/productivity-layer/shared/buddy/domain";
 import { createNotification } from "@/services/marketplace/notifications/notification.service";
 
 const identity = { firstName: true, lastName: true } as const;

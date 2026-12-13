@@ -1,9 +1,9 @@
 import type { Prisma } from "@prisma/client";
 import { badRequest } from "@/lib/service-error";
-import { parseTaskDataset } from "@/features/productivity/tasks/storage";
-import { parseHabits } from "@/features/productivity/habits/storage";
-import { parseDataset } from "@/features/productivity/schedule/storage";
-import { eventOutcome } from "@/features/productivity/habits/domain";
+import { parseTaskDataset } from "@/services/productivity-layer/shared/tasks/storage";
+import { parseHabits } from "@/services/productivity-layer/shared/habits/storage";
+import { parseDataset } from "@/services/productivity-layer/shared/schedule/storage";
+import { eventOutcome } from "@/services/productivity-layer/shared/habits/domain";
 import type { ProductivityData } from "./types";
 import { timed } from "./diagnostics";
 

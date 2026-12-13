@@ -11,9 +11,9 @@ The previous uncommitted event/signature work was preserved. `services/productiv
 | [akadverse-productivity-ai/app/agent/prompts.py](../../akadverse-productivity-ai/app/agent/prompts.py) | Name PIP, distinguish deadlines from allocations, request missing times, and explain unsupported recurrence/reminder behavior honestly. |
 | [akadverse-productivity-ai/app/tools/definitions.json](../../akadverse-productivity-ai/app/tools/definitions.json) | Add shared scheduledSlot tool fields and clearSchedule update option; retain the same tool names and validation allowlist. |
 | [services/productivity-layer/assistant/tools.ts](../../services/productivity-layer/assistant/tools.ts) | Project allocated fields in task results, preserve/remove allocations on confirmed updates, and return scheduled tasks in list_schedule. |
-| [src/features/productivity/assistant/AssistantPanel.tsx](../../src/features/productivity/assistant/AssistantPanel.tsx) | PIP identity, own avatar, expansion, readable history, saved-result cards, proposal allocation details, retained voice/confirm/recheck and visible refresh failures. |
-| [src/features/productivity/assistant/PipAvatar.tsx](../../src/features/productivity/assistant/PipAvatar.tsx) | Create a distinct friendly inline SVG robot usable at multiple sizes; no external imagery. |
-| [src/features/productivity/assistant/PipMarkdown.tsx](../../src/features/productivity/assistant/PipMarkdown.tsx) | Render GFM safely; skip HTML, reject unsafe schemes and remote images, protect external links and contain tables/code. |
+| [src/app/studashboard/productivity-layer/_components/assistant/AssistantPanel.tsx](../../src/app/studashboard/productivity-layer/_components/assistant/AssistantPanel.tsx) | PIP identity, own avatar, expansion, readable history, saved-result cards, proposal allocation details, retained voice/confirm/recheck and visible refresh failures. |
+| [src/app/studashboard/productivity-layer/_components/assistant/PipAvatar.tsx](../../src/app/studashboard/productivity-layer/_components/assistant/PipAvatar.tsx) | Create a distinct friendly inline SVG robot usable at multiple sizes; no external imagery. |
+| [src/app/studashboard/productivity-layer/_components/assistant/PipMarkdown.tsx](../../src/app/studashboard/productivity-layer/_components/assistant/PipMarkdown.tsx) | Render GFM safely; skip HTML, reject unsafe schemes and remote images, protect external links and contain tables/code. |
 
 ## Documentation and visual artifacts
 
@@ -120,24 +120,24 @@ The previous uncommitted event/signature work was preserved. `services/productiv
 | File | Change and reason |
 | --- | --- |
 | [src/app/globals.css](../../src/app/globals.css) | Theme-coloured portal icon pulse with reduced-motion fallback. |
-| [src/features/productivity/styles.css](../../src/features/productivity/styles.css) | Semantic task/habit/event/class colours and legend; light PIP design, Markdown typography, responsive panel and two-second reduced-motion-aware ripple. |
+| [src/app/studashboard/productivity-layer/_components/styles.css](../../src/app/studashboard/productivity-layer/_components/styles.css) | Semantic task/habit/event/class colours and legend; light PIP design, Markdown typography, responsive panel and two-second reduced-motion-aware ripple. |
 
 ## Productivity frontend and domain components
 
 | File | Change and reason |
 | --- | --- |
-| [src/features/productivity/client.ts](../../src/features/productivity/client.ts) | Invalidate affected schedule caches after task mutations. |
-| [src/features/productivity/schedule/ScheduleManager.tsx](../../src/features/productivity/schedule/ScheduleManager.tsx) | Combine task/event/class entries, display semantic legend, synchronize legacy task sources, avoid duplicates and open task details. |
-| [src/features/productivity/schedule/ScheduleTimetable.tsx](../../src/features/productivity/schedule/ScheduleTimetable.tsx) | Label each activity type in card tags, tooltips and accessible names so semantic colour is not the only cue. |
-| [src/features/productivity/schedule/domain.ts](../../src/features/productivity/schedule/domain.ts) | Accept optional additional task commitments in manual conflict checks and smart free-slot search. |
-| [src/features/productivity/schedule/timetable.ts](../../src/features/productivity/schedule/timetable.ts) | Project allocated source tasks with stable namespaced display IDs and explicit taskId links; reuse existing interval geometry. |
-| [src/features/productivity/tasks/TaskForm.tsx](../../src/features/productivity/tasks/TaskForm.tsx) | Expose allocation toggle/date/start/end fields and timezone-correct editing. |
-| [src/features/productivity/tasks/TaskManager.tsx](../../src/features/productivity/tasks/TaskManager.tsx) | Show allocated working time in source details and audit history. |
-| [src/features/productivity/tasks/domain.ts](../../src/features/productivity/tasks/domain.ts) | Add optional scheduledSlot validation and immutable audit snapshots, preserving deadline/outcome semantics. |
-| [src/features/productivity/today/TodayView.tsx](../../src/features/productivity/today/TodayView.tsx) | Render source-task timetable rows/links and include allocations in the schedule count. |
-| [src/features/productivity/today/selectors.ts](../../src/features/productivity/today/selectors.ts) | Include scheduled tasks and prevent legacy linked-event double counts or deleted source display. |
-| [src/features/productivity/workspace/WorkspaceShell.tsx](../../src/features/productivity/workspace/WorkspaceShell.tsx) | Pass authenticated student name to PIP for a dynamic greeting. |
-| [src/features/productivity/workspace/create-cache.ts](../../src/features/productivity/workspace/create-cache.ts) | Merge confirmed allocations into relevant Today and calendar ranges, including future deadlines. |
+| [src/app/studashboard/productivity-layer/_components/client.ts](../../src/app/studashboard/productivity-layer/_components/client.ts) | Invalidate affected schedule caches after task mutations. |
+| [src/app/studashboard/productivity-layer/_components/schedule/ScheduleManager.tsx](../../src/app/studashboard/productivity-layer/_components/schedule/ScheduleManager.tsx) | Combine task/event/class entries, display semantic legend, synchronize legacy task sources, avoid duplicates and open task details. |
+| [src/app/studashboard/productivity-layer/_components/schedule/ScheduleTimetable.tsx](../../src/app/studashboard/productivity-layer/_components/schedule/ScheduleTimetable.tsx) | Label each activity type in card tags, tooltips and accessible names so semantic colour is not the only cue. |
+| [services/productivity-layer/shared/schedule/domain.ts](../../services/productivity-layer/shared/schedule/domain.ts) | Accept optional additional task commitments in manual conflict checks and smart free-slot search. |
+| [services/productivity-layer/shared/schedule/timetable.ts](../../services/productivity-layer/shared/schedule/timetable.ts) | Project allocated source tasks with stable namespaced display IDs and explicit taskId links; reuse existing interval geometry. |
+| [src/app/studashboard/productivity-layer/_components/tasks/TaskForm.tsx](../../src/app/studashboard/productivity-layer/_components/tasks/TaskForm.tsx) | Expose allocation toggle/date/start/end fields and timezone-correct editing. |
+| [src/app/studashboard/productivity-layer/_components/tasks/TaskManager.tsx](../../src/app/studashboard/productivity-layer/_components/tasks/TaskManager.tsx) | Show allocated working time in source details and audit history. |
+| [services/productivity-layer/shared/tasks/domain.ts](../../services/productivity-layer/shared/tasks/domain.ts) | Add optional scheduledSlot validation and immutable audit snapshots, preserving deadline/outcome semantics. |
+| [src/app/studashboard/productivity-layer/_components/today/TodayView.tsx](../../src/app/studashboard/productivity-layer/_components/today/TodayView.tsx) | Render source-task timetable rows/links and include allocations in the schedule count. |
+| [src/app/studashboard/productivity-layer/_components/today/selectors.ts](../../src/app/studashboard/productivity-layer/_components/today/selectors.ts) | Include scheduled tasks and prevent legacy linked-event double counts or deleted source display. |
+| [src/app/studashboard/productivity-layer/_components/workspace/WorkspaceShell.tsx](../../src/app/studashboard/productivity-layer/_components/workspace/WorkspaceShell.tsx) | Pass authenticated student name to PIP for a dynamic greeting. |
+| [src/app/studashboard/productivity-layer/_components/workspace/create-cache.ts](../../src/app/studashboard/productivity-layer/_components/workspace/create-cache.ts) | Merge confirmed allocations into relevant Today and calendar ranges, including future deadlines. |
 | [src/lib/stewart/config.ts](../../src/lib/stewart/config.ts) | Correct whole-word user-facing Stuart naming in labels, prompts, errors or comments; preserve technical contracts. |
 
 ## Pre-existing pending work retained

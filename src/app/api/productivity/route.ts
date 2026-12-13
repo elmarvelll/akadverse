@@ -4,7 +4,7 @@ import { executeProductivity } from "@/services/productivity-layer/operations";
 import { checkOrigin, command } from "@/services/productivity-layer/validation";
 import { badRequest } from "@/lib/service-error";
 import { publicProductivityError } from "@/services/productivity-layer/errors";
-import { productivityAction } from "@/features/productivity/errors";
+import { productivityAction } from "@/services/productivity-layer/shared/errors";
 import { diagnosticFailure, diagnosticOperation, diagnosticReference, timed, withProductivityDiagnostics } from "@/services/productivity-layer/diagnostics";
 
 export const runtime = "nodejs";

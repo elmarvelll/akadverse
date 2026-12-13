@@ -1,10 +1,10 @@
 import { after, beforeEach, it, mock } from "node:test";
 import assert from "node:assert/strict";
-import { setProductivityAccount, prepareWorkspace, loadWorkspaceView, peekWorkspaceView, rpc, invalidateWorkspace } from "@/features/productivity/client";
-import { localNow, addDays, type PersonalEvent, type Dataset } from "@/features/productivity/schedule/domain";
-import { selectToday } from "@/features/productivity/today/selectors";
-import type { WorkspaceInitial } from "@/features/productivity/workspace/data";
-import type { Task, TaskViewStatus } from "@/features/productivity/tasks/domain";
+import { setProductivityAccount, prepareWorkspace, loadWorkspaceView, peekWorkspaceView, rpc, invalidateWorkspace } from "@/app/studashboard/productivity-layer/_components/client";
+import { localNow, addDays, type PersonalEvent, type Dataset } from "@/services/productivity-layer/shared/schedule/domain";
+import { selectToday } from "@/app/studashboard/productivity-layer/_components/today/selectors";
+import type { WorkspaceInitial } from "@/services/productivity-layer/shared/workspace/data";
+import type { Task, TaskViewStatus } from "@/services/productivity-layer/shared/tasks/domain";
 
 const originalFetch = globalThis.fetch, originalWindow = globalThis.window;
 beforeEach(() => { globalThis.window = new EventTarget() as unknown as Window & typeof globalThis; setProductivityAccount(""); setProductivityAccount("A"); });

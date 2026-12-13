@@ -1,7 +1,7 @@
 import React, { useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
-import { BuddySystem } from "../../src/features/productivity/buddy/BuddySystem";
-import type { BuddyDetail } from "../../src/features/productivity/buddy/domain";
+import { BuddySystem } from "../../src/app/studashboard/productivity-layer/_components/buddy/BuddySystem";
+import type { BuddyDetail } from "../../services/productivity-layer/shared/buddy/domain";
 const invitation = "https://chat.whatsapp.com/Abc123456789";
 let owner = false;
 const listing: BuddyDetail = { id: "group-1", kind: "GROUP", title: "Calculus Circle", description: "Prepare for MTH exams together", creatorId: "owner", creator: { firstName: "Alex", lastName: "Student" }, status: "OPEN", maxMembers: 3, memberCount: 1, mine: false, application: null, createdAt: "2026-11-17T10:00:00Z", applications: [] };

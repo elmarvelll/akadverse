@@ -1,8 +1,8 @@
 import { after, beforeEach, it } from "node:test";
 import assert from "node:assert/strict";
-import { setProductivityAccount, rpc } from "@/features/productivity/client";
-import { SlotConflictError } from "@/features/productivity/schedule/domain";
-import { ProductivityError } from "@/features/productivity/errors";
+import { setProductivityAccount, rpc } from "@/app/studashboard/productivity-layer/_components/client";
+import { SlotConflictError } from "@/services/productivity-layer/shared/schedule/domain";
+import { ProductivityError } from "@/services/productivity-layer/shared/errors";
 
 const originalFetch = globalThis.fetch;
 const originalWindow = globalThis.window;

@@ -25,7 +25,7 @@ Use focused navigation/branding/productivity/render tests, speech/protocol regre
 | Area | Main files |
 |---|---|
 | Student navigation | `src/app/e-learning/_components/nav-config.ts`, `Sidebar.tsx`; existing Shell/Header consume the same configuration |
-| Productivity | `src/features/productivity/analytics/AnalyticsView.tsx`, `AnalyticsPanel.tsx`; formulas and Charts.tsx unchanged |
+| Productivity | `src/app/studashboard/productivity-layer/_components/analytics/AnalyticsView.tsx`, `AnalyticsPanel.tsx`; formulas and Charts.tsx unchanged |
 | Hub removal | `src/app/studashboard/page.tsx`, `src/app/facultydashboard/page.tsx`, admin `_components/domains.ts`; five retired Main Menu / AI Studio page modules |
 | Marketplace cleanup | Marketplace `_components/marketplace-features.ts`, Marketplace home; existing flag consumers normalize hidden Skills searches to product/business behavior |
 | Study Zone | `StuwartPanel.tsx`, `StudyWorkspace.tsx`, shared `scroll/JumpToLatest.tsx`, `scroll/useFollowLatest.ts`; voice transport unchanged |

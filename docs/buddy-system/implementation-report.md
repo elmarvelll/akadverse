@@ -103,10 +103,10 @@ New applications and explicit acceptance/decline use `createNotification` with a
 
 | Area | Files | Purpose |
 | --- | --- | --- |
-| Frontend | `src/features/productivity/buddy/BuddySystem.tsx` | Discovery, creation, personal views, details and management |
-| Frontend | `src/features/productivity/buddy/buddy.module.css` | Scoped responsive styling and focus states |
-| Shared validation/types | `src/features/productivity/buddy/domain.ts` | DTOs, invitation/capacity validation |
-| Navigation | `src/features/productivity/workspace/{Workspace.tsx,WorkspaceSections.tsx,navigation.ts,Design.tsx}` | Section mounting, sidebar item, deep links and icon |
+| Frontend | `src/app/studashboard/productivity-layer/_components/buddy/BuddySystem.tsx` | Discovery, creation, personal views, details and management |
+| Frontend | `src/app/studashboard/productivity-layer/_components/buddy/buddy.module.css` | Scoped responsive styling and focus states |
+| Shared validation/types | `services/productivity-layer/shared/buddy/domain.ts` | DTOs, invitation/capacity validation |
+| Navigation | `src/app/studashboard/productivity-layer/_components/workspace/{Workspace.tsx,WorkspaceSections.tsx,navigation.ts,Design.tsx}` | Section mounting, sidebar item, deep links and icon |
 | Requested text | `src/app/e-learning/_components/Sidebar.tsx` | Back to Home labels |
 | Requested text | `src/app/components/voice/VoiceInputControls.tsx` | Remove provider name from idle note |
 | Backend | `services/productivity-layer/buddy-system/service.ts` | Query projections, privacy and transactional workflows |
