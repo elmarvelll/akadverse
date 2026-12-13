@@ -70,11 +70,11 @@ const sourceLink = (f, from = `${destination}/functions`) => path.relative(from,
 fs.mkdirSync(`${destination}/functions`, { recursive: true });
 for (const [name, modules] of groups) {
   let md = `# E Learning ${name.replaceAll('-', ' ')} function reference\n\n[Inspection guide](../README.md) · [Source inventory](../source-inventory.md)\n\nGenerated from TypeScript syntax. Entries include private helpers, components, event handlers, effects, and anonymous callbacks. Calls and guards are lexical source order, **not an execution trace**. Each function owns its immediate body; nested callbacks have separate entries. A database call site is not an SQL count. Imported helpers can add work. Full source links provide uncropped expressions.\n\n`;
-  for (const module of modules) {
-    md += `## ${module.file}\n\n[Open source](${sourceLink(module.file)}) · ${module.lines} lines · ${module.client ? 'client component module' : 'server or shared module'}\n\n`;
-    if (module.imports.length) md += `Dependencies: ${module.imports.map(i => '`' + i.from + '`').join(', ')}.\n\n`;
-    if (!module.functions.length) md += 'No function bodies declared in this module. Inspect its constants, types, styles or exports in source.\n\n';
-    for (const fn of module.functions) {
+  for (const sourceModule of modules) {
+    md += `## ${sourceModule.file}\n\n[Open source](${sourceLink(sourceModule.file)}) · ${sourceModule.lines} lines · ${sourceModule.client ? 'client component module' : 'server or shared module'}\n\n`;
+    if (sourceModule.imports.length) md += `Dependencies: ${sourceModule.imports.map(i => '`' + i.from + '`').join(', ')}.\n\n`;
+    if (!sourceModule.functions.length) md += 'No function bodies declared in this module. Inspect its constants, types, styles or exports in source.\n\n';
+    for (const fn of sourceModule.functions) {
       md += `### ${fn.name}\n\nSource lines ${fn.line}–${fn.endLine}${fn.parent ? `; nested in \`${fn.parent}\`` : ''}. ${fn.async ? 'Async function.' : 'Synchronous function; may return a Promise.'}\n\n`;
       md += `Inputs: ${fn.parameters.length ? fn.parameters.map(x => '`' + short(x, 600) + '`').join(', ') : 'none'}.\n\n`;
       if (fn.comment) md += `Source comment: ${fn.comment.replaceAll('/*', '').replaceAll('*/', '').replace(/^\s*\/\/\s?/gm, '').trim()}\n\n`;
