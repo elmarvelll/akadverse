@@ -11,7 +11,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Hash, User } from "lucide-react";
+import { Hash, User, Loader2 } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { isAxiosError } from "axios";
 import api from "@/lib/axios";
@@ -19,6 +19,9 @@ import { EmailDomainInput } from "../components/email-domain-input";
 import { PasswordInput } from "../components/password-input";
 import { AuthSelect } from "../components/auth-select";
 import { SignupOtpStep } from "./SignupOtpStep";
+import { SignupFormStage } from "./SignupFormStage";
+import { SignupFormLoading, SignupLoadError } from "./SignupFormLoading";
+import type { InstitutionSelection } from "./InstitutionPicker";
 import type { AccountTypeRole } from "@/lib/account-domains";
 
 interface Options {
@@ -32,12 +35,14 @@ interface Options {
 const messageOf = (err: unknown, fallback: string) => (isAxiosError<{ error?: string }>(err) && err.response?.data?.error) || fallback;
 
 export function StudentSignup({
+  institution,
   isDarkMode,
   localPart,
   onLocalPartChange,
   accountType,
   googleToken,
 }: {
+  institution: InstitutionSelection;
   isDarkMode: boolean;
   localPart: string;
   onLocalPartChange: (v: string) => void;
@@ -66,19 +71,26 @@ export function StudentSignup({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    api.get<Options>("/signup/student/options").then((r) => setOptions(r.data)).catch(() => setOptionsError("Couldn't load the academic options."));
-  }, [optionsTry]);
+    const controller = new AbortController();
+    api.get<Options>("/signup/student/options", { params: { institutionId: institution.id }, signal: controller.signal, timeout: 10000 })
+      .then((r) => { if (!controller.signal.aborted) setOptions(r.data); })
+      .catch(() => { if (!controller.signal.aborted) setOptionsError("We couldn't load your signup options. Please try again."); });
+    return () => controller.abort();
+  }, [optionsTry, institution.id]);
 
   useEffect(() => {
     if (!googleToken) return;
+    const controller = new AbortController();
     api
-      .get("/signup/student/google-context", { params: { token: googleToken } })
+      .get("/signup/student/google-context", { params: { token: googleToken }, signal: controller.signal, timeout: 10000 })
       .then((r) => {
+        if (controller.signal.aborted) return;
         setGoogle(r.data);
         setFirstName((v) => v || r.data.firstName);
         setLastName((v) => v || r.data.lastName);
       })
-      .catch((e) => setGoogleError(messageOf(e, "Your Google sign-up link expired. Please continue with Google again.")));
+      .catch((e) => { if (!controller.signal.aborted) setGoogleError(messageOf(e, "Your Google sign-up link expired. Please continue with Google again.")); });
+    return () => controller.abort();
   }, [googleToken]);
 
   const departments = useMemo(() => options?.departments.filter((d) => d.collegeId === collegeId) ?? [], [options, collegeId]);
@@ -96,7 +108,7 @@ export function StudentSignup({
     setError("");
     try {
       const { data } = await api.post("/signup/student/start", {
-        firstName, lastName, matricNumber: matric, collegeId, departmentId, programmeId, level: Number(level),
+        institutionId: institution.id, firstName, lastName, matricNumber: matric, collegeId, departmentId, programmeId, level: Number(level),
         ...(googleToken ? { googleToken } : { localPart, password }),
       });
       setPending({ id: data.pendingId, email: data.email, mode: data.mode, cooldown: data.resendAfterSeconds });
@@ -119,7 +131,7 @@ export function StudentSignup({
     router.push(res?.error ? "/login" : "/");
   };
 
-  const primary = "w-full py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-full transition disabled:opacity-50 disabled:cursor-not-allowed mt-2";
+  const primary = "inline-flex items-center justify-center gap-2 w-full py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-full transition disabled:opacity-50 disabled:cursor-not-allowed mt-2";
   const errorBox = error && (
     <div role="alert" className={`text-sm p-3 rounded-lg ${isDarkMode ? "text-red-300 bg-red-900/30" : "text-red-800 bg-red-100"}`}>{error}</div>
   );
@@ -127,6 +139,7 @@ export function StudentSignup({
   // ------------------------------- step 2: the code ----------------------------------------------------------------
   if (step === "otp" && pending) {
     return (
+      <SignupFormStage stage="verification">
       <SignupOtpStep
         key={pending.id}
         isDarkMode={isDarkMode}
@@ -143,6 +156,7 @@ export function StudentSignup({
           </p>
         )}
       />
+      </SignupFormStage>
     );
   }
 
@@ -150,8 +164,11 @@ export function StudentSignup({
   if (googleToken && googleError) {
     return <div role="alert" className={`text-sm p-3 rounded-lg ${isDarkMode ? "text-red-300 bg-red-900/30" : "text-red-800 bg-red-100"}`}>{googleError}</div>;
   }
+  const loading = (!options && !optionsError) || (!!googleToken && !google);
   return (
-    <form onSubmit={sendDetails} className="space-y-4" data-testid="student-form">
+    <SignupFormStage stage={loading ? "loading" : optionsError ? "error" : "details"}>
+    {loading ? <SignupFormLoading isDarkMode={isDarkMode} academicFields={institution.academicAvailable ? 4 : 0} message={googleToken && !google ? "Checking your Google account…" : institution.academicAvailable ? "Loading your academic options…" : "Getting your form ready…"} /> : optionsError ? <SignupLoadError isDarkMode={isDarkMode} message={optionsError} onRetry={() => { setOptionsError(""); setOptionsTry(t => t + 1); }} /> : (
+    <form aria-busy={busy} onSubmit={sendDetails} className="space-y-4" data-testid="student-form">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="min-w-0">
           <label htmlFor="su-first" className={labelCls}>First name</label>
@@ -179,16 +196,11 @@ export function StudentSignup({
       ) : (
         <div>
           <span className={labelCls}>Email</span>
-          <EmailDomainInput localPart={localPart} onLocalPartChange={onLocalPartChange} accountType={accountType} isDarkMode={isDarkMode} />
+          <EmailDomainInput domain={institution.domain} localPart={localPart} onLocalPartChange={onLocalPartChange} accountType={accountType} isDarkMode={isDarkMode} />
         </div>
       )}
 
-      {optionsError && (
-        <div role="alert" className={`flex flex-wrap items-center justify-between gap-2 rounded-lg p-3 text-sm ${isDarkMode ? "bg-red-900/30 text-red-300" : "bg-red-100 text-red-800"}`}>
-          <span>{optionsError}</span>
-          <button type="button" onClick={() => { setOptionsError(""); setOptionsTry((t) => t + 1); }} className="font-semibold underline">Try again</button>
-        </div>
-      )}
+      {institution.academicAvailable ? <>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <AuthSelect
           id="su-college" label="College" placeholder="Select college" isDarkMode={isDarkMode} loading={!options && !optionsError}
@@ -220,6 +232,8 @@ export function StudentSignup({
         </div>
       </div>
 
+      </> : <p role="status" className={`rounded-xl p-3 text-sm ${isDarkMode ? "bg-blue-950 text-blue-200" : "bg-blue-50 text-blue-800"}`}>Your institution’s academic workspace is being onboarded. You can verify your account now; academic courses and materials will remain unavailable.</p>}
+
       {!googleToken && (
         <div>
           <span className={labelCls}>Password</span>
@@ -229,8 +243,11 @@ export function StudentSignup({
 
       {errorBox}
       <button type="submit" disabled={busy || !options} className={primary}>
-        {busy ? "Sending code…" : !options && !optionsError ? "Loading form…" : "Send verification code"}
+        {busy && <Loader2 size={16} aria-hidden="true" className="motion-safe:animate-spin" />}
+        {busy ? "Sending code…" : "Send verification code"}
       </button>
     </form>
+    )}
+    </SignupFormStage>
   );
 }

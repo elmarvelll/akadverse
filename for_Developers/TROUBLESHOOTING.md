@@ -77,7 +77,22 @@ skipped something to avoid overwriting data you created yourself. A reset gives 
 `tsx: command not found`.
 
 **Fix:** run `npm install` (which also generates both Prisma clients). If it still fails:
-`npx prisma generate && npm run db:elearning:generate`. Also check `node -v` is 22+ (20.12 minimum).
+`npm run db:core:generate && npm run db:elearning:generate`. Also check `node -v`
+against the Node version required in `package.json`.
+
+If the editor reports that `institution` (including `tx.institution` in a Prisma
+transaction) does not exist, run `npm run typecheck`. This regenerates both Prisma
+clients and checks the actual transaction calls. In VS Code, select **Use Workspace
+Version** for TypeScript and run **TypeScript: Restart TS Server** if the editor
+still displays an old diagnostic. This is a generated-type refresh, not a database
+migration; do not reset or push a database to fix missing client types.
+
+For runtime errors such as `prisma.institution` being undefined, an older client
+may still be cached by a running development server. Core generation now writes
+a watched schema marker, and the singleton replaces incompatible clients and
+reloads Prisma's generated constructor. Run `npm run db:core:generate` and refresh
+the page. If the generator itself reports stale/missing models, restart
+`npm run dev`; no database reset is needed.
 
 ## Authentication error: can't log in
 

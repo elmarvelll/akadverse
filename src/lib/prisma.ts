@@ -11,28 +11,54 @@
 // evaluated once anyway, so the global stashing is a no-op there.
 
 import { PrismaClient } from "@prisma/client";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { CORE_PRISMA_SCHEMA_HASH, CORE_PRISMA_DELEGATES } from "@/generated/core-prisma-metadata";
 
 // Extend the NodeJS global type so TypeScript knows about our custom
 // `prismaGlobal` property (globalThis is otherwise untyped for this).
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
   prismaDatabaseUrl?: string;
+  prismaSchemaHash?: string;
 };
+
+function hasCurrentDelegates(client: PrismaClient) {
+  return CORE_PRISMA_DELEGATES.every(delegate => {
+    const model = Reflect.get(client, delegate);
+    return model && typeof model.findMany === "function";
+  });
+}
+
+function reloadGeneratedConstructor(): typeof PrismaClient {
+  const requireFromRoot = createRequire(path.join(process.cwd(), "package.json"));
+  // Regeneration changes these files on disk but Node can still retain the old
+  // constructor's embedded datamodel. Reload only Prisma's generated entrypoints,
+  // preserving its engine/runtime modules and all unrelated application modules.
+  for (const entry of [".prisma/client/index", ".prisma/client/default", "@prisma/client"]) {
+    delete requireFromRoot.cache[requireFromRoot.resolve(entry)];
+  }
+  return (requireFromRoot(/* turbopackIgnore: true */ "@prisma/client") as typeof import("@prisma/client")).PrismaClient;
+}
 
 // Retain the connection target associated with a cached development client.
 // Auth's development-only writer must not mistake a hot-reloaded env URL for
 // the target of an older singleton. Unknown old instances require a restart.
 const cachedPrisma = globalForPrisma.prisma;
-const prismaDatabaseUrl = cachedPrisma ? globalForPrisma.prismaDatabaseUrl : process.env.DATABASE_URL;
+const reuseCached = !!cachedPrisma && globalForPrisma.prismaSchemaHash === CORE_PRISMA_SCHEMA_HASH && hasCurrentDelegates(cachedPrisma);
+const prismaDatabaseUrl = reuseCached ? globalForPrisma.prismaDatabaseUrl : process.env.DATABASE_URL;
 export function corePrismaMatchesCurrentEnvironment() {
   return !!prismaDatabaseUrl && prismaDatabaseUrl === process.env.DATABASE_URL;
 }
 
-// Reuse the existing client if one was already created on a previous
-// hot-reload; otherwise create a fresh one.
+if (cachedPrisma && !reuseCached) void cachedPrisma.$disconnect().catch(() => {});
+const CurrentPrismaClient = cachedPrisma && !reuseCached ? reloadGeneratedConstructor() : PrismaClient;
+
+// Reuse a pool only when its schema and model delegates still match the client
+// generated on disk. Otherwise an old singleton can lack prisma.institution.
 export const prisma =
-  cachedPrisma ??
-  new PrismaClient(
+  (reuseCached ? cachedPrisma! : undefined) ??
+  new CurrentPrismaClient(
     // Temporary diagnostic, gated behind an env var so it's zero-cost by
     // default: with DB_TIMING_DEBUG=1, logs each query's engine-reported
     // execution duration (e.duration) — time actually spent running
@@ -47,7 +73,11 @@ export const prisma =
     process.env.DB_TIMING_DEBUG === "1" ? { log: [{ emit: "event", level: "query" }] } : undefined
   );
 
-if (process.env.DB_TIMING_DEBUG === "1") {
+if (!hasCurrentDelegates(prisma)) {
+  throw new Error("Generated Prisma client is out of date. Run npm run db:core:generate and restart the development server.");
+}
+
+if (process.env.DB_TIMING_DEBUG === "1" && !reuseCached) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (prisma as any).$on("query", (e: { query: string; duration: number }) => {
     console.log(`[db-timing] ${e.duration}ms :: ${e.query.slice(0, 120)}`);
@@ -57,6 +87,7 @@ if (process.env.DB_TIMING_DEBUG === "1") {
 // Only cache the instance on `global` outside of production, since in
 // production the module is loaded once per server process anyway.
 if (process.env.NODE_ENV !== "production") {
-  if (!cachedPrisma) globalForPrisma.prismaDatabaseUrl = prismaDatabaseUrl;
+  if (!reuseCached) globalForPrisma.prismaDatabaseUrl = prismaDatabaseUrl;
+  globalForPrisma.prismaSchemaHash = CORE_PRISMA_SCHEMA_HASH;
   globalForPrisma.prisma = prisma;
 }

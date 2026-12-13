@@ -35,7 +35,7 @@ describe("several documents in the same course week", () => {
   it("the database has no rule limiting a week to one document", async () => {
     const unique = await elearningDb.$queryRawUnsafe<{ indexdef: string }[]>(`SELECT indexdef FROM pg_indexes WHERE tablename = 'CourseMaterial' AND indexdef ILIKE '%UNIQUE%'`);
     const columns = unique.map((u) => u.indexdef.replace(/.*\((.*)\)/, "$1"));
-    assert.deepEqual(columns.sort(), ['"storagePath"', "id"].sort(), "only the primary key and the storage path are unique — nothing per week");
+    assert.deepEqual(columns.sort(), ['"storagePath"', "id", '"institutionId", id'].sort(), "primary, storage-path and tenant-qualified identity keys are unique — nothing per week");
   });
 
   it("four uploads to one week create four records and four files; nothing is overwritten", async () => {

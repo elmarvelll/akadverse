@@ -11,14 +11,18 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { elearningDb } from "@/lib/db/elearning";
 import { badRequest, conflict } from "@/lib/service-error";
-import { buildEmail, isEmailForRole, isValidLocalPart } from "@/lib/account-domains";
+import { isValidLocalPart } from "@/lib/account-domains";
 import { assertMatricAvailable, normalizeMatricNumber, resolveAcademicSelection } from "@/services/e-learning/student/signup-academics";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, STUDENT_ROLE } from "@/services/auth/signup-otp/config";
 import { issueSignupOtp } from "@/services/auth/signup-otp/issue-signup-otp";
 import { readGoogleSignupToken } from "./google-signup-token";
 import { sendSignupOtpEmail, type OtpSender } from "@/services/auth/signup-otp/send-otp-email";
 
+import { registrationInstitution, assertMembershipNotElsewhere } from "@/services/institutions/access";
+import { emailMatchesDomain, institutionalEmail } from "@/services/institutions/policy";
+
 export interface StartStudentSignupInput {
+  institutionId?: string;
   firstName: string;
   lastName: string;
   localPart?: string;
@@ -41,6 +45,7 @@ function cleanName(value: unknown, label: string) {
 }
 
 export async function startStudentSignup(input: StartStudentSignupInput, send: OtpSender = sendSignupOtpEmail) {
+  const { institution, domain, academicAvailable } = await registrationInstitution(input.institutionId, "student");
   const isGoogle = !!input.googleToken;
 
   // ---- identity: who is signing up, and with which email ------------------------------------------------------------
@@ -56,7 +61,7 @@ export async function startStudentSignup(input: StartStudentSignupInput, send: O
   } else {
     const localPart = String(input.localPart ?? "").trim();
     if (!localPart || !isValidLocalPart(localPart)) throw badRequest("Enter the part of your student email before the @.");
-    email = buildEmail(localPart, STUDENT_ROLE); // role -> domain, decided here on the server
+    email = institutionalEmail(localPart, domain); // role -> domain, decided here on the server
     firstName = cleanName(input.firstName, "first name");
     lastName = cleanName(input.lastName, "last name");
     const password = String(input.password ?? "");
@@ -65,23 +70,24 @@ export async function startStudentSignup(input: StartStudentSignupInput, send: O
     passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
   }
   // The one domain rule, applied to the final address whichever way it was produced.
-  if (!isEmailForRole(email, STUDENT_ROLE)) throw badRequest("Students must use their student email address (@stu.cu.edu.ng).");
+  if (!emailMatchesDomain(email, domain)) throw badRequest("Use the selected institution’s student email domain.");
 
   // ---- academic details ---------------------------------------------------------------------------------------------
-  const matricNumber = normalizeMatricNumber(input.matricNumber);
-  const { college, department, programme, level } = await resolveAcademicSelection({
+  const matricNumber = academicAvailable ? normalizeMatricNumber(input.matricNumber) : "";
+  const academic = academicAvailable ? await resolveAcademicSelection({
     collegeId: input.collegeId, departmentId: input.departmentId, programmeId: input.programmeId, level: Number(input.level),
-  });
+  }) : null;
 
   // ---- duplicates ---------------------------------------------------------------------------------------------------
   const existing = await prisma.user.findUnique({ where: { email }, select: { id: true, role: true } });
   let existingUserId: string | null = null;
   if (existing) {
+    await assertMembershipNotElsewhere(existing.id, institution.id);
     if (existing.role !== STUDENT_ROLE) throw conflict("An account with that email already exists.");
     if (await elearningDb.studentProfile.findUnique({ where: { userId: existing.id } })) throw conflict("You're already registered. Please sign in instead.");
     existingUserId = existing.id; // an older account with no student profile: the profile is attached to it, no second user
   }
-  await assertMatricAvailable(matricNumber, existingUserId ?? undefined);
+  if (academicAvailable) await assertMatricAvailable(matricNumber, existingUserId ?? undefined);
 
   // ---- issue the OTP to this exact address (shared with every account type) ------------------------------------------
   const issued = await issueSignupOtp(
@@ -92,7 +98,7 @@ export async function startStudentSignup(input: StartStudentSignupInput, send: O
       passwordHash,
       firstName,
       lastName,
-      payload: { matricNumber, collegeId: college.id, departmentId: department.id, programmeId: programme.id, level },
+      payload: { institutionId: institution.id, matricNumber, collegeId: academic?.college.id ?? "", departmentId: academic?.department.id ?? "", programmeId: academic?.programme.id ?? "", level: academic?.level ?? 0 },
       existingUserId,
     },
     send,

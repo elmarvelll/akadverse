@@ -12,7 +12,7 @@ let page: typeof import("@/app/e-learning/student/dashboard/page").default;
 before(async () => { page = (await import("@/app/e-learning/student/dashboard/page")).default; });
 after(async () => { await elearningDb.$disconnect(); });
 it("renders the real student dashboard with an enrolled student's local academic records", async () => {
-  const scenario = await courseScenario(); context = scenario.ctx;
+  const scenario = await courseScenario({ institutionalIdentity: true }); context = scenario.ctx;
   signInAs({ id: scenario.studentId, email: "student@example.test" });
   const html = renderToStaticMarkup(await page());
   assert.match(html, /Your academic overview/); assert.ok(html.includes(scenario.ctx.session!.name)); assert.match(html, /Approved/);

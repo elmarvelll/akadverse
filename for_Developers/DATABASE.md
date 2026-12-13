@@ -35,7 +35,10 @@ There are no foreign keys between the two. E-Learning rows store the Core `User.
 (see [`docs/elearning/architecture.md`](../docs/elearning/architecture.md)).
 
 Both clients are generated automatically by `npm install` (the `postinstall` script). After changing a schema,
-regenerate with `npx prisma generate` (Core) or `npm run db:elearning:generate` (E-Learning).
+regenerate with `npm run db:core:generate` (Core) or `npm run db:elearning:generate` (E-Learning).
+The Core command composes the public and Marketplace runtime schemas; plain
+`npx prisma generate` omits that runtime composition. `npm run typecheck` now
+regenerates both clients before checking types.
 
 ## How it runs locally
 

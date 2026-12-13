@@ -3,9 +3,8 @@
 // The Admin area's landing page — one card per platform domain, styled
 // like the home route's own workspace-card grid
 // (src/app/studashboard/page.tsx), since this plays the same role one
-// level down: "pick where you want to work." Marketplace is the only
-// domain with real admin functionality today; the rest are honestly
-// "Coming Soon" (see ADMIN_DOMAINS), not stubbed as if they worked.
+// level down: "pick where you want to work." Availability and "Coming Soon"
+// labels come from ADMIN_DOMAINS, shared with the sidebar.
 
 "use client";
 

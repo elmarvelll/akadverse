@@ -10,10 +10,10 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { badRequest, conflict } from "@/lib/service-error";
 import { isAdminEmail } from "@/lib/admin-identity";
-import { accountTypeForEmail, isEmailForRole } from "@/lib/account-domains";
+import { registrationInstitution, saveVerifiedMembership } from "@/services/institutions/access";
+import { emailMatchesDomain } from "@/services/institutions/policy";
 import { claimSignupOtp } from "@/services/auth/signup-otp/claim-signup-otp";
-import { createStaffProfile } from "./create-staff-profile";
-import { roleGrantedAtSignup, STAFF_ACCOUNT_TYPES, type StaffAccountType } from "./staff-role";
+import { STAFF_ACCOUNT_TYPES, type StaffAccountType } from "./staff-role";
 import type { StaffPayload } from "./start-staff-signup";
 
 export async function verifyStaffSignup(pendingId: string, code: string) {
@@ -22,14 +22,15 @@ export async function verifyStaffSignup(pendingId: string, code: string) {
   let createdUserId: string | null = null;
   try {
     const payload = pending.payload as unknown as StaffPayload;
-    const accountType = accountTypeForEmail(pending.email);
-    if (!accountType || !STAFF_ACCOUNT_TYPES.includes(accountType as StaffAccountType) || !isEmailForRole(pending.email, accountType) || payload?.accountType !== accountType) {
+    const accountType = payload?.accountType;
+    const { institution, domain } = await registrationInstitution(payload?.institutionId, accountType);
+    if (!accountType || !STAFF_ACCOUNT_TYPES.includes(accountType as StaffAccountType) || !emailMatchesDomain(pending.email, domain) || pending.role !== accountType || payload?.accountType !== accountType) {
       throw badRequest("That sign-up isn't valid. Please start again.");
     }
     if (!pending.passwordHash) throw badRequest("That sign-up isn't valid. Please start again.");
     if (await prisma.user.findUnique({ where: { email: pending.email }, select: { id: true } })) throw conflict("An account with that email already exists. Please sign in.");
 
-    const granted = roleGrantedAtSignup(pending.email);
+    // Requested staff role is retained for review, never assigned by signup.
     const id = randomUUID();
     try {
       await prisma.user.create({
@@ -41,7 +42,7 @@ export async function verifyStaffSignup(pendingId: string, code: string) {
           password: pending.passwordHash,
           location: payload.location ?? undefined,
           isAdmin: isAdminEmail(pending.email),
-          ...(granted ? { role: granted } : {}),
+          role: "student",
         },
       });
     } catch (e) {
@@ -50,8 +51,8 @@ export async function verifyStaffSignup(pendingId: string, code: string) {
     }
     createdUserId = id;
 
-    // A profile only for an account whose role REALLY is faculty / hod (choosing a department grants nothing).
-    if ((granted === "faculty" || granted === "hod") && payload.departmentId) await createStaffProfile(id, granted, payload.departmentId);
+    // Persist the verified request for manual staff approval; create no staff profile.
+    await saveVerifiedMembership(id, institution.id, accountType);
 
     await prisma.pendingSignup.deleteMany({ where: { id: pending.id } });
     return { email: pending.email, userId: id };

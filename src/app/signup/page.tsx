@@ -1,15 +1,8 @@
 // src/app/signup/page.tsx
 //
-// The "create account" page, reachable at /signup. The role selector (attached to the email field) decides the email
-// domain — see src/lib/account-domains.ts — and:
-//   - Student -> the full student flow (StudentSignup.tsx): academic details, emailed 6-digit OTP, then the account is
-//     created in the Main DB (User) and the E-Learning DB (StudentProfile). Also used for a NEW Google user arriving
-//     with ?google=<server-signed token> (see the signIn callback in src/lib/auth.ts).
-//   - Faculty / HOD / DAPU -> StaffSignup.tsx: details, the same emailed 6-digit OTP, then the account is created (roles are
-//     never granted by this selector; see services/auth/staff-signup/staff-role.ts). Faculty and HOD also pick a College
-//     and Department (DAPU is university-wide).
-// The Role is its own dropdown field (Student / Faculty / HOD / DAPU); it fixes the email domain shown next to the email
-// input, and the full resulting email is always displayed under the field.
+// Signup uses approved institutions and role-specific domains from the backend.
+// Student and staff forms retain their OTP flows; institution changes reset the
+// active form and show an animated loading stage until its configuration is ready.
 
 "use client";
 
@@ -20,8 +13,11 @@ import { signIn } from "next-auth/react";
 import { ThemeToggle } from "../components/theme-toggle";
 import { AuthVisualPanel } from "../components/auth-visual-panel";
 import { AuthSelect } from "../components/auth-select";
+import InstitutionPicker, { type InstitutionSelection } from "./InstitutionPicker";
 import { StudentSignup } from "./StudentSignup";
 import { StaffSignup } from "./StaffSignup";
+import { SignupFormStage } from "./SignupFormStage";
+import { SignupFormLoading } from "./SignupFormLoading";
 import { useThemePreference } from "@/hooks/use-theme-preference";
 import { ACCOUNT_TYPES, type AccountTypeRole } from "@/lib/account-domains";
 import { authErrorMessage } from "@/lib/auth-error-message";
@@ -39,11 +35,7 @@ function GoogleMark() {
   );
 }
 
-// Suspense boundary only exists because this page lives under the same
-// route group conventions as /login (which needs one for useSearchParams).
-// This page doesn't read search params itself, but keeping the same shape
-// across both auth pages avoids one silently behaving differently from the
-// other if that changes later.
+// Signed Google signup context and auth errors are read with useSearchParams.
 export default function SignUpPage() {
   return (
     <Suspense fallback={null}>
@@ -53,7 +45,7 @@ export default function SignUpPage() {
 }
 
 const GOOGLE_ERRORS: Record<string, string> = {
-  google_domain: "That Google account isn't a student account. Use your @stu.cu.edu.ng Google account to sign up as a student.",
+  google_domain: "Use a verified student email matching the institution you select.",
   google_unverified: "Google couldn't verify that email address. Please use a verified account.",
 };
 
@@ -64,7 +56,9 @@ function SignUpForm() {
   const urlError = errorCode && Object.hasOwn(GOOGLE_ERRORS, errorCode) ? GOOGLE_ERRORS[errorCode] : authErrorMessage(errorCode);
   const { isDarkMode, setIsDarkMode } = useThemePreference();
 
-  // Local part + role combine into the full email — the role picks the domain (AGENTS.md §8).
+  // The selected institution and role determine the email domain.
+  const [institutionLoading, setInstitutionLoading] = useState(false);
+  const [institution, setInstitution] = useState<InstitutionSelection | null>(null);
   const [localPart, setLocalPart] = useState("");
   const [accountType, setAccountType] = useState<AccountTypeRole>("student");
   const isStudent = googleToken ? true : accountType === "student";
@@ -116,13 +110,17 @@ function SignUpForm() {
                 placeholder="Select your role"
                 isDarkMode={isDarkMode}
                 value={accountType}
-                onChange={(v) => setAccountType(v as AccountTypeRole)}
+                onChange={(v) => { setInstitutionLoading(!!institution || institutionLoading); setInstitution(null); setLocalPart(""); setAccountType(v as AccountTypeRole); }}
                 options={ACCOUNT_TYPES.map((t) => ({ value: t.role, label: t.label }))}
               />
             )}
 
-            {isStudent ? (
+            <InstitutionPicker role={isStudent ? "student" : accountType} isDarkMode={isDarkMode} onChange={setInstitution} onLoadingChange={setInstitutionLoading} />
+            <SignupFormStage stage={institutionLoading ? "institution-loading" : institution ? `${institution.id}:${institution.role}:${institution.domain}` : "choose-institution"}>
+            {institutionLoading ? <SignupFormLoading isDarkMode={isDarkMode} /> : institution && institution.role === (isStudent ? "student" : accountType) ? (isStudent ? (
               <StudentSignup
+                key={`${institution.id}:${institution.domain}`}
+                institution={institution}
                 isDarkMode={isDarkMode}
                 localPart={localPart}
                 onLocalPartChange={setLocalPart}
@@ -131,13 +129,15 @@ function SignUpForm() {
               />
             ) : (
               <StaffSignup
-                key={accountType}
+                key={`${institution.id}:${accountType}:${institution.domain}`}
+                institution={institution}
                 isDarkMode={isDarkMode}
                 localPart={localPart}
                 onLocalPartChange={setLocalPart}
                 accountType={accountType as Exclude<AccountTypeRole, "student">}
               />
-            )}
+            )) : <p className={`py-2 text-sm ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>Choose your institution to continue.</p>}
+            </SignupFormStage>
 
             {!googleToken && providers.google && (
               <>

@@ -1,5 +1,8 @@
 # E-Learning — Roadmap & Honest Remainder
 
+For current institution rollout work and explicitly deferred external AI tasks, see
+[Multi-institution rollout TODO](multi-institution-rollout.md).
+
 Last verified 2026-09-14. Phase numbers match §44.
 
 ## Phase status

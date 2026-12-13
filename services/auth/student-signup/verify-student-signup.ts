@@ -18,12 +18,14 @@ import { prisma } from "@/lib/prisma";
 import { elearningDb } from "@/lib/db/elearning";
 import { badRequest, conflict } from "@/lib/service-error";
 import { isAdminEmail } from "@/lib/admin-identity";
-import { isEmailForRole } from "@/lib/account-domains";
+import { registrationInstitution, assertMembershipNotElsewhere, saveVerifiedMembership } from "@/services/institutions/access";
+import { emailMatchesDomain } from "@/services/institutions/policy";
 import { assertMatricAvailable, createStudentProfile, normalizeMatricNumber, type AcademicSelection } from "@/services/e-learning/student/signup-academics";
 import { STUDENT_ROLE } from "@/services/auth/signup-otp/config";
 import { claimSignupOtp } from "@/services/auth/signup-otp/claim-signup-otp";
 
 interface Payload extends AcademicSelection {
+  institutionId: string;
   matricNumber: string;
 }
 
@@ -33,19 +35,22 @@ export async function verifyStudentSignup(pendingId: string, code: string) {
   let createdUserId: string | null = null;
   try {
     // Re-validate: the world may have changed since step 1 (the server never trusts the stored copy blindly either).
-    if (!isEmailForRole(pending.email, STUDENT_ROLE)) throw badRequest("Students must use their student email address.");
     const payload = pending.payload as unknown as Payload;
-    const matricNumber = normalizeMatricNumber(payload.matricNumber);
+    const { institution, domain, academicAvailable } = await registrationInstitution(payload?.institutionId, "student");
+    if (pending.role !== "student" || !emailMatchesDomain(pending.email, domain)) throw badRequest("Institution or domain configuration changed. Please start again.");
+    const matricNumber = academicAvailable ? normalizeMatricNumber(payload.matricNumber) : "";
     const selection: AcademicSelection = { collegeId: payload.collegeId, departmentId: payload.departmentId, programmeId: payload.programmeId, level: payload.level };
 
     let user = await prisma.user.findUnique({ where: { email: pending.email }, select: { id: true, role: true } });
+    if (user) await assertMembershipNotElsewhere(user.id, institution.id);
     if (user && user.role !== STUDENT_ROLE) throw conflict("An account with that email already exists.");
-    if (user && (await elearningDb.studentProfile.findUnique({ where: { userId: user.id } }))) {
+    if (academicAvailable && user && (await elearningDb.studentProfile.findUnique({ where: { userId: user.id } }))) {
       // Already fully registered (e.g. an earlier attempt finished): idempotent success, nothing more to write.
+      await saveVerifiedMembership(user.id, institution.id, "student");
       await prisma.pendingSignup.deleteMany({ where: { id: pending.id } });
       return { email: pending.email, userId: user.id, created: false };
     }
-    await assertMatricAvailable(matricNumber, user?.id);
+    if (academicAvailable) await assertMatricAvailable(matricNumber, user?.id);
 
     if (!user) {
       const id = randomUUID();
@@ -69,7 +74,8 @@ export async function verifyStudentSignup(pendingId: string, code: string) {
       user = { id, role: STUDENT_ROLE };
     }
 
-    await createStudentProfile(user.id, selection, matricNumber);
+    await saveVerifiedMembership(user.id, institution.id, "student");
+    if (academicAvailable) await createStudentProfile(user.id, selection, matricNumber);
     await prisma.pendingSignup.deleteMany({ where: { id: pending.id } });
     return { email: pending.email, userId: user.id, created: !!createdUserId };
   } catch (err) {

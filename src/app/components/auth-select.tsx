@@ -53,7 +53,7 @@ export function AuthSelect({ id, label, value, onChange, options, placeholder, i
             </option>
           ))}
         </select>
-        {loading ? <Loader2 size={18} aria-hidden className={`pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 animate-spin ${isDarkMode ? "text-[#a3a3a3]" : "text-gray-600"}`} /> : <ChevronDown size={18} aria-hidden className={`pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 ${isDarkMode ? "text-[#a3a3a3]" : "text-gray-600"}`} />}
+        {loading ? <Loader2 size={18} aria-hidden className={`pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 motion-safe:animate-spin ${isDarkMode ? "text-[#a3a3a3]" : "text-gray-600"}`} /> : <ChevronDown size={18} aria-hidden className={`pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 ${isDarkMode ? "text-[#a3a3a3]" : "text-gray-600"}`} />}
       </div>
     </div>
   );

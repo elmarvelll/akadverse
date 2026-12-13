@@ -1,11 +1,7 @@
-// src/app/studashboard/admin/e-learning/page.tsx
-//
-// Placeholder — no E-Learning functionality exists yet to administer. See
-// ../_components/DomainComingSoon.tsx.
+import { requireInstitutionAdmin } from "@/services/institutions/admin";
+import InstitutionsPanel from "./InstitutionsPanel";
 
-import { BookOpen } from "lucide-react";
-import DomainComingSoon from "../_components/DomainComingSoon";
-
-export default function AdminELearningPage() {
-  return <DomainComingSoon label="E-Learning" icon={BookOpen} />;
+export default async function AdminELearningPage() {
+  await requireInstitutionAdmin();
+  return <div><h1 className="text-2xl font-bold text-gray-900">E-Learning</h1><nav aria-label="E-Learning administration" className="my-6 border-b"><span className="inline-block border-b-2 border-blue-600 px-4 py-3 font-semibold text-blue-700">Institutions</span></nav><InstitutionsPanel /></div>;
 }

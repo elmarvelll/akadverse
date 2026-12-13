@@ -10,6 +10,7 @@
     "postinstall": "node scripts/generate-core-prisma.mjs && prisma generate --schema=prisma/elearning/schema.prisma",
     "start": "next start",
     "lint": "eslint",
+    "pretypecheck": "node scripts/generate-core-prisma.mjs && prisma generate --schema=prisma/elearning/schema.prisma",
     "typecheck": "next typegen && tsc --noEmit",
     "test:productivity": "node --import tsx --experimental-test-module-mocks --test --test-concurrency=1 tests/productivity/operations.test.ts tests/productivity/client.test.ts tests/productivity/academics.test.ts tests/productivity/errors.test.ts tests/productivity/read-cache.test.ts tests/productivity/lifecycle-client.test.ts tests/productivity/notifications.test.ts tests/productivity/task-eligibility.test.ts tests/productivity/scheduling.test.ts",
     "test:productivity:notifications:browser": "node scripts/verify-productivity-notifications.cjs",

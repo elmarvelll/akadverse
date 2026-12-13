@@ -15,6 +15,7 @@ import { getServerSession, type Session } from "next-auth";
 import type { Role } from "@prisma/client";
 import { authOptions } from "@/lib/auth";
 import { unauthorized, forbidden } from "@/lib/service-error";
+import { requireAcademicMembership } from "@/services/institutions/access";
 import { elearningDb } from "@/lib/db/elearning";
 
 // The academic-system roles (AGENTS.md §5). `admin`/`super_admin` are
@@ -37,6 +38,7 @@ export async function requireElearningSession(): Promise<Session> {
   if (!isElearningRole(session.user.role)) {
     throw forbidden("This account doesn't have E-Learning access.");
   }
+  await requireAcademicMembership(session.user.id, session.user.role);
   return session;
 }
 
@@ -62,24 +64,28 @@ export async function requireElearningRole(allowed: readonly ElearningRole[]): P
 // ---------------------------------------------------------------------------
 
 export async function requireStudentProfile(session: Session) {
+  await requireAcademicMembership(session.user.id, session.user.role);
   const profile = await elearningDb.studentProfile.findUnique({ where: { userId: session.user.id } });
   if (!profile) throw forbidden("No student profile found for this account.");
   return profile;
 }
 
 export async function requireFacultyProfile(session: Session) {
+  await requireAcademicMembership(session.user.id, session.user.role);
   const profile = await elearningDb.facultyProfile.findUnique({ where: { userId: session.user.id } });
   if (!profile) throw forbidden("No faculty profile found for this account.");
   return profile;
 }
 
 export async function requireHodProfile(session: Session) {
+  await requireAcademicMembership(session.user.id, session.user.role);
   const profile = await elearningDb.hodProfile.findUnique({ where: { userId: session.user.id } });
   if (!profile) throw forbidden("No HOD profile found for this account.");
   return profile;
 }
 
 export async function requireDapuProfile(session: Session) {
+  await requireAcademicMembership(session.user.id, session.user.role);
   const profile = await elearningDb.dapuProfile.findUnique({ where: { userId: session.user.id } });
   if (!profile) throw forbidden("No DAPU profile found for this account.");
   return profile;

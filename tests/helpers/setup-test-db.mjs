@@ -32,3 +32,6 @@ const elearningEnv = { ELEARNING_DATABASE_URL: elearningUrl, ELEARNING_DIRECT_UR
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/extensions.sql"], elearningEnv);
 prisma(["db", "push", "--skip-generate", `--schema=${ELEARNING_SCHEMA}`], elearningEnv);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/constraints.sql"], elearningEnv);
+
+// Ownership constraints include mapped columns and compound tenant relationships.
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261213_academic_ownership.sql"], elearningEnv);

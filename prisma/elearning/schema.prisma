@@ -59,6 +59,9 @@ datasource db {
 // ---------------------------------------------------------------------------
 
 model AcademicSession {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                String           @id @default(cuid())
   // e.g. "2026/2027"
   name              String           @unique
@@ -90,9 +93,15 @@ model AcademicSession {
   levelAdvisorAssignments  LevelAdvisorAssignment[]
 
   @@index([isCurrent])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 model Semester {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                String          @id @default(cuid())
   academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)
   academicSessionId String
@@ -121,6 +130,9 @@ model Semester {
   @@unique([academicSessionId, sequence])
   @@unique([academicSessionId, name])
   @@index([isCurrent])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // ---------------------------------------------------------------------------
@@ -136,6 +148,9 @@ model Semester {
 // ---------------------------------------------------------------------------
 
 model College {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id          String       @id @default(cuid())
   name        String       @unique
   code        String       @unique
@@ -145,9 +160,15 @@ model College {
 
   // Table kept as "AcademicFaculty" — renamed at the Prisma level only, so no data moves.
   @@map("AcademicFaculty")
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 model Department {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                String          @id @default(cuid())
   college           College         @relation(fields: [collegeId], references: [id], onDelete: Restrict)
   collegeId         String          @map("academicFacultyId")
@@ -165,9 +186,15 @@ model Department {
   @@index([collegeId])
 
   @@unique([collegeId, name])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 model Programme {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id           String     @id @default(cuid())
   department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   departmentId String
@@ -189,6 +216,9 @@ model Programme {
   @@unique([departmentId, name])
   @@index([departmentId])
   @@map("Program")
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // ---------------------------------------------------------------------------
@@ -202,6 +232,9 @@ model Programme {
 // ---------------------------------------------------------------------------
 
 model StudentProfile {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                 String          @id @default(cuid())
   // Core database User.id — application-level reference only, see header.
   userId             String          @unique
@@ -220,6 +253,10 @@ model StudentProfile {
 
   @@index([departmentId])
   @@index([programmeId])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+  @@unique([institutionId, userId])
+
 }
 
 // FacultyProfile covers every `role = faculty` user, including one who
@@ -236,6 +273,9 @@ model StudentProfile {
 // yet per AGENTS.md §39: building it before the workflow that uses it
 // would be guessing at its shape.
 model FacultyProfile {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id             String     @id @default(cuid())
   userId         String     @unique
   department     Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
@@ -263,6 +303,10 @@ model FacultyProfile {
 
   @@index([departmentId])
   @@index([isLevelAdviser])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+  @@unique([institutionId, userId])
+
 }
 
 // One HOD per department at a time, in the same "current responsibility,
@@ -271,21 +315,35 @@ model FacultyProfile {
 // historical assignment model alongside Phase 5 (HOD) if past HODs need to
 // stay queryable.
 model HodProfile {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id           String     @id @default(cuid())
   userId       String     @unique
   department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   departmentId String     @unique
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
+  @@index([institutionId])
+  @@unique([institutionId, id])
+  @@unique([institutionId, userId])
+
 }
 
 // DAPU is university-wide academic administration (AGENTS.md §25) — no
 // departmental scope, so nothing beyond the identity link is needed yet.
 model DapuProfile {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id        String   @id @default(cuid())
   userId    String   @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  @@index([institutionId])
+  @@unique([institutionId, id])
+  @@unique([institutionId, userId])
+
 }
 
 // ---------------------------------------------------------------------------
@@ -298,6 +356,9 @@ model DapuProfile {
 // ---------------------------------------------------------------------------
 
 model Course {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id           String       @id @default(cuid())
   code         String       @unique
   title        String
@@ -321,6 +382,9 @@ model Course {
   curriculumCourses CurriculumCourse[]
 
   @@index([departmentId])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // Who taught a course in a given session/semester — historical by design
@@ -329,6 +393,9 @@ model Course {
 // Phase 5 (HOD) workflow; the model exists now because Phase 2's "My
 // Courses" (AGENTS.md §13) needs to display the lecturer.
 model CourseAssignment {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                String          @id @default(cuid())
   course            Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
   courseId          String
@@ -342,6 +409,9 @@ model CourseAssignment {
 
   @@unique([courseId, academicSessionId, semesterId])
   @@index([facultyUserId])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 enum ResourceType {
@@ -352,6 +422,9 @@ enum ResourceType {
 }
 
 model LearningResource {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                String          @id @default(cuid())
   course            Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
   courseId          String
@@ -368,6 +441,9 @@ model LearningResource {
   updatedAt         DateTime        @updatedAt
 
   @@index([courseId, academicSessionId, semesterId])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // One syllabus per course per session/semester (AGENTS.md §13 — "Syllabus
@@ -375,6 +451,9 @@ model LearningResource {
 // LearningResource since it's a single canonical document per offering,
 // not an open-ended list of uploads.
 model Syllabus {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                String          @id @default(cuid())
   course            Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
   courseId          String
@@ -387,6 +466,9 @@ model Syllabus {
   updatedAt         DateTime        @updatedAt
 
   @@unique([courseId, academicSessionId, semesterId])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // AGENTS.md §15's state machine.
@@ -411,6 +493,9 @@ enum RegistrationStatus {
 // Add/Drop timeframe, APPROVED), never by creating a second registration
 // row for the same session/semester.
 model CourseRegistration {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                String             @id @default(cuid())
   // Core database User.id of the student.
   studentUserId     String
@@ -429,9 +514,15 @@ model CourseRegistration {
 
   @@unique([studentUserId, academicSessionId, semesterId])
   @@index([status])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 model CourseRegistrationItem {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                   String             @id @default(cuid())
   courseRegistration   CourseRegistration @relation(fields: [courseRegistrationId], references: [id], onDelete: Cascade)
   courseRegistrationId String
@@ -440,6 +531,9 @@ model CourseRegistrationItem {
   createdAt            DateTime           @default(now())
 
   @@unique([courseRegistrationId, courseId])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // AGENTS.md §32's workflow. Only PUBLISHED results are ever shown to the
@@ -454,6 +548,9 @@ enum ResultStatus {
 }
 
 model Result {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                String          @id @default(cuid())
   // Core database User.id of the student.
   studentUserId     String
@@ -482,6 +579,9 @@ model Result {
   @@unique([studentUserId, courseId, academicSessionId, semesterId])
   @@index([studentUserId])
   @@index([status])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // AGENTS.md §27 — DAPU-controlled deadlines, stored in the database rather
@@ -501,6 +601,9 @@ enum TimeFrameType {
 }
 
 model AcademicTimeFrame {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                String          @id @default(cuid())
   type              TimeFrameType
   academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)
@@ -513,6 +616,9 @@ model AcademicTimeFrame {
   updatedAt         DateTime        @updatedAt
 
   @@unique([type, academicSessionId, semesterId])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // ---------------------------------------------------------------------------
@@ -538,6 +644,9 @@ enum DayOfWeek {
 }
 
 model TimetableEntry {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                String          @id @default(cuid())
   course            Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
   courseId          String
@@ -557,6 +666,9 @@ model TimetableEntry {
 
   @@index([courseId, academicSessionId, semesterId])
   @@index([isApproved])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // ===========================================================================
@@ -602,6 +714,9 @@ enum CurriculumCourseSource {
 // Container/identity for "this Programme, in this Session + Semester".
 // Individual courses hang off CurriculumCourse, never off this row.
 model Curriculum {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                String           @id @default(cuid())
   programme         Programme        @relation(fields: [programmeId], references: [id], onDelete: Restrict)
   programmeId       String
@@ -627,9 +742,15 @@ model Curriculum {
   @@unique([programmeId, academicSessionId, semesterId, version])
   @@index([status])
   @@index([academicSessionId, semesterId])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 model CurriculumCourse {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id           String               @id @default(cuid())
   curriculum   Curriculum           @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
   curriculumId String
@@ -650,10 +771,16 @@ model CurriculumCourse {
 
   @@unique([curriculumId, courseId])
   @@index([courseId])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // Credit-unit limits by units, not number of courses (spec §38).
 model AcademicRule {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id             String    @id @default(cuid())
   programme      Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
   programmeId    String
@@ -666,12 +793,18 @@ model AcademicRule {
   updatedAt      DateTime  @updatedAt
 
   @@unique([programmeId, level, semesterId])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // Faculty responsibility, not a role: Programme + Level + Session + Semester
 // → one faculty user (spec §27). Supersedes the "current only"
 // FacultyProfile.isLevelAdviser/levelAdviserOf flags.
 model LevelAdvisorAssignment {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                String          @id @default(cuid())
   faculty           FacultyProfile  @relation("AdvisorAssignments", fields: [facultyUserId], references: [userId], onDelete: Restrict)
   facultyUserId     String
@@ -697,10 +830,16 @@ model LevelAdvisorAssignment {
   @@unique([programmeId, level, academicSessionId])
   @@index([facultyUserId])
   @@index([academicSessionId])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // Who held an assignment and when it changed hands, so a change within a session never erases the past.
 model LevelAdvisorAssignmentChange {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                 String                 @id @default(cuid())
   assignment         LevelAdvisorAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   assignmentId       String
@@ -710,10 +849,16 @@ model LevelAdvisorAssignmentChange {
   changedAt          DateTime               @default(now())
 
   @@index([assignmentId])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // The actual teaching instance of a CurriculumCourse (spec §22).
 model CourseOffering {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                  String           @id @default(cuid())
   curriculumCourse    CurriculumCourse @relation(fields: [curriculumCourseId], references: [id], onDelete: Restrict)
   curriculumCourseId  String           @unique
@@ -727,6 +872,9 @@ model CourseOffering {
   materials     CourseMaterial[]
   // Live classes held for THIS offering (see ClassroomSession).
   classrooms    ClassroomSession[]
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 enum OfferingLecturerRole {
@@ -738,6 +886,9 @@ enum OfferingLecturerRole {
 // derives from `role` here (spec §23) — there is no separate coordinator
 // column on CourseOffering to drift out of sync.
 model CourseOfferingLecturer {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id               String               @id @default(cuid())
   courseOffering   CourseOffering       @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)
   courseOfferingId String
@@ -748,16 +899,25 @@ model CourseOfferingLecturer {
 
   @@unique([courseOfferingId, facultyUserId])
   @@index([facultyUserId])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // Possible teaching days — not a timetable (spec §24).
 model CourseOfferingDay {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id               String         @id @default(cuid())
   courseOffering   CourseOffering @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)
   courseOfferingId String
   dayOfWeek        DayOfWeek
 
   @@unique([courseOfferingId, dayOfWeek])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 enum StudentRegistrationStatus {
@@ -775,6 +935,9 @@ enum StudentRegistrationStatus {
 // Runs alongside the legacy CourseRegistration until the workflow is moved
 // over (see docs/elearning/todo/roadmap.md).
 model StudentCourseRegistration {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                      String                    @id @default(cuid())
   studentUserId           String
   courseOffering          CourseOffering            @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
@@ -790,6 +953,9 @@ model StudentCourseRegistration {
   @@unique([studentUserId, courseOfferingId])
   @@index([status])
   @@index([courseOfferingId])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // ===========================================================================
@@ -950,6 +1116,9 @@ enum AiIngestStatus {
 }
 
 model CourseMaterial {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id                       String             @id @default(cuid())
   courseOffering           CourseOffering     @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
   courseOfferingId         String
@@ -978,6 +1147,9 @@ model CourseMaterial {
 
   @@index([courseOfferingId, startWeek])
   @@index([uploadedByFacultyUserId])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // ===========================================================================
@@ -1001,6 +1173,9 @@ enum ClassroomStatus {
 // services/e-learning/classroom/sessions.ts — Prisma can't express a partial
 // unique index).
 model ClassroomSession {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   lessonTopic      String?
   lessonWeekNumber Int?
   lessonDocumentId String?
@@ -1019,6 +1194,9 @@ model ClassroomSession {
 
   @@index([courseOfferingId, status])
   @@index([hostUserId])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 enum ClassroomQuestionStatus {
@@ -1029,6 +1207,9 @@ enum ClassroomQuestionStatus {
 
 // A student's question (raised-hand then typed). Text only for the MVP.
 model ClassroomQuestion {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id            String                  @id @default(cuid())
   session       ClassroomSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   sessionId     String
@@ -1041,16 +1222,24 @@ model ClassroomQuestion {
   votes ClassroomQuestionVote[]
 
   @@index([sessionId, status])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 // "Me too" on someone else's question, so the lecturer sees what most of the class is stuck on.
 model ClassroomQuestionVote {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   question      ClassroomQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
   questionId    String
   studentUserId String
   createdAt     DateTime          @default(now())
 
   @@id([questionId, studentUserId])
+  @@index([institutionId])
+
 }
 
 enum ClassroomPollStatus {
@@ -1060,6 +1249,9 @@ enum ClassroomPollStatus {
 
 // The lecturer's "Do you understand?" check. Anonymous to other students; the lecturer sees counts.
 model ClassroomPoll {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   id        String              @id @default(cuid())
   session   ClassroomSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   sessionId String
@@ -1070,6 +1262,9 @@ model ClassroomPoll {
   responses ClassroomPollResponse[]
 
   @@index([sessionId, status])
+  @@index([institutionId])
+  @@unique([institutionId, id])
+
 }
 
 enum ClassroomPollAnswer {
@@ -1078,6 +1273,9 @@ enum ClassroomPollAnswer {
 }
 
 model ClassroomPollResponse {
+  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
+  institutionId String?
+
   poll          ClassroomPoll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
   pollId        String
   studentUserId String
@@ -1085,6 +1283,8 @@ model ClassroomPollResponse {
   createdAt     DateTime            @default(now())
 
   @@id([pollId, studentUserId])
+  @@index([institutionId])
+
 }
 
 // AkadVerse integration outbox only; never contains AI chunks or service-owned jobs.
@@ -1672,4 +1872,13 @@ model OrchestratorDecision {
   fallbackUsed Boolean @default(false)
   executedAction String?
   createdAt   DateTime @default(now())
+}
+
+// Local reference to the Core Institution ID; no cross-database foreign key.
+// Provisioning/readiness is a reviewed operation, never inferred from an email.
+model AcademicWorkspace {
+  institutionId String @id
+  isReady Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

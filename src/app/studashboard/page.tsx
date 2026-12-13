@@ -58,7 +58,7 @@ const workspaces = [
   {
     id: 6,
     title: "Admin",
-    description: "Platform oversight: users, business verification/blocking, disputes, order events, fines, and reports — currently covers the Marketplace, with other domains on the way.",
+    description: "Platform oversight: institutions, email domains, users, business verification, disputes, orders, and reports.",
     icon: ShieldCheck,
     color: "text-red-500",
     bgColor: "bg-red-50",

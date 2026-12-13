@@ -3,9 +3,8 @@
 // The platform's major workspaces (mirrors src/app/studashboard/page.tsx's
 // own workspace list) as admin-manageable domains — shared between the
 // sidebar and the Overview landing grid so they can never list different
-// domains. Marketplace is the only one with real admin functionality
-// today; the rest are honestly "Coming Soon," same convention as the
-// Overview stat cards' Skill Owners tile — not stubbed as if they worked.
+// domains. Marketplace and E-Learning institution management are available;
+// unfinished domains retain their "Coming Soon" labels.
 
 import { ShoppingBag, BookOpen, Zap, Compass, type LucideIcon } from "lucide-react";
 
@@ -34,12 +33,12 @@ export const ADMIN_DOMAINS: AdminDomain[] = [
   {
     id: "e-learning",
     label: "E-Learning",
-    description: "Course and learning-resource oversight.",
+    description: "Manage institutions, approvals, and role-specific email domains.",
     href: "/studashboard/admin/e-learning",
     icon: BookOpen,
     color: "text-green-500",
     bgColor: "bg-green-50",
-    implemented: false,
+    implemented: true,
   },
   {
     id: "productivity-layer",

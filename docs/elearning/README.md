@@ -57,6 +57,8 @@ Current platform cleanup and classroom lesson assistant: [implementation and rol
 
 ## Where to start
 
+For the source-based inspection dated 24 November 2026, including role workflows, all current schema models, a function catalog, request budgets and optimization findings, start with [E-Learning code inspection and learning guide](inspection/README.md). Its workflow descriptions reflect newer code than several original chapters below.
+
 1. Read this README, then [`architecture.md`](architecture.md).
 2. Read [`data/workflow-states.md`](data/workflow-states.md) — the registration and result state machines that every role-specific system doc refers back to.
 3. Read [`data/schema.md`](data/schema.md) alongside `prisma/elearning/schema.prisma`.
@@ -67,3 +69,5 @@ Concept Explainer endpoint audit, deployment and verification: [integration engi
 ## CCMAS 2023 migration
 
 See [implementation and final reset review](migration/ccmas-2023-implementation-report.md), [source review](migration/ccmas-2023-source-review.md), and [preservation audit](migration/ccmas-2023-audit.md). The approved reset is complete and EEE/CPE/ICE link to CCMAS 2023. DAPU semester allocation and HOD approval remain required before student registration.
+
+- [Institution management and multi-tenant foundation](multitenancy/README.md) — implemented identity/onboarding boundary, migration and remaining academic isolation work.
