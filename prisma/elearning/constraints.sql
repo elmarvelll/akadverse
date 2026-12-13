@@ -93,3 +93,18 @@ DO $$ BEGIN
     ALTER TABLE "RevisionSessionItem" ADD CONSTRAINT "RevisionSessionItem_status_check" CHECK ("status" IN ('PENDING','EVALUATED','REVIEWED','SKIPPED') AND "position" >= 0 AND "cardVersion" >= 0 AND ("status" <> 'REVIEWED' OR "reviewLogId" IS NOT NULL) AND ("status" NOT IN ('EVALUATED','REVIEWED') OR ("evaluation" IS NOT NULL AND "evaluatedAt" IS NOT NULL)));
   END IF;
 END $$;
+
+-- Keep fresh db-push installations aligned with the versioned learning-AI privacy patches.
+-- These tables contain private learning evidence; no direct browser policies are granted.
+ALTER TABLE "AiCallLog" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "LearningMaterialVersion" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "LearningPlan" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "LearningPlanConcept" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "LearningLessonRun" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "LearningLessonAction" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "LearningCoverage" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "LearningMastery" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "LearningEvaluation" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "LearningHintEvent" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "LearningSnapshot" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "OrchestratorDecision" ENABLE ROW LEVEL SECURITY;

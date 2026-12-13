@@ -43,6 +43,7 @@ if (command === "reset") {
 
 console.log("\n▶ Applying E-Learning database constraints (prisma/elearning/constraints.sql)…");
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/constraints.sql"]);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261213_academic_ownership.sql"]);
 
 console.log(`\n✔ Local databases ready. Next: npm run db:local:seed\n`);
 

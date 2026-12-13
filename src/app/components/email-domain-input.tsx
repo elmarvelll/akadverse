@@ -1,17 +1,15 @@
 // src/app/components/email-domain-input.tsx
 //
-// SIGN-UP email field (AGENTS.md §8). The person types only the part before the "@"; the domain after it is FIXED and
-// comes from the Role chosen in the separate Role field (Student -> stu.cu.edu.ng, etc. — see
-// src/lib/account-domains.ts). It is shown as plain, non-editable text attached to the input, and the complete resulting
-// address is displayed underneath so it is always obvious what will be used. The server rebuilds and re-checks the
-// address itself; this component only displays it. (Login does NOT use this: it accepts any email.)
+// Signup receives the effective institution/role domain from the backend.
+// Login continues to accept a complete stored email address.
 
 "use client";
 
 import { Mail } from "lucide-react";
-import { getAccountType, type AccountTypeRole } from "@/lib/account-domains";
+import { type AccountTypeRole } from "@/lib/account-domains";
 
 interface EmailDomainInputProps {
+  domain: string;
   localPart: string;
   onLocalPartChange: (value: string) => void;
   // The selected role decides the domain.
@@ -19,8 +17,7 @@ interface EmailDomainInputProps {
   isDarkMode: boolean;
 }
 
-export function EmailDomainInput({ localPart, onLocalPartChange, accountType, isDarkMode }: EmailDomainInputProps) {
-  const domain = getAccountType(accountType).domain.toLowerCase();
+export function EmailDomainInput({ domain, localPart, onLocalPartChange, isDarkMode }: EmailDomainInputProps) {
   const inputClasses = isDarkMode
     ? "bg-[#171717] border-[#262626] text-white placeholder-[#a3a3a3]"
     : "bg-white border-gray-300 text-gray-900 placeholder-gray-500";
@@ -47,12 +44,12 @@ export function EmailDomainInput({ localPart, onLocalPartChange, accountType, is
         <span
           id="su-email-domain"
           data-testid="email-domain"
-          title="The domain is set by your role"
+          title="The domain is set by your institution and role"
           className={`shrink-0 flex items-center border-l px-3 text-base sm:text-sm font-medium select-none ${
             isDarkMode ? "border-[#262626] bg-[#1f1f1f] text-[#e5e5e5]" : "border-gray-300 bg-gray-50 text-gray-900"
           }`}
         >
-          @{domain}
+          <select aria-label="Email domain" value={domain} onChange={() => {}} className="max-w-44 bg-transparent text-sm"><option value={domain}>@{domain}</option></select>
         </span>
       </div>
       {localPart.trim() ? (
@@ -63,7 +60,7 @@ export function EmailDomainInput({ localPart, onLocalPartChange, accountType, is
         </div>
       ) : (
         <p className={`mt-1.5 text-xs ${isDarkMode ? "text-[#a3a3a3]" : "text-gray-600"}`}>
-          Type the part before the @ — the domain is set by the role you choose above.
+          Type the part before the @ — the domain is set by the institution and role you choose above.
         </p>
       )}
     </div>

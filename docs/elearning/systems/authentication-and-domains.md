@@ -1,5 +1,11 @@
 # System: Authentication & Account-Type Domains
 
+> Historical single-institution behavior below has been superseded by the
+> [institution foundation](../multitenancy/README.md). Signup now requires an
+> approved institution and resolves role domains from the database. Staff signup
+> no longer promotes the development email account. Existing credentials remain
+> valid; academic access requires a reviewed verified membership.
+
 ## Purpose
 
 One AkadVerse-wide login (NextAuth — `src/lib/auth.ts`) serves both Marketplace and E-Learning. This doc covers **sign-up**: the Role field that fixes the email domain, the emailed OTP that **every account type** (Student, Faculty, HOD, DAPU) must enter before its account exists, and how a new student is created across the two databases. **Login is a normal email + password form that accepts any email** — it has no role or domain selector.

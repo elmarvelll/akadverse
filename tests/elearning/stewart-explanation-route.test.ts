@@ -16,7 +16,7 @@ let scenario: Awaited<ReturnType<typeof courseScenario>>;
 const originalFetch = globalThis.fetch;
 let requests: { path: string; init?: RequestInit }[];
 beforeEach(async () => {
-  scenario = await courseScenario(); context = scenario.ctx;
+  scenario = await courseScenario({ institutionalIdentity: true }); context = scenario.ctx;
   signInAs({ id: scenario.studentId, email: "student@example.test" });
   requests = [];
   process.env.CONCEPT_EXPLAINER_API_URL = "https://concept.example.test";

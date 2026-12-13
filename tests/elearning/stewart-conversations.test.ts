@@ -27,7 +27,7 @@ before(async () => {
   ({ POST: upload } = await import("@/app/api/e-learning/stewart/attachments/route"));
 });
 beforeEach(async () => {
-  scenario = await courseScenario(); academicContext = scenario.ctx;
+  scenario = await courseScenario({ institutionalIdentity: true }); academicContext = scenario.ctx;
   signInAs({ id: scenario.studentId, email: "student@example.test" }); calls = []; fail = false; gate = undefined; uploadedIds = [];
   process.env.CONCEPT_EXPLAINER_API_URL = "https://concept.example.test"; process.env.AI_SERVICE_API_KEY = "test-key";
   globalThis.fetch = async (url, init) => {

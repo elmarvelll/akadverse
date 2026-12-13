@@ -1,3 +1,7 @@
+// Legacy single-institution compatibility and migration constants. Live signup
+// resolves domains through services/institutions/access.ts; these domain helpers
+// must not be used to authorize new institutional registrations.
+
 // src/lib/account-domains.ts
 //
 // The login/signup "local part + account type" email-domain scheme

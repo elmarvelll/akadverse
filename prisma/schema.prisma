@@ -45,6 +45,7 @@ enum Role {
 }
 
 model User {
+  institutionMembership InstitutionMembership?
   buddyListings BuddyListing[]
   buddyApplications BuddyApplication[]
   id                        String                  @id @default(uuid())
@@ -1997,4 +1998,56 @@ model BuddyApplication {
   @@unique([listingId, userId])
   @@index([userId, status, createdAt])
   @@index([listingId, status])
+}
+
+// Institutional identity belongs to E-Learning membership, not the global account.
+model Institution {
+  id                 String                  @id @default(cuid())
+  name               String
+  identityKey        String                  @unique
+  slug               String                  @unique
+  country            String
+  countryCode        String
+  website            String?
+  defaultDomain      String
+  discoveredDomains  String[]
+  isApproved         Boolean                 @default(false)
+  isActive           Boolean                 @default(true)
+  approvedAt         DateTime?
+  approvedByUserId   String?
+  // Only the reviewed legacy backfill can assign this key. New tenants stay blocked.
+  legacyWorkspaceKey String?                 @unique
+  roleDomains        InstitutionRoleDomain[]
+  memberships        InstitutionMembership[]
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+
+  @@index([isApproved, isActive, name])
+}
+
+model InstitutionRoleDomain {
+  id            String      @id @default(cuid())
+  institutionId String
+  role          Role
+  customDomain  String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([institutionId, role])
+}
+
+model InstitutionMembership {
+  id              String      @id @default(cuid())
+  userId          String      @unique
+  institutionId   String
+  requestedRole   Role
+  isActive        Boolean     @default(true)
+  emailVerifiedAt DateTime?
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([institutionId, isActive])
 }

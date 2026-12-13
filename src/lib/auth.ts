@@ -22,7 +22,6 @@ import GoogleProvider from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import { prisma, corePrismaMatchesCurrentEnvironment } from "@/lib/prisma";
 import { isAdminEmail } from "@/lib/admin-identity";
-import { isEmailForRole } from "@/lib/account-domains";
 import { createGoogleSignupToken } from "@/services/auth/student-signup/google-signup-token";
 import { createDevelopmentLoginProvider } from "@/lib/dev-login";
 import { DEV_LOGIN_PROVIDER_ID, hasGoogleCredentials, isDedicatedTestStudent, requireDevLoginSetup } from "@/lib/dev-login-policy";
@@ -165,10 +164,12 @@ export const authOptions: NextAuthOptions = {
             lastName: true,
             role: true,
             isAdmin: true,
+            institutionMembership: { select: { institutionId: true } },
           },
         });
 
         if (dbUser) {
+          token.institutionId = dbUser.institutionMembership?.institutionId ?? null;
           token.id = dbUser.id;
           token.email = dbUser.email;
           token.name = `${dbUser.firstName} ${dbUser.lastName}`;
@@ -203,6 +204,7 @@ export const authOptions: NextAuthOptions = {
         session.user.name = token.name as string;
         session.user.firstName = token.firstName as string;
         session.user.role = token.role;
+        session.user.institutionId = token.institutionId ?? null;
         // Derived from the server-signed token's email as well, so sessions that
         // pre-date this rule pick it up without a fresh sign-in.
         session.user.isAdmin = token.devLogin ? false : (token.isAdmin as boolean) || isAdminEmail(token.email);
@@ -218,7 +220,7 @@ export const authOptions: NextAuthOptions = {
         const email = user.email?.trim().toLowerCase();
         if (!email) return false; // reject sign-in if Google didn't give us an email
         // Only an email Google itself has verified counts as an identity.
-        if ((profile as { email_verified?: boolean } | undefined)?.email_verified === false) return "/signup?error=google_unverified";
+        if ((profile as { email_verified?: boolean } | undefined)?.email_verified !== true) return "/signup?error=google_unverified";
 
         const existingUser = await prisma.user.findUnique({ where: { email }, select: { id: true } });
         if (existingUser) return true; // an existing account: a normal session, no OTP again
@@ -226,7 +228,7 @@ export const authOptions: NextAuthOptions = {
         // A NEW Google user is never created here. Google alone doesn't grant access: it must be an institutional
         // student address, and the sign-up still needs the student's academic details + an emailed OTP. The verified
         // identity is handed to /signup in a short-lived, server-signed token (never a typed email).
-        if (!isEmailForRole(email, "student")) return "/signup?error=google_domain";
+        // Institution is explicitly selected at signup and its current domain checked there.
         const nameParts = user.name?.trim().split(/\s+/) ?? [];
         const token = await createGoogleSignupToken({ email, firstName: nameParts[0] ?? "", lastName: nameParts.slice(1).join(" ") });
         return `/signup?google=${encodeURIComponent(token)}`;
