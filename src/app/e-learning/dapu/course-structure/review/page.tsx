@@ -12,6 +12,7 @@ import { listStructuresForReview } from "@/services/e-learning/dapu/curriculum/l
 import CourseMeta from "@/app/e-learning/_components/CourseMeta";
 import PublishPanel, { PublishOne } from "./PublishPanel";
 import { publishStructuresAction } from "./actions";
+import { Dropdown } from "@/app/components/dropdown";
 
 type Params = { department?: string; programme?: string; session?: string; semester?: string; curriculum?: string; ok?: string; error?: string };
 
@@ -22,7 +23,6 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   PUBLISHED: { label: "Published to students", cls: "bg-green-200 text-green-950" },
   VALIDATED: { label: "Validated", cls: "bg-gray-200 text-gray-900" },
 };
-const select = "border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-900 min-w-0";
 
 // Continue Editing target: the exact saved structure (same programme, session, semester) at the given level.
 function editHref(s: { programme: { department: { collegeId: string }; departmentId?: string }; programmeId: string; academicSessionId: string; semesterId: string; byLevel: { level: number }[] }, level?: number) {
@@ -52,16 +52,16 @@ export default async function ReviewSavedCoursesPage({ searchParams }: { searchP
 
       <form method="get" className="rounded-2xl border border-gray-200 bg-white p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
         <label className="text-xs font-semibold text-gray-800 space-y-1 block">Department
-          <select name="department" defaultValue={q.department ?? ""} className={`${select} w-full`}><option value="">All departments</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
+          <Dropdown name="department" defaultValue={q.department ?? ""} options={[{ value: "", label: "All departments" }, ...departments.map((d) => ({ value: d.id, label: d.name }))]} className="mt-1" />
         </label>
         <label className="text-xs font-semibold text-gray-800 space-y-1 block">Programme
-          <select name="programme" defaultValue={q.programme ?? ""} className={`${select} w-full`}><option value="">All programmes</option>{programmes.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.code})</option>)}</select>
+          <Dropdown name="programme" defaultValue={q.programme ?? ""} options={[{ value: "", label: "All programmes" }, ...programmes.map((p) => ({ value: p.id, label: `${p.name} (${p.code})` }))]} className="mt-1" />
         </label>
         <label className="text-xs font-semibold text-gray-800 space-y-1 block">Session
-          <select name="session" defaultValue={q.session ?? ""} className={`${select} w-full`}><option value="">All sessions</option>{sessions.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+          <Dropdown name="session" defaultValue={q.session ?? ""} options={[{ value: "", label: "All sessions" }, ...sessions.map((s) => ({ value: s.id, label: s.name }))]} className="mt-1" />
         </label>
         <label className="text-xs font-semibold text-gray-800 space-y-1 block">Semester
-          <select name="semester" defaultValue={q.semester ?? ""} className={`${select} w-full`}><option value="">All semesters</option>{sessions.flatMap((s) => s.semesters.map((m) => <option key={m.id} value={m.id}>{s.name} · {m.name}</option>))}</select>
+          <Dropdown name="semester" defaultValue={q.semester ?? ""} options={[{ value: "", label: "All semesters" }, ...sessions.flatMap((s) => s.semesters.map((m) => ({ value: m.id, label: `${s.name} · ${m.name}` })))]} className="mt-1" />
         </label>
         <button className="px-4 py-2 rounded-lg bg-gray-900 text-white text-sm font-semibold hover:bg-black">Apply filters</button>
       </form>

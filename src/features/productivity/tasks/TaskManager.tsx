@@ -20,6 +20,7 @@ import { TaskStatusTabs } from "./TaskStatusTabs";
 import { TaskCard } from "./TaskCard";
 import { TaskDetailActions } from "./TaskDetailActions";
 import { localNow } from "../schedule/domain";
+import { Dropdown } from "@/app/components/dropdown";
 
 function Deadline({ task }: { task: Task }) {
   return <>{task.dueDate ? <>{formatDate(task.dueDate, true)}{task.dueTime ? ` · ${task.dueTime}` : " · Date only"}</> : "No deadline"}</>;
@@ -102,8 +103,8 @@ export function TaskManager({ initialTaskId }: { initialTaskId?: string }) {
         {analytics ? analyticsTasks ? <AnalyticsPanel kind="tasks" student={student} tasks={analyticsTasks} /> : <section role="status">{analyticsError || "Loading task analytics..."}{analyticsError && <button onClick={() => setAnalyticsRetry(value => value + 1)}>Retry analytics</button>}</section> : <section className="schedule-panel" aria-label="Tasks">
           <div className="panel-toolbar"><TaskStatusTabs status={status} counts={counts} onSelect={value => { setStatus(value); setPage(0); }} /></div>
           <div className="task-filters">
-            {(status === "completed" || status === "missed") && <label>Habit history<select value={historyPeriod} onChange={event => { setHistoryPeriod(event.target.value as HabitHistoryPeriod); setPage(0); }}><option value="all">All time</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option></select></label>}
-            <label>Sort by<select value={sort} onChange={event => { setSort(event.target.value as TaskSort); setPage(0); }}><option value="newest">Newest created</option><option value="oldest">Oldest created</option><option value="due-earliest">Earliest intended completion</option><option value="due-latest">Latest intended completion</option><option value="priority-high">Highest priority first</option><option value="priority-low">Lowest priority first</option></select></label>
+            {(status === "completed" || status === "missed") && <label>Habit history<Dropdown value={historyPeriod} onChange={value => { setHistoryPeriod(value as HabitHistoryPeriod); setPage(0); }} options={[{ value: "all", label: "All time" }, { value: "today", label: "Today" }, { value: "week", label: "This week" }, { value: "month", label: "This month" }]} className="mt-1" /></label>}
+            <label>Sort by<Dropdown value={sort} onChange={value => { setSort(value as TaskSort); setPage(0); }} options={[{ value: "newest", label: "Newest created" }, { value: "oldest", label: "Oldest created" }, { value: "due-earliest", label: "Earliest intended completion" }, { value: "due-latest", label: "Latest intended completion" }, { value: "priority-high", label: "Highest priority first" }, { value: "priority-low", label: "Lowest priority first" }]} className="mt-1" /></label>
           </div>
           <div className="event-list" role="tabpanel" id="task-status-panel" aria-labelledby={`task-tab-${status}`} tabIndex={0} aria-busy={busy || refreshing}>
             <RefreshIndicator active={refreshing || loadingAdditional} label={loadingAdditional ? "Loading this task page..." : "Refreshing tasks..."}/>

@@ -2,8 +2,7 @@
 //
 // Student sign-up: details -> emailed 6-digit OTP -> account created (Main DB User + E-Learning StudentProfile) -> signed in.
 //
-// The form never decides anything security-relevant: the server rebuilds the email from local part + the Student role,
-// re-checks the domain, and re-validates College -> Department -> Programme -> Level against the E-Learning database.
+// The form never decides anything security-relevant: the server re-checks the email and re-validates College -> Department -> Programme -> Level against the E-Learning database.
 // A new Google user arrives here with a server-signed `googleToken`; their institutional email is shown locked
 // (from the token, not typed) and no password is asked for.
 
@@ -11,38 +10,35 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Hash, User } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { isAxiosError } from "axios";
 import api from "@/lib/axios";
-import { EmailDomainInput } from "../components/email-domain-input";
 import { PasswordInput } from "../components/password-input";
 import { AuthSelect } from "../components/auth-select";
+import { Alert, Button, Field, SectionLabel, TextInput } from "../components/auth/ui";
+import { ArrowRightIcon, GoogleMark, IdCardIcon, MailIcon, UserIcon } from "../components/auth/icons";
 import { SignupOtpStep } from "./SignupOtpStep";
-import type { AccountTypeRole } from "@/lib/account-domains";
+import type { SignupStep } from "./types";
 
 interface Options {
   colleges: { id: string; code: string; name: string }[];
   departments: { id: string; collegeId: string; name: string }[];
   programmes: { id: string; departmentId: string; code: string; name: string }[];
   levels: { value: number; label: string }[];
-  studentDomain: string;
 }
 
 const messageOf = (err: unknown, fallback: string) => (isAxiosError<{ error?: string }>(err) && err.response?.data?.error) || fallback;
 
 export function StudentSignup({
-  isDarkMode,
-  localPart,
-  onLocalPartChange,
-  accountType,
+  email,
+  onEmailChange,
   googleToken,
+  onStepChange,
 }: {
-  isDarkMode: boolean;
-  localPart: string;
-  onLocalPartChange: (v: string) => void;
-  accountType: AccountTypeRole;
+  email: string;
+  onEmailChange: (v: string) => void;
   googleToken: string | null;
+  onStepChange?: (step: SignupStep) => void;
 }) {
   const router = useRouter();
   const [options, setOptions] = useState<Options | null>(null);
@@ -60,7 +56,11 @@ export function StudentSignup({
   const [programmeId, setProgrammeId] = useState("");
   const [level, setLevel] = useState("");
 
-  const [step, setStep] = useState<"details" | "otp">("details");
+  const [step, setStepState] = useState<SignupStep>("details");
+  const setStep = (s: SignupStep) => {
+    setStepState(s);
+    onStepChange?.(s);
+  };
   const [pending, setPending] = useState<{ id: string; email: string; mode: "create" | "link"; cooldown: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -84,12 +84,6 @@ export function StudentSignup({
   const departments = useMemo(() => options?.departments.filter((d) => d.collegeId === collegeId) ?? [], [options, collegeId]);
   const programmes = useMemo(() => options?.programmes.filter((p) => p.departmentId === departmentId) ?? [], [options, departmentId]);
 
-  const input = `w-full px-4 py-3 border rounded-2xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition text-base sm:text-sm ${
-    isDarkMode ? "bg-[#171717] border-[#262626] text-white placeholder-[#a3a3a3]" : "bg-white border-gray-300 text-gray-900 placeholder-gray-500"
-  }`;
-  const labelCls = `mb-1.5 block text-xs font-semibold ${isDarkMode ? "text-[#d4d4d4]" : "text-gray-800"}`;
-  const muted = isDarkMode ? "text-[#a3a3a3]" : "text-gray-600";
-
   const sendDetails = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -97,7 +91,7 @@ export function StudentSignup({
     try {
       const { data } = await api.post("/signup/student/start", {
         firstName, lastName, matricNumber: matric, collegeId, departmentId, programmeId, level: Number(level),
-        ...(googleToken ? { googleToken } : { localPart, password }),
+        ...(googleToken ? { googleToken } : { email, password }),
       });
       setPending({ id: data.pendingId, email: data.email, mode: data.mode, cooldown: data.resendAfterSeconds });
       setStep("otp");
@@ -119,17 +113,11 @@ export function StudentSignup({
     router.push(res?.error ? "/login" : "/");
   };
 
-  const primary = "w-full py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-full transition disabled:opacity-50 disabled:cursor-not-allowed mt-2";
-  const errorBox = error && (
-    <div role="alert" className={`text-sm p-3 rounded-lg ${isDarkMode ? "text-red-300 bg-red-900/30" : "text-red-800 bg-red-100"}`}>{error}</div>
-  );
-
   // ------------------------------- step 2: the code ----------------------------------------------------------------
   if (step === "otp" && pending) {
     return (
       <SignupOtpStep
         key={pending.id}
-        isDarkMode={isDarkMode}
         email={pending.email}
         pendingId={pending.id}
         initialCooldown={pending.cooldown}
@@ -138,9 +126,9 @@ export function StudentSignup({
         onVerified={afterVerified}
         onBack={() => { setStep("details"); setError(""); }}
         notice={pending.mode === "link" && (
-          <p className={`text-sm rounded-lg p-3 ${isDarkMode ? "bg-blue-500/15 text-blue-200" : "bg-blue-50 text-blue-900"}`}>
-            You already have an AkadVerse account with this email. We&apos;ll add your student profile to it — your existing password stays the same.
-          </p>
+          <Alert tone="info">
+            You already have an Akadverse account with this email. We&apos;ll add your student profile to it — your existing password stays the same.
+          </Alert>
         )}
       />
     );
@@ -148,89 +136,87 @@ export function StudentSignup({
 
   // ------------------------------- step 1: details -----------------------------------------------------------------
   if (googleToken && googleError) {
-    return <div role="alert" className={`text-sm p-3 rounded-lg ${isDarkMode ? "text-red-300 bg-red-900/30" : "text-red-800 bg-red-100"}`}>{googleError}</div>;
+    return <Alert>{googleError}</Alert>;
   }
   return (
     <form onSubmit={sendDetails} className="space-y-4" data-testid="student-form">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="min-w-0">
-          <label htmlFor="su-first" className={labelCls}>First name</label>
-          <div className="relative">
-            <User className={`absolute left-4 top-1/2 -translate-y-1/2 ${muted}`} size={18} />
-            <input id="su-first" type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} required autoComplete="given-name" className={`${input} pl-11`} placeholder="First name" />
-          </div>
-        </div>
-        <div className="min-w-0">
-          <label htmlFor="su-last" className={labelCls}>Last name</label>
-          <div className="relative">
-            <User className={`absolute left-4 top-1/2 -translate-y-1/2 ${muted}`} size={18} />
-            <input id="su-last" type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} required autoComplete="family-name" className={`${input} pl-11`} placeholder="Last name" />
-          </div>
-        </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="First name" htmlFor="su-first">
+          <TextInput id="su-first" icon={<UserIcon />} type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} required autoComplete="given-name" placeholder="Bolu" />
+        </Field>
+        <Field label="Last name" htmlFor="su-last">
+          <TextInput id="su-last" icon={<UserIcon />} type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} required autoComplete="family-name" placeholder="Adeleye" />
+        </Field>
       </div>
 
       {googleToken ? (
-        <div>
-          <span className={labelCls}>Email (verified by Google)</span>
-          <div className={`rounded-xl px-3 py-2.5 text-sm font-semibold break-all ${isDarkMode ? "bg-blue-500/15 text-blue-200" : "bg-blue-50 text-blue-800"}`} data-testid="full-email">
-            {google?.email ?? "…"}
+        <Field label="Email (verified by Google)">
+          <div className="akv-chip !mt-0" data-testid="full-email">
+            <GoogleMark size={16} />
+            <span className="min-w-0 break-all">{google?.email ?? "…"}</span>
           </div>
-        </div>
+        </Field>
       ) : (
-        <div>
-          <span className={labelCls}>Email</span>
-          <EmailDomainInput localPart={localPart} onLocalPartChange={onLocalPartChange} accountType={accountType} isDarkMode={isDarkMode} />
-        </div>
+        <Field label="Institutional email" htmlFor="su-email" hint="Use the email address your university gave you.">
+          <TextInput
+            id="su-email" icon={<MailIcon />} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+            placeholder="you@university.edu" value={email} onChange={(e) => onEmailChange(e.target.value)} required
+          />
+        </Field>
       )}
 
+      <SectionLabel>Academic details</SectionLabel>
+
       {optionsError && (
-        <div role="alert" className={`flex flex-wrap items-center justify-between gap-2 rounded-lg p-3 text-sm ${isDarkMode ? "bg-red-900/30 text-red-300" : "bg-red-100 text-red-800"}`}>
-          <span>{optionsError}</span>
-          <button type="button" onClick={() => { setOptionsError(""); setOptionsTry((t) => t + 1); }} className="font-semibold underline">Try again</button>
-        </div>
+        <Alert
+          action={
+            <button type="button" onClick={() => { setOptionsError(""); setOptionsTry((t) => t + 1); }} className="shrink-0 font-semibold underline">
+              Try again
+            </button>
+          }
+        >
+          {optionsError}
+        </Alert>
       )}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <AuthSelect
-          id="su-college" label="College" placeholder="Select college" isDarkMode={isDarkMode} loading={!options && !optionsError}
+          id="su-college" label="College" placeholder="Select college" loading={!options && !optionsError}
           value={collegeId} onChange={(v) => { setCollegeId(v); setDepartmentId(""); setProgrammeId(""); }}
           options={(options?.colleges ?? []).map((c) => ({ value: c.id, label: `${c.code} — ${c.name}` }))}
         />
         <AuthSelect
-          id="su-department" label="Department" placeholder="Select department" isDarkMode={isDarkMode}
+          id="su-department" label="Department" placeholder={collegeId ? "Select department" : "Choose a college first"}
           value={departmentId} onChange={(v) => { setDepartmentId(v); setProgrammeId(""); }} disabled={!collegeId}
           options={departments.map((d) => ({ value: d.id, label: d.name }))}
         />
         <AuthSelect
-          id="su-programme" label="Programme" placeholder="Select programme" isDarkMode={isDarkMode}
+          id="su-programme" label="Programme" placeholder={departmentId ? "Select programme" : "Choose a department first"}
           value={programmeId} onChange={setProgrammeId} disabled={!departmentId}
           options={programmes.map((p) => ({ value: p.id, label: p.name }))}
         />
         <AuthSelect
-          id="su-level" label="Level" placeholder="Select level" isDarkMode={isDarkMode} loading={!options && !optionsError}
+          id="su-level" label="Level" placeholder="Select level" loading={!options && !optionsError}
           value={level} onChange={setLevel}
           options={(options?.levels ?? []).map((l) => ({ value: String(l.value), label: l.label }))}
         />
       </div>
 
-      <div className="min-w-0">
-        <label htmlFor="su-matric" className={labelCls}>Matric number</label>
-        <div className="relative">
-          <Hash className={`absolute left-4 top-1/2 -translate-y-1/2 ${muted}`} size={18} />
-          <input id="su-matric" type="text" value={matric} onChange={(e) => setMatric(e.target.value)} required autoCapitalize="characters" autoCorrect="off" className={`${input} pl-11`} placeholder="Matric number" />
-        </div>
-      </div>
+      <Field label="Matric number" htmlFor="su-matric">
+        <TextInput id="su-matric" icon={<IdCardIcon />} type="text" value={matric} onChange={(e) => setMatric(e.target.value)} required autoCapitalize="characters" autoCorrect="off" placeholder="e.g. 21CG029384" />
+      </Field>
 
       {!googleToken && (
-        <div>
-          <span className={labelCls}>Password</span>
-          <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" isDarkMode={isDarkMode} minLength={8} />
-        </div>
+        <Field label="Password" htmlFor="su-password">
+          <PasswordInput id="su-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} autoComplete="new-password" showStrength />
+        </Field>
       )}
 
-      {errorBox}
-      <button type="submit" disabled={busy || !options} className={primary}>
-        {busy ? "Sending code…" : !options && !optionsError ? "Loading form…" : "Send verification code"}
-      </button>
+      {error && <Alert>{error}</Alert>}
+      <Button type="submit" disabled={busy || !options} loading={busy} loadingText="Sending code…" className="!mt-6">
+        {!options && !optionsError ? "Loading form…" : (<>Send verification code <ArrowRightIcon size={18} /></>)}
+      </Button>
+      <p className="akv-faint text-center text-[12.5px]">We&apos;ll email a 6-digit code to confirm the address is yours.</p>
     </form>
   );
 }
+

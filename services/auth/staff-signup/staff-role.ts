@@ -10,16 +10,21 @@
 // Gated on BOTH the exact local part AND non-production so it can never become a production privilege-escalation path —
 // with NODE_ENV=production (as any real deployment has) this returns null for everyone.
 
-import { accountTypeForEmail } from "@/lib/account-domains";
-
 export const DEV_TEST_LOCAL_PART = "marvelousifezue31";
+// The test account's own addresses (scripts/elearning-seed.ts links profiles to them). Not a rule for anyone else.
+export const DEV_TEST_DOMAINS: Record<"student" | StaffAccountType, string> = {
+  student: "stu.cu.edu.ng",
+  faculty: "faculty.cu.edu.ng",
+  hod: "hodeie.cu.stu.ng",
+  dapu: "dapu.cu.edu.ng",
+};
 
 export type StaffAccountType = "faculty" | "hod" | "dapu";
 export const STAFF_ACCOUNT_TYPES: readonly StaffAccountType[] = ["faculty", "hod", "dapu"];
 
 // The role to store on the new User, or null for "the schema default". Derived only from the already-validated email.
 export function roleGrantedAtSignup(email: string): StaffAccountType | null {
-  if (process.env.NODE_ENV === "production" || email.split("@")[0] !== DEV_TEST_LOCAL_PART) return null;
-  const type = accountTypeForEmail(email);
-  return type && type !== "student" ? type : null;
+  const [localPart, domain] = email.split("@");
+  if (process.env.NODE_ENV === "production" || localPart !== DEV_TEST_LOCAL_PART) return null;
+  return STAFF_ACCOUNT_TYPES.find((type) => DEV_TEST_DOMAINS[type] === domain) ?? null;
 }

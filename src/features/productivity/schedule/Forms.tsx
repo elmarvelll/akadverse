@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { SlotConflictError, duration, type Conflict, type EventInput, type PersonalEvent, type SchedulingOptions, type Student, type SubSchedule } from "./domain";
+import { Dropdown } from "@/app/components/dropdown";
 export function Dialog({
   title,
   children,
@@ -184,25 +185,16 @@ export function EventForm({
           </label>
           <label>
             Sub-category
-            <select
+            <Dropdown
               required
-              value={draft.subScheduleId || ""}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  subScheduleId: e.target.value || undefined,
-                })
-              }
-            >
-              <option value="" disabled>Select an existing sub-category</option>
-              {schedules.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+              placeholder="Select an existing sub-category"
+              value={draft.subScheduleId ?? ""}
+              onChange={(subScheduleId) => setDraft({ ...draft, subScheduleId })}
+              options={schedules.map((s) => ({ value: s.id, label: s.name }))}
+              className="mt-1"
+            />
           </label>
-          {replanning && <label>Rescheduling<select value={scheduling.mode} onChange={e => { setScheduling(e.target.value === "smart" ? { mode: "smart", durationMinutes: duration(draft.slot), earliest: "08:00", latest: "22:00" } : { mode: "manual" }); setConflicts([]); setAllowConflicts(false); setError(""); }}><option value="manual">Manual — choose a time</option><option value="smart">Smart — find a free slot</option></select></label>}
+          {replanning && <label>Rescheduling<Dropdown value={scheduling.mode} onChange={mode => { setScheduling(mode === "smart" ? { mode: "smart", durationMinutes: duration(draft.slot), earliest: "08:00", latest: "22:00" } : { mode: "manual" }); setConflicts([]); setAllowConflicts(false); setError(""); }} options={[{ value: "manual", label: "Manual — choose a time" }, { value: "smart", label: "Smart — find a free slot" }]} className="mt-1" /></label>}
           <label>
             Date
             <input
@@ -264,19 +256,12 @@ export function EventForm({
           </div>}
           <label>
             Priority
-            <select
+            <Dropdown
               value={draft.priority}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  priority: e.target.value as EventInput["priority"],
-                })
-              }
-            >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-            </select>
+              onChange={(priority) => setDraft({ ...draft, priority: priority as EventInput["priority"] })}
+              options={[{ value: "low", label: "Low" }, { value: "medium", label: "Medium" }, { value: "high", label: "High" }]}
+              className="mt-1"
+            />
           </label>
           {event && event.slot.date !== draft.slot.date && (
             <p className="notice">

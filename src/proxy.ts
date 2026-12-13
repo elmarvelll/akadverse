@@ -38,7 +38,7 @@ import type { Role } from "@prisma/client";
 import { canUseDevSession } from "@/lib/dev-login-policy";
 
 // Page routes that must stay reachable without being signed in.
-const PUBLIC_PAGE_PATHS = ["/login", "/signup"];
+const PUBLIC_PAGE_PATHS = ["/login", "/signup", "/forgot-password"];
 
 // API path prefixes that must stay reachable without being signed in.
 // /api/webhooks is Paystack calling us directly (see
@@ -47,7 +47,7 @@ const PUBLIC_PAGE_PATHS = ["/login", "/signup"];
 // Cron calling us on schedule (see vercel.json) — same situation, no
 // session cookie, authenticated instead via a shared secret checked in
 // src/lib/cron-auth.ts.
-const PUBLIC_API_PREFIXES = ["/api/auth", "/api/register", "/api/signup", "/api/webhooks", "/api/cron"];
+const PUBLIC_API_PREFIXES = ["/api/auth", "/api/register", "/api/signup", "/api/password-reset", "/api/webhooks", "/api/cron"];
 
 // Where a signed-in user's role sends them when they land on "/". Faculty
 // and admin routes are simple "coming soon" pages for now — see

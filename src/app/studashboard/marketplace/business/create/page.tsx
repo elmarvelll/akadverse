@@ -21,6 +21,7 @@ import BankDetailsFields from "../_components/BankDetailsFields";
 import DeliveryDaysField from "../_components/DeliveryDaysField";
 import type { BusinessFormValues, BusinessSummary } from "@/types/business";
 import MarketplacePageShell from "@/app/studashboard/marketplace/_components/MarketplacePageShell";
+import { Dropdown } from "@/app/components/dropdown";
 
 type SubmitState = "idle" | "submitting" | "success" | "error";
 
@@ -43,7 +44,7 @@ export default function CreateBusinessPage() {
   const [createdBusiness, setCreatedBusiness] = useState<BusinessSummary | null>(null);
 
   const updateField = (key: keyof BusinessFormValues) => (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     setForm((current) => ({ ...current, [key]: e.target.value }));
   };
@@ -127,23 +128,16 @@ export default function CreateBusinessPage() {
               <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="industry">
                 Category
               </label>
-              <select
+              <Dropdown
                 id="industry"
+                size="lg"
                 value={form.industry}
-                onChange={updateField("industry")}
+                onChange={(industry) => setForm((current) => ({ ...current, industry }))}
                 required
                 disabled={status === "submitting"}
-                className="w-full px-4 py-3 border border-gray-400 rounded-xl text-sm text-gray-900 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition disabled:opacity-60"
-              >
-                <option value="" disabled>
-                  Select a category
-                </option>
-                {productCategories.map((category) => (
-                  <option key={category.id} value={category.name}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
+                placeholder="Select a category"
+                options={productCategories.map((category) => ({ value: category.name, label: category.name }))}
+              />
             </div>
 
             <div>

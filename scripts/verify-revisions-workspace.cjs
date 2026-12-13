@@ -28,7 +28,7 @@ async function main() {
     const send = (method,params = {}) => new Promise((resolve,reject) => { const id = ++sequence; pending.set(id,{resolve,reject}); socket.send(JSON.stringify({id,method,params})); });
     const evaluate = async expression => { const result = await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true}); if (result.exceptionDetails) throw Error((result.exceptionDetails.exception?.description || result.exceptionDetails.text) + ' in ' + expression.slice(0,250)); return result.result.value; };
     await send('Page.navigate',{url:`http://127.0.0.1:${server.address().port}`});
-    await waitFor(() => evaluate('!!document.querySelector("select option[value=offering1]")'), 'registered courses');
+    await waitFor(() => evaluate('(()=>{const b=document.querySelector("[role=combobox]:not(:disabled)");if(!b)return false;if(b.getAttribute("aria-expanded")==="false")b.click();return !!document.querySelector("[role=option][data-value=offering1]");})()'), 'registered courses');
     const click = async text => evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent===${JSON.stringify(text)}).click()`);
     await click('Random Revision'); await click('Start revision');
     await waitFor(() => evaluate('document.body.textContent.includes("Which discriminant")'), 'MCQ');

@@ -17,11 +17,17 @@
 // Client Components").
 
 import { cookies } from "next/headers";
+import { Google_Sans } from "next/font/google";
 import { redirect } from "next/navigation";
 import { requireElearningSession, isElearningRole } from "@/services/e-learning/shared/auth";
 import { elearningDb } from "@/lib/db/elearning";
 import Shell from "./_components/Shell";
 import { SIDEBAR_COOKIE } from "./_components/nav-config";
+
+// E-Learning's typeface (self-hosted by next/font, no request to Google at runtime). Only this section uses it; the
+// rest of the app keeps the root layout's font. Weights are capped in globals.css (.elearning-shell) so nothing renders
+// heavier than 600.
+const googleSans = Google_Sans({ subsets: ["latin"], weight: "variable", display: "swap" });
 
 export default async function ElearningLayout({ children }: { children: React.ReactNode }) {
   const session = await requireElearningSession().catch(() => null);
@@ -42,8 +48,10 @@ export default async function ElearningLayout({ children }: { children: React.Re
   const sidebarCollapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === "collapsed";
 
   return (
-    <Shell role={role} name={session.user.firstName || session.user.name} isLevelAdviser={isLevelAdviser} initialCollapsed={sidebarCollapsed}>
-      {children}
-    </Shell>
+    <div className={googleSans.className}>
+      <Shell role={role} name={session.user.firstName || session.user.name} isLevelAdviser={isLevelAdviser} initialCollapsed={sidebarCollapsed}>
+        {children}
+      </Shell>
+    </div>
   );
 }

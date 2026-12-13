@@ -6,13 +6,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Dropdown } from "@/app/components/dropdown";
 
 type Tree = { id: string; code: string; name: string; departments: { id: string; name: string; programmes: { id: string; code: string; name: string }[] }[] }[];
 type Sessions = { id: string; name: string; semesters: { id: string; name: string; sequence: number }[] }[];
 type Ctx = { collegeId: string; departmentId: string; programmeId: string; level: string; sessionId: string; semesterId: string };
 
 const LEVELS = [100, 200, 300, 400, 500, 600];
-const sel = "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-900 disabled:bg-gray-100 disabled:text-gray-500";
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
@@ -44,40 +44,22 @@ export default function StructurePicker({ tree, sessions, initial }: { tree: Tre
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
       <Field label="College">
-        <select className={sel} value={c.collegeId} onChange={(e) => go({ ...c, collegeId: e.target.value, departmentId: "", programmeId: "" })}>
-          <option value="">Select a college…</option>
-          {tree.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.code})</option>)}
-        </select>
+        <Dropdown value={c.collegeId} placeholder="Select a college…" onChange={(value) => go({ ...c, collegeId: value, departmentId: "", programmeId: "" })} options={tree.map((x) => ({ value: x.id, label: `${x.name} (${x.code})` }))} className="mt-1" />
       </Field>
       <Field label="Department" hint={college && college.departments.length === 0 ? "No departments available yet." : undefined}>
-        <select className={sel} value={c.departmentId} disabled={!college} onChange={(e) => go({ ...c, departmentId: e.target.value, programmeId: "" })}>
-          <option value="">{college ? "Select a department…" : "Choose a college first"}</option>
-          {college?.departments.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-        </select>
+        <Dropdown value={c.departmentId} disabled={!college} placeholder={college ? "Select a department…" : "Choose a college first"} onChange={(value) => go({ ...c, departmentId: value, programmeId: "" })} options={(college?.departments ?? []).map((x) => ({ value: x.id, label: x.name }))} className="mt-1" />
       </Field>
       <Field label="Programme" hint={department && department.programmes.length === 0 ? "No programmes available yet." : undefined}>
-        <select className={sel} value={c.programmeId} disabled={!department} onChange={(e) => go({ ...c, programmeId: e.target.value })}>
-          <option value="">{department ? "Select a programme…" : "Choose a department first"}</option>
-          {department?.programmes.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.code})</option>)}
-        </select>
+        <Dropdown value={c.programmeId} disabled={!department} placeholder={department ? "Select a programme…" : "Choose a department first"} onChange={(value) => go({ ...c, programmeId: value })} options={(department?.programmes ?? []).map((x) => ({ value: x.id, label: `${x.name} (${x.code})` }))} className="mt-1" />
       </Field>
       <Field label="Level">
-        <select className={sel} value={c.level} onChange={(e) => go({ ...c, level: e.target.value })}>
-          <option value="">Select a level…</option>
-          {LEVELS.map((l) => <option key={l} value={l}>{l} Level</option>)}
-        </select>
+        <Dropdown value={c.level} placeholder="Select a level…" onChange={(value) => go({ ...c, level: value })} options={LEVELS.map((l) => ({ value: String(l), label: `${l} Level` }))} className="mt-1" />
       </Field>
       <Field label="Academic Session" hint={sessions.length === 0 ? "No sessions yet — add one on the dashboard." : undefined}>
-        <select className={sel} value={c.sessionId} onChange={(e) => go({ ...c, sessionId: e.target.value, semesterId: "" })}>
-          <option value="">Select a session…</option>
-          {sessions.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-        </select>
+        <Dropdown value={c.sessionId} placeholder="Select a session…" onChange={(value) => go({ ...c, sessionId: value, semesterId: "" })} options={sessions.map((x) => ({ value: x.id, label: x.name }))} className="mt-1" />
       </Field>
       <Field label="Semester" hint={session && session.semesters.length === 0 ? "This session has no semesters yet." : undefined}>
-        <select className={sel} value={c.semesterId} disabled={!session} onChange={(e) => go({ ...c, semesterId: e.target.value })}>
-          <option value="">{session ? "Select a semester…" : "Choose a session first"}</option>
-          {[...(session?.semesters ?? [])].sort((a, b) => a.sequence - b.sequence).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-        </select>
+        <Dropdown value={c.semesterId} disabled={!session} placeholder={session ? "Select a semester…" : "Choose a session first"} onChange={(value) => go({ ...c, semesterId: value })} options={[...(session?.semesters ?? [])].sort((a, b) => a.sequence - b.sequence).map((x) => ({ value: x.id, label: x.name }))} className="mt-1" />
       </Field>
     </div>
   );

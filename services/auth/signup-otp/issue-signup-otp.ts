@@ -12,8 +12,8 @@ import { generateOtp, hashOtp } from "./otp";
 import { sendSignupOtpEmail, type OtpSender } from "./send-otp-email";
 
 export interface PendingDetails {
-  // The account type the person signed up AS (from the email's domain). Descriptive only: completing a sign-up
-  // re-derives everything from the email and never grants a role from this field.
+  // The account type the person signed up AS. It only decides which verify step may complete this sign-up (student or
+  // staff); it never grants a role.
   role: Role;
   authMethod: "credentials" | "google";
   passwordHash: string | null;

@@ -40,3 +40,12 @@ export function isDedicatedTestStudent(user: { email: string; firstName: string;
 export function hasGoogleCredentials() {
   return !!process.env.GOOGLE_CLIENT_ID?.trim() && !!process.env.GOOGLE_CLIENT_SECRET?.trim();
 }
+
+// Microsoft (Entra ID) sign-in is enabled only for ONE named tenant (the university's directory). The multi-tenant
+// endpoints ("common", "organizations", "consumers") are refused on purpose: outside a single tenant the `email` claim
+// isn't a verified identity, so anyone could create a Microsoft account showing a student's address.
+export function hasMicrosoftCredentials() {
+  const tenant = process.env.AZURE_AD_TENANT_ID?.trim().toLowerCase();
+  return !!process.env.AZURE_AD_CLIENT_ID?.trim() && !!process.env.AZURE_AD_CLIENT_SECRET?.trim()
+    && !!tenant && !["common", "organizations", "consumers"].includes(tenant);
+}

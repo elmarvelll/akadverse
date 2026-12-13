@@ -12,6 +12,7 @@ import { productCategories } from "@/services/marketplace/shared/categories";
 import ProductImagesField from "./ProductImagesField";
 import VariantOptionsEditor from "./VariantOptionsEditor";
 import type { ProductFormValues } from "@/types/product";
+import { Dropdown } from "@/app/components/dropdown";
 
 interface ProductFormProps {
   value: ProductFormValues;
@@ -21,7 +22,7 @@ interface ProductFormProps {
 
 export default function ProductForm({ value, onChange, disabled }: ProductFormProps) {
   const updateField = (key: keyof ProductFormValues) => (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     onChange({ ...value, [key]: e.target.value });
   };
@@ -51,23 +52,16 @@ export default function ProductForm({ value, onChange, disabled }: ProductFormPr
           <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="product-category">
             Category
           </label>
-          <select
+          <Dropdown
             id="product-category"
+            size="lg"
             value={value.category}
-            onChange={updateField("category")}
+            onChange={(category) => onChange({ ...value, category })}
             required
             disabled={disabled}
-            className="w-full px-4 py-3 border border-gray-400 rounded-xl text-sm text-gray-900 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition disabled:opacity-60"
-          >
-            <option value="" disabled>
-              Select a category
-            </option>
-            {productCategories.map((category) => (
-              <option key={category.id} value={category.name}>
-                {category.name}
-              </option>
-            ))}
-          </select>
+            placeholder="Select a category"
+            options={productCategories.map((category) => ({ value: category.name, label: category.name }))}
+          />
         </div>
 
         <div>

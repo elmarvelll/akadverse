@@ -4,16 +4,15 @@
 // up (shared OTP machinery: services/auth/signup-otp). Nothing is written to `User` or to the E-Learning database yet —
 // only a PendingSignup row (hashed OTP + the validated details).
 //
-// Nothing here trusts the browser: the email is rebuilt from the local part + the chosen account type's domain and
-// re-checked, and Faculty/HOD's College -> Department is re-validated against the E-Learning database. DAPU is
+// Nothing here trusts the browser: the email is re-checked (services/auth/signup-email.ts), and Faculty/HOD's College -> Department is re-validated against the E-Learning database. DAPU is
 // university-wide and has neither.
 
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { badRequest, conflict } from "@/lib/service-error";
-import { buildEmail, isEmailForRole, isValidLocalPart } from "@/lib/account-domains";
 import { resolveDepartmentSelection } from "@/services/e-learning/student/signup-academics";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/services/auth/signup-otp/config";
+import { requireSignupEmail } from "@/services/auth/signup-email";
 import { issueSignupOtp } from "@/services/auth/signup-otp/issue-signup-otp";
 import { sendSignupOtpEmail, type OtpSender } from "@/services/auth/signup-otp/send-otp-email";
 import { assertStaffProfileAvailable } from "./create-staff-profile";
@@ -21,7 +20,7 @@ import { roleGrantedAtSignup, STAFF_ACCOUNT_TYPES, type StaffAccountType } from 
 
 export interface StartStaffSignupInput {
   accountType: StaffAccountType;
-  localPart: string;
+  email: string;
   firstName: string;
   lastName: string;
   password: string;
@@ -49,10 +48,7 @@ export async function startStaffSignup(input: StartStaffSignupInput, send: OtpSe
   const accountType = input.accountType;
   if (!STAFF_ACCOUNT_TYPES.includes(accountType)) throw badRequest("Choose Faculty, HOD or DAPU.");
 
-  const localPart = String(input.localPart ?? "").trim();
-  if (!localPart || !isValidLocalPart(localPart)) throw badRequest("Enter the part of your institutional email before the @.");
-  const email = buildEmail(localPart, accountType); // account type -> domain, decided here on the server
-  if (!isEmailForRole(email, accountType)) throw badRequest("Please use your institutional email address.");
+  const email = requireSignupEmail(input.email);
 
   const firstName = cleanName(input.firstName, "first name");
   const lastName = cleanName(input.lastName, "last name");

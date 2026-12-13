@@ -21,6 +21,7 @@ import Link from "next/link";
 import { isAxiosError } from "axios";
 import { AlertTriangle, BellRing, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Loader2, MapPin, Printer, RotateCcw, UserRoundCog } from "lucide-react";
 import api from "@/lib/axios";
+import { Dropdown } from "@/app/components/dropdown";
 
 interface OpsItem { orderItemId: string; name: string; quantity: number; deliveryStatus: string | null; refunded: boolean; deliverer: string | null }
 interface OpsBooking {
@@ -99,10 +100,7 @@ function AdminCodeEntry({ booking, busy, onSubmit }: { booking: OpsBooking; busy
       {open.length > 1 && (
         <label className="text-gray-600">
           For deliverer
-          <select value={delivererId} onChange={(e) => setDelivererId(e.target.value)} className="mt-0.5 block px-2 py-1 border border-gray-300 rounded-lg bg-white text-gray-900">
-            <option value="">Choose…</option>
-            {open.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-          </select>
+          <Dropdown size="sm" placeholder="Choose…" value={delivererId} onChange={setDelivererId} options={open.map((h) => ({ value: h.id, label: h.name }))} className="mt-0.5 w-44" />
         </label>
       )}
       <label className="flex-1 min-w-[12rem] text-gray-600">
@@ -360,16 +358,16 @@ export default function DeliveryOperationsPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <label className="flex items-center gap-1 text-xs text-gray-600">
                           <UserRoundCog size={13} />
-                          <select
+                          <Dropdown
                             aria-label={`Assign #${b.reference} to`}
+                            size="sm"
                             disabled={busy === b.bookingId}
                             value=""
-                            onChange={(e) => e.target.value && reassign(b, e.target.value)}
-                            className="px-2 py-1 border border-gray-300 rounded-lg text-xs bg-white text-gray-900"
-                          >
-                            <option value="">{b.deliverers.length > 0 ? "Reassign…" : "Assign…"}</option>
-                            {deliverers.map((d) => <option key={d.id} value={d.id}>{d.firstName} {d.lastName}</option>)}
-                          </select>
+                            placeholder={b.deliverers.length > 0 ? "Reassign…" : "Assign…"}
+                            onChange={(id) => reassign(b, id)}
+                            options={deliverers.map((d) => ({ value: d.id, label: `${d.firstName} ${d.lastName}` }))}
+                            className="w-32"
+                          />
                         </label>
                         {b.code && !b.code.verified && (
                           <button type="button" disabled={busy === b.bookingId} onClick={() => reissue(b)} className="inline-flex items-center gap-1 text-xs font-semibold text-gray-700 hover:text-gray-900 disabled:opacity-50">

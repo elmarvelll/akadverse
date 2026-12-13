@@ -1,5 +1,5 @@
 // REAL-BROWSER test of the student sign-up UI (headless Chrome via puppeteer-core) against a running server:
-//   - the four academic fields are real <select> dropdowns with the testing options; VC/Dean are not offered
+//   - the four academic fields are the shared dropdown (button + listbox) with the testing options; VC/Dean are not offered
 //   - Role is its OWN dropdown; it fixes the domain shown beside the email input (Student -> @stu.cu.edu.ng, ...) and the
 //     FULL email preview updates when the role changes
 //   - the login page has NO role/domain picker: a plain email field that accepts any address
@@ -16,6 +16,7 @@ import { createRequire } from "node:module";
 import { prisma as core } from "../src/lib/prisma";
 import { elearningDb as db } from "../src/lib/db/elearning";
 import { hashOtp } from "../services/auth/signup-otp/otp";
+import { chooseOption, dropdownOptions, dropdownReady } from "./dropdown-page";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3100";
 const puppeteer = createRequire(`${process.env.PP_DIR}/`)("puppeteer-core");
@@ -34,7 +35,7 @@ async function main() {
     await page.evaluateOnNewDocument(`window.__name = (f) => f; try { localStorage.setItem("akadverse-theme", "${theme}"); } catch (e) {}`);
     await page.setViewport({ width: v.w, height: v.h, isMobile: v.mobile, hasTouch: v.mobile });
     await page.goto(`${BASE}/signup`, { waitUntil: "networkidle0" });
-    await page.waitForSelector("#su-college option:not([value=''])"); // the options are fetched from the server after the page loads
+    await dropdownReady(page, "su-college"); // the options are fetched from the server after the page loads
     return page;
   };
 
@@ -47,57 +48,49 @@ async function main() {
         const page = await open(v, theme);
 
         // ---- dropdowns are real selects with the testing options --------------------------------------------------------
-        const dd = await page.evaluate(() => {
-          const opt = (id: string) => Array.from(document.querySelectorAll(`#${id} option`)).map((o) => (o as HTMLOptionElement).textContent!.trim());
-          const tags = ["su-college", "su-department", "su-programme", "su-level"].map((id) => document.getElementById(id)?.tagName);
-          return { tags, college: opt("su-college"), level: opt("su-level"), role: Array.from(document.querySelectorAll('#su-role option')).map((o) => (o as HTMLOptionElement).textContent!.trim()) };
-        });
-        ok(`[${tagName}] College/Department/Programme/Level are <select> controls`, dd.tags.every((t: string) => t === "SELECT"));
+        const roles = await page.evaluate(() => ["su-role", "su-college", "su-department", "su-programme", "su-level"].map((id) => document.getElementById(id)?.getAttribute("aria-haspopup")));
+        const dd = { college: await dropdownOptions(page, "su-college"), level: await dropdownOptions(page, "su-level"), role: await dropdownOptions(page, "su-role") };
+        ok(`[${tagName}] Role/College/Department/Programme/Level are the shared dropdown`, roles.every((r: string | null) => r === "listbox"), roles.join());
         ok(`[${tagName}] College dropdown offers the testing college`, dd.college.some((t: string) => t.startsWith("CoE")), dd.college.join(" | "));
         ok(`[${tagName}] Level dropdown offers 300 Level`, dd.level.includes("300 Level"));
-        ok(`[${tagName}] the Role field is its own dropdown: Student/Faculty/HOD/DAPU (no VC / Dean)`, dd.role.filter((r: string) => !r.startsWith("Select")).join() === "Student,Faculty,HOD,DAPU", dd.role.join());
-        const roleInfo = await page.evaluate(() => ({ tag: document.getElementById("su-role")?.tagName, value: (document.getElementById("su-role") as HTMLSelectElement).value, selects: document.querySelectorAll(".flex.rounded-2xl.border select").length, domainTag: document.querySelector("[data-testid=email-domain]")?.tagName, domain: document.querySelector("[data-testid=email-domain]")?.textContent }));
-        ok(`[${tagName}] Role defaults to Student and the domain beside the email is fixed text (not a dropdown/input)`, roleInfo.tag === "SELECT" && roleInfo.value === "student" && roleInfo.selects === 0 && roleInfo.domainTag === "SPAN" && roleInfo.domain === "@stu.cu.edu.ng", JSON.stringify(roleInfo));
+        ok(`[${tagName}] the Role field is its own dropdown: Student/Faculty/HOD/DAPU (no VC / Dean)`, dd.role.join() === "Student,Faculty,HOD,DAPU", dd.role.join());
+        const roleInfo = await page.evaluate(() => ({ value: document.getElementById("su-role")?.textContent?.trim(), emailType: (document.getElementById("su-email") as HTMLInputElement | null)?.type, fixedDomain: !!document.querySelector("[data-testid=email-domain]") }));
+        ok(`[${tagName}] Role defaults to Student and the email is one plain field with no built-in domain`, roleInfo.value === "Student" && roleInfo.emailType === "email" && !roleInfo.fixedDomain, JSON.stringify(roleInfo));
 
         // cascade: department/programme are disabled until their parent is chosen, then offer the right single option
-        await page.select("#su-college", await page.$eval("#su-college option:not([disabled]):not([value=''])", (o: Element) => (o as HTMLOptionElement).value));
-        await page.select("#su-department", await page.$eval("#su-department option:not([disabled]):not([value=''])", (o: Element) => (o as HTMLOptionElement).value));
-        const progText = await page.$eval("#su-programme", (s: Element) => Array.from((s as HTMLSelectElement).options).map((o) => o.textContent!.trim()).join("|"));
-        const deptText = await page.$eval("#su-department", (s: Element) => Array.from((s as HTMLSelectElement).options).map((o) => o.textContent!.trim()).join("|"));
+        await chooseOption(page, "su-college");
+        await chooseOption(page, "su-department");
+        const progText = (await dropdownOptions(page, "su-programme")).join("|");
+        const deptText = (await dropdownOptions(page, "su-department")).join("|");
         ok(`[${tagName}] Department offers 'Electrical and Information Engineering'`, deptText.includes("Electrical and Information Engineering"));
         ok(`[${tagName}] Programme offers 'Electrical and Electronics Engineering'`, progText.includes("Electrical and Electronics Engineering"));
 
-        // ---- role decides the domain; the FULL email preview is shown and updates ------------------------------------------
-        await page.type("input[placeholder='Email']", loc);
-        const previewOf = () => page.$eval("[data-testid=full-email]", (e: Element) => e.textContent!.trim());
-        ok(`[${tagName}] full email preview shows <local>@stu.cu.edu.ng`, (await previewOf()) === locEmail, await previewOf());
-        await page.select('#su-role', "faculty");
+        // ---- the whole email is typed and survives a role change ------------------------------------------
+        await page.type("#su-email", locEmail);
+        await chooseOption(page, "su-role", "faculty");
         await sleep(150);
-        ok(`[${tagName}] choosing Faculty switches the preview to the faculty domain`, (await previewOf()) === `${loc}@faculty.cu.edu.ng`, await previewOf());
-        ok(`[${tagName}] Faculty -> fixed domain @faculty.cu.edu.ng`, (await page.$eval("[data-testid=email-domain]", (e: Element) => e.textContent)) === "@faculty.cu.edu.ng");
-        await page.waitForSelector("#su-college option:not([value=''])");
+        await dropdownReady(page, "su-college");
         const staffFields = () => page.evaluate(() => ({ college: !!document.getElementById("su-college"), department: !!document.getElementById("su-department"), programme: !!document.getElementById("su-programme"), level: !!document.getElementById("su-level"), matric: !!document.getElementById("su-matric"), scrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 }));
         const ff = await staffFields();
         ok(`[${tagName}] Faculty sign-up shows College + Department dropdowns (and no programme/level/matric)`, ff.college && ff.department && !ff.programme && !ff.level && !ff.matric && !ff.scrolls, JSON.stringify(ff));
-        await page.select("#su-college", await page.$eval("#su-college option:not([disabled]):not([value=''])", (o: Element) => (o as HTMLOptionElement).value));
-        ok(`[${tagName}] Faculty Department dropdown offers 'Electrical and Information Engineering' after choosing the college`, (await page.$eval("#su-department", (e: Element) => Array.from((e as HTMLSelectElement).options).map((o) => o.textContent).join("|"))).includes("Electrical and Information Engineering"));
-        await page.select("#su-role", "hod");
+        await chooseOption(page, "su-college");
+        ok(`[${tagName}] Faculty Department dropdown offers 'Electrical and Information Engineering' after choosing the college`, (await dropdownOptions(page, "su-department")).includes("Electrical and Information Engineering"));
+        await chooseOption(page, "su-role", "hod");
         await sleep(100);
-        ok(`[${tagName}] HOD -> the existing HOD domain, preview follows`, (await page.$eval("[data-testid=email-domain]", (e: Element) => e.textContent)) === "@hodeie.cu.stu.ng" && (await previewOf()) === `${loc}@hodeie.cu.stu.ng`, await previewOf());
         const hf = await staffFields();
         ok(`[${tagName}] HOD sign-up also shows College + Department`, hf.college && hf.department && !hf.programme && !hf.scrolls, JSON.stringify(hf));
-        await page.select("#su-role", "dapu");
+        await chooseOption(page, "su-role", "dapu");
         await sleep(100);
         const df = await staffFields();
         ok(`[${tagName}] DAPU sign-up has no College/Department (university-wide)`, !df.college && !df.department && !df.scrolls, JSON.stringify(df));
-        ok(`[${tagName}] DAPU -> the existing DAPU domain, preview follows`, (await page.$eval("[data-testid=email-domain]", (e: Element) => e.textContent)) === "@dapu.cu.edu.ng" && (await previewOf()) === `${loc}@dapu.cu.edu.ng`, await previewOf());
-        await page.select("#su-role", "student");
+        await chooseOption(page, "su-role", "student");
         await sleep(100);
-        await page.waitForSelector("#su-college option:not([value=''])"); // the student form re-mounts and re-fetches its options
-        await page.select("#su-college", await page.$eval("#su-college option:not([disabled]):not([value=''])", (o: Element) => (o as HTMLOptionElement).value));
-        await page.select("#su-department", await page.$eval("#su-department option:not([disabled]):not([value=''])", (o: Element) => (o as HTMLOptionElement).value));
-        await page.select("#su-programme", await page.$eval("#su-programme option:not([disabled]):not([value=''])", (o: Element) => (o as HTMLOptionElement).value));
-        await page.select("#su-level", "300");
+        ok(`[${tagName}] switching role keeps the typed email`, (await page.$eval("#su-email", (e: Element) => (e as HTMLInputElement).value)) === locEmail);
+        await dropdownReady(page, "su-college"); // the student form re-mounts and re-fetches its options
+        await chooseOption(page, "su-college");
+        await chooseOption(page, "su-department");
+        await chooseOption(page, "su-programme");
+        await chooseOption(page, "su-level", "300");
         await page.type("#su-first", "Browser");
         await page.type("#su-last", "Tester");
         await page.type("#su-matric", `zz/br/${tag}${theme[0]}`);
@@ -115,11 +108,10 @@ async function main() {
           const add = (name: string, el: Element | null) => { if (!el) return; const c = parse(getComputedStyle(el).color); checks.push({ name, ratio: ratio(c.rgb, bgOf(el)) }); };
           add("first-name text", document.getElementById("su-first")); add("matric text", document.getElementById("su-matric"));
           for (const id of ["su-college", "su-department", "su-programme", "su-level"]) add(`${id} selected value`, document.getElementById(id));
-          add("full email preview", document.querySelector("[data-testid=full-email]"));
           document.querySelectorAll("label").forEach((l) => add(`label "${l.textContent!.trim().slice(0, 18)}"`, l));
           add("role dropdown", document.getElementById("su-role"));
           const hidden: string[] = [];
-          for (const el of Array.from(document.querySelectorAll("input, select, button, [data-testid=full-email]"))) {
+          for (const el of Array.from(document.querySelectorAll("input:not(.sr-only), button"))) {
             const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
             if (r.left < -1 || r.right > vw + 1) hidden.push(`${el.tagName}#${(el as HTMLElement).id} outside viewport (${Math.round(r.left)}..${Math.round(r.right)} of ${vw})`);
           }
@@ -129,7 +121,7 @@ async function main() {
         ok(`[${tagName}] no field clipped outside the viewport`, audit.hidden.length === 0, audit.hidden.join("; "));
         const low = audit.checks.filter((c: { ratio: number }) => c.ratio < 4.5);
         ok(`[${tagName}] text is readable (contrast >= 4.5:1) on ${audit.checks.length} elements`, low.length === 0, low.map((c: { name: string; ratio: number }) => `${c.name} ${c.ratio.toFixed(2)}`).join("; "));
-        const covered = await page.evaluate(() => Array.from(document.querySelectorAll("#su-first, #su-college, #su-matric, [data-testid=full-email]")).filter((el) => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 1)); return r.top < innerHeight && top && !el.contains(top) && !top.contains(el); }).map((e) => (e as HTMLElement).id || "email-preview"));
+        const covered = await page.evaluate(() => Array.from(document.querySelectorAll("#su-first, #su-college, #su-matric, #su-email")).filter((el) => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 1)); return r.top < innerHeight && top && !el.contains(top) && !top.contains(el); }).map((e) => (e as HTMLElement).id || "email-preview"));
         ok(`[${tagName}] no field is covered by another element`, covered.length === 0, covered.join(","));
         if (shots && v.w === 375) await page.screenshot({ path: `${shots}/signup-form-${theme}-375.png`, fullPage: true });
 

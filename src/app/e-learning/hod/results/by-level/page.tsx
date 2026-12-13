@@ -6,6 +6,7 @@
 import { requireElearningRole, requireHodProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { getResultsByLevel } from "@/services/e-learning/hod/results";
+import { Dropdown } from "@/app/components/dropdown";
 
 const LEVELS = [100, 200, 300, 400, 500];
 
@@ -32,14 +33,8 @@ export default async function ResultsByLevelPage({ searchParams }: { searchParam
       </div>
 
       <form className="flex items-center gap-2">
-        <label className="text-sm text-gray-600">Level</label>
-        <select name="level" defaultValue={level} className="border border-gray-200 rounded-lg px-3 py-2 text-sm">
-          {LEVELS.map((l) => (
-            <option key={l} value={l}>
-              {l} Level
-            </option>
-          ))}
-        </select>
+        <span id="results-level-label" className="text-sm text-gray-600">Level</span>
+        <Dropdown name="level" labelId="results-level-label" defaultValue={String(level)} options={LEVELS.map((l) => ({ value: String(l), label: `${l} Level` }))} className="w-40" />
         <button type="submit" className="px-3 py-2 rounded-lg bg-gray-900 text-white text-xs font-medium">
           Show
         </button>

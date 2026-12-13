@@ -18,9 +18,9 @@ import { prisma } from "@/lib/prisma";
 import { elearningDb } from "@/lib/db/elearning";
 import { badRequest, conflict } from "@/lib/service-error";
 import { isAdminEmail } from "@/lib/admin-identity";
-import { isEmailForRole } from "@/lib/account-domains";
 import { assertMatricAvailable, createStudentProfile, normalizeMatricNumber, type AcademicSelection } from "@/services/e-learning/student/signup-academics";
 import { STUDENT_ROLE } from "@/services/auth/signup-otp/config";
+import { requireSignupEmail } from "@/services/auth/signup-email";
 import { claimSignupOtp } from "@/services/auth/signup-otp/claim-signup-otp";
 
 interface Payload extends AcademicSelection {
@@ -33,7 +33,9 @@ export async function verifyStudentSignup(pendingId: string, code: string) {
   let createdUserId: string | null = null;
   try {
     // Re-validate: the world may have changed since step 1 (the server never trusts the stored copy blindly either).
-    if (!isEmailForRole(pending.email, STUDENT_ROLE)) throw badRequest("Students must use their student email address.");
+    requireSignupEmail(pending.email);
+    // Must have been started as a student sign-up: a pending staff sign-up can't be completed here.
+    if (pending.role !== STUDENT_ROLE) throw badRequest("That sign-up isn't valid. Please start again.");
     const payload = pending.payload as unknown as Payload;
     const matricNumber = normalizeMatricNumber(payload.matricNumber);
     const selection: AcademicSelection = { collegeId: payload.collegeId, departmentId: payload.departmentId, programmeId: payload.programmeId, level: payload.level };

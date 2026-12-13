@@ -33,7 +33,7 @@ async function main() {
     await evaluate('document.querySelector("summary").click()');
     const click = async text => evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent===${JSON.stringify(text)}).click()`);
     await click('Load / refresh material concepts');
-    await waitFor(() => evaluate('!!document.querySelector("select")'), 'concepts');
+    await waitFor(() => evaluate('!!document.querySelector("[role=combobox]")'), 'concepts');
     await click('Start independent practice');
     await waitFor(() => evaluate('!!document.querySelector("textarea")'), 'practice');
     assert.equal(await evaluate('document.body.textContent.includes("PRIVATE EXPECTED ANSWER")'),false);

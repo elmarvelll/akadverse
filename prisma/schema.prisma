@@ -571,6 +571,27 @@ model PendingSignup {
   @@index([otpExpiresAt])
 }
 
+// A "forgot password" request whose emailed code has not been used yet: at most one per email, deleted when the password
+// is changed and discarded after a day. Same rules as PendingSignup (only a hash of the code is stored). A row is also
+// written for an email with NO account (userId null, a hash no code can match), so the API answers both the same way and
+// can't be used to find out who has an account. Service: services/auth/password-reset/.
+model PasswordReset {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  // Not a relation: null for an email with no account, and re-checked against User when the reset completes.
+  userId        String?
+  otpHash       String
+  otpExpiresAt  DateTime
+  otpAttempts   Int      @default(0)
+  otpLastSentAt DateTime
+  // Codes issued on this row. Each new code resets otpAttempts, so this is what bounds guessing over a whole day.
+  codesIssued   Int      @default(1)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([createdAt])
+}
+
 model EmailConnection {
   id           String    @id @default(uuid())
   userId       String    @unique

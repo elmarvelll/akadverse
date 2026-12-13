@@ -1,5 +1,6 @@
 "use client";
 import { feedback, outcome, type Habit, type Occurrence } from "./domain";
+import { Dropdown } from "@/app/components/dropdown";
 
 export function HabitFeedback({ habit, habits, occurrences, monthOccurrences, now, period, weekDate, showToday, onPeriod, onWeekDate, onOpen, onRule }: {
   habit: Habit; habits: Habit[]; occurrences: Occurrence[]; monthOccurrences: Occurrence[]; now: { date: string; time: string };
@@ -15,7 +16,7 @@ export function HabitFeedback({ habit, habits, occurrences, monthOccurrences, no
     </header>
     <div className="habit-consistency-content" role="region" aria-label="Consistency summary details" tabIndex={0}>
     <div className="habit-feedback-controls">
-      <label>Period<select value={period} onChange={event => onPeriod(event.target.value as "week" | "month")}><option value="month">Displayed month</option><option value="week">Selected week</option></select></label>
+      <label>Period<Dropdown value={period} onChange={value => onPeriod(value as "week" | "month")} options={[{ value: "month", label: "Displayed month" }, { value: "week", label: "Selected week" }]} /></label>
       {period === "week" && <label>Week containing<input type="date" value={weekDate} onChange={event => { if (event.target.value) onWeekDate(event.target.value); }} /></label>}
     </div>
     <p className="habit-consistency-summary">{counts.due ? <>You completed <strong>{counts.completed} of {counts.due}</strong> eligible occurrences for <strong>{name}</strong>; <strong>{counts.missed}</strong> missed, <strong>{counts.unrecorded}</strong> with no recorded outcome.</> : <>No eligible occurrences yet for <strong>{name}</strong>.</>}</p>

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./components/dropdown.css";
 
 :root {
   --background: #ffffff;
@@ -23,6 +24,21 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/*
+ * E-Learning typography: Google Sans (applied in src/app/e-learning/layout.tsx), kept light. Tailwind's heavier
+ * weights are remapped one step down inside the E-Learning shell, so font-semibold renders 500 and font-bold /
+ * extrabold / black render 600; <b>/<strong> follow suit. Marketplace pages are unaffected.
+ */
+.elearning-shell {
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 600;
+}
+.elearning-shell :is(b, strong) {
+  font-weight: 600;
 }
 
 /*
@@ -58,6 +74,32 @@ body {
 }
 .elearning-shell label {
   color: #374151;
+}
+
+/*
+ * E-Learning control shape: every input field and button shares one corner radius, whatever rounded-* class it carries.
+ * Links styled as buttons or sidebar rows follow; larger card links (rounded-2xl) don't. Left out: checkboxes / radios,
+ * deliberately round buttons (rounded-full), and tabs, which are shaped to join the panel below them.
+ */
+.elearning-shell {
+  --control-radius: 8px;
+}
+.elearning-shell button:not([role="tab"], .rounded-full),
+.elearning-shell input:not([type="checkbox"], [type="radio"]),
+.elearning-shell select,
+.elearning-shell textarea,
+.elearning-shell a:is(.rounded, .rounded-md, .rounded-lg, .rounded-xl) {
+  border-radius: var(--control-radius);
+}
+/* Buttons are flat: no shadow or glow. (Tabs keep theirs — it draws the blue bar on the selected one.) */
+.elearning-shell button:not([role="tab"]),
+.elearning-shell a:is(.rounded, .rounded-md, .rounded-lg, .rounded-xl) {
+  box-shadow: none;
+}
+.elearning-shell input:not([type="checkbox"], [type="radio"], .sr-only),
+.elearning-shell select,
+.elearning-shell textarea {
+  padding-inline: 1rem;
 }
 
 /*

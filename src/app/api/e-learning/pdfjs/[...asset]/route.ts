@@ -3,7 +3,9 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 export const runtime = "nodejs";
-// Explicitly packaged by outputFileTracingIncludes in next.config.ts.
+// Resolved from the project root, not via require.resolve: Turbopack rewrites require.resolve to a module id rather
+// than a file path, which made every asset 404 in `next dev`. Explicitly packaged into deployments by
+// outputFileTracingIncludes in next.config.ts.
 const assetRoot = path.join(process.cwd(), "node_modules", "pdfjs-dist");
 export async function GET(_request: Request, { params }: { params: Promise<{ asset: string[] }> }) {
   const { asset } = await params;

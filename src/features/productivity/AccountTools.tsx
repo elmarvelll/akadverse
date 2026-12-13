@@ -3,6 +3,7 @@ import { productivityErrorMessage } from "./errors";
 import { useState } from "react";
 import { rpc } from "./client";
 import type { Student } from "./schedule/domain";
+import { Dropdown } from "@/app/components/dropdown";
 
 export function AccountTools() {
   const [zone, setZone] = useState(""), [email, setEmail] = useState("");
@@ -21,11 +22,10 @@ export function AccountTools() {
   const label = (value: string) => value.replaceAll("_", " ").replaceAll("/", " / ");
   return <details className="account-tools" onToggle={event => { if (event.currentTarget.open) void prepare(); }}><summary>Account settings</summary><div className="account-tools-panel">
     <p>Signed in as <strong>{email || "Loading account…"}</strong></p>
-    <label>Timezone<select value={zone} disabled={busy || !zone} onChange={event => setZone(event.target.value)}>
-      {!zone && <option value="">Loading timezones...</option>}
-      {zones.includes(deviceZone) && <optgroup label="Suggested"><option value={deviceZone}>{label(deviceZone)} (device timezone)</option></optgroup>}
-      <optgroup label="Timezones">{zones.filter(value => value !== deviceZone).map(value => <option key={value} value={value}>{label(value)}</option>)}</optgroup>
-    </select></label>
+    <label>Timezone<Dropdown value={zone} disabled={busy} loading={!zone} onChange={setZone} className="mt-1" options={[
+      ...(zones.includes(deviceZone) ? [{ value: deviceZone, label: `${label(deviceZone)} (device timezone)`, group: "Suggested" }] : []),
+      ...zones.filter(value => value !== deviceZone).map(value => ({ value, label: label(value), group: "Timezones" })),
+    ]} /></label>
     <button disabled={busy || !zone} onClick={async () => {
       setBusy(true); setError("");
       try { await rpc("preferences.save", [zone]); } catch (e) { setError(productivityErrorMessage(e, "Account settings could not be loaded or saved. Reload the workspace and try again.")); } finally { setBusy(false); }

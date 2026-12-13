@@ -10,10 +10,10 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { badRequest, conflict } from "@/lib/service-error";
 import { isAdminEmail } from "@/lib/admin-identity";
-import { accountTypeForEmail, isEmailForRole } from "@/lib/account-domains";
+import { requireSignupEmail } from "@/services/auth/signup-email";
 import { claimSignupOtp } from "@/services/auth/signup-otp/claim-signup-otp";
 import { createStaffProfile } from "./create-staff-profile";
-import { roleGrantedAtSignup, STAFF_ACCOUNT_TYPES, type StaffAccountType } from "./staff-role";
+import { roleGrantedAtSignup, STAFF_ACCOUNT_TYPES } from "./staff-role";
 import type { StaffPayload } from "./start-staff-signup";
 
 export async function verifyStaffSignup(pendingId: string, code: string) {
@@ -22,8 +22,9 @@ export async function verifyStaffSignup(pendingId: string, code: string) {
   let createdUserId: string | null = null;
   try {
     const payload = pending.payload as unknown as StaffPayload;
-    const accountType = accountTypeForEmail(pending.email);
-    if (!accountType || !STAFF_ACCOUNT_TYPES.includes(accountType as StaffAccountType) || !isEmailForRole(pending.email, accountType) || payload?.accountType !== accountType) {
+    requireSignupEmail(pending.email);
+    // Must have been started as a staff sign-up: a pending STUDENT sign-up can't be completed here.
+    if (!STAFF_ACCOUNT_TYPES.includes(payload?.accountType) || pending.role !== payload.accountType) {
       throw badRequest("That sign-up isn't valid. Please start again.");
     }
     if (!pending.passwordHash) throw badRequest("That sign-up isn't valid. Please start again.");

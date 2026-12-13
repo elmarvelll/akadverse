@@ -9,7 +9,7 @@ import { prisma as core } from "../src/lib/prisma";
 import { elearningDb as db } from "../src/lib/db/elearning";
 import { ServiceError } from "../src/lib/service-error";
 import { authOptions } from "../src/lib/auth";
-import { ACCOUNT_TYPES, isEmailForRole } from "../src/lib/account-domains";
+import { ACCOUNT_TYPES, isInstitutionalEmail } from "../src/lib/account-domains";
 import { getStudentSignupOptions } from "../services/auth/student-signup/get-signup-options";
 import { startStudentSignup, type StartStudentSignupInput } from "../services/auth/student-signup/start-student-signup";
 import { verifyStudentSignup } from "../services/auth/student-signup/verify-student-signup";
@@ -35,7 +35,6 @@ const lastCode = (to: string) => [...sent].reverse().find((s) => s.to === to)!.c
 const tag = `${Date.now() % 1000000}`;
 const created = { emails: [] as string[], matrics: [] as string[] };
 const tmpEmail = (n: string) => { const e = `zzsu${n}${tag}@stu.cu.edu.ng`; created.emails.push(e); return e; };
-const local = (email: string) => email.split("@")[0];
 // pretend the resend cooldown / expiry has elapsed (test-only DB edit)
 const elapse = (email: string, data: object = {}) => core.pendingSignup.update({ where: { email }, data: { otpLastSentAt: new Date(Date.now() - 120_000), ...data } });
 
@@ -43,27 +42,25 @@ async function main() {
   const opts = await getStudentSignupOptions();
   const college = opts.colleges[0], dept = opts.departments[0], prog = opts.programmes[0];
   const base = (n: string): StartStudentSignupInput => ({
-    firstName: "Test", lastName: "Student", localPart: local(tmpEmail(n)), password: "correct-horse-1", matricNumber: `ZZ/${tag}/${n.toUpperCase()}`,
+    firstName: "Test", lastName: "Student", email: tmpEmail(n), password: "correct-horse-1", matricNumber: `ZZ/${tag}/${n.toUpperCase()}`,
     collegeId: college.id, departmentId: dept.id, programmeId: prog.id, level: 300,
   });
   const matricOf = (n: string) => `ZZ/${tag}/${n.toUpperCase()}`; // matric numbers are stored upper-case
   created.matrics.push(...["a", "b", "c", "d", "f", "g", "h"].map(matricOf));
 
   try {
-    // ---- 1. dropdown data + role -> domain -----------------------------------------------------------------------------
+    // ---- 1. dropdown data + email rule -----------------------------------------------------------------------------
     ok("College dropdown has exactly the testing college (CoE)", opts.colleges.length === 1 && opts.colleges[0].code === "CoE" && /engineering/i.test(opts.colleges[0].name));
     ok("Department dropdown is 'Electrical and Information Engineering' only", opts.departments.length === 1 && opts.departments[0].name === "Electrical and Information Engineering");
     ok("Programme dropdown is 'Electrical and Electronics Engineering' only (a PROGRAMME, not the department)", opts.programmes.length === 1 && opts.programmes[0].name === "Electrical and Electronics Engineering" && prog.departmentId === dept.id);
     ok("Level dropdown is 300 Level only", opts.levels.length === 1 && opts.levels[0].value === 300 && opts.levels[0].label === "300 Level");
-    ok("Student domain is stu.cu.edu.ng", opts.studentDomain === "stu.cu.edu.ng");
     ok("Role list is Student/Faculty/HOD/DAPU — no VC, no Dean", ACCOUNT_TYPES.map((a) => a.role).join() === "student,faculty,hod,dapu");
-    ok("faculty/hod/dapu domains are the existing ones (from account-domains, not invented)", ACCOUNT_TYPES.map((a) => a.domain).join() === "stu.cu.edu.ng,faculty.cu.edu.ng,HODEIE.cu.stu.ng,DAPU.cu.edu.ng");
-    ok("domain check accepts @stu.cu.edu.ng for Student", isEmailForRole("a1@stu.cu.edu.ng", "student"));
-    ok("domain check rejects gmail / yahoo / wrong domain / other role's domain for Student", !["a@gmail.com", "a@yahoo.com", "a@wrongdomain.com", "a@faculty.cu.edu.ng", "a@stu.cu.edu.ng.evil.com"].some((e) => isEmailForRole(e, "student")));
+    ok("any university's address is accepted", ["a1@stu.cu.edu.ng", "a1@live.unilag.edu.ng", "a1@student.example.ac.uk"].every(isInstitutionalEmail));
+    ok("personal mailboxes are not", !["a@gmail.com", "a@yahoo.co.uk", "a@outlook.com"].some(isInstitutionalEmail));
 
     // ---- 2. server-side validation (never trust the browser) ---------------------------------------------------------------
-    await rejects("a typed '@gmail.com' can't sneak in through the local part", 400, () => startStudentSignup({ ...base("a"), localPart: "someone@gmail.com" }, capture));
-    await rejects("empty local part rejected", 400, () => startStudentSignup({ ...base("a"), localPart: "" }, capture));
+    await rejects("a personal (Gmail) address is refused", 400, () => startStudentSignup({ ...base("a"), email: "someone@gmail.com" }, capture));
+    await rejects("empty email rejected", 400, () => startStudentSignup({ ...base("a"), email: "" }, capture));
     await rejects("password shorter than 8 rejected", 400, () => startStudentSignup({ ...base("a"), password: "short" }, capture));
     await rejects("missing matric number rejected", 400, () => startStudentSignup({ ...base("a"), matricNumber: "  " }, capture));
     await rejects("unsafe matric characters rejected", 400, () => startStudentSignup({ ...base("a"), matricNumber: "<script>" }, capture));
@@ -77,12 +74,12 @@ async function main() {
     await rejects("level 400 rejected (only 300 is open)", 400, () => startStudentSignup({ ...base("a"), level: 400 }, capture));
     await rejects("a forged Google token is rejected", 400, () => startStudentSignup({ ...base("a"), googleToken: "not-a-real-token" }, capture));
     const gmailToken = await createGoogleSignupToken({ email: "someone@gmail.com", firstName: "G", lastName: "User" });
-    await rejects("a validly-signed Google token for a non-student domain is still rejected", 400, () => startStudentSignup({ ...base("a"), googleToken: gmailToken }, capture), /student email/);
+    await rejects("a validly-signed Google token for a personal address is still rejected", 400, () => startStudentSignup({ ...base("a"), googleToken: gmailToken }, capture), /not a personal one/);
     ok("nothing was written by any rejected attempt", (await core.pendingSignup.count({ where: { email: { contains: tag } } })) === 0);
 
     // ---- 3. OTP: send, wrong code, attempts, expiry, cooldown, resend, reuse ---------------------------------------------------
     const a = base("a");
-    const emailA = `${a.localPart}@stu.cu.edu.ng`;
+    const emailA = a.email!;
     const r1 = await startStudentSignup(a, capture);
     ok("start returns the pending id + the server-built email, and NO code", r1.email === emailA && r1.mode === "create" && !JSON.stringify(r1).match(/\b\d{6}\b/) && sent.length === 1 && /^\d{6}$/.test(lastCode(emailA)));
     const pendingRow = await core.pendingSignup.findUniqueOrThrow({ where: { email: emailA } });
@@ -128,14 +125,14 @@ async function main() {
     await rejects("same matric number under another email is refused", 409, () => startStudentSignup(dupMatric, capture), /matric/);
     ok("still exactly one User for that email", (await core.user.count({ where: { email: emailA } })) === 1);
     const fac = base("f");
-    const emailF = `${fac.localPart}@stu.cu.edu.ng`;
+    const emailF = fac.email!;
     await core.user.create({ data: { firstName: "Fac", lastName: "Ulty", email: emailF, password: "$2a$10$x", role: "faculty" } });
     await rejects("an existing account with a NON-student role can't be taken over", 409, () => startStudentSignup(fac, capture));
     ok("…and its role/data are untouched, nothing pending was created", (await core.user.findUniqueOrThrow({ where: { email: emailF } })).role === "faculty" && !(await core.pendingSignup.findUnique({ where: { email: emailF } })));
 
     // ---- 6. existing older account with no profile: link, don't duplicate --------------------------------------------------
     const b = base("b");
-    const emailB = `${b.localPart}@stu.cu.edu.ng`;
+    const emailB = b.email!;
     const oldUser = await core.user.create({ data: { firstName: "Old", lastName: "Account", email: emailB, password: "$2a$10$existinghashexistinghashexistinghashexistinghashexistin" } });
     const rb = await startStudentSignup(b, capture);
     ok("an existing account with no student profile goes through 'link' mode", rb.mode === "link");
@@ -146,7 +143,7 @@ async function main() {
 
     // ---- 7. two-database failure handling ------------------------------------------------------------------------------------
     const c = base("c");
-    const emailC = `${c.localPart}@stu.cu.edu.ng`;
+    const emailC = c.email!;
     const rc = await startStudentSignup(c, capture);
     // Between "send code" and "verify", someone else takes this matric number in the E-Learning DB -> the profile write fails.
     const thief = await db.studentProfile.create({ data: { userId: `zz-thief-${tag}`, departmentId: dept.id, programmeId: prog.id, level: 300, matricNumber: matricOf("c"), admissionSessionId: reference.admissionSessionId } });
@@ -162,13 +159,13 @@ async function main() {
     const g = (email: string, verified = true) => signIn({ user: { id: "x", email, name: "Goo Gle" }, account: { provider: "google", type: "oauth", providerAccountId: "1" }, profile: { email_verified: verified } as never } as never);
     const before = await core.user.count();
     ok("new Google user with a Gmail address is refused (no user created)", (await g(`zz${tag}@gmail.com`)) === "/signup?error=google_domain" && (await core.user.count()) === before);
-    ok("new Google user on an unrelated domain is refused", (await g(`zz${tag}@wrongdomain.com`)) === "/signup?error=google_domain");
+    ok("new Google user from another university is sent to finish sign-up (no user created)", String(await g(`zz${tag}@student.example.edu`)).startsWith("/signup?google=") && (await core.user.count()) === before);
     ok("Google says the email isn't verified -> refused", (await g(`zz${tag}@stu.cu.edu.ng`, false)) === "/signup?error=google_unverified");
     const dEmail = tmpEmail("d");
     const redirect = (await g(dEmail)) as string;
     ok("new institutional Google student is sent to sign-up (with a signed token) — NOT auto-created", redirect.startsWith("/signup?google=") && !(await core.user.findUnique({ where: { email: dEmail } })));
     const gToken = decodeURIComponent(redirect.split("google=")[1]);
-    const gr = await startStudentSignup({ ...base("d"), localPart: undefined, password: undefined, googleToken: gToken, firstName: "", lastName: "" }, capture);
+    const gr = await startStudentSignup({ ...base("d"), email: undefined, password: undefined, googleToken: gToken, firstName: "", lastName: "" }, capture);
     ok("Google sign-up still requires the OTP (sent to the institutional email)", gr.email === dEmail && sent.some((s) => s.to === dEmail));
     await verifyStudentSignup(gr.pendingId, lastCode(dEmail));
     const gUser = await core.user.findUniqueOrThrow({ where: { email: dEmail } });
@@ -182,13 +179,13 @@ async function main() {
     // ---- 9b. Faculty / HOD / DAPU sign-up: OTP to that exact address, then the account ----------------------------------
     const staffEmail = (role: "faculty" | "hod" | "dapu", n: string) => `zzstaff${n}${tag}@${role === "faculty" ? "faculty.cu.edu.ng" : role === "hod" ? "hodeie.cu.stu.ng" : "dapu.cu.edu.ng"}`;
     const staffIn = (role: "faculty" | "hod" | "dapu", n: string, extra: Partial<StartStaffSignupInput> = {}): StartStaffSignupInput =>
-      ({ accountType: role, localPart: local(staffEmail(role, n)), firstName: "Staff", lastName: "Member", password: "longenough1", ...extra });
+      ({ accountType: role, email: staffEmail(role, n), firstName: "Staff", lastName: "Member", password: "longenough1", ...extra });
     const hodsBefore = await db.hodProfile.count(), facBefore = await db.facultyProfile.count();
     await rejects("Faculty sign-up without college/department is refused", 400, () => startStaffSignup(staffIn("faculty", "1"), capture));
     await rejects("HOD sign-up without college/department is refused", 400, () => startStaffSignup(staffIn("hod", "1"), capture));
     await rejects("a department that isn't in the chosen college is refused", 400, () => startStaffSignup(staffIn("faculty", "2", { collegeId: otherCollege.id, departmentId: dept.id }), capture));
     await rejects("a department outside the testing scope is refused", 400, async () => startStaffSignup(staffIn("faculty", "3", { collegeId: (await db.college.findFirstOrThrow({ where: { id: otherDept.collegeId } })).id, departmentId: otherDept.id }), capture));
-    await rejects("a local part that smuggles in another domain is refused", 400, () => startStaffSignup(staffIn("faculty", "x", { localPart: "evil@gmail.com" }), capture));
+    await rejects("a personal address is refused for staff too", 400, () => startStaffSignup(staffIn("faculty", "x", { email: "evil@gmail.com" }), capture));
     await rejects("an unknown account type is refused (Student/VC/Dean can't use the staff flow)", 400, () => startStaffSignup(staffIn("faculty", "y", { accountType: "vc" as never }), capture));
     const goodStaff = { collegeId: college.id, departmentId: dept.id };
 

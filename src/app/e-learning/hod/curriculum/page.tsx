@@ -5,13 +5,13 @@
 import Link from "next/link";
 import { requireElearningRole, requireHodProfile } from "@/services/e-learning/shared/auth";
 import { listCurriculaForHod } from "@/services/e-learning/hod/curriculum-review";
+import { Dropdown } from "@/app/components/dropdown";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   PENDING_HOD: { label: "Pending your review", cls: "bg-amber-100 text-amber-900" },
   RETURNED: { label: "Returned to DAPU", cls: "bg-red-100 text-red-900" },
   PUBLISHED: { label: "Approved · published to students", cls: "bg-green-200 text-green-950" },
 };
-const select = "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-900";
 
 export default async function ViewCourseStructuresPage({ searchParams }: { searchParams: Promise<{ programme?: string; level?: string }> }) {
   const hod = await requireElearningRole(["hod"]).then(requireHodProfile);
@@ -32,16 +32,10 @@ export default async function ViewCourseStructuresPage({ searchParams }: { searc
 
       <form method="get" className="rounded-2xl border border-gray-200 bg-white p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
         <label className="block text-xs font-semibold text-gray-800 space-y-1">Programme
-          <select name="programme" defaultValue={q.programme ?? ""} className={select}>
-            <option value="">All programmes</option>
-            {programmes.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.code})</option>)}
-          </select>
+          <Dropdown name="programme" defaultValue={q.programme ?? ""} options={[{ value: "", label: "All programmes" }, ...programmes.map((p) => ({ value: p.id, label: `${p.name} (${p.code})` }))]} className="mt-1" />
         </label>
         <label className="block text-xs font-semibold text-gray-800 space-y-1">Level
-          <select name="level" defaultValue={q.level ?? ""} className={select}>
-            <option value="">All levels</option>
-            {levels.map((l) => <option key={l} value={l}>{l} Level</option>)}
-          </select>
+          <Dropdown name="level" defaultValue={q.level ?? ""} options={[{ value: "", label: "All levels" }, ...levels.map((l) => ({ value: String(l), label: `${l} Level` }))]} className="mt-1" />
         </label>
         <div className="flex gap-2">
           <button className="px-4 py-2 rounded-lg bg-gray-900 text-white text-sm font-semibold hover:bg-black">Apply filters</button>

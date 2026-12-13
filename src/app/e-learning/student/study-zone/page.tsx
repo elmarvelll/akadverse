@@ -41,8 +41,8 @@ export default async function StudyZonePage() {
             Your courses · {courses[0].sessionName} · {courses[0].semesterName}
           </h2>
           <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-            {courses.map((course, index) => (
-              <li key={course.id} style={{ animationDelay: `${index * 50}ms` }}>
+            {courses.map((course) => (
+              <li key={course.id}>
                 <Link
                   href={`/e-learning/student/study-zone/${course.id}`}
                   className={`${styles.studyCard} group flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-5 hover:border-blue-400 hover:shadow-sm transition focus-visible:outline-2 focus-visible:outline-blue-600`}

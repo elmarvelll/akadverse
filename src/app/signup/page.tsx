@@ -1,15 +1,15 @@
 // src/app/signup/page.tsx
 //
-// The "create account" page, reachable at /signup. The role selector (attached to the email field) decides the email
-// domain — see src/lib/account-domains.ts — and:
+// The "create account" page, reachable at /signup. People from any university type their whole institutional email; the
+// Role field decides which form follows:
 //   - Student -> the full student flow (StudentSignup.tsx): academic details, emailed 6-digit OTP, then the account is
 //     created in the Main DB (User) and the E-Learning DB (StudentProfile). Also used for a NEW Google user arriving
 //     with ?google=<server-signed token> (see the signIn callback in src/lib/auth.ts).
 //   - Faculty / HOD / DAPU -> StaffSignup.tsx: details, the same emailed 6-digit OTP, then the account is created (roles are
 //     never granted by this selector; see services/auth/staff-signup/staff-role.ts). Faculty and HOD also pick a College
 //     and Department (DAPU is university-wide).
-// The Role is its own dropdown field (Student / Faculty / HOD / DAPU); it fixes the email domain shown next to the email
-// input, and the full resulting email is always displayed under the field.
+// Google / Microsoft buttons only show when those providers are configured (always in development). Microsoft signs EXISTING accounts in; it
+// never creates one (see src/lib/auth.ts).
 
 "use client";
 
@@ -17,33 +17,17 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { ThemeToggle } from "../components/theme-toggle";
-import { AuthVisualPanel } from "../components/auth-visual-panel";
+import { AuthHeading, AuthShell } from "../components/auth/AuthShell";
+import { Alert, ContinueWith } from "../components/auth/ui";
+import { UserIcon } from "../components/auth/icons";
 import { AuthSelect } from "../components/auth-select";
 import { StudentSignup } from "./StudentSignup";
 import { StaffSignup } from "./StaffSignup";
-import { useThemePreference } from "@/hooks/use-theme-preference";
+import type { SignupStep } from "./types";
 import { ACCOUNT_TYPES, type AccountTypeRole } from "@/lib/account-domains";
 import { authErrorMessage } from "@/lib/auth-error-message";
-import { useSignInProviders } from "@/hooks/use-sign-in-providers";
+import { MICROSOFT_PROVIDER_ID, providerNotSetUp, useSignInProviders } from "@/hooks/use-sign-in-providers";
 
-// Small inline Google "G" logo used on the "Sign up with Google" button.
-function GoogleMark() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l5.7-5.7C34.6 6 29.6 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.5z" />
-      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.9 19 13 24 13c3.1 0 5.8 1.1 8 3l5.7-5.7C34.6 6 29.6 4 24 4c-7.4 0-13.8 4.2-17.7 10.7z" />
-      <path fill="#4CAF50" d="M24 44c5.5 0 10.4-1.9 14.3-5.1l-6.6-5.6C29.6 35 26.9 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C10.1 39.7 16.5 44 24 44z" />
-      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.2 4.2-4.1 5.6l6.6 5.6C41.6 36.4 44 30.7 44 24c0-1.3-.1-2.7-.4-3.5z" />
-    </svg>
-  );
-}
-
-// Suspense boundary only exists because this page lives under the same
-// route group conventions as /login (which needs one for useSearchParams).
-// This page doesn't read search params itself, but keeping the same shape
-// across both auth pages avoids one silently behaving differently from the
-// other if that changes later.
 export default function SignUpPage() {
   return (
     <Suspense fallback={null}>
@@ -52,126 +36,110 @@ export default function SignUpPage() {
   );
 }
 
-const GOOGLE_ERRORS: Record<string, string> = {
-  google_domain: "That Google account isn't a student account. Use your @stu.cu.edu.ng Google account to sign up as a student.",
+const OAUTH_ERRORS: Record<string, string> = {
+  google_domain: "That looks like a personal Google account. Use the Google account your university gave you to sign up.",
   google_unverified: "Google couldn't verify that email address. Please use a verified account.",
+  microsoft_no_account: "There's no Akadverse account for that Microsoft email yet. Create one below first — after that you can sign in with Microsoft.",
 };
 
 function SignUpForm() {
   const searchParams = useSearchParams();
   const googleToken = searchParams.get("google");
   const errorCode = searchParams.get("error");
-  const urlError = errorCode && Object.hasOwn(GOOGLE_ERRORS, errorCode) ? GOOGLE_ERRORS[errorCode] : authErrorMessage(errorCode);
-  const { isDarkMode, setIsDarkMode } = useThemePreference();
+  const urlError = errorCode && Object.hasOwn(OAUTH_ERRORS, errorCode) ? OAUTH_ERRORS[errorCode] : authErrorMessage(errorCode);
 
-  // Local part + role combine into the full email — the role picks the domain (AGENTS.md §8).
-  const [localPart, setLocalPart] = useState("");
+  // Kept here so switching role doesn't lose it.
+  const [email, setEmail] = useState("");
   const [accountType, setAccountType] = useState<AccountTypeRole>("student");
   const isStudent = googleToken ? true : accountType === "student";
-  const [googleLoading, setGoogleLoading] = useState(false);
-  const [googleError, setGoogleError] = useState("");
+  const [step, setStep] = useState<SignupStep>("details");
+  const [oauthPending, setOauthPending] = useState<"google" | "microsoft" | null>(null);
+  const [oauthError, setOauthError] = useState("");
   const providers = useSignInProviders();
 
-  const handleGoogle = async () => {
-    if (googleLoading) return;
-    setGoogleError("");
+  const handleOAuth = async (which: "google" | "microsoft") => {
+    if (oauthPending) return;
+    if (!providers[which]) return setOauthError(providerNotSetUp(which));
+    setOauthError("");
+    setOauthPending(which);
     try {
-      setGoogleLoading(true);
-      await signIn("google", { callbackUrl: "/" });
+      await signIn(which === "google" ? "google" : MICROSOFT_PROVIDER_ID, { callbackUrl: "/" });
     } catch {
-      setGoogleError("Google sign-in could not start. Check your connection and try again.");
+      setOauthError(`${which === "google" ? "Google" : "Microsoft"} sign-in could not start. Check your connection and try again.`);
     } finally {
-      setGoogleLoading(false);
+      setOauthPending(null);
     }
   };
 
+  const onOtp = step === "otp";
+
   return (
-    <div className={`min-h-screen font-sans relative overflow-hidden transition-colors ${isDarkMode ? "bg-black" : "bg-gray-100"}`}>
-      <ThemeToggle isDarkMode={isDarkMode} onToggle={() => setIsDarkMode((prev) => !prev)} />
+    <AuthShell>
+      <AuthHeading
+        title={onOtp ? "Check your email" : googleToken ? "Finish signing up" : "Join Akadverse"}
+        subtitle={
+          onOtp
+            ? undefined
+            : googleToken
+              ? "Google verified your email. Add your academic details to finish."
+              : isStudent
+                ? "Set up your student account with your institutional email."
+                : "Set up your staff account with your institutional email."
+        }
+      />
 
-      <div
-        className={`w-full lg:w-[52%] flex flex-col justify-center items-center px-5 sm:px-12 lg:px-16 xl:px-20 relative z-10 min-h-screen transition-colors ${
-          isDarkMode ? "bg-black" : "bg-gray-100"
-        }`}
-      >
-        <div className="max-w-[430px] w-full min-w-0 mx-auto lg:mx-0 py-16 sm:py-10 flex flex-col items-center">
-          <div className="mb-8 sm:mb-10 text-left flex flex-col items-center">
-            <h1 className={`text-3xl sm:text-4xl lg:text-5xl font-bold mb-3 leading-tight text-center ${isDarkMode ? "text-white" : "text-gray-900"}`}>
-              Join AkadVerse
-            </h1>
-            <p className={`text-sm sm:text-base text-center ${isDarkMode ? "text-[#c4c4c4]" : "text-gray-600"}`}>
-              {isStudent ? "Create your student account." : "Create your account."}
-            </p>
-          </div>
+      <div className="space-y-5">
+        {urlError && !oauthError && <Alert>{urlError}</Alert>}
 
-          <div className="w-full space-y-4 mb-8">
-            {(googleError || urlError) && (
-              <div role="alert" className={`text-sm p-3 rounded-lg ${isDarkMode ? "text-red-300 bg-red-900/30" : "text-red-800 bg-red-100"}`}>{googleError || urlError}</div>
-            )}
+        {!googleToken && !onOtp && (
+          <AuthSelect
+            id="su-role"
+            label="I am a"
+            placeholder="Select your role"
+            icon={<UserIcon />}
+            value={accountType}
+            onChange={(v) => setAccountType(v as AccountTypeRole)}
+            options={ACCOUNT_TYPES.map((t) => ({ value: t.role, label: t.label }))}
+          />
+        )}
 
-            {!googleToken && (
-              <AuthSelect
-                id="su-role"
-                label="Role"
-                placeholder="Select your role"
-                isDarkMode={isDarkMode}
-                value={accountType}
-                onChange={(v) => setAccountType(v as AccountTypeRole)}
-                options={ACCOUNT_TYPES.map((t) => ({ value: t.role, label: t.label }))}
-              />
-            )}
+        {isStudent ? (
+          <StudentSignup email={email} onEmailChange={setEmail} googleToken={googleToken} onStepChange={setStep} />
+        ) : (
+          <StaffSignup
+            key={accountType}
+            email={email}
+            onEmailChange={setEmail}
+            accountType={accountType as Exclude<AccountTypeRole, "student">}
+            onStepChange={setStep}
+          />
+        )}
 
-            {isStudent ? (
-              <StudentSignup
-                isDarkMode={isDarkMode}
-                localPart={localPart}
-                onLocalPartChange={setLocalPart}
-                accountType={accountType}
-                googleToken={googleToken}
-              />
-            ) : (
-              <StaffSignup
-                key={accountType}
-                isDarkMode={isDarkMode}
-                localPart={localPart}
-                onLocalPartChange={setLocalPart}
-                accountType={accountType as Exclude<AccountTypeRole, "student">}
-              />
-            )}
+        {!googleToken && !onOtp && (
+          <>
+            <ContinueWith google={providers.showGoogle} microsoft={providers.showMicrosoft} pending={oauthPending} disabled={providers.loading} onSelect={handleOAuth} />
+            {/* Next to the buttons, not at the top: the form above is long enough to push the top off screen. */}
+            {oauthError && <Alert>{oauthError}</Alert>}
+          </>
+        )}
 
-            {!googleToken && providers.google && (
-              <>
-                <div className="flex items-center gap-3 py-1">
-                  <div className={`flex-1 h-px ${isDarkMode ? "bg-white/10" : "bg-gray-200"}`} />
-                  <span className={`text-xs ${isDarkMode ? "text-[#a3a3a3]" : "text-gray-500"}`}>or</span>
-                  <div className={`flex-1 h-px ${isDarkMode ? "bg-white/10" : "bg-gray-200"}`} />
-                </div>
-                <button
-                  type="button"
-                  onClick={handleGoogle}
-                  disabled={googleLoading}
-                  className={`w-full py-3 border rounded-full font-semibold text-sm flex items-center justify-center gap-2.5 transition disabled:opacity-50 disabled:cursor-not-allowed ${
-                    isDarkMode ? "bg-[#171717] border-[#262626] text-white hover:bg-[#1f1f1f]" : "bg-white border-gray-300 text-gray-900 hover:bg-gray-50"
-                  }`}
-                >
-                  {googleLoading ? "Redirecting…" : (<><GoogleMark /> Continue with Google</>)}
-                </button>
-              </>
-            )}
+        {!onOtp && (
+          <p className="akv-muted pt-2 text-center text-[14px]">
+            Already have an account?{" "}
+            <Link href="/login" className="akv-link">
+              Sign in
+            </Link>
+          </p>
+        )}
 
-            {!googleToken && !providers.loading && !providers.google && <p className="text-sm text-gray-500">{providers.failed ? "Google sign-in options could not be loaded. Reload the page to retry." : "Google sign-in is unavailable in this environment. You can sign up with email instead."}</p>}
-
-            <p className={`text-sm text-center pt-1 ${isDarkMode ? "text-[#c4c4c4]" : "text-gray-600"}`}>
-              Already have an account?{" "}
-              <Link href="/login" className={`font-semibold ${isDarkMode ? "text-white" : "text-gray-900"}`}>
-                Sign in
-              </Link>
-            </p>
-          </div>
-        </div>
+        {!onOtp && (
+          <p className="akv-muted text-center text-[13px]">
+            By signing up, you agree to our{" "}
+            <Link href="/terms" target="_blank" className="akv-legal-link">Terms of Use</Link> and{" "}
+            <Link href="/privacy" target="_blank" className="akv-legal-link">Privacy Policy</Link>.
+          </p>
+        )}
       </div>
-
-      <AuthVisualPanel isDarkMode={isDarkMode} />
-    </div>
+    </AuthShell>
   );
 }

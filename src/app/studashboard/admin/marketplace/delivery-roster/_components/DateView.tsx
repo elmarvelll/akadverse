@@ -13,6 +13,7 @@ import ImpactConfirm from "./ImpactConfirm";
 import { errorMessage, useRosterChange } from "./useRosterChange";
 import type { Operation, PersonRef, RosterDateSlotView, RosterDateView } from "./roster-types";
 import { STATUS_LABELS, STATUS_STYLES, formatDay, limitText, slotWindow } from "./roster-types";
+import { Dropdown } from "@/app/components/dropdown";
 
 const shiftDate = (iso: string, days: number) => new Date(new Date(`${iso}T00:00:00Z`).getTime() + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -144,20 +145,18 @@ function ExceptionEditor({
 
 function PlanSelect({ row, deliverers, disabled, onChange }: { row: RosterDateSlotView["deliveries"][number]; deliverers: PersonRef[]; disabled: boolean; onChange: (id: string | null) => void }) {
   return (
-    <select
+    <Dropdown
       aria-label={`Planned deliverer for ${row.reference || "this delivery"}`}
+      size="sm"
       value={row.plannedDeliverer?.id ?? ""}
       disabled={disabled}
-      onChange={(e) => onChange(e.target.value || null)}
-      className="px-2 py-1 border border-gray-400 bg-white rounded-lg text-xs text-gray-900 disabled:opacity-50"
-    >
-      <option value="">No one planned</option>
-      {[...deliverers, ...(row.plannedDeliverer && !deliverers.some((d) => d.id === row.plannedDeliverer!.id) ? [row.plannedDeliverer] : [])].map((d) => (
-        <option key={d.id} value={d.id}>
-          {d.name}
-        </option>
-      ))}
-    </select>
+      onChange={(id) => onChange(id || null)}
+      options={[
+        { value: "", label: "No one planned" },
+        ...[...deliverers, ...(row.plannedDeliverer && !deliverers.some((d) => d.id === row.plannedDeliverer!.id) ? [row.plannedDeliverer] : [])].map((d) => ({ value: d.id, label: d.name })),
+      ]}
+      className="w-44"
+    />
   );
 }
 

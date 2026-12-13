@@ -4,12 +4,16 @@
 // its real aspect ratio, and every position and font size is expressed in container-query units relative to the
 // slide's width, so a slide scales exactly with the panel. Slides scroll vertically; the bar on top tracks the
 // current slide and steps between them. Speaker notes, when the lecturer wrote any, sit under their slide.
+// ← / → step between slides. Zoom (pinch, Ctrl/⌘+wheel, or the − / + buttons) widens the slide column, and the container-query units scale
+// everything on the slide with it; above 100% the slides scroll sideways too.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
 import { readPptx, type PptxDeck, type PptxParagraph, type PptxShape, type PptxSlide } from "../office/pptx";
 import { useOfficeDocument } from "../office/useOfficeDocument";
 import { LoadError, PageSkeleton, StatusCard } from "./ViewerStates";
+import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, clampZoom, usePinchZoom } from "./usePinchZoom";
+import { useArrowPaging } from "./useArrowPaging";
 import type { StudyDocument } from "@/services/e-learning/student/study-zone";
 
 const EMU_PER_PT = 12700;
@@ -24,12 +28,15 @@ export default function PowerPointViewer({ doc }: { doc: StudyDocument }) {
 }
 
 function Deck({ deck, title }: { deck: PptxDeck; title: string }) {
-  const scrollRef = useRef<HTMLDivElement>(null);
+  // The slides' scroll area, kept in state (callback ref) so the scroll tracking and pinch zoom attach once it exists.
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [current, setCurrent] = useState(1);
+  const [zoom, setZoom] = useState(1);
+  usePinchZoom(scroller, zoom, setZoom);
 
   // The current slide is the last one whose top has passed a third of the way down the view.
   useEffect(() => {
-    const root = scrollRef.current;
+    const root = scroller;
     if (!root) return;
     let frame = 0;
     const update = () => {
@@ -49,20 +56,26 @@ function Deck({ deck, title }: { deck: PptxDeck; title: string }) {
       root.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(frame);
     };
-  }, [deck]);
+  }, [deck, scroller]);
 
   const go = (n: number) => {
     const target = Math.min(deck.slides.length, Math.max(1, n));
-    const root = scrollRef.current;
+    const root = scroller;
     const el = root?.querySelector<HTMLElement>(`[data-slide="${target}"]`);
     if (root && el) root.scrollTo({ top: el.offsetTop - 12, behavior: "smooth" });
     setCurrent(target);
   };
 
-  const navButton = "flex h-7 w-7 items-center justify-center rounded-md text-gray-700 hover:bg-gray-200 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-blue-600";
+  // ← / → step through the slides (same as the bar's arrows).
+  useArrowPaging(() => go(current - 1), () => go(current + 1));
+
+  const navButton = "flex h-7 w-7 items-center justify-center rounded text-gray-700 hover:bg-gray-200 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-blue-600";
   return (
     <div className="absolute inset-0 flex flex-col">
-      <div className="flex shrink-0 items-center justify-center gap-2 border-b border-gray-200 bg-white px-3 py-1">
+      {/* Three columns so the slide stepper stays centred with the zoom controls on the right. */}
+      <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-gray-200 bg-white px-3 py-1">
+        <span aria-hidden />
+        <div className="flex items-center gap-2">
         <button type="button" onClick={() => go(current - 1)} disabled={current <= 1} aria-label="Previous slide" title="Previous slide" className={navButton}>
           <ChevronLeft size={16} aria-hidden />
         </button>
@@ -72,9 +85,21 @@ function Deck({ deck, title }: { deck: PptxDeck; title: string }) {
         <button type="button" onClick={() => go(current + 1)} disabled={current >= deck.slides.length} aria-label="Next slide" title="Next slide" className={navButton}>
           <ChevronRight size={16} aria-hidden />
         </button>
+        </div>
+        <div className="flex items-center justify-self-end gap-1">
+          <button type="button" onClick={() => setZoom((z) => clampZoom(z - ZOOM_STEP))} disabled={zoom <= ZOOM_MIN} aria-label="Zoom out" title="Zoom out (or pinch)" className={navButton}>
+            <Minus size={14} aria-hidden />
+          </button>
+          <button type="button" onClick={() => setZoom(1)} title="Reset zoom" className="min-w-[2.75rem] rounded px-1 text-center text-xs tabular-nums text-gray-800 hover:bg-gray-200 focus-visible:outline-2 focus-visible:outline-blue-600">
+            {Math.round(zoom * 100)}%
+          </button>
+          <button type="button" onClick={() => setZoom((z) => clampZoom(z + ZOOM_STEP))} disabled={zoom >= ZOOM_MAX} aria-label="Zoom in" title="Zoom in (or pinch)" className={navButton}>
+            <Plus size={14} aria-hidden />
+          </button>
+        </div>
       </div>
-      <div ref={scrollRef} tabIndex={0} aria-label={`${title}, slides`} className="relative min-h-0 flex-1 overflow-y-auto bg-gray-100 p-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:p-5">
-        <div className="mx-auto max-w-5xl space-y-5">
+      <div ref={setScroller} tabIndex={0} aria-label={`${title}, slides`} className="relative min-h-0 flex-1 overflow-auto bg-gray-100 p-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:p-5">
+        <div className="mx-auto space-y-5" style={{ width: `${zoom * 100}%`, maxWidth: `${64 * zoom}rem` }}>
           {deck.slides.map((s) => (
             <figure key={s.number} data-slide={s.number} aria-label={`Slide ${s.number} of ${deck.slides.length}`} className="space-y-1.5">
               <SlideView deck={deck} slide={s} />
@@ -83,7 +108,7 @@ function Deck({ deck, title }: { deck: PptxDeck; title: string }) {
                 {s.notes && (
                   <details className="min-w-0 flex-1 text-right">
                     <summary className="cursor-pointer font-medium text-blue-800">Speaker notes</summary>
-                    <p className="mt-1 whitespace-pre-line rounded-lg bg-white p-3 text-left text-sm text-gray-900">{s.notes}</p>
+                    <p className="mt-1 whitespace-pre-line rounded bg-white p-3 text-left text-sm text-gray-900">{s.notes}</p>
                   </details>
                 )}
               </figcaption>

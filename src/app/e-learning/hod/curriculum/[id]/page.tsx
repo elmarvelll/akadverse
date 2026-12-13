@@ -9,6 +9,7 @@ import { resolveIdentities, fullName } from "@/services/e-learning/shared/identi
 import { ServiceError } from "@/lib/service-error";
 import { approveCurriculumAction, assignLevelAdvisorAction, returnCurriculumAction } from "../actions";
 import SubmitButton from "@/app/e-learning/_components/SubmitButton";
+import { Dropdown } from "@/app/components/dropdown";
 
 const input = "border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-900";
 
@@ -66,10 +67,7 @@ export default async function HodCurriculumPage({ params, searchParams }: { para
             <input type="hidden" name="curriculumId" value={c.id} /><input type="hidden" name="level" value={row.level} />
             <span className="w-28 text-sm font-medium text-gray-800">{row.level} Level</span>
             <span className={`w-32 text-xs font-semibold ${row.assigned ? "text-green-700" : "text-red-700"}`}>{row.assigned ? "Assigned" : "Not Assigned"}</span>
-            <select name="facultyUserId" required disabled={!pending} defaultValue={row.facultyUserId ?? ""} className={`${input} flex-1 min-w-0`}>
-              <option value="">Select faculty…</option>
-              {faculty.map((f) => <option key={f.userId} value={f.userId}>{fullName(names.get(f.userId))}</option>)}
-            </select>
+            <Dropdown name="facultyUserId" required placeholder="Select faculty…" aria-label={`Faculty for ${row.level} Level`} disabled={!pending} defaultValue={row.facultyUserId ?? ""} options={faculty.map((f) => ({ value: f.userId, label: fullName(names.get(f.userId)) }))} className="flex-1" />
             <SubmitButton disabled={!pending} className="px-4 py-2 rounded-lg border border-gray-300 text-sm text-gray-800 hover:bg-gray-50 disabled:opacity-50">{row.assigned ? "Change" : "Assign"}</SubmitButton>
           </form>
         ))}

@@ -6,6 +6,7 @@ import { Dialog } from "../schedule/Forms";
 import { localNow } from "../schedule/domain";
 import { inTimezone } from "../schedule/time";
 import { taskSnapshot, type Task, type TaskInput } from "./domain";
+import { Dropdown } from "@/app/components/dropdown";
 export function TaskForm({ task, timezone, onSave, onClose }: { task?: Task; timezone: string; onSave: (input: TaskInput) => Promise<void>; onClose: () => void }) {
   const [input, setInput] = useState<TaskInput>(() => task ? { ...taskSnapshot(task), scheduledSlot: task.scheduledSlot ? inTimezone(task.scheduledSlot, timezone) : undefined } : { title: "", description: "", priority: "medium" });
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
@@ -21,7 +22,7 @@ export function TaskForm({ task, timezone, onSave, onClose }: { task?: Task; tim
       <fieldset disabled={busy}>
         <label>Title<input required autoFocus maxLength={200} value={input.title} onChange={event => setInput({ ...input, title: event.target.value })} /></label>
         <label>Description (optional)<textarea rows={4} maxLength={10000} value={input.description || ""} onChange={event => setInput({ ...input, description: event.target.value })} /></label>
-        <label>Priority<select value={input.priority} onChange={event => setInput({ ...input, priority: event.target.value as TaskInput["priority"] })}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+        <label>Priority<Dropdown value={input.priority} onChange={priority => setInput({ ...input, priority: priority as TaskInput["priority"] })} options={[{ value: "low", label: "Low" }, { value: "medium", label: "Medium" }, { value: "high", label: "High" }]} className="mt-1" /></label>
         <div className="form-row">
           <label>Intended completion date<input type="date" value={input.dueDate || ""} onChange={event => setInput({ ...input, dueDate: event.target.value || undefined, dueTime: event.target.value ? input.dueTime : undefined })} /></label>
           <label>Intended completion time (optional)<input type="time" disabled={!input.dueDate} value={input.dueTime || ""} onChange={event => setInput({ ...input, dueTime: event.target.value || undefined })} /></label>

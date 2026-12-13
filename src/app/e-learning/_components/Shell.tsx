@@ -64,7 +64,7 @@ export default function Shell({
   }, [open]);
 
   return (
-    <div className={`elearning-shell min-h-screen bg-gray-50 ${styles.portal}`}>
+    <div className={`elearning-shell min-h-screen bg-white ${styles.portal}`}>
       <Header role={role} name={name} menuOpen={open} onMenuToggle={() => setOpen((v) => !v)} onBrandClick={() => setOpen(false)} />
 
       {open && <div className="fixed inset-0 top-14 z-20 bg-black/30 lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
@@ -72,8 +72,9 @@ export default function Shell({
       <div className="pt-16 max-w-[1600px] mx-auto lg:flex">
         <aside
           id="elearning-nav"
-          className={`fixed top-16 bottom-0 left-0 z-30 w-64 max-w-[85vw] overflow-y-auto bg-white border-r border-gray-100 transition-transform duration-200
-            lg:sticky lg:z-20 lg:h-[calc(100dvh-4rem)] lg:self-start lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:overflow-x-hidden lg:bg-transparent lg:transition-[width]
+          // The sidebar scrolls its own nav and pins its footer (the Collapse button), so the aside itself never scrolls.
+          className={`fixed top-16 bottom-0 left-0 z-30 flex w-64 max-w-[85vw] flex-col overflow-hidden bg-white border-r border-gray-100 transition-transform duration-200
+            lg:sticky lg:z-20 lg:h-[calc(100dvh-4rem)] lg:self-start lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:bg-transparent lg:transition-[width]
             ${collapsed ? "lg:w-16 lg:border-r" : "lg:w-64 lg:border-0"}
             ${open ? "translate-x-0" : "-translate-x-full max-lg:invisible"}`}
         >

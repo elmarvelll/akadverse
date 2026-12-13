@@ -28,6 +28,7 @@ import DeliveryDatePicker, { todayIsoDate } from "../../vendor-checkout/_compone
 import DeliveryScheduleSection from "../_components/DeliveryScheduleSection";
 import { useVendorContext } from "../_components/VendorContext";
 import type { VendorProfile } from "../_components/VendorApprovalGate";
+import { Dropdown } from "@/app/components/dropdown";
 
 interface VendorFormValues {
   name: string;
@@ -401,19 +402,8 @@ export default function VendorProfilePage({ params }: { params: Promise<{ id: st
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Category</label>
-              <select
-                value={form.vendorCategory}
-                onChange={(e) => setForm({ ...form, vendorCategory: e.target.value })}
-                disabled={saving}
-                className="w-full px-4 py-2.5 border border-gray-400 bg-white text-gray-900 rounded-xl text-sm"
-              >
-                {VENDOR_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+              <span id="vendor-category-label" className="block text-sm font-medium text-gray-700 mb-1.5">Category</span>
+              <Dropdown size="lg" labelId="vendor-category-label" value={form.vendorCategory} disabled={saving} onChange={(vendorCategory) => setForm({ ...form, vendorCategory })} options={VENDOR_CATEGORIES.map((category) => ({ value: category, label: category }))} />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Description</label>

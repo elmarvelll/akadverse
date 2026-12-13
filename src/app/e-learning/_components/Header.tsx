@@ -10,17 +10,9 @@
 import Link from "next/link";
 import { signOut } from "next-auth/react";
 import type { ElearningRole } from "@/services/e-learning/shared/auth";
-import { getDashboardHref } from "./nav-config";
+import { ROLE_LABELS, getDashboardHref } from "./nav-config";
 import { LogOut, Menu, X } from "lucide-react";
 
-const ROLE_LABELS: Record<string, string> = {
-  student: "Student",
-  faculty: "Faculty",
-  hod: "HOD",
-  dapu: "DAPU",
-  dean: "Dean",
-  vc: "VC",
-};
 
 export default function Header({
   role,

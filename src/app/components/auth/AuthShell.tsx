@@ -1,0 +1,47 @@
+// src/app/components/auth/AuthShell.tsx
+//
+// The frame every auth page renders in: the page's form, with the theme toggle top right and the
+// AuthVisualPanel picture on the right from `lg` up (below that the form takes the full width). Light/dark comes from the
+// shared useThemePreference hook (same key as before).
+
+"use client";
+
+import "./auth.css";
+import type { ReactNode } from "react";
+import { useThemePreference } from "@/hooks/use-theme-preference";
+import { AuthVisualPanel } from "../auth-visual-panel";
+import { ThemeToggle } from "../theme-toggle";
+
+export function AuthShell({ children }: { children: ReactNode }) {
+  const { isDarkMode, setIsDarkMode } = useThemePreference();
+
+  return (
+    <div className="akv-auth relative min-h-screen w-full" data-theme={isDarkMode ? "dark" : "light"}>
+      <div className="flex min-h-screen min-w-0 flex-col px-5 sm:px-10 lg:w-[46%] xl:px-16">
+        <main className="flex flex-1 items-center justify-center py-20 sm:py-24">
+          <div className="w-full min-w-0 max-w-[440px]">{children}</div>
+        </main>
+      </div>
+
+      {/* Fixed, so the picture stays in view while a long form (sign-up) scrolls. Decorative only. */}
+      <div className="pointer-events-none fixed inset-0 hidden lg:block" aria-hidden="true">
+        <AuthVisualPanel isDarkMode={isDarkMode} />
+      </div>
+
+      {/* Sits on the picture, so it stays put with it; on smaller screens it scrolls away with the page. */}
+      <div className="absolute inset-x-0 top-0 z-30 lg:fixed">
+        <ThemeToggle isDarkMode={isDarkMode} onToggle={() => setIsDarkMode(!isDarkMode)} />
+      </div>
+    </div>
+  );
+}
+
+// Page heading used at the top of each form.
+export function AuthHeading({ title, subtitle }: { title: ReactNode; subtitle?: ReactNode }) {
+  return (
+    <div className="mb-8">
+      <h1 className="akv-display text-[30px] sm:text-[34px]">{title}</h1>
+      {subtitle && <p className="akv-muted mt-2.5 text-[15px] leading-relaxed">{subtitle}</p>}
+    </div>
+  );
+}

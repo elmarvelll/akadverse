@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Dropdown } from "@/app/components/dropdown";
 type Course = { id: string; offeringId: string | null; code: string; title: string };
 type Evaluation = { answer_correct: boolean; answer_feedback: string; reasoning_feedback: string; needs_review: boolean };
 type Item = { id: string; position: number; status: string; introduction: boolean; course: { code: string; title: string }; question: { type: string; stem: string; options: { key: string; text: string }[]; conceptTitle: string }; answer: string | null; reasoning: string | null; evaluation: Evaluation | null; correctAnswer?: string | boolean; explanation?: string };
@@ -43,7 +44,7 @@ export default function RevisionsWorkspace() {
   return <div className="space-y-5">
     <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6" aria-label="Choose revision mode"><div className="flex flex-wrap gap-2">{["COURSE", "RANDOM"].map(m => <button key={m} type="button" disabled={busy} aria-pressed={mode === m} onClick={() => { setMode(m); creation.current = ""; }} className={`rounded-lg border px-4 py-2 text-sm font-semibold ${mode === m ? "bg-blue-700 text-white" : "bg-white text-slate-800"}`}>{m === "COURSE" ? "Course Revision" : "Random Revision"}</button>)}</div>
       <p className="my-3 text-sm text-slate-600">{mode === "COURSE" ? "Revise eligible questions from one registered course." : "Mix eligible questions across your registered courses. Due reviews come before new questions."}</p>
-      {mode === "COURSE" && <label className="block text-sm font-medium">Registered course<select className="my-2 block w-full rounded-lg border p-2" value={offering} disabled={busy} onChange={e => { setOffering(e.target.value); creation.current = ""; }}><option value="">Select a course</option>{home?.courses.filter(c => c.offeringId).map(c => <option key={c.id} value={c.offeringId!}>{c.code} — {c.title}</option>)}</select></label>}
+      {mode === "COURSE" && <label className="block text-sm font-medium">Registered course<Dropdown placeholder="Select a course" value={offering} disabled={busy} onChange={value => { setOffering(value); creation.current = ""; }} options={(home?.courses ?? []).flatMap(c => c.offeringId ? [{ value: c.offeringId, label: `${c.code} — ${c.title}` }] : [])} className="my-2" /></label>}
       {home && !home.courses.length && <p className="my-3 text-sm">No approved registered courses are available yet.</p>}
       <button type="button" disabled={busy || !home || !home.courses.length || (mode === "COURSE" && !offering)} className="mt-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={() => void act(async () => { creation.current ||= crypto.randomUUID(); show(await request<Session>({ action: "start_session", mode, offeringId: offering, requestId: creation.current })); creation.current = ""; })}>Start revision</button>
     </section>

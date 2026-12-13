@@ -10,8 +10,8 @@ import { requireElearningRole, requireHodProfile } from "@/services/e-learning/s
 import { listAssignableCourses } from "@/services/e-learning/hod/course-offerings";
 import { assignLecturerAction, removeLecturerAction, setCoordinatorAction } from "../actions";
 import SubmitButton from "@/app/e-learning/_components/SubmitButton";
+import { Dropdown } from "@/app/components/dropdown";
 
-const control = "border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-900 min-w-0";
 
 export default async function AssignLecturersPage({ searchParams }: { searchParams: Promise<{ session?: string; semester?: string; programme?: string; level?: string; ok?: string; error?: string }> }) {
   const hod = await requireElearningRole(["hod"]).then(requireHodProfile);
@@ -38,16 +38,16 @@ export default async function AssignLecturersPage({ searchParams }: { searchPara
 
       <form method="get" className="rounded-2xl border border-gray-200 bg-white p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
         <label className="text-xs font-semibold text-gray-800 space-y-1 block">Academic Session
-          <select name="session" defaultValue={d.session?.id ?? ""} className={`${control} w-full`}>{d.sessions.map((s) => <option key={s.id} value={s.id}>{s.name}{s.isCurrent ? " (current)" : ""}</option>)}</select>
+          <Dropdown name="session" defaultValue={d.session?.id ?? ""} options={d.sessions.map((s) => ({ value: s.id, label: s.isCurrent ? `${s.name} (current)` : s.name }))} className="mt-1" />
         </label>
         <label className="text-xs font-semibold text-gray-800 space-y-1 block">Semester
-          <select name="semester" defaultValue={d.semester?.id ?? ""} className={`${control} w-full`}><option value="">All semesters</option>{(d.session?.semesters ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+          <Dropdown name="semester" defaultValue={d.semester?.id ?? ""} options={[{ value: "", label: "All semesters" }, ...(d.session?.semesters ?? []).map((s) => ({ value: s.id, label: s.name }))]} className="mt-1" />
         </label>
         <label className="text-xs font-semibold text-gray-800 space-y-1 block">Programme
-          <select name="programme" defaultValue={q.programme ?? ""} className={`${control} w-full`}><option value="">All programmes</option>{d.programmes.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.code})</option>)}</select>
+          <Dropdown name="programme" defaultValue={q.programme ?? ""} options={[{ value: "", label: "All programmes" }, ...d.programmes.map((p) => ({ value: p.id, label: `${p.name} (${p.code})` }))]} className="mt-1" />
         </label>
         <label className="text-xs font-semibold text-gray-800 space-y-1 block">Level
-          <select name="level" defaultValue={q.level ?? ""} className={`${control} w-full`}><option value="">All levels</option>{d.levels.map((l) => <option key={l} value={l}>{l} Level</option>)}</select>
+          <Dropdown name="level" defaultValue={q.level ?? ""} options={[{ value: "", label: "All levels" }, ...d.levels.map((l) => ({ value: String(l), label: `${l} Level` }))]} className="mt-1" />
         </label>
         <button className="px-4 py-2 rounded-lg bg-gray-900 text-white text-sm font-semibold hover:bg-black">Apply filters</button>
       </form>
@@ -84,10 +84,14 @@ export default async function AssignLecturersPage({ searchParams }: { searchPara
 
                 <form action={assignLecturerAction} className="mt-3 flex flex-col sm:flex-row gap-2">
                   {filters}<input type="hidden" name="curriculumCourseId" value={c.curriculumCourseId} />
-                  <select name="facultyUserId" required defaultValue="" className={`${control} flex-1`}>
-                    <option value="" disabled>Select faculty…</option>
-                    {d.faculty.filter((f) => !c.lecturers.some((l) => l.facultyUserId === f.userId)).map((f) => <option key={f.userId} value={f.userId}>{f.name}</option>)}
-                  </select>
+                  <Dropdown
+                    name="facultyUserId"
+                    required
+                    placeholder="Select faculty…"
+                    aria-label="Lecturer"
+                    options={d.faculty.filter((f) => !c.lecturers.some((l) => l.facultyUserId === f.userId)).map((f) => ({ value: f.userId, label: f.name }))}
+                    className="flex-1"
+                  />
                   <SubmitButton className="px-4 py-2 rounded-lg bg-blue-700 text-white text-sm font-semibold hover:bg-blue-800">+ Assign Lecturer</SubmitButton>
                 </form>
               </li>

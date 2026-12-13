@@ -27,8 +27,8 @@ import {
   CalendarClock,
   CalendarCheck2,
   Library,
-  Video,
 } from "lucide-react";
+import ClassroomKidsIcon from "./icons/ClassroomKidsIcon";
 
 // Where each role's dashboard lives. The header's AkadVerse logo uses this (always the CURRENT role's dashboard), and so do the nav
 // trees below, so the two can never disagree. Dean/VC have no dashboard yet (§29): their single placeholder page is their "home".
@@ -46,8 +46,27 @@ export const DASHBOARD_HREF = {
 // client reference, not the string.
 export const SIDEBAR_COOKIE = "elearning-sidebar";
 
+// Shown in the header's role badge and the sidebar's profile footer.
+export const ROLE_LABELS: Record<string, string> = {
+  student: "Student",
+  faculty: "Faculty",
+  hod: "HOD",
+  dapu: "DAPU",
+  dean: "Dean",
+  vc: "VC",
+};
+
 export function getDashboardHref(role: keyof typeof DASHBOARD_HREF): string {
   return DASHBOARD_HREF[role];
+}
+
+// Students and faculty reach E-Learning from their Akadverse hub (/studashboard, /facultydashboard), so the sidebar
+// opens with a way back to it. A student's DASHBOARD_HREF is E-Learning's own dashboard, so their hub is spelled out
+// here. HOD/DAPU have no hub — their E-Learning dashboard IS their home — so they get no back link.
+export function getBackLink(role: keyof typeof DASHBOARD_HREF): { label: string; href: string } | null {
+  if (role === "student") return { label: "Back to Home", href: "/studashboard" };
+  if (role === "faculty") return { label: "Back to dashboard", href: DASHBOARD_HREF.faculty };
+  return null;
 }
 
 export interface NavLeaf {
@@ -61,6 +80,8 @@ export interface NavLeaf {
 export interface NavSection {
   label: string;
   icon: LucideIcon;
+  // Optional heading the sidebar prints above the first section of each run with the same group ("Learning", "Records").
+  group?: string;
   // A section with no `href` and no `children` isn't valid — every section
   // is either a direct link (Dashboard) or an expandable group (Study Zone).
   href?: string;
@@ -71,9 +92,10 @@ export interface NavSection {
 
 export function getStudentNav(): NavSection[] {
   return [
-    { label: "Dashboard", icon: LayoutDashboard, href: DASHBOARD_HREF.student },
+    { label: "Overview", icon: LayoutDashboard, href: "/e-learning/student/dashboard" },
     {
       label: "Academic Essentials",
+      group: "Learning",
       icon: BookOpen,
       children: [
         {
@@ -88,19 +110,18 @@ export function getStudentNav(): NavSection[] {
         { label: "My Learning", icon: BookOpen, href: "/e-learning/student/my-learning" },
       ],
     },
-    { label: "Study Zone", icon: Library, href: "/e-learning/student/study-zone", activeOnSubpaths: true },
-    { label: "Revisions", icon: History, href: "/e-learning/student/revisions", activeOnSubpaths: true },
-    { label: "Classroom", icon: Video, href: "/e-learning/student/classroom", activeOnSubpaths: true },
-
+    { label: "Study Zone", group: "Learning", icon: Library, href: "/e-learning/student/study-zone", activeOnSubpaths: true },
+    { label: "Revisions", group: "Learning", icon: History, href: "/e-learning/student/revisions", activeOnSubpaths: true },
+    { label: "Classroom", group: "Learning", icon: ClassroomKidsIcon, href: "/e-learning/student/classroom", activeOnSubpaths: true },
   ];
 }
 
 export function getFacultyNav(isLevelAdviser: boolean): NavSection[] {
   const nav: NavSection[] = [
-    { label: "Dashboard", icon: LayoutDashboard, href: DASHBOARD_HREF.faculty },
-    { label: "My Subjects", icon: BookOpen, href: "/e-learning/faculty/my-subjects" },
-    { label: "Classroom", icon: Video, href: "/e-learning/faculty/classroom", activeOnSubpaths: true },
-    { label: "Results Record", icon: FileText, href: "/e-learning/faculty/results" },
+    { label: "Overview", icon: LayoutDashboard, href: "/e-learning/faculty/dashboard" },
+    { label: "My Subjects", group: "Teaching", icon: BookOpen, href: "/e-learning/faculty/my-subjects" },
+    { label: "Classroom", group: "Teaching", icon: ClassroomKidsIcon, href: "/e-learning/faculty/classroom", activeOnSubpaths: true },
+    { label: "Results Record", group: "Teaching", icon: FileText, href: "/e-learning/faculty/results" },
   ];
 
   // Only shown when the faculty member's profile actually carries the
@@ -109,6 +130,7 @@ export function getFacultyNav(isLevelAdviser: boolean): NavSection[] {
   if (isLevelAdviser) {
     nav.push({
       label: "Level Adviser",
+      group: "Advising",
       icon: UserCheck,
       children: [
         { label: "Course Registrations", href: "/e-learning/faculty/level-adviser/registrations" },
@@ -123,9 +145,10 @@ export function getFacultyNav(isLevelAdviser: boolean): NavSection[] {
 export function getHodNav(): NavSection[] {
   return [
     { label: "Dashboard", icon: LayoutDashboard, href: DASHBOARD_HREF.hod },
-    { label: "View Course Structures", icon: ClipboardList, href: "/e-learning/hod/curriculum" },
+    { label: "View Course Structures", group: "Department", icon: ClipboardList, href: "/e-learning/hod/curriculum" },
     {
       label: "Assignments",
+      group: "Department",
       icon: ClipboardList,
       children: [
         { label: "Assign Lecturers", href: "/e-learning/hod/assignments/lecturers" },
@@ -135,6 +158,7 @@ export function getHodNav(): NavSection[] {
     },
     {
       label: "Approvals",
+      group: "Review",
       icon: CheckCircle2,
       children: [
         { label: "Course Registration", href: "/e-learning/hod/approvals/course-registration" },
@@ -143,6 +167,7 @@ export function getHodNav(): NavSection[] {
     },
     {
       label: "Results",
+      group: "Review",
       icon: BarChart3,
       children: [
         { label: "By Level", href: "/e-learning/hod/results/by-level" },
@@ -156,11 +181,12 @@ export function getHodNav(): NavSection[] {
 export function getDapuNav(): NavSection[] {
   return [
     { label: "Dashboard", icon: LayoutDashboard, href: DASHBOARD_HREF.dapu },
-    { label: "Course Structure", icon: Inbox, href: "/e-learning/dapu/course-structure" },
-    { label: "Add Course", icon: ClipboardList, href: "/e-learning/dapu/add-course" },
-    { label: "Review Saved Courses", icon: CheckCircle2, href: "/e-learning/dapu/course-structure/review" },
+    { label: "Course Structure", group: "Courses", icon: Inbox, href: "/e-learning/dapu/course-structure" },
+    { label: "Add Course", group: "Courses", icon: ClipboardList, href: "/e-learning/dapu/add-course" },
+    { label: "Review Saved Courses", group: "Courses", icon: CheckCircle2, href: "/e-learning/dapu/course-structure/review" },
     {
       label: "Academic Time Frames",
+      group: "Scheduling",
       icon: CalendarClock,
       children: [
         { label: "Course Registration", href: "/e-learning/dapu/timeframes/course-registration" },
@@ -172,6 +198,7 @@ export function getDapuNav(): NavSection[] {
     },
     {
       label: "Timetable",
+      group: "Scheduling",
       icon: CalendarCheck2,
       children: [
         { label: "Review", href: "/e-learning/dapu/timetable/review" },

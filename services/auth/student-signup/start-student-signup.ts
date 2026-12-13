@@ -3,17 +3,16 @@
 // Step 1 of student sign-up: validate everything, then email a 6-digit OTP. Nothing is written to `User` or to the
 // E-Learning database yet — only a PendingSignup row (hashed OTP + the validated details).
 //
-// Nothing here trusts the browser: the email is rebuilt from the local part + the STUDENT role's domain, the domain is
-// re-checked, and the College -> Department -> Programme chain is re-validated against the E-Learning database.
+// Nothing here trusts the browser: the email is re-checked (services/auth/signup-email.ts), and the College -> Department -> Programme chain is re-validated against the E-Learning database.
 // For Google sign-ups the identity comes from the server-signed token, never from a typed email.
 
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { elearningDb } from "@/lib/db/elearning";
 import { badRequest, conflict } from "@/lib/service-error";
-import { buildEmail, isEmailForRole, isValidLocalPart } from "@/lib/account-domains";
 import { assertMatricAvailable, normalizeMatricNumber, resolveAcademicSelection } from "@/services/e-learning/student/signup-academics";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, STUDENT_ROLE } from "@/services/auth/signup-otp/config";
+import { requireSignupEmail } from "@/services/auth/signup-email";
 import { issueSignupOtp } from "@/services/auth/signup-otp/issue-signup-otp";
 import { readGoogleSignupToken } from "./google-signup-token";
 import { sendSignupOtpEmail, type OtpSender } from "@/services/auth/signup-otp/send-otp-email";
@@ -21,7 +20,7 @@ import { sendSignupOtpEmail, type OtpSender } from "@/services/auth/signup-otp/s
 export interface StartStudentSignupInput {
   firstName: string;
   lastName: string;
-  localPart?: string;
+  email?: string;
   password?: string;
   googleToken?: string;
   matricNumber: string;
@@ -50,13 +49,11 @@ export async function startStudentSignup(input: StartStudentSignupInput, send: O
   let passwordHash: string | null = null;
   if (isGoogle) {
     const g = await readGoogleSignupToken(String(input.googleToken));
-    email = g.email.trim().toLowerCase();
+    email = requireSignupEmail(g.email);
     firstName = cleanName(input.firstName || g.firstName, "first name");
     lastName = cleanName(input.lastName || g.lastName, "last name");
   } else {
-    const localPart = String(input.localPart ?? "").trim();
-    if (!localPart || !isValidLocalPart(localPart)) throw badRequest("Enter the part of your student email before the @.");
-    email = buildEmail(localPart, STUDENT_ROLE); // role -> domain, decided here on the server
+    email = requireSignupEmail(input.email);
     firstName = cleanName(input.firstName, "first name");
     lastName = cleanName(input.lastName, "last name");
     const password = String(input.password ?? "");
@@ -64,8 +61,6 @@ export async function startStudentSignup(input: StartStudentSignupInput, send: O
     if (password.length > MAX_PASSWORD_LENGTH) throw badRequest(`Password can be at most ${MAX_PASSWORD_LENGTH} characters.`);
     passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
   }
-  // The one domain rule, applied to the final address whichever way it was produced.
-  if (!isEmailForRole(email, STUDENT_ROLE)) throw badRequest("Students must use their student email address (@stu.cu.edu.ng).");
 
   // ---- academic details ---------------------------------------------------------------------------------------------
   const matricNumber = normalizeMatricNumber(input.matricNumber);
