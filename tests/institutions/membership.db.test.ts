@@ -1,7 +1,7 @@
 import "../helpers/env";
 import { after, before, it } from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { registrationInstitution, requireAcademicMembership, saveVerifiedMembership } from "@/services/institutions/access";
 import { LEGACY_WORKSPACE_KEY } from "@/services/institutions/policy";
@@ -12,10 +12,12 @@ import { verifyStudentSignup } from "@/services/auth/student-signup/verify-stude
 import { getStudentSignupOptions } from "@/services/auth/student-signup/get-signup-options";
 import { elearningDb } from "@/lib/db/elearning";
 
+// Per-run synthetic password; never a service credential.
+const fixturePassword = randomBytes(24).toString("base64url");
 const tag = randomUUID().slice(0, 8);
 let covenant: string, landmark: string, studentId: string;
 const domain = `test-${tag}.edu.ng`;
-const studentInput = (institutionId: string, localPart: string) => ({ institutionId, localPart, firstName: "Synthetic", lastName: "Student", password: "Synthetic-pass-123", matricNumber: "", collegeId: "", departmentId: "", programmeId: "", level: 0 });
+const studentInput = (institutionId: string, localPart: string) => ({ institutionId, localPart, firstName: "Synthetic", lastName: "Student", password: fixturePassword, matricNumber: "", collegeId: "", departmentId: "", programmeId: "", level: 0 });
 before(async () => {
   const first = await prisma.institution.create({ data: { name: `Covenant test ${tag}`, identityKey: `NG:covenant-${tag}`, slug: `covenant-${tag}`, country: "Nigeria", countryCode: "NG", defaultDomain: domain, discoveredDomains: [domain], isApproved: true, approvedAt: new Date() } });
   const second = await prisma.institution.create({ data: { name: `Landmark test ${tag}`, identityKey: `NG:landmark-${tag}`, slug: `landmark-${tag}`, country: "Nigeria", countryCode: "NG", defaultDomain: `landmark-${tag}.edu.ng`, discoveredDomains: [], isApproved: true } });
@@ -75,7 +77,7 @@ it("requires OTP before new-tenant membership, rejects wrong codes and exposes n
 });
 it("staff OTP records the requested role but never grants HOD or creates a privileged profile", async () => {
   let code = "";
-  const pending = await startStaffSignup({ institutionId: landmark, localPart: `staff-${tag}`, accountType: "hod", firstName: "Synthetic", lastName: "Staff", password: "Synthetic-pass-123" }, async (_email, otp) => { code = otp; });
+  const pending = await startStaffSignup({ institutionId: landmark, localPart: `staff-${tag}`, accountType: "hod", firstName: "Synthetic", lastName: "Staff", password: fixturePassword }, async (_email, otp) => { code = otp; });
   const result = await verifyStaffSignup(pending.pendingId, code);
   assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: result.userId } })).role, "student");
   const member = await prisma.institutionMembership.findUniqueOrThrow({ where: { userId: result.userId } });
@@ -110,15 +112,15 @@ it("concurrent duplicate approvals cannot bypass the stable identity constraint"
 it("credentials and Google preserve existing verified identities across domain changes; JWT institution comes from the database", async () => {
   const bcrypt = await import("bcryptjs");
   const { authOptions } = await import("@/lib/auth");
-  const hash = await bcrypt.hash("Synthetic-pass-123", 4);
+  const hash = await bcrypt.hash(fixturePassword, 4);
   await prisma.user.update({ where: { id: studentId }, data: { password: hash } });
   const user = await prisma.user.findUniqueOrThrow({ where: { id: studentId } });
   const provider = authOptions.providers.find(p => p.id === "credentials") as import("next-auth/providers/credentials").CredentialsConfig;
   const authorize = provider.options?.authorize ?? provider.authorize;
-  assert.ok(await authorize({ email: user.email.toUpperCase(), password: "Synthetic-pass-123" }, {}));
+  assert.ok(await authorize({ email: user.email.toUpperCase(), password: fixturePassword }, {}));
   assert.equal(await authorize({ email: user.email, password: "incorrect" }, {}), null);
   await prisma.institution.update({ where: { id: covenant }, data: { defaultDomain: `new-default-${tag}.edu.ng` } });
-  assert.ok(await authorize({ email: user.email, password: "Synthetic-pass-123" }, {}));
+  assert.ok(await authorize({ email: user.email, password: fixturePassword }, {}));
   assert.equal(await authOptions.callbacks!.signIn!({ user: { email: user.email }, account: { provider: "google" }, profile: { email_verified: true } } as never), true);
   assert.equal(await authOptions.callbacks!.signIn!({ user: { email: user.email }, account: { provider: "google" }, profile: {} } as never), "/signup?error=google_unverified");
   const token = await authOptions.callbacks!.jwt!({ token: {}, user: { email: user.email }, account: null } as never);

@@ -16,11 +16,11 @@ window.fetch = async (_input, init) => {
   return Response.json({ answer: "Force equals mass times acceleration.", messageId: `${body.requestId}-a`, sources: [] });
 };
 function App() {
-  const path = usePathname(); const [text, setText] = useState("Transcript line\n".repeat(90)); const follow = useFollowLatest<HTMLTextAreaElement>("test-transcript");
+  const path = usePathname(); const [text, setText] = useState("Transcript line\n".repeat(90)); const { ref: transcriptRef, paused, follow } = useFollowLatest<HTMLTextAreaElement>("test-transcript");
   return <Shell role="student" name="Test student" isLevelAdviser={false}>
     <h1>{path === "/e-learning/student/dashboard" ? "Student dashboard fixture" : "Live classroom fixture"}</h1>
     <div data-testid="class-video" className="h-64 bg-gray-200">Classroom video remains visible<button type="button" onClick={e => e.currentTarget.textContent = "Video control works"}>Video control</button></div>
-    <div className="relative mt-4 w-80"><textarea aria-label="Transcription test" ref={follow.ref} value={text} readOnly className="h-24 w-full" />{follow.paused && <JumpToLatest onClick={() => follow.follow(true)} className="absolute bottom-2 right-2" />}</div>
+    <div className="relative mt-4 w-80"><textarea aria-label="Transcription test" ref={transcriptRef} value={text} readOnly className="h-24 w-full" />{paused && <JumpToLatest onClick={() => follow(true)} className="absolute bottom-2 right-2" />}</div>
     <button id="append" onClick={() => setText(t => t + "New transcript line\n".repeat(20))}>Append transcription</button>
     <ClassroomStuwart sessionId="fixture" lesson={{ topic: "Newton's laws", week: 3, version: 1, documentId: null }} />
   </Shell>;

@@ -1,5 +1,7 @@
 # Browser-profile and branch-work cleanup
 
+> Follow-up (13 December 2026): [the current incident report](gitleaks-incident-2026-12-13.md) supersedes the scope/count conclusions below. The earlier guard missed `browser-check-profile/`; 820 files there remained tracked. The current investigation removes them from the index, accounts for all 202 findings, and leaves shared-history remediation pending.
+
 The failed Secret Scan included browser state committed in `766da6dc3ebf09c20665923809a19623e16bf69e`, rather than application source alone. Two checkpoint browser-profile directories contained 1,379 tracked files. The reviewed Figma profile also contained nonempty cookie, saved-login and browsing-history databases. No credential values were printed during review.
 
 The cleanup removes both browser profiles from the working tree and the next commit. Private local copies are retained under the ignored `.local/branch-work/` archive. `.gitignore` and `.vercelignore` prevent them from being added/uploaded accidentally. The Secret Scan workflow rejects tracked browser-profile files before running Gitleaks. Gitleaks rules and redaction remain enabled; no blanket checkpoint exclusion or historical finding baseline is introduced.

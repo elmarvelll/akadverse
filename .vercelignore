@@ -23,3 +23,8 @@ akadverse-productivity-ai/.venv/
 akadverse-productivity-ai/.env*
 akadverse-productivity-ai/.pytest_cache/
 **/__pycache__/
+
+**/browser-profiles/
+**/playwright/.auth/
+**/user-data-dir/
+**/browser-check-profile/
