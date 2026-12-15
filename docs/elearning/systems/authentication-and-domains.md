@@ -45,6 +45,19 @@ Every sign-up verifies ownership of the exact address being signed up, through o
 
 UI: `src/app/signup/StudentSignup.tsx` and `StaffSignup.tsx`, both ending in the shared `SignupOtpStep.tsx`. **`/api/register` is retired** (410): until 2026-10-05 it created Faculty/HOD/DAPU accounts with no email verification. VC and Dean can't sign up (not selectable, refused by the staff flow).
 
+## Forgot password
+
+`/forgot-password` → `/api/password-reset/{start,resend,complete}` (public in `src/proxy.ts`) → `services/auth/password-reset/`. It uses the sign-up code system above (same generator, hashing, 5-minute expiry, 5 tries, 60-second cooldown, email provider), with these differences:
+
+- **Table:** `PasswordReset` (Main DB, migration `20261213120000_password_reset`): one row per email, deleted on success and after 24 h.
+- **No account lookup by strangers:** an email with no account gets the same answers, cooldown and "tries left" as one with an account. It gets a row with a hash no code can match, and no email. The email is sent after the response (`after()`), so response time doesn't give it away either.
+- **Tries are counted before the code is checked**, in one conditional write, so simultaneous guesses can't pass the limit. At most 10 codes per email per day, because each new code resets the tries.
+- **Separate from sign-up codes:** the hash is bound to `password-reset:<email>`, so neither kind of code works for the other.
+- **Google accounts** (no password) get their first password this way; Google sign-in keeps working.
+- **Existing sessions stay signed in:** sessions are JWTs that the server can't revoke, so a reset doesn't sign other devices out.
+
+Tests: `tests/auth/password-reset.test.ts`.
+
 ## Student sign-up (Main DB `User` + E-Learning `StudentProfile`)
 
 Services: `services/auth/student-signup/`. API: `/api/signup/student/{options,start,verify,resend,google-context}` (public in `src/proxy.ts`).

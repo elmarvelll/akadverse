@@ -13,6 +13,8 @@
 // (services/e-learning/shared/auth.ts) — nothing here re-derives it from
 // anything client-controllable.
 //
+// Layout: a scrolling nav (sections under optional group headings) above a
+// pinned footer holding the "Collapse" control.
 // From `lg` the whole sidebar can collapse to an icon rail (state owned by
 // Shell.tsx). In the rail a direct link stays a link; a group's icon re-expands
 // the sidebar with that group open. Below `lg` (the mobile drawer) the full
@@ -20,18 +22,25 @@
 
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { SidebarBackLink } from "@/app/components/sidebar-back-link";
 import type { ElearningRole } from "@/services/e-learning/shared/auth";
-import type { NavLeaf } from "./nav-config";
-import { getStudentNav, getFacultyNav, getHodNav, getDapuNav, getDeanNav, getVcNav } from "./nav-config";
+import type { NavLeaf, NavSection } from "./nav-config";
+import { getBackLink, getStudentNav, getFacultyNav, getHodNav, getDapuNav, getDeanNav, getVcNav } from "./nav-config";
 
 const leafHrefs = (leaf: NavLeaf): string[] => (leaf.href ? [leaf.href] : (leaf.children ?? []).flatMap(leafHrefs));
 
-const toggleClass =
-  "flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900 active:bg-gray-200 transition focus-visible:outline-2 focus-visible:outline-blue-600";
+const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
+// Top-level rows (links, group toggles, the Collapse button).
+const row = `group relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition ${focusRing}`;
+const rowIdle = "text-gray-600 hover:bg-gray-100 hover:text-gray-900";
+const rowActive = "bg-blue-50 text-blue-700";
+const iconIdle = "shrink-0 text-gray-400 group-hover:text-gray-600";
+const iconActive = "shrink-0 text-blue-600";
+const AccentBar = () => <span aria-hidden className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-blue-600" />;
 
 export default function Sidebar({
   role,
@@ -87,136 +96,179 @@ export default function Sidebar({
     return null;
   }
 
+  const backLink = getBackLink(role);
+  const isActiveHref = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const sectionActive = (section: NavSection) =>
+    section.href
+      ? pathname === section.href || (!!section.activeOnSubpaths && pathname.startsWith(`${section.href}/`))
+      : (section.children ?? []).flatMap(leafHrefs).some(isActiveHref);
+  // A heading is printed above the first section of each run sharing a group.
+  const headingFor = (index: number) => {
+    const group = sections[index].group;
+    return group && group !== sections[index - 1]?.group ? group : null;
+  };
+
+  // Pages inside a group (and nested groups such as Course Control).
   const renderLeaf = (parent: string, leaf: NavLeaf) => {
     const LeafIcon = leaf.icon;
     if (leaf.children) {
       const key = `${parent}/${leaf.label}`;
       const open = !!openSections[key];
+      const containsActive = leaf.children.flatMap(leafHrefs).some(isActiveHref);
       return (
         <div key={key}>
-          <button type="button" onClick={() => toggleSection(key)} className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-900 transition">
-            <span className="flex items-center gap-2 whitespace-nowrap">{LeafIcon && <LeafIcon size={14} />}{leaf.label}</span>
-            <ChevronDown size={13} className={`transition-transform ${open ? "rotate-180" : ""}`} />
+          <button
+            type="button"
+            onClick={() => toggleSection(key)}
+            aria-expanded={open}
+            className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition ${focusRing} ${
+              containsActive && !open ? "font-medium text-blue-700" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+            }`}
+          >
+            <span className="flex items-center gap-2 whitespace-nowrap">
+              {LeafIcon && <LeafIcon size={14} aria-hidden />}
+              {leaf.label}
+            </span>
+            <ChevronDown size={14} aria-hidden className={`text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />
           </button>
-          {open && <div className="mt-1 ml-3 pl-3 border-l border-gray-100 space-y-1">{leaf.children.map((c) => renderLeaf(key, c))}</div>}
+          {open && <div className="mt-0.5 ml-3 space-y-0.5 border-l border-gray-200 pl-2">{leaf.children.map((c) => renderLeaf(key, c))}</div>}
         </div>
       );
     }
-    const active = pathname === leaf.href || (!!leaf.href && pathname.startsWith(`${leaf.href}/`));
+    const active = !!leaf.href && isActiveHref(leaf.href);
     return (
-      <Link key={leaf.href} href={leaf.href!} aria-current={active ? "page" : undefined} className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition ${active ? "bg-blue-600 text-white" : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"}`}>
-        {LeafIcon && <LeafIcon size={14} />}
+      <Link
+        key={leaf.href}
+        href={leaf.href!}
+        aria-current={active ? "page" : undefined}
+        className={`flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] whitespace-nowrap transition ${focusRing} ${
+          active ? "bg-blue-50 font-medium text-blue-700" : "text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+        }`}
+      >
+        {LeafIcon && <LeafIcon size={14} aria-hidden />}
         {leaf.label}
       </Link>
     );
   };
 
-  const sectionActive = (section: (typeof sections)[number]) =>
-    section.href
-      ? pathname === section.href || (!!section.activeOnSubpaths && pathname.startsWith(`${section.href}/`))
-      : (section.children ?? []).flatMap(leafHrefs).some((h) => pathname === h || pathname.startsWith(`${h}/`));
+  const renderSection = (section: NavSection) => {
+    const Icon = section.icon;
+    const active = sectionActive(section);
 
+    // Direct link (e.g. "Dashboard") — no expand/collapse.
+    if (section.href) {
+      return (
+        <Link key={section.label} href={section.href} aria-current={active ? "page" : undefined} className={`${row} ${active ? rowActive : rowIdle}`}>
+          {active && <AccentBar />}
+          <Icon size={18} aria-hidden className={active ? iconActive : iconIdle} />
+          {section.label}
+        </Link>
+      );
+    }
+
+    // A group with no pages yet is a plain label, not an expander that opens onto nothing.
+    if (!section.children || section.children.length === 0) {
+      return (
+        <div key={section.label} className={`${row} text-gray-400`}>
+          <Icon size={18} aria-hidden className="shrink-0" />
+          {section.label}
+        </div>
+      );
+    }
+
+    // Expandable group (e.g. "Academic Essentials"). While closed it still shows when you're somewhere inside it.
+    const isOpen = !!openSections[section.label];
+    const highlight = active && !isOpen;
+    return (
+      <div key={section.label}>
+        <button type="button" onClick={() => toggleSection(section.label)} aria-expanded={isOpen} className={`${row} justify-between ${highlight ? rowActive : rowIdle}`}>
+          {highlight && <AccentBar />}
+          <span className="flex items-center gap-3">
+            <Icon size={18} aria-hidden className={highlight ? iconActive : iconIdle} />
+            {section.label}
+          </span>
+          <ChevronDown size={16} aria-hidden className={`shrink-0 text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+        </button>
+        {isOpen && <div className="mt-0.5 mb-1 ml-[1.375rem] space-y-0.5 border-l border-gray-200 pl-3">{section.children.map((leaf) => renderLeaf(section.label, leaf))}</div>}
+      </div>
+    );
+  };
+
+  // Desktop icon rail (collapsed).
   const rail = collapsed && (
-    <nav aria-label="E-Learning" className="hidden lg:flex flex-col items-center gap-1 py-3">
-      <button type="button" onClick={onToggleCollapsed} aria-label="Expand sidebar" title="Expand sidebar" aria-expanded={false} className={`${toggleClass} mb-2`}>
-        <PanelLeftOpen size={18} aria-hidden />
-      </button>
-      {role === "student" && <Link href="/studashboard" aria-label="Back to Home" title="Back to Home" className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><ArrowLeft size={18} aria-hidden /></Link>}
-      {sections.map((section) => {
-        const Icon = section.icon;
-        const cls = `flex h-10 w-10 items-center justify-center rounded-xl transition focus-visible:outline-2 focus-visible:outline-blue-600 ${
-          sectionActive(section) ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
-        }`;
-        return section.href ? (
-          <Link key={section.label} href={section.href} aria-current={sectionActive(section) ? "page" : undefined} aria-label={section.label} title={section.label} className={cls}>
-            <Icon size={18} aria-hidden />
-          </Link>
-        ) : (
-          <button
-            key={section.label}
-            type="button"
-            aria-label={`${section.label} (expands the sidebar)`}
-            title={section.label}
-            onClick={() => {
-              setOpenSections((current) => ({ ...current, [section.label]: true }));
-              onToggleCollapsed?.();
-            }}
-            className={cls}
-          >
-            <Icon size={18} aria-hidden />
-          </button>
-        );
-      })}
-    </nav>
+    <div className="hidden h-full flex-col lg:flex">
+      <nav aria-label="E-Learning" className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto py-4">
+        {backLink && (
+          <>
+            <Link href={backLink.href} aria-label={backLink.label} title={backLink.label} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#374151] transition hover:bg-[#e2e8f099] hover:text-[#185cff] ${focusRing}`}>
+              <ArrowLeft size={18} aria-hidden />
+            </Link>
+            <span aria-hidden className="my-2 h-px w-6 shrink-0 bg-gray-200" />
+          </>
+        )}
+        {sections.map((section, index) => {
+          const Icon = section.icon;
+          const active = sectionActive(section);
+          const cls = `relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition ${focusRing} ${active ? rowActive : "text-gray-500 hover:bg-gray-100 hover:text-gray-900"}`;
+          return (
+            <Fragment key={section.label}>
+              {index > 0 && headingFor(index) && <span aria-hidden className="my-2 h-px w-6 shrink-0 bg-gray-200" />}
+              {section.href ? (
+                <Link href={section.href} aria-label={section.label} aria-current={active ? "page" : undefined} title={section.label} className={cls}>
+                  <Icon size={18} aria-hidden />
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={`${section.label} (expands the sidebar)`}
+                  title={section.label}
+                  onClick={() => {
+                    setOpenSections((current) => ({ ...current, [section.label]: true }));
+                    onToggleCollapsed?.();
+                  }}
+                  className={cls}
+                >
+                  <Icon size={18} aria-hidden />
+                </button>
+              )}
+            </Fragment>
+          );
+        })}
+      </nav>
+      <div className="flex shrink-0 flex-col items-center border-t border-gray-100 py-3">
+        <button type="button" onClick={onToggleCollapsed} aria-label="Expand sidebar" title="Expand sidebar" aria-expanded={false} className={`flex h-10 w-10 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 ${focusRing}`}>
+          <PanelLeftOpen size={18} aria-hidden />
+        </button>
+      </div>
+    </div>
   );
 
   return (
     <>
       {rail}
-      <nav aria-label="E-Learning" className={`w-full space-y-1 p-3 lg:p-4 ${collapsed ? "lg:hidden" : ""}`}>
+      <div className={`flex h-full flex-col ${collapsed ? "lg:hidden" : ""}`}>
+        <nav aria-label="E-Learning" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-3 lg:pt-4">
+          {backLink && <SidebarBackLink href={backLink.href} label={backLink.label} />}
+          {sections.map((section, index) => {
+            const heading = headingFor(index);
+            return (
+              <Fragment key={section.label}>
+                {heading && <p className="px-3 pt-5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">{heading}</p>}
+                {renderSection(section)}
+              </Fragment>
+            );
+          })}
+        </nav>
+
         {onToggleCollapsed && (
-          <div className="hidden lg:flex justify-end -mt-1 mb-1">
-            <button type="button" onClick={onToggleCollapsed} aria-label="Collapse sidebar" title="Collapse sidebar" aria-expanded className={toggleClass}>
-              <PanelLeftClose size={18} aria-hidden />
+          <div className="hidden shrink-0 border-t border-gray-100 p-3 lg:block">
+            <button type="button" onClick={onToggleCollapsed} aria-expanded className={`${row} ${rowIdle}`}>
+              <PanelLeftClose size={18} aria-hidden className={iconIdle} />
+              Collapse
             </button>
           </div>
         )}
-        {role === "student" && <Link href="/studashboard" className="mb-3 flex items-center gap-2 rounded-xl bg-blue-50 px-3.5 py-3 text-sm font-semibold text-blue-700"><ArrowLeft size={16} aria-hidden />Back to Home</Link>}
-        {sections.map((section) => {
-          const Icon = section.icon;
-
-          // Direct link (e.g. "Dashboard") — no expand/collapse.
-          if (section.href) {
-            const active = sectionActive(section);
-            return (
-              <Link
-                key={section.label}
-                href={section.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition ${
-                  active ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-50"
-                }`}
-              >
-                <Icon size={16} />
-                {section.label}
-              </Link>
-            );
-          }
-
-          // A group with no pages yet is a plain label, not an expander that opens onto nothing.
-          if (!section.children || section.children.length === 0) {
-            return (
-              <div key={section.label} className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap text-gray-500">
-                <Icon size={16} />
-                {section.label}
-              </div>
-            );
-          }
-
-          // Expandable group (e.g. "Academic Essentials").
-          const isOpen = !!openSections[section.label];
-          const children = section.children ?? [];
-          return (
-            <div key={section.label}>
-              <button
-                type="button"
-                onClick={() => toggleSection(section.label)}
-                className="w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 transition"
-              >
-                <span className="flex items-center gap-2.5 whitespace-nowrap">
-                  <Icon size={16} />
-                  {section.label}
-                </span>
-                <ChevronDown size={15} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} />
-              </button>
-
-              {isOpen && (
-                <div className="mt-1 ml-3.5 pl-3.5 border-l border-gray-100 space-y-1">{children.map((leaf) => renderLeaf(section.label, leaf))}</div>
-              )}
-            </div>
-          );
-        })}
-      </nav>
+      </div>
     </>
   );
 }

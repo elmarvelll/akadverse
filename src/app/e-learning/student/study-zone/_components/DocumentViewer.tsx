@@ -3,7 +3,9 @@
 // The reading surface: ONE document at a time. The workspace keys this component by document id, so switching week
 // (or document) unmounts the previous viewer entirely — nothing is rendered and hidden.
 //
-// This file is the toolbar (title, type, open/download, capture, full screen); each format's content comes from its own viewer
+// This file is the toolbar (title, type, open/download, capture, full screen and — in full screen — the Stuart toggle);
+// full screen itself is owned by StudyWorkspace, which takes the whole workspace (document + Stuart) full screen.
+// Each format's content comes from its own viewer
 // in ./viewers, chosen through VIEWERS:
 //   - PDF:  PDF.js canvases at display scale and device pixel ratio (viewers/PdfViewer.tsx).
 //   - PPTX: the actual slides, drawn from the file's content (viewers/PowerPointViewer.tsx + office/pptx.ts).
@@ -14,7 +16,7 @@
 import { captureRegion, type CaptureRect } from "./capture-region";
 import { checkStewartAttachment } from "@/lib/stewart/config";
 import { useEffect, useRef, useState } from "react";
-import { Crop, Download, ExternalLink, FileArchive, FileText, Loader2, Maximize2, Minimize2, PanelsTopLeft, Presentation } from "lucide-react";
+import { Crop, Download, ExternalLink, FileArchive, FileText, Loader2, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, PanelsTopLeft, Presentation } from "lucide-react";
 import { formatSize } from "@/app/e-learning/_components/DocumentLink";
 import type { StudyDocument, StudyDocumentKind } from "@/services/e-learning/student/study-zone";
 import { GENERIC_ERROR, requestDocumentUrl } from "./office/document-access";
@@ -30,7 +32,28 @@ const KIND_META: Record<StudyDocumentKind, { label: string; Icon: typeof FileTex
   other: { label: "ZIP archive", Icon: FileArchive, color: "text-amber-700" },
 };
 
-export default function DocumentViewer({ doc, onCapture, captureRequest = 0, onStudyMode, studyMode = false }: { doc: StudyDocument; onCapture: (file: File) => void; captureRequest?: number; onStudyMode?: () => void; studyMode?: boolean }) {
+export default function DocumentViewer({
+  doc,
+  onCapture,
+  captureRequest = 0,
+  onStudyMode,
+  studyMode = false,
+  fullscreen = false,
+  onToggleFullscreen,
+  stewartVisible = false,
+  onToggleStewart,
+}: {
+  doc: StudyDocument;
+  onCapture: (file: File) => void;
+  captureRequest?: number;
+  onStudyMode?: () => void;
+  studyMode?: boolean;
+  fullscreen?: boolean;
+  onToggleFullscreen?: () => void;
+  // Only used in full screen: whether Stuart is showing beside the document, and the button that flips it.
+  stewartVisible?: boolean;
+  onToggleStewart?: () => void;
+}) {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const [selecting, setSelecting] = useState(false);
   const [seenCaptureRequest, setSeenCaptureRequest] = useState(captureRequest);
@@ -41,18 +64,11 @@ export default function DocumentViewer({ doc, onCapture, captureRequest = 0, onS
   const origin = useRef<{ x: number; y: number } | null>(null);
   const captureButton = useRef<HTMLButtonElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const [fullscreen, setFullscreen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const { label, Icon, color } = KIND_META[doc.kind];
   const Viewer = VIEWERS[doc.kind];
 
-  useEffect(() => {
-    const onChange = () => setFullscreen(document.fullscreenElement === rootRef.current);
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
-  }, []);
 
   useEffect(() => {
     if (!selecting) return;
@@ -87,11 +103,6 @@ export default function DocumentViewer({ doc, onCapture, captureRequest = 0, onS
     finally { setPreparing(false); setSelection(null); origin.current = null; }
   }
 
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else rootRef.current?.requestFullscreen().catch(() => {});
-  };
-
   // PDF opens in a new tab (the browser shows it); other formats download. A fresh URL every time: they expire in 60s.
   async function openOrDownload() {
     setBusy(true);
@@ -111,10 +122,10 @@ export default function DocumentViewer({ doc, onCapture, captureRequest = 0, onS
     }
   }
 
-  const iconButton = "flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 hover:border-blue-400 hover:text-blue-800 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600";
+  const iconButton = "flex h-9 w-9 items-center justify-center rounded border border-gray-200 bg-white text-gray-700 hover:border-blue-400 hover:text-blue-800 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600";
 
   return (
-    <div ref={rootRef} className="flex h-full min-h-0 flex-col bg-white">
+    <div className="flex h-full min-h-0 flex-col bg-white">
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-100 px-3 py-2 sm:px-4">
         <Icon size={20} className={`shrink-0 ${color}`} aria-hidden />
         <div className="min-w-0 flex-1">
@@ -129,8 +140,20 @@ export default function DocumentViewer({ doc, onCapture, captureRequest = 0, onS
           </button>
           {doc.kind !== "other" && <button ref={captureButton} type="button" disabled={preparing || !!preview} aria-pressed={selecting} title="Select an area to attach to Stuart" onClick={() => { setActionError(null); setSelecting((v) => !v); setSelection(null); }} className={`${iconButton} w-auto gap-1 px-2`}><Crop size={16} aria-hidden /><span className="text-xs">Capture</span></button>}
           {onStudyMode && <button type="button" onClick={onStudyMode} aria-pressed={studyMode} className={`${iconButton} w-auto gap-1 px-2`}><PanelsTopLeft size={16} aria-hidden /><span className="text-xs">Study Mode</span></button>}
-          {doc.kind !== "other" && (
-            <button type="button" onClick={toggleFullscreen} aria-label={fullscreen ? "Exit full screen" : "View full screen"} title={fullscreen ? "Exit full screen" : "Full screen"} className={iconButton}>
+          {fullscreen && onToggleStewart && (
+            <button
+              type="button"
+              onClick={onToggleStewart}
+              aria-pressed={stewartVisible}
+              title={stewartVisible ? "Hide Stuart" : "Show Stuart"}
+              className={`${iconButton} w-auto gap-1 px-2 ${stewartVisible ? "border-blue-300 bg-blue-50 text-blue-700" : ""}`}
+            >
+              {stewartVisible ? <PanelRightClose size={16} aria-hidden /> : <PanelRightOpen size={16} aria-hidden />}
+              <span className="text-xs">Stuart</span>
+            </button>
+          )}
+          {doc.kind !== "other" && onToggleFullscreen && (
+            <button type="button" onClick={onToggleFullscreen} aria-label={fullscreen ? "Exit full screen" : "View full screen"} title={fullscreen ? "Exit full screen" : "Full screen"} className={iconButton}>
               {fullscreen ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
             </button>
           )}
@@ -145,7 +168,7 @@ export default function DocumentViewer({ doc, onCapture, captureRequest = 0, onS
           try { onCapture(preview); setPreview(null); captureButton.current?.focus(); }
           catch (error) { setActionError(error instanceof Error ? error.message : "Could not attach screenshot."); }
         }} />}
-        {selecting && <div ref={overlayRef} tabIndex={-1} aria-label="Drag to select a screenshot area. Escape cancels." className="absolute inset-0 z-20 touch-none cursor-crosshair overflow-hidden bg-blue-950/10 outline-none"
+        {selecting && <div ref={overlayRef} data-capture-overlay tabIndex={-1} aria-label="Drag to select a screenshot area. Escape cancels." className="absolute inset-0 z-20 touch-none cursor-crosshair overflow-hidden bg-blue-950/10 outline-none"
           onPointerDown={(e) => {
             if (preparing || e.button !== 0 || !e.isPrimary || (e.target as Element).closest("button")) return;
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -170,7 +193,7 @@ export default function DocumentViewer({ doc, onCapture, captureRequest = 0, onS
           onPointerCancel={() => { origin.current = null; setSelection(null); }}
           onLostPointerCapture={() => { origin.current = null; }}
         >
-          <div className="absolute left-2 top-2 flex items-center gap-3 rounded-lg bg-white px-3 py-2 text-xs text-blue-950 shadow"><span role="status">{preparing ? "Preparing screenshot…" : "Selecting area… Drag over the document"}</span><button type="button" disabled={preparing} className="font-semibold underline" onClick={() => { setSelecting(false); setSelection(null); origin.current = null; captureButton.current?.focus(); }}>Cancel</button></div>
+          <div className="absolute left-2 top-2 flex items-center gap-3 rounded bg-white px-3 py-2 text-xs text-blue-950 shadow"><span role="status">{preparing ? "Preparing screenshot…" : "Selecting area… Drag over the document"}</span><button type="button" disabled={preparing} className="font-semibold underline" onClick={() => { setSelecting(false); setSelection(null); origin.current = null; captureButton.current?.focus(); }}>Cancel</button></div>
           {selection && <div className="pointer-events-none absolute border-2 border-blue-600 bg-blue-100/10" style={{ left: selection.x, top: selection.y, width: selection.width, height: selection.height }} />}
         </div>}
       </div>
@@ -194,7 +217,7 @@ const VIEWERS: Record<StudyDocumentKind, (props: ViewerProps) => React.ReactNode
 function DownloadOnlyViewer({ doc, onDownload, busy }: ViewerProps) {
   return (
     <StatusCard tone="neutral" title={doc.title} body="This is a ZIP archive. Download it to see the files inside.">
-      <button type="button" onClick={onDownload} disabled={busy} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
+      <button type="button" onClick={onDownload} disabled={busy} className="inline-flex shrink-0 items-center gap-1.5 rounded bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
         {busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Download size={14} aria-hidden />} {busy ? "Preparing…" : "Download"}
       </button>
     </StatusCard>

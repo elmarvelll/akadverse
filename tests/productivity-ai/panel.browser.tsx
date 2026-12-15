@@ -1,8 +1,8 @@
 // Isolated browser fixtures, never an application route. No provider/database traffic.
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { AssistantPanel } from "../../src/features/productivity/assistant/AssistantPanel";
-import { setProductivityAccount } from "../../src/features/productivity/client";
+import { AssistantPanel } from "../../src/app/studashboard/productivity-layer/_components/assistant/AssistantPanel";
+import { setProductivityAccount } from "../../src/app/studashboard/productivity-layer/_components/client";
 type Fixture = { id: string; title: string; messages: object[]; executions: object[]; pending: object[] };
 const records = new Map<string, Fixture[]>(), requests: object[] = [];
 let next = 0;

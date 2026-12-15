@@ -1,9 +1,9 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
-import { TaskService } from "@/features/productivity/tasks/service";
-import { emptyTasks, validateTaskInput, type TaskDataset, type TaskInput } from "@/features/productivity/tasks/domain";
-import { parseTaskDataset } from "@/features/productivity/tasks/storage";
-import { taskTimetableEntries, placeTimetable } from "@/features/productivity/schedule/timetable";
+import { TaskService } from "@/services/productivity-layer/shared/tasks/service";
+import { emptyTasks, validateTaskInput, type TaskDataset, type TaskInput } from "@/services/productivity-layer/shared/tasks/domain";
+import { parseTaskDataset } from "@/services/productivity-layer/shared/tasks/storage";
+import { taskTimetableEntries, placeTimetable } from "@/services/productivity-layer/shared/schedule/timetable";
 const student = { id: "owner-A", name: "Test", timezone: "Africa/Lagos", development: false };
 const allocated: TaskInput = { title: "Study EIE 342", priority: "high", dueDate: "2030-01-16", scheduledSlot: { date: "2030-01-15", start: "09:00", end: "10:30", timezone: "Africa/Lagos" } };
 it("projects the same authoritative task through edit, completion and deletion without duplicate events", async () => {
@@ -50,7 +50,7 @@ it("lays overlapping tasks side by side without overwriting either source", asyn
 });
 
 it("checks task commitments during manual and smart event scheduling without copying tasks into event storage", async () => {
-  const { ScheduleService, emptyDataset, SlotConflictError } = await import("@/features/productivity/schedule/domain");
+  const { ScheduleService, emptyDataset, SlotConflictError } = await import("@/services/productivity-layer/shared/schedule/domain");
   let data = emptyDataset();
   const service = new ScheduleService({ load: async () => structuredClone(data), save: async value => { data = value; } }, { getCurrentStudent: async () => student }, {
     getClassSessions: async () => [],
@@ -62,14 +62,14 @@ it("checks task commitments during manual and smart event scheduling without cop
   assert.equal(data.events.length, 0);
   await service.saveEvent(input, undefined, undefined, { mode: "manual", allowConflicts: true });
   assert.equal(data.events.length, 1, "only the real event is saved");
-  const { findSmartSlot } = await import("@/features/productivity/schedule/domain");
+  const { findSmartSlot } = await import("@/services/productivity-layer/shared/schedule/domain");
   const free = findSmartSlot("2030-01-15", student.timezone, { mode: "smart", earliest: "09:00", latest: "12:00", durationMinutes: 30 }, [], [], { date: "2030-01-15", time: "07:00" }, undefined, [{ id: "task:source-task", title: allocated.title, slot: allocated.scheduledSlot! }]);
   assert.equal(free?.start, "10:30");
 });
 
 it("Today counts a source task once when a legacy linked event also exists, and hides deleted sources", async () => {
-  const { ScheduleService, emptyDataset } = await import("@/features/productivity/schedule/domain");
-  const { selectToday } = await import("@/features/productivity/today/selectors");
+  const { ScheduleService, emptyDataset } = await import("@/services/productivity-layer/shared/schedule/domain");
+  const { selectToday } = await import("@/app/studashboard/productivity-layer/_components/today/selectors");
   let tasks = emptyTasks(), data = emptyDataset();
   const taskService = new TaskService({ load: async () => structuredClone(tasks), save: async value => { tasks = value; } }, { getCurrentStudent: async () => student });
   const task = await taskService.createTask(allocated);

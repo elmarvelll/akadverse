@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { badRequest } from "@/lib/service-error";
-import { parseTaskDataset } from "@/features/productivity/tasks/storage";
-import { parseHabits } from "@/features/productivity/habits/storage";
-import { parseDataset } from "@/features/productivity/schedule/storage";
-import { localNow, type Student } from "@/features/productivity/schedule/domain";
-import { eventOutcome } from "@/features/productivity/habits/domain";
+import { parseTaskDataset } from "@/services/productivity-layer/shared/tasks/storage";
+import { parseHabits } from "@/services/productivity-layer/shared/habits/storage";
+import { parseDataset } from "@/services/productivity-layer/shared/schedule/storage";
+import { localNow, type Student } from "@/services/productivity-layer/shared/schedule/domain";
+import { eventOutcome } from "@/services/productivity-layer/shared/habits/domain";
 import { object } from "./validation";
 import { validateGraph } from "./repository";
 import type { ProductivityData } from "./types";

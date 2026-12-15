@@ -10,21 +10,25 @@
 //      `User` table with bcryptjs.
 //   2. GoogleProvider — "Continue with Google" / "Sign up with Google".
 //      Google signs an EXISTING account in; a new Google user is
-//      only accepted with an institutional student email and is sent through the
+//      only accepted with an institutional (not personal) email and is sent through the
 //      student sign-up (academic details + OTP) instead of being auto-created
 //      (see the `signIn` callback below).
+//   3. AzureADProvider — "Continue with Microsoft". Only configured for a
+//      single university tenant, and only signs EXISTING accounts in; it
+//      never creates one (a new person signs up with email first).
 //   A separate Credentials provider is available only with the explicit local
 //   development-login gates; see docs/development-login.md.
 
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
+import AzureADProvider from "next-auth/providers/azure-ad";
 import bcrypt from "bcryptjs";
 import { prisma, corePrismaMatchesCurrentEnvironment } from "@/lib/prisma";
 import { isAdminEmail } from "@/lib/admin-identity";
 import { createGoogleSignupToken } from "@/services/auth/student-signup/google-signup-token";
 import { createDevelopmentLoginProvider } from "@/lib/dev-login";
-import { DEV_LOGIN_PROVIDER_ID, hasGoogleCredentials, isDedicatedTestStudent, requireDevLoginSetup } from "@/lib/dev-login-policy";
+import { DEV_LOGIN_PROVIDER_ID, hasGoogleCredentials, hasMicrosoftCredentials, isDedicatedTestStudent, requireDevLoginSetup } from "@/lib/dev-login-policy";
 
 const developmentProvider = createDevelopmentLoginProvider();
 
@@ -117,6 +121,21 @@ export const authOptions: NextAuthOptions = {
     ...(hasGoogleCredentials() ? [GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    })] : []),
+
+    // ---- Microsoft (Entra ID) login ----
+    // Single-tenant only (see hasMicrosoftCredentials). The profile is
+    // mapped here so the email is always set and lower-cased (work accounts
+    // sometimes only carry it as `preferred_username`), and to skip the
+    // default Graph profile-photo request we don't use.
+    ...(hasMicrosoftCredentials() ? [AzureADProvider({
+      clientId: process.env.AZURE_AD_CLIENT_ID!,
+      clientSecret: process.env.AZURE_AD_CLIENT_SECRET!,
+      tenantId: process.env.AZURE_AD_TENANT_ID!,
+      profile(profile) {
+        const email = String(profile.email ?? profile.preferred_username ?? "").trim().toLowerCase();
+        return { id: profile.sub, name: profile.name, email: email || null, image: null };
+      },
     })] : []),
     ...(developmentProvider ? [developmentProvider] : []),
   ],
@@ -232,6 +251,15 @@ export const authOptions: NextAuthOptions = {
         const nameParts = user.name?.trim().split(/\s+/) ?? [];
         const token = await createGoogleSignupToken({ email, firstName: nameParts[0] ?? "", lastName: nameParts.slice(1).join(" ") });
         return `/signup?google=${encodeURIComponent(token)}`;
+      }
+
+      if (account?.provider === "azure-ad") {
+        // Existing accounts only. The tenant is fixed to the university's
+        // directory, so the address is one the university issued.
+        const email = user.email?.trim().toLowerCase();
+        if (!email) return false;
+        const existingUser = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+        return existingUser ? true : "/signup?error=microsoft_no_account";
       }
 
       // Returning true allows the sign-in to proceed.

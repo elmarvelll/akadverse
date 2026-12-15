@@ -2,7 +2,7 @@
 
 AkadVerse is the host. The student dashboard's existing Productivity Layer card
 opens `/studashboard/productivity-layer`. The working standalone implementation
-was adapted into `src/features/productivity`; the Figma reference is not imported.
+was adapted into `src/app/studashboard/productivity-layer/_components`; the Figma reference is not imported.
 The original `schedule-manager` app remains available for exporting local data.
 
 ## Identity and access
@@ -97,7 +97,7 @@ emit mutation events that would create refresh loops.
 
 The UI keeps the established sidebar, Today overview, task tabs/cards, habit
 editor/calendar/summary and 24-hour timetable. Feature CSS is scoped to
-`.productivity-host`, and fonts use `/productivity/fonts/`. The host SessionProvider
+`.productivity-host`, and it uses the site font (`--font-sans` in `globals.css`). The host SessionProvider
 is reused. There is a link back to the student dashboard, not a second host shell.
 
 Official classes require the existing E-Learning database. Read failures surface

@@ -4,7 +4,9 @@
 // scrolls inside the panel.
 
 import { readDocx, type DocxBlock, type DocxRun } from "../office/docx";
+import { useState } from "react";
 import { useOfficeDocument } from "../office/useOfficeDocument";
+import { usePinchZoom } from "./usePinchZoom";
 import { LoadError, PageSkeleton, StatusCard } from "./ViewerStates";
 import type { StudyDocument } from "@/services/e-learning/student/study-zone";
 
@@ -25,10 +27,18 @@ export default function WordViewer({ doc }: { doc: StudyDocument }) {
   if (state.status === "loading") return <PageSkeleton label={`Loading ${doc.title}`} />;
   if (state.status === "error") return <LoadError message={state.message} onRetry={retry} />;
   if (state.doc.blocks.length === 0) return <StatusCard tone="neutral" title="This document is empty." body="Download it to check the file." />;
+  return <WordPage title={doc.title} blocks={state.doc.blocks} baseSizePt={state.doc.baseSizePt} />;
+}
+
+// Pinch / Ctrl+wheel zooms the page with CSS `zoom`, which scales the layout (text, images, tables) as a whole.
+function WordPage({ title, blocks, baseSizePt }: { title: string; blocks: DocxBlock[]; baseSizePt: number }) {
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const [zoom, setZoom] = useState(1);
+  usePinchZoom(scroller, zoom, setZoom);
   return (
-    <div tabIndex={0} aria-label={`${doc.title}, document`} className="absolute inset-0 overflow-y-auto bg-gray-100 p-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:p-6">
-      <article className="mx-auto max-w-3xl rounded-sm bg-white px-5 py-6 text-gray-900 shadow-md ring-1 ring-black/5 sm:px-12 sm:py-12" style={{ fontSize: `${state.doc.baseSizePt}pt`, lineHeight: 1.5 }}>
-        <Blocks blocks={state.doc.blocks} base={state.doc.baseSizePt} />
+    <div ref={setScroller} tabIndex={0} aria-label={`${title}, document`} className="absolute inset-0 overflow-auto bg-gray-100 p-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:p-6">
+      <article className="mx-auto max-w-3xl rounded-sm bg-white px-5 py-6 text-gray-900 shadow-md ring-1 ring-black/5 sm:px-12 sm:py-12" style={{ fontSize: `${baseSizePt}pt`, lineHeight: 1.5, zoom }}>
+        <Blocks blocks={blocks} base={baseSizePt} />
       </article>
     </div>
   );

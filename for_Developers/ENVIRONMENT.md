@@ -125,6 +125,10 @@ Each service below is **optional** for local development.
 6. **Safe locally?** With a dev project, yes. The service-role key is a full-access secret: server-only, never
    in client code.
 7. **Without it:** everything works except uploading or downloading course materials.
+8. **No Supabase at all?** Set `STORAGE_DRIVER=local` in `.env` and restart `npm run dev`. Uploaded files are then
+   kept on your machine in `.local-storage/` (git-ignored; change it with `LOCAL_STORAGE_DIR`), served through
+   signed, short-lived links by `/api/storage/local`. Development only — it refuses to run on Vercel. Note that
+   the AI ingestion service can't fetch these files, since the links point at your machine.
 
 ### What about LiveKit / AI services?
 

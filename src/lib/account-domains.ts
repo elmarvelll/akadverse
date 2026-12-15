@@ -81,3 +81,18 @@ export function isEmailForRole(email: string, role: AccountTypeRole): boolean {
   if (at <= 0) return false;
   return lower.slice(at + 1) === getAccountType(role).domain.toLowerCase() && isValidLocalPart(lower.slice(0, at));
 }
+
+// ---------------------------------------------------------------------------
+// Whole-address checks, used by password reset (services/auth/password-reset).
+// ---------------------------------------------------------------------------
+
+// Trimmed + lower-cased, matching how every email is stored and compared elsewhere (see src/lib/auth.ts).
+export const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
+// Letters, digits and . _ + - before a single "@", then a dotted domain: no spaces, control characters or second "@".
+const EMAIL_RE = /^[a-z0-9](?:[a-z0-9._+-]{0,62}[a-z0-9])?@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+
+export function isValidEmail(email: string): boolean {
+  const normalized = normalizeEmail(email);
+  return normalized.length <= 254 && EMAIL_RE.test(normalized);
+}

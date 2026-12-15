@@ -11,7 +11,7 @@ const delay = ms => new Promise(done => setTimeout(done, ms));
 async function waitFor(check, label) { const start = Date.now(); while (Date.now() - start < 10000) { if (await check()) return; await delay(30); } throw new Error(`Timed out: ${label}`); }
 async function main() {
   const bundle = buildSync({ entryPoints: ['tests/productivity/notifications.browser.tsx'], bundle: true, write: false, platform: 'browser', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' } }).outputFiles[0].text;
-  const css = readFileSync('src/features/productivity/styles.css', 'utf8');
+  const css = readFileSync('src/app/studashboard/productivity-layer/_components/styles.css', 'utf8');
   const server = createServer((req, res) => { if (req.url === '/app.js') { res.setHeader('Content-Type', 'text/javascript'); res.end(bundle); } else res.end(`<html><head><style>${css}</style></head><body><div id="root"></div><script src="/app.js"></script></body></html>`); });
   await new Promise(done => server.listen(0, '127.0.0.1', done));
   const origin = `http://127.0.0.1:${server.address().port}`;

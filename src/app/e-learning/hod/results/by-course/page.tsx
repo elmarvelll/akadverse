@@ -7,6 +7,7 @@ import { requireElearningRole, requireHodProfile } from "@/services/e-learning/s
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { getResultsByCourse } from "@/services/e-learning/hod/results";
 import { getDepartmentCourses } from "@/services/e-learning/hod/assignments";
+import { Dropdown } from "@/app/components/dropdown";
 
 export default async function ResultsByCoursePage({ searchParams }: { searchParams: Promise<{ courseId?: string }> }) {
   const { courseId } = await searchParams;
@@ -29,14 +30,8 @@ export default async function ResultsByCoursePage({ searchParams }: { searchPara
       <h1 className="text-2xl font-bold text-gray-900">Results by Course</h1>
 
       <form className="flex items-center gap-2">
-        <label className="text-sm text-gray-600">Course</label>
-        <select name="courseId" defaultValue={selectedCourseId} className="border border-gray-200 rounded-lg px-3 py-2 text-sm">
-          {courses.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.code} — {c.title}
-            </option>
-          ))}
-        </select>
+        <span id="results-course-label" className="text-sm text-gray-600">Course</span>
+        <Dropdown name="courseId" labelId="results-course-label" defaultValue={selectedCourseId} options={courses.map((c) => ({ value: c.id, label: `${c.code} — ${c.title}` }))} className="w-full max-w-sm" />
         <button type="submit" className="px-3 py-2 rounded-lg bg-gray-900 text-white text-xs font-medium">
           Show
         </button>

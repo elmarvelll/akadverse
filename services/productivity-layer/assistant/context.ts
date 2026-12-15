@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { requireProductivityActor } from "../auth";
-import { localNow } from "@/features/productivity/schedule/domain";
+import { localNow } from "@/services/productivity-layer/shared/schedule/domain";
 import type { Scope } from "./store";
 
 /** Caller must validate the signed actor and active turn first. No browser/session cache. */

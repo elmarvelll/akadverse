@@ -8,7 +8,7 @@ import { executeProductivityAs } from "@/services/productivity-layer/operations"
 import { createConversation, beginTurn, finishTurn, conversationView, deleteConversation } from "@/services/productivity-layer/assistant/store";
 import { signDelegation, verifyDelegation } from "@/services/productivity-layer/assistant/security";
 import { generateKeyPairSync } from "node:crypto";
-import { localNow } from "@/features/productivity/schedule/domain";
+import { localNow } from "@/services/productivity-layer/shared/schedule/domain";
 import { executeTool, performMutation } from "@/services/productivity-layer/assistant/tools";
 import { chat, decide, reconcile, serviceCallback } from "@/services/productivity-layer/assistant/service";
 mock.module("@/services/productivity-layer/academics", { namedExports: { officialClasses: async () => [] } });

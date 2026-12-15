@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { isAxiosError } from "axios";
 import { AlertCircle, Loader2, MapPin } from "lucide-react";
 import api from "@/lib/axios";
+import { Dropdown } from "@/app/components/dropdown";
 
 interface ReadyItem {
   id: string;
@@ -275,18 +276,15 @@ export default function AssignmentManager({ operation }: { operation?: "MARKETPL
           </div>
 
           <div className="bg-white rounded-2xl border border-gray-100 p-5 flex flex-wrap items-center gap-3">
-            <select
+            <Dropdown
+              aria-label="Deliverer"
+              size="lg"
+              placeholder="Select a deliverer…"
               value={selectedDelivererId}
-              onChange={(e) => setSelectedDelivererId(e.target.value)}
-              className="px-4 py-2.5 border border-gray-400 rounded-xl text-sm text-gray-900 focus:outline-none focus:border-blue-500"
-            >
-              <option value="">Select a deliverer…</option>
-              {deliverers.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.firstName} {d.lastName}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedDelivererId}
+              options={deliverers.map((d) => ({ value: d.id, label: `${d.firstName} ${d.lastName}` }))}
+              className="w-full sm:w-64"
+            />
             <button
               type="button"
               disabled={assigning || !selectedDelivererId || selectedItemIds.length === 0}

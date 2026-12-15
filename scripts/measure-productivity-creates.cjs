@@ -25,7 +25,7 @@ async function main(){let app,edge,user,browserDir;let logs='';let cdp;const rep
   for(const stream of [app.stdout,app.stderr])stream.on('data',chunk=>{logs+=chunk;});
   await waitFor(async()=>{try{return (await fetch(origin+'/api/auth/providers')).ok}catch{return false}},'production server');
   const password=randomBytes(24).toString('hex');user=await db.user.create({data:{firstName:'Performance',lastName:'Local Fixture',email:`perf-${randomUUID()}@stu.cu.edu.ng`,password:await bcrypt.hash(password,10),role:'student'}});
-  const {TaskService}=require('../src/features/productivity/tasks/service.ts');
+  const {TaskService}=require('../services/productivity-layer/shared/tasks/service.ts');
   let data={version:2,tasks:[]};const identity={getCurrentStudent:async()=>({id:user.id,name:'Performance Local Fixture',timezone:'Africa/Lagos',development:false})};
   const tasks=new TaskService({load:async()=>structuredClone(data),save:async value=>{data=structuredClone(value);}},identity,()=>new Date(Date.now()-20*86400000));
   for(let i=0;i<report.fixture.completedTasks+report.fixture.openTasks;i++){const task=await tasks.createTask({title:`Performance task ${i}`,description:'Historical notes '.repeat(20),priority:'medium'});if(i<report.fixture.completedTasks)await tasks.completeTask(task.id);}

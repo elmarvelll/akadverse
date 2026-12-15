@@ -62,10 +62,12 @@ async function main() {
     assert.equal(await evaluate(`!!${element('a[aria-label="AkadVerse — go to your dashboard"]')}`),true);
     record('main AkadVerse dashboard navigation remains present');
     await evaluate('marketplaceTest.show("checkout")');
-    await waitFor(() => evaluate('!!document.querySelector("select")'), 'checkout');
+    await waitFor(() => evaluate('!!document.querySelector("[role=combobox]:not(:disabled)")'), 'checkout');
     const initializations = () => evaluate('marketplaceTest.requests.filter(r=>r.url==="/marketplace/checkout/initialize").length');
     assert.equal(await initializations(),0);
-    await evaluate('(()=>{const e=document.querySelector("select");e.value="late";e.dispatchEvent(new Event("change",{bubbles:true}));})()');
+    await evaluate('document.querySelector("[role=combobox]").click()');
+    await waitFor(() => evaluate('!!document.querySelector("[role=option][data-value=late]")'), 'delivery ranges');
+    await evaluate('document.querySelector("[role=option][data-value=late]").click()');
     await waitFor(() => evaluate('document.body.textContent.includes("3,700")&&!document.body.textContent.includes("Updating pricing")'), 'new quote');
     record('range selection refreshes server quote without initializing payment');
     await click('Proceed to Payment');

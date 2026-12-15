@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { ServiceError } from "@/lib/service-error";
-import { ProductivityError } from "@/features/productivity/errors";
-import { SlotConflictError } from "@/features/productivity/schedule/domain";
+import { ProductivityError } from "@/services/productivity-layer/shared/errors";
+import { SlotConflictError } from "@/services/productivity-layer/shared/schedule/domain";
 
 export class OfficialTimetableError extends Error {
   constructor(public readonly cause: unknown) { super("Official timetable dependency failed"); }

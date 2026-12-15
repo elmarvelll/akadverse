@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import api from "@/lib/axios";
+import { Dropdown } from "@/app/components/dropdown";
 
 const NUBAN_LENGTH = 10;
 
@@ -114,23 +115,19 @@ export default function BankDetailsFields({ value, onChange, disabled }: BankDet
         <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="bankName">
           Bank name
         </label>
-        <select
+        <Dropdown
           id="bankName"
+          size="lg"
           value={selectedBankCode}
-          disabled={disabled || banksStatus === "loading"}
-          onChange={(e) => {
-            const bank = banks.find((b) => b.code === e.target.value);
+          disabled={disabled}
+          loading={banksStatus === "loading"}
+          placeholder="Select a bank"
+          onChange={(code) => {
+            const bank = banks.find((b) => b.code === code);
             onChange({ ...value, bankName: bank?.name, bankCode: bank?.code, accountHolderName: undefined });
           }}
-          className="w-full px-4 py-3 border border-gray-400 rounded-xl text-sm text-gray-900 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition disabled:opacity-60"
-        >
-          <option value="">{banksStatus === "loading" ? "Loading banks…" : "Select a bank"}</option>
-          {banks.map((bank) => (
-            <option key={`${bank.name}-${bank.code}`} value={bank.code}>
-              {bank.name}
-            </option>
-          ))}
-        </select>
+          options={banks.map((bank) => ({ value: bank.code, label: bank.name }))}
+        />
         {banksStatus === "error" && <p className="mt-1.5 text-xs text-red-600">Couldn&apos;t load the bank list.</p>}
       </div>
 

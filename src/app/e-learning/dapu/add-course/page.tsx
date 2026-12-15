@@ -8,6 +8,7 @@ import { listCourses } from "@/services/e-learning/dapu/course-structure";
 import CourseMeta from "@/app/e-learning/_components/CourseMeta";
 import { addCourseAction } from "./actions";
 import SubmitButton from "@/app/e-learning/_components/SubmitButton";
+import { Dropdown } from "@/app/components/dropdown";
 
 const input = "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-900";
 
@@ -31,7 +32,7 @@ export default async function AddCoursePage({ searchParams }: { searchParams: Pr
         <label className="text-xs font-semibold text-gray-800 lg:col-span-2">Course title<input name="title" required className={`${input} mt-1`} placeholder="Course title" /></label>
         <label className="text-xs font-semibold text-gray-800">Credit units<input name="creditUnits" type="number" min={1} max={30} required className={`${input} mt-1`} placeholder="Units" /></label>
         <label className="text-xs font-semibold text-gray-800 lg:col-span-2">Department (optional)
-          <select name="departmentId" className={`${input} mt-1`} defaultValue=""><option value="">Not tied to a department</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name} ({d.college})</option>)}</select>
+          <Dropdown name="departmentId" options={[{ value: "", label: "Not tied to a department" }, ...departments.map((d) => ({ value: d.id, label: `${d.name} (${d.college})` }))]} className="mt-1" />
         </label>
         <label className="text-xs font-semibold text-gray-800 sm:col-span-2 lg:col-span-6">Description (optional)<textarea name="description" rows={2} className={`${input} mt-1`} placeholder="Short description" /></label>
         <div className="sm:col-span-2 lg:col-span-6"><SubmitButton className="px-4 py-2 rounded-lg bg-blue-700 text-white text-sm font-semibold hover:bg-blue-800">Create course</SubmitButton></div>

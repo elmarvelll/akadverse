@@ -1,15 +1,15 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
-import { taskAnalytics } from "../../src/features/productivity/analytics/calculations";
-import { isTaskListEligible, taskViewStatus, type Task } from "../../src/features/productivity/tasks/domain";
-import { queryTasks, taskStatusCounts } from "../../src/features/productivity/tasks/queries";
-import { todoTasks } from "../../src/features/productivity/tasks/todo";
-import type { Habit } from "../../src/features/productivity/habits/domain";
-import { selectToday } from "../../src/features/productivity/today/selectors";
+import { taskAnalytics } from "../../services/productivity-layer/shared/analytics/calculations";
+import { isTaskListEligible, taskViewStatus, type Task } from "../../services/productivity-layer/shared/tasks/domain";
+import { queryTasks, taskStatusCounts } from "../../services/productivity-layer/shared/tasks/queries";
+import { todoTasks } from "../../src/app/studashboard/productivity-layer/_components/tasks/todo";
+import type { Habit } from "../../services/productivity-layer/shared/habits/domain";
+import { selectToday } from "../../src/app/studashboard/productivity-layer/_components/today/selectors";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { TaskAnalyticsView, ScheduleAnalyticsView } from "../../src/features/productivity/analytics/AnalyticsView";
-import { scheduleAnalytics } from "../../src/features/productivity/analytics/calculations";
+import { TaskAnalyticsView, ScheduleAnalyticsView } from "../../src/app/studashboard/productivity-layer/_components/analytics/AnalyticsView";
+import { scheduleAnalytics } from "../../services/productivity-layer/shared/analytics/calculations";
 
 const zone = "Africa/Lagos", range = { start: "2030-01-01", end: "2030-01-31" }, now = new Date("2030-01-15T10:00:00Z");
 function occurrence(date: string, overrides: Partial<Task> = {}): Task {

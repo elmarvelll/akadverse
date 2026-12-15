@@ -47,61 +47,68 @@ try {
     }
     throw new Error(`Unexpected API request: ${url.pathname}`);
   });
-  const domainIs = domain => page.waitForFunction(value => document.querySelector('select[aria-label="Email domain"]')?.value === value, domain);
+  // The shared dropdown (src/app/components/dropdown.tsx) is a button that opens a listbox, not a <select>.
+  const choose = async (id, value) => { await page.locator(`#${id}:enabled`).click(); await page.locator(`#${id}-list [data-value="${value}"]`).click(); };
+  const institutionsReady = async () => {
+    await page.locator('#su-institution:enabled').click();
+    await page.locator('#su-institution-list [data-value="b"]').waitFor({ state: 'attached' });
+    await page.keyboard.press('Escape');
+  };
+  const domainIs = domain => page.waitForFunction(value => [...document.querySelectorAll('[data-testid="email-domain"]')].at(-1)?.textContent === `@${value}`, domain);
   const studentReady = () => page.locator('[data-testid="student-form"] #su-first').waitFor();
 
   await page.goto(`${base}/signup`);
   assert.equal(await page.getByLabel('Find your institution').count(), 0);
   assert.equal(await page.getByRole('searchbox').count(), 0);
-  await page.locator('#su-institution option[value="b"]').waitFor({ state: 'attached' });
+  await institutionsReady();
   checks.push('approved dropdown only, including choices beyond the first page');
 
-  await page.locator('#su-institution').selectOption('a');
+  await choose('su-institution', 'a');
   await page.getByTestId('signup-form-loading').waitFor();
   assert.equal(await page.locator('[data-testid="student-form"]').count(), 0);
   await page.getByText('Loading your academic options…', { exact: true }).waitFor();
   await studentReady(); await domainIs('students.a.edu.ng');
   checks.push('institution and academic loading stages before showing the student form');
 
-  await page.locator('#su-role').selectOption('faculty');
+  await choose('su-role', 'faculty');
   await page.getByText('Loading your college and department options…', { exact: true }).waitFor();
   await page.locator('[data-testid="staff-form"]').waitFor(); await domainIs('staff.a.edu.ng');
   assert.equal(await page.locator('#su-programme').count(), 0);
   checks.push('staff options load before the form can be submitted');
 
   state.slowStudent = true;
-  await page.locator('#su-role').selectOption('student');
+  await choose('su-role', 'student');
   await page.getByTestId('signup-form-loading').waitFor();
-  await page.locator('#su-role').selectOption('faculty');
+  await choose('su-role', 'faculty');
   await domainIs('staff.a.edu.ng');
   await delay(1400);
-  assert.equal(await page.getByLabel('Email domain').inputValue(), 'staff.a.edu.ng');
+  await domainIs('staff.a.edu.ng');
   state.slowStudent = false;
   checks.push('rapid role changes cannot restore an older domain');
 
-  await page.locator('#su-institution').selectOption('b');
+  await choose('su-institution', 'b');
   await domainIs('staff.b.edu.ng');
   assert.equal(await page.locator('#su-college').count(), 0);
-  await page.locator('#su-role').selectOption('student');
+  await choose('su-role', 'student');
   await studentReady(); await domainIs('students.b.edu.ng');
   assert.equal(await page.locator('#su-college').count(), 0);
   checks.push('switching institutions replaces domains and preserves the onboarding boundary');
 
   state.failConfig = true;
-  await page.locator('#su-institution').selectOption('a');
+  await choose('su-institution', 'a');
   await page.getByRole('alert').filter({ hasText: "We couldn't prepare signup" }).waitFor();
   state.failConfig = false;
-  await page.locator('#su-role').selectOption('faculty');
+  await choose('su-role', 'faculty');
   await domainIs('staff.a.edu.ng');
   await page.locator('[data-testid="staff-form"]').waitFor();
-  await page.locator('#su-role').selectOption('student');
+  await choose('su-role', 'student');
   await studentReady();
-  assert.equal(await page.getByRole('alert').count(), 0);
+  assert.equal(await page.locator('[role="alert"]:not(#__next-route-announcer__)').count(), 0);
   state.failConfig = true;
-  await page.locator('#su-institution').selectOption('b');
+  await choose('su-institution', 'b');
   await page.getByRole('alert').filter({ hasText: "We couldn't prepare signup" }).waitFor();
   state.failConfig = false; state.failOptions = true;
-  await page.locator('#su-institution').selectOption('a');
+  await choose('su-institution', 'a');
   await page.getByRole('alert').filter({ hasText: "We couldn't load your signup options" }).waitFor();
   state.failOptions = false;
   await page.getByRole('button', { name: 'Try again', exact: true }).click();
@@ -119,10 +126,10 @@ try {
 
   await page.locator('#su-last').fill('Test');
   await page.locator('#su-email').fill('synthetic');
-  await page.locator('#su-college').selectOption('college-a');
-  await page.locator('#su-department').selectOption('department-a');
-  await page.locator('#su-programme').selectOption('programme-a');
-  await page.locator('#su-level').selectOption('300');
+  await choose('su-college', 'college-a');
+  await choose('su-department', 'department-a');
+  await choose('su-programme', 'programme-a');
+  await choose('su-level', '300');
   await page.locator('#su-matric').fill('SYNTHETIC-123');
   await page.locator('input[type="password"]').fill('Synthetic-test-123');
   await page.getByRole('button', { name: 'Send verification code', exact: true }).click();
@@ -135,11 +142,11 @@ try {
   await page.getByRole('alert').filter({ hasText: "couldn't load the approved institutions" }).waitFor();
   state.failList = false;
   await page.getByRole('button', { name: 'Try again', exact: true }).click();
-  await page.locator('#su-institution option[value="b"]').waitFor({ state: 'attached' });
+  await institutionsReady();
   checks.push('approved-list loading errors recover without a page reload');
 
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
-  await page.locator('#su-institution').selectOption('a');
+  await choose('su-institution', 'a');
   const loading = page.getByTestId('signup-form-loading'); await loading.waitFor();
   assert.equal(await loading.locator('svg').evaluate(svg => getComputedStyle(svg).animationName), 'none');
   await studentReady();

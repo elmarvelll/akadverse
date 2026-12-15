@@ -17,6 +17,7 @@ import path from "node:path";
 import { encode } from "next-auth/jwt";
 import { prisma as core } from "../src/lib/prisma";
 import { elearningDb as db } from "../src/lib/db/elearning";
+import { chooseOption, dropdownOptions, dropdownReady } from "./dropdown-page";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3100";
 const puppeteer = createRequire(`${process.env.PP_DIR}/`)("puppeteer-core");
@@ -189,11 +190,11 @@ async function main() {
       await page.goto(`${BASE}/signup`, { waitUntil: "domcontentloaded" });
       await page.waitForSelector("#su-college");
       await sleep(500);
-      const loading = await page.evaluate(() => { const c = document.getElementById("su-college") as HTMLSelectElement; return { disabled: c.disabled, text: c.options[0].textContent, busy: c.getAttribute("aria-busy"), submit: (document.querySelector("button[type=submit]") as HTMLButtonElement).textContent, submitDisabled: (document.querySelector("button[type=submit]") as HTMLButtonElement).disabled }; });
+      const loading = await page.evaluate(() => { const c = document.getElementById("su-college") as HTMLButtonElement; return { disabled: c.disabled, text: c.textContent?.trim(), busy: c.getAttribute("aria-busy"), submit: (document.querySelector("button[type=submit]") as HTMLButtonElement).textContent, submitDisabled: (document.querySelector("button[type=submit]") as HTMLButtonElement).disabled }; });
       ok("sign-up College dropdown shows 'Loading…' (disabled) while its options load — not an empty list", loading.disabled && loading.text === "Loading…" && loading.busy === "true", JSON.stringify(loading));
       ok("sign-up submit is disabled and says 'Loading form…' until the options arrive", loading.submitDisabled && /Loading form/.test(loading.submit ?? ""));
-      await page.waitForFunction(() => document.querySelectorAll("#su-college option").length > 1, { timeout: 15000 });
-      ok("options replace 'Loading…' once loaded", (await page.$eval("#su-college", (e: Element) => (e as HTMLSelectElement).disabled)) === false);
+      await dropdownReady(page, "su-college");
+      ok("options replace 'Loading…' once loaded", (await dropdownOptions(page, "su-college")).length > 0);
       await page.close();
 
       const p2 = await newPage(null, 375);
@@ -205,8 +206,7 @@ async function main() {
       ok("a failed options request shows an error (not an endless 'Loading…') with a Try again button", await p2.evaluate(() => Array.from(document.querySelectorAll("button")).some((b) => /Try again/.test(b.textContent ?? ""))));
       failing = false;
       await p2.evaluate(() => (Array.from(document.querySelectorAll("button")).find((b) => /Try again/.test(b.textContent ?? "")) as HTMLButtonElement).click());
-      await p2.waitForFunction(() => document.querySelectorAll("#su-college option").length > 1, { timeout: 15000 });
-      ok("Try again reloads the options", true);
+      ok("Try again reloads the options", (await dropdownOptions(p2, "su-college")).length > 0);
       await p2.close();
 
       // OTP resend loading (uses the real 60 s cooldown)
@@ -214,13 +214,13 @@ async function main() {
       const local = `zzload${tag}`;
       const college = await db.college.findFirstOrThrow({ where: { code: "CoE" } });
       await p3.goto(`${BASE}/signup`, { waitUntil: "networkidle0" });
-      await p3.waitForSelector("#su-college option:not([value=''])");
+      await dropdownReady(p3, "su-college");
       await p3.type("#su-first", "Load"); await p3.type("#su-last", "Test");
       await p3.type("input[placeholder='Email']", local);
-      await p3.select("#su-college", college.id);
-      await p3.select("#su-department", (await db.department.findFirstOrThrow({ where: { collegeId: college.id, code: "EIENG" } })).id);
-      await p3.select("#su-programme", (await db.programme.findFirstOrThrow({ where: { code: "EEE" } })).id);
-      await p3.select("#su-level", "300");
+      await chooseOption(p3, "su-college", college.id);
+      await chooseOption(p3, "su-department", (await db.department.findFirstOrThrow({ where: { collegeId: college.id, code: "EIENG" } })).id);
+      await chooseOption(p3, "su-programme", (await db.programme.findFirstOrThrow({ where: { code: "EEE" } })).id);
+      await chooseOption(p3, "su-level", "300");
       await p3.type("#su-matric", `zz/load/${tag}`);
       await p3.type("input[placeholder='At least 8 characters']", "load-test-pass-1");
       await p3.evaluate(() => (document.querySelector("button[type=submit]") as HTMLButtonElement).click());

@@ -11,18 +11,26 @@
 //
 // Layout — sized from the space actually available, so it follows the sidebar's collapsed/expanded state:
 //  - Width: the root is a CSS container. Once IT is at least 56rem wide (not the viewport), document and Stuart sit
-//    side by side, Stuart fixed at 18rem (22rem from a 72rem container), so the document gets ~70-75%. Narrower,
-//    they stack, document first.
+//    side by side with a draggable divider between them (PanelResizer.tsx). Stuart defaults to 18rem (22rem from a
+//    72rem container); dragging sets its width, limited by the grid's minmax() tracks to at least 16rem and to leaving
+//    the document at least 24rem. Narrower, they stack, document first, and the divider is hidden.
 //  - Height: the document fills the viewport below the course header: 100dvh minus the app header (4rem), <main>'s
 //    vertical padding (2rem, 3rem from `sm`), the course header (h-9) and the gap (0.75rem). The PDF scrolls inside
 //    its own viewer; the page itself doesn't scroll when side by side.
 // The root is `isolate`, so the active tab's small z-index can't escape into the shell's stacking order (header,
 // sidebar, mobile drawer).
+//
+// Full screen (the viewer's full-screen button) takes this whole grid full screen — week tabs, document and Stuart —
+// not just the document, so Stuart can come along. It opens document-only; the viewer's "Stuart" button shows or
+// hides the panel (it stays mounted while hidden, so the conversation is kept). In full screen the grid fills the
+// screen with fixed columns, and keeps a strip of top padding: when the pointer reaches the top of the screen, macOS
+// slides its menu bar and the window's title strip (traffic-light buttons) down OVER the full-screen page, which would
+// otherwise cover the tabs and the document title.
 
 import { STEWART_MAX_ATTACHMENTS } from "@/lib/stewart/config";
 import { useEffect, useRef, useState, useTransition, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, FileText, Loader2, RefreshCw, PanelsTopLeft } from "lucide-react";
+import { FileText, Loader2, RefreshCw, PanelsTopLeft } from "lucide-react";
 import type { StudyCourse, StudyWeek } from "@/services/e-learning/student/study-zone";
 import WeekTabs, { WEEK_PANEL_ID, weekTabId } from "./WeekTabs";
 import DocumentViewer from "./DocumentViewer";
@@ -30,6 +38,8 @@ import { StatusCard } from "./viewers/ViewerStates";
 import StuwartPanel from "./StuwartPanel";
 import LearningJourney from "./LearningJourney";
 import BackToStudyZone from "./BackToStudyZone";
+import { Dropdown } from "@/app/components/dropdown";
+import PanelResizer, { useStewartWidth } from "./PanelResizer";
 import { documentOptionLabels, initialWeek, resolveSelection, type ChosenDocuments } from "./study-selection";
 
 import styles from "./study-workspace.module.css";
@@ -39,7 +49,6 @@ export default function StudyWorkspace({ course, weeks, learningEnabled = false 
   const [mobilePanel, setMobilePanel] = useState("notes");
   const [notesWidth, setNotesWidth] = useState(50);
   const rootRef = useRef<HTMLDivElement>(null);
-  const layoutRef = useRef<HTMLDivElement>(null);
   const leaveRef = useRef<HTMLButtonElement>(null);
   const dragging = useRef(false);
   useEffect(() => {
@@ -76,6 +85,24 @@ export default function StudyWorkspace({ course, weeks, learningEnabled = false 
   const [refreshing, startRefresh] = useTransition();
   const [activeWeek, setActiveWeek] = useState(() => initialWeek(weeks));
   const [chosenDoc, setChosenDoc] = useState<ChosenDocuments>({});
+  const gridRef = useRef<HTMLDivElement>(null);
+  const stewartWidth = useStewartWidth();
+  const [fullscreen, setFullscreen] = useState(false);
+  const [stewartInFullscreen, setStewartInFullscreen] = useState(false);
+  useEffect(() => {
+    const onChange = () => setFullscreen(document.fullscreenElement === gridRef.current);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else {
+      setStewartInFullscreen(false);
+      gridRef.current?.requestFullscreen().catch(() => {});
+    }
+  };
+  const showStewart = studyMode || !fullscreen || stewartInFullscreen;
 
   const { week, document: doc, chosenIsGone } = resolveSelection(weeks, activeWeek, chosenDoc);
   const threadKey = `w${week.weekNumber}-${doc?.id ?? "none"}`;
@@ -104,31 +131,38 @@ export default function StudyWorkspace({ course, weeks, learningEnabled = false 
       </div>
       {studyMode && <div className={styles.mobileTabs} aria-label="Study panels">{["notes", "stewart"].map(panel => <button key={panel} type="button" aria-pressed={mobilePanel === panel} onClick={() => setMobilePanel(panel)} className={`rounded-lg border px-4 py-2 text-sm font-semibold capitalize ${mobilePanel === panel ? "border-blue-600 bg-blue-600 text-white" : "border-gray-300 bg-white text-gray-800"}`}>{panel === "stewart" ? "Stuart" : "Notes"}</button>)}</div>}
 
-      <div ref={layoutRef} style={{ "--notes-width": `${notesWidth}fr`, "--chat-width": `${100 - notesWidth}fr` } as CSSProperties} className={`${styles.layout} grid grid-cols-1 gap-3 @4xl:grid-cols-[minmax(0,1fr)_18rem] @6xl:grid-cols-[minmax(0,1fr)_22rem]`}>
-        <div className={`${styles.notes} flex h-[calc(100dvh-9rem)] min-h-[24rem] min-w-0 flex-col sm:h-[calc(100dvh-10rem)]`}>
+      <div
+        ref={gridRef}
+        // --stewart-w is only set once the student has resized. The limits are plain minmax() tracks, not clamp(): the
+        // grid gives Stuart up to --stewart-w but never less than 16rem, and the document (min 24rem) keeps the rest,
+        // so a width saved on a wide screen can't squeeze the document on a narrower one. (Safari rejected the
+        // clamp(…, calc(100% - …)) form once var() was substituted, which silently dropped the grid to one column.)
+        // --notes-width / --chat-width are Study Mode's own split (study-workspace.module.css).
+        style={{ "--notes-width": `${notesWidth}fr`, "--chat-width": `${100 - notesWidth}fr`, ...(stewartWidth.width ? { "--stewart-w": `${stewartWidth.width}px` } : {}) } as CSSProperties}
+        className={`${styles.layout} ${
+          studyMode
+            ? fullscreen ? "bg-white px-3 pt-10 pb-3" : ""
+            : fullscreen
+              ? `grid h-full gap-0 bg-white px-3 pt-10 pb-3 ${stewartInFullscreen ? "grid-cols-[minmax(24rem,1fr)_0.75rem_minmax(16rem,var(--stewart-w,22rem))]" : "grid-cols-1"}`
+              : "grid grid-cols-1 gap-3 @4xl:gap-0 @4xl:grid-cols-[minmax(24rem,1fr)_0.75rem_minmax(16rem,var(--stewart-w,18rem))] @6xl:grid-cols-[minmax(24rem,1fr)_0.75rem_minmax(16rem,var(--stewart-w,22rem))]"
+        }`}
+      >
+        <div className={`${styles.notes} flex min-w-0 flex-col ${fullscreen ? "h-full min-h-0" : "h-[calc(100dvh-9rem)] min-h-[24rem] sm:h-[calc(100dvh-10rem)]"}`}>
           <WeekTabs weeks={weeks} active={week.weekNumber} onSelect={setActiveWeek} />
-          <div id={WEEK_PANEL_ID} role="tabpanel" aria-labelledby={weekTabId(week.weekNumber)} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-2xl rounded-tr-2xl border border-gray-200 bg-white">
+          <div id={WEEK_PANEL_ID} role="tabpanel" aria-labelledby={weekTabId(week.weekNumber)} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-b rounded-tr border border-gray-200 bg-white">
             {week.documents.length > 0 && (
               <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-gray-100 px-3 py-2 sm:px-4">
-                <label htmlFor="study-document-select" className="shrink-0 text-xs font-semibold text-gray-700">
+                <span id="study-document-label" className="shrink-0 text-xs font-semibold text-gray-700">
                   Week {week.weekNumber} documents
-                </label>
-                <div className="relative min-w-0 flex-1 sm:max-w-md">
-                  <select
-                    id="study-document-select"
-                    // Controlled by the id of the document actually mounted below, so the two can't drift apart.
-                    value={doc?.id ?? ""}
-                    onChange={(e) => setChosenDoc((c) => ({ ...c, [week.weekNumber]: e.target.value }))}
-                    className="w-full appearance-none truncate rounded-lg border border-gray-300 bg-white py-1.5 pl-3 pr-8 text-sm font-medium text-gray-900 focus-visible:outline-2 focus-visible:outline-blue-600"
-                  >
-                    {week.documents.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {optionLabels.get(d.id)}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown size={14} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden />
-                </div>
+                </span>
+                <Dropdown
+                  labelId="study-document-label"
+                  // Controlled by the id of the document actually mounted below, so the two can't drift apart.
+                  value={doc?.id ?? null}
+                  options={week.documents.map((d) => ({ value: d.id, label: optionLabels.get(d.id) ?? d.title }))}
+                  onChange={(id) => setChosenDoc((c) => ({ ...c, [week.weekNumber]: id }))}
+                  className="min-w-0 flex-1 sm:max-w-md"
+                />
                 <span className="shrink-0 text-xs text-gray-600">
                   {week.documents.length} document{week.documents.length === 1 ? "" : "s"}
                 </span>
@@ -138,7 +172,7 @@ export default function StudyWorkspace({ course, weeks, learningEnabled = false 
                   disabled={refreshing}
                   aria-label="Check for new or removed documents"
                   title="Check for new or removed documents"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 hover:border-blue-400 hover:text-blue-800 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-gray-200 bg-white text-gray-700 hover:border-blue-400 hover:text-blue-800 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600"
                 >
                   {refreshing ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <RefreshCw size={14} aria-hidden />}
                 </button>
@@ -152,14 +186,27 @@ export default function StudyWorkspace({ course, weeks, learningEnabled = false 
             <div className="min-h-0 flex-1">
               {doc ? (
                 // Keyed by id: switching unmounts the previous viewer, so only one document is ever rendered.
-                <DocumentViewer onStudyMode={() => setStudyMode(true)} studyMode={studyMode} key={doc.id} doc={doc} captureRequest={captureRequest} onCapture={(file) => { if ((pendingFiles[composerKey]?.length ?? 0) + referenceCount >= STEWART_MAX_ATTACHMENTS) throw new Error(`Use at most ${STEWART_MAX_ATTACHMENTS} attachments.`); setPendingFiles((all) => ({ ...all, [composerKey]: [...(all[composerKey] ?? []), file] })); }} />
+                <DocumentViewer
+                  key={doc.id}
+                  doc={doc}
+                  // Study Mode and document-only full screen are separate layouts, so full screen doesn't offer Study Mode.
+                  onStudyMode={fullscreen && !studyMode ? undefined : () => setStudyMode(true)}
+                  studyMode={studyMode}
+                  fullscreen={fullscreen}
+                  onToggleFullscreen={toggleFullscreen}
+                  stewartVisible={stewartInFullscreen}
+                  // Study Mode always shows both panels, so there's nothing to toggle there.
+                  onToggleStewart={studyMode ? undefined : () => setStewartInFullscreen((v) => !v)}
+                  captureRequest={captureRequest}
+                  onCapture={(file) => { if ((pendingFiles[composerKey]?.length ?? 0) + referenceCount >= STEWART_MAX_ATTACHMENTS) throw new Error(`Use at most ${STEWART_MAX_ATTACHMENTS} attachments.`); setPendingFiles((all) => ({ ...all, [composerKey]: [...(all[composerKey] ?? []), file] })); }}
+                />
               ) : (
                 <StatusCard tone="neutral" title={`No material for Week ${week.weekNumber} yet`} body={chosenIsGone ? "The document you had open is no longer available, and this week has no other material." : "Select a week with material, or use Add files in Stuart to attach your own study notes."}>
                   <button
                     type="button"
                     onClick={refreshDocuments}
                     disabled={refreshing}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-900 hover:border-blue-400 disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-900 hover:border-blue-400 disabled:opacity-60"
                   >
                     {refreshing ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <RefreshCw size={14} aria-hidden />} Check again
                   </button>
@@ -167,7 +214,7 @@ export default function StudyWorkspace({ course, weeks, learningEnabled = false 
                     <button
                       type="button"
                       onClick={() => setActiveWeek(nextWithMaterial.weekNumber)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-900 hover:border-blue-400"
+                      className="inline-flex items-center gap-1.5 rounded border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-900 hover:border-blue-400"
                     >
                       <FileText size={14} aria-hidden /> Go to Week {nextWithMaterial.weekNumber}
                     </button>
@@ -178,11 +225,15 @@ export default function StudyWorkspace({ course, weeks, learningEnabled = false 
           </div>
         </div>
 
-        <div role="separator" aria-label="Resize notes and Stuart panels" aria-orientation="vertical" aria-valuemin={30} aria-valuemax={70} aria-valuenow={Math.round(notesWidth)} tabIndex={studyMode ? 0 : -1} className={styles.divider}
-          onKeyDown={e => { if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) { e.preventDefault(); setNotesWidth(n => e.key === "Home" ? 30 : e.key === "End" ? 70 : Math.max(30, Math.min(70, n + (e.key === "ArrowLeft" ? -2 : 2)))); } }}
-          onPointerDown={e => { if (e.button !== 0) return; dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); }}
-          onPointerMove={e => { if (!dragging.current) return; const box = layoutRef.current?.getBoundingClientRect(); if (!box) return; const min = Math.max(30, 320 / box.width * 100); setNotesWidth(Math.max(min, Math.min(100 - min, (e.clientX - box.left) / box.width * 100))); }}
-          onPointerUp={() => { dragging.current = false; }} onPointerCancel={() => { dragging.current = false; }} onLostPointerCapture={() => { dragging.current = false; }} />
+        {studyMode ? (
+          <div role="separator" aria-label="Resize notes and Stuart panels" aria-orientation="vertical" aria-valuemin={30} aria-valuemax={70} aria-valuenow={Math.round(notesWidth)} tabIndex={studyMode ? 0 : -1} className={styles.divider}
+            onKeyDown={e => { if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) { e.preventDefault(); setNotesWidth(n => e.key === "Home" ? 30 : e.key === "End" ? 70 : Math.max(30, Math.min(70, n + (e.key === "ArrowLeft" ? -2 : 2)))); } }}
+            onPointerDown={e => { if (e.button !== 0) return; dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); }}
+            onPointerMove={e => { if (!dragging.current) return; const box = gridRef.current?.getBoundingClientRect(); if (!box) return; const min = Math.max(30, 320 / box.width * 100); setNotesWidth(Math.max(min, Math.min(100 - min, (e.clientX - box.left) / box.width * 100))); }}
+            onPointerUp={() => { dragging.current = false; }} onPointerCancel={() => { dragging.current = false; }} onLostPointerCapture={() => { dragging.current = false; }} />
+        ) : (
+          showStewart && <PanelResizer gridRef={gridRef} onLive={stewartWidth.setLive} onCommit={stewartWidth.commit} />
+        )}
         <StuwartPanel
           onReferenceCountChange={setReferenceCount}
           onComposerKeyChange={(thread, key) => setComposerKeys((all) => ({ ...all, [thread]: key }))}
@@ -195,7 +246,8 @@ export default function StudyWorkspace({ course, weeks, learningEnabled = false 
           files={pendingFiles[composerKey] ?? []}
           onFilesChange={(files) => setPendingFiles((all) => ({ ...all, [composerKey]: typeof files === "function" ? files(all[composerKey] ?? []) : files }))}
           onRetake={() => setCaptureRequest((n) => n + 1)}
-          className={`${styles.chat} h-[34rem] @4xl:h-[calc(100dvh-10rem)] @4xl:min-h-[24rem]`}
+          // Hidden (not unmounted) in document-only full screen, so the conversation survives the toggle.
+          className={`${styles.chat} ${!showStewart ? "hidden!" : fullscreen ? "h-full" : "h-[34rem] @4xl:h-[calc(100dvh-10rem)] @4xl:min-h-[24rem]"}`}
           context={{ courseId: course.id, courseCode: course.code, weekNumber: week.weekNumber, documentId: doc?.id ?? null, documentTitle: doc?.title ?? null }}
           threadKey={`w${week.weekNumber}-${doc?.id ?? "none"}`}
           studyingLabel={`Week ${week.weekNumber} · ${doc?.title ?? "no material yet"}`}

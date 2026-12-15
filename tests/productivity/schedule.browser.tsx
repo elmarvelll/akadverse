@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { TaskForm } from "../../src/features/productivity/tasks/TaskForm";
-import { TaskService } from "../../src/features/productivity/tasks/service";
-import { emptyTasks, type Task, type TaskDataset } from "../../src/features/productivity/tasks/domain";
-import { Timetable } from "../../src/features/productivity/schedule/ScheduleTimetable";
-import { taskTimetableEntries } from "../../src/features/productivity/schedule/timetable";
+import { TaskForm } from "../../src/app/studashboard/productivity-layer/_components/tasks/TaskForm";
+import { TaskService } from "../../services/productivity-layer/shared/tasks/service";
+import { emptyTasks, type Task, type TaskDataset } from "../../services/productivity-layer/shared/tasks/domain";
+import { Timetable } from "../../src/app/studashboard/productivity-layer/_components/schedule/ScheduleTimetable";
+import { taskTimetableEntries } from "../../services/productivity-layer/shared/schedule/timetable";
 const student = { id: "local-fixture", name: "Fixture", timezone: "Africa/Lagos", development: true };
 function fixtureService(notify: (value: TaskDataset) => void) {
   let stored = emptyTasks();

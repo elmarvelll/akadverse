@@ -37,7 +37,7 @@ export function StatusCard({ tone, title, body, children }: { tone: "neutral" | 
 export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <StatusCard tone="error" title="Unable to load this document." body={message === GENERIC_ERROR ? "Please try again." : message}>
-      <button type="button" onClick={onRetry} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+      <button type="button" onClick={onRetry} className="inline-flex items-center gap-1.5 rounded bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
         <RotateCw size={14} aria-hidden /> Try again
       </button>
     </StatusCard>

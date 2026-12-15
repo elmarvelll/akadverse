@@ -9,6 +9,7 @@
 "use client";
 
 import { MAX_DELIVERY_DAYS, RECOMMENDED_MAX_DELIVERY_DAYS, type DeliveryDay } from "@/types/business";
+import { Dropdown } from "@/app/components/dropdown";
 
 const DAY_OPTIONS: { value: DeliveryDay; label: string }[] = [
   { value: "MONDAY", label: "Monday" },
@@ -38,25 +39,15 @@ export default function DeliveryDaysField({ value, onChange, disabled }: Deliver
         We recommend {RECOMMENDED_MAX_DELIVERY_DAYS} or fewer, so you have enough time to prepare orders.
       </p>
 
-      <select
+      <Dropdown
         id="deliveryDaySelect"
+        size="lg"
         value=""
         disabled={disabled || atLimit}
-        onChange={(e) => {
-          const day = e.target.value as DeliveryDay;
-          if (day && !value.includes(day)) onChange([...value, day]);
-        }}
-        className="w-full px-4 py-3 border border-gray-400 rounded-xl text-sm text-gray-900 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition disabled:opacity-60"
-      >
-        <option value="" disabled>
-          {atLimit ? `You've selected ${MAX_DELIVERY_DAYS} days` : "Add a delivery day…"}
-        </option>
-        {DAY_OPTIONS.filter((option) => !value.includes(option.value)).map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        placeholder={atLimit ? `You've selected ${MAX_DELIVERY_DAYS} days` : "Add a delivery day…"}
+        onChange={(day) => onChange([...value, day as DeliveryDay])}
+        options={DAY_OPTIONS.filter((option) => !value.includes(option.value))}
+      />
 
       {value.length > 0 && (
         <div className="flex flex-wrap gap-2 mt-3">

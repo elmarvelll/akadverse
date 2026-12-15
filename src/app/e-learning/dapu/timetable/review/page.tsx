@@ -11,6 +11,7 @@ import { listPendingTimetableEntries } from "@/services/e-learning/dapu/timetabl
 import { listCourses } from "@/services/e-learning/dapu/course-structure";
 import { createTimetableEntryAction } from "../actions";
 import SubmitButton from "@/app/e-learning/_components/SubmitButton";
+import { Dropdown } from "@/app/components/dropdown";
 
 const DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
 
@@ -32,21 +33,8 @@ export default async function TimetableReviewPage() {
       <h1 className="text-2xl font-bold text-gray-900">Review Timetable</h1>
 
       <form action={createTimetableEntryAction} className="rounded-2xl border border-gray-100 bg-white p-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <select name="courseId" required className="border border-gray-200 rounded-lg px-3 py-2 text-sm sm:col-span-2">
-          <option value="">Course…</option>
-          {courses.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.code} — {c.title}
-            </option>
-          ))}
-        </select>
-        <select name="dayOfWeek" className="border border-gray-200 rounded-lg px-3 py-2 text-sm">
-          {DAYS.map((d) => (
-            <option key={d} value={d}>
-              {d[0] + d.slice(1).toLowerCase()}
-            </option>
-          ))}
-        </select>
+        <Dropdown name="courseId" required placeholder="Course…" aria-label="Course" options={courses.map((c) => ({ value: c.id, label: `${c.code} — ${c.title}` }))} className="sm:col-span-2" />
+        <Dropdown name="dayOfWeek" aria-label="Day" options={DAYS.map((d) => ({ value: d, label: d[0] + d.slice(1).toLowerCase() }))} />
         <input name="startTime" type="time" required className="border border-gray-200 rounded-lg px-3 py-2 text-sm" />
         <input name="endTime" type="time" required className="border border-gray-200 rounded-lg px-3 py-2 text-sm" />
         <input name="venue" placeholder="Venue" required className="border border-gray-200 rounded-lg px-3 py-2 text-sm" />

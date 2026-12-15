@@ -16,11 +16,11 @@ import StructurePicker from "./StructurePicker";
 import StructureEditor from "./StructureEditor";
 import { linkProgrammeAction, saveCoursesAction } from "./actions";
 import SubmitButton from "@/app/e-learning/_components/SubmitButton";
+import { Dropdown } from "@/app/components/dropdown";
 
 type Params = { college?: string; department?: string; programme?: string; level?: string; session?: string; semester?: string; ok?: string; error?: string };
 
 const card = "rounded-2xl border border-gray-200 bg-white p-4 sm:p-5";
-const input = "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-900";
 const STATUS_LABEL: Record<string, string> = { SAVED: "Saved", RETURNED: "Returned by HOD", PENDING_HOD: "Pending HOD", APPROVED: "Approved", PUBLISHED: "Published" };
 
 export default async function CourseStructurePage({ searchParams }: { searchParams: Promise<Params> }) {
@@ -96,10 +96,7 @@ export default async function CourseStructurePage({ searchParams }: { searchPara
               {ccmasProgrammes.length === 0 ? <p className="text-sm text-amber-900">No CCMAS records have been imported yet.</p> : (
                 <form action={linkProgrammeAction} className="flex flex-col sm:flex-row gap-2">
                   {hidden}
-                  <select name="ccmasProgrammeId" required className={`${input} flex-1 min-w-0`}>
-                    <option value="">Select the CCMAS programme…</option>
-                    {ccmasProgrammes.map((c) => <option key={c.id} value={c.id}>{c.name}{c.code ? ` (${c.code})` : ""}</option>)}
-                  </select>
+                  <Dropdown name="ccmasProgrammeId" required placeholder="Select the CCMAS programme…" aria-label="CCMAS programme" options={ccmasProgrammes.map((c) => ({ value: c.id, label: c.code ? `${c.name} (${c.code})` : c.name }))} className="flex-1" />
                   <SubmitButton className="px-4 py-2 rounded-lg bg-blue-700 text-white text-sm font-semibold hover:bg-blue-800">Link programme</SubmitButton>
                 </form>
               )}

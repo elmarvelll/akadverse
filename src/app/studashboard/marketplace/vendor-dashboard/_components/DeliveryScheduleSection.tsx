@@ -17,6 +17,7 @@ import { useCallback, useEffect, useState } from "react";
 import { isAxiosError } from "axios";
 import { AlertTriangle, CalendarOff, CalendarPlus, CheckCircle2, Loader2, RotateCcw, Save } from "lucide-react";
 import api from "@/lib/axios";
+import { Dropdown } from "@/app/components/dropdown";
 
 type Weekday = "SUNDAY" | "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY";
 const WEEK: { key: Weekday; short: string; long: string }[] = [
@@ -268,10 +269,7 @@ export default function DeliveryScheduleSection({ businessId, onChanged }: { bus
           </label>
           <label className="text-xs text-gray-600">
             Status
-            <select value={newAvailable} onChange={(e) => setNewAvailable(e.target.value as "closed" | "open")} disabled={busy !== null} className="mt-1 block px-3 py-2 border border-gray-400 bg-white text-gray-900 rounded-xl text-sm bg-white">
-              <option value="closed">No delivery</option>
-              <option value="open">Delivering (custom date)</option>
-            </select>
+            <Dropdown value={newAvailable} disabled={busy !== null} onChange={(value) => setNewAvailable(value as "closed" | "open")} options={[{ value: "closed", label: "No delivery" }, { value: "open", label: "Delivering (custom date)" }]} className="mt-1 w-56" />
           </label>
           <label className="text-xs text-gray-600 flex-1 min-w-[10rem]">
             Note (optional)

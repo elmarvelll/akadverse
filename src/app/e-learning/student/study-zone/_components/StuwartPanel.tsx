@@ -5,11 +5,13 @@ import RevisionPracticePanel from "./RevisionPracticePanel";
 import StewartResponse from "./LectureBoard";
 import FilePreview from "./AttachmentPreview";
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import stewartAvatar from "./stewart-avatar.svg";
 import { useFollowLatest } from "@/app/components/scroll/useFollowLatest";
 import { JumpToLatest } from "@/app/components/scroll/JumpToLatest";
 import { useSpeechToText } from "@/app/components/voice/useSpeechToText";
 import { VoiceInputControls, VoiceInputStatus } from "@/app/components/voice/VoiceInputControls";
-import { AlertCircle, BookOpen, Loader2, Paperclip, SendHorizontal, Sparkles, X } from "lucide-react";
+import { AlertCircle, BookOpen, Loader2, Paperclip, SendHorizontal, X } from "lucide-react";
 import { checkStewartAttachment, STEWART_MAX_ATTACHMENTS, STEWART_ATTACHMENT_ACCEPT, STEWART_MAX_ATTACHMENT_MB, STEWART_MAX_MESSAGE_CHARS } from "@/lib/stewart/config";
 import { StewartRequestError, askStewart, attachDocument, discardAttachment, startThread, createChat, deleteChat, listChats, readChat, storedMessage, type ChatConversation, type StewartAttachment, type StewartContext, type StewartMessage } from "./stewart";
 
@@ -300,9 +302,8 @@ export default function StuwartPanel({ context, threadKey, studyingLabel, classN
     <section aria-label="Stuart, AI study assistant" className={`flex min-h-0 min-w-0 flex-col rounded-2xl border border-gray-200 bg-white ${className}`}>
       <header className="border-b border-gray-100 px-4 py-3">
         <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white" aria-hidden>
-            <Sparkles size={18} />
-          </span>
+          {/* Stuart's avatar: a DiceBear "Notionists" portrait (CC0), stored as a static file — no runtime request. */}
+          <Image src={stewartAvatar} alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-full" />
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-bold text-gray-900">Stuart</h2>
             <p className="text-xs text-gray-700">AI Study Assistant</p>
@@ -387,12 +388,14 @@ export default function StuwartPanel({ context, threadKey, studyingLabel, classN
           </p>
         )}
 
+        {/* One composer box: the message field spans the full width, with Add files / voice / Send on a toolbar row under
+            it, so a narrow (resized) panel never squeezes the field between the buttons. */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             send(draft);
           }}
-          className="flex flex-wrap items-end gap-2"
+          className={`rounded-(--control-radius) border bg-white transition focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 ${tooLong ? "border-red-400" : "border-gray-300"}`}
         >
           <input
             ref={fileRef}
@@ -406,23 +409,12 @@ export default function StuwartPanel({ context, threadKey, studyingLabel, classN
             disabled={!!pendingKey || uploading || !!loadingConversation}
             onChange={(e) => onFilesChosen(Array.from(e.target.files ?? []))}
           />
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            disabled={!!pendingKey || uploading || !!loadingConversation}
-            aria-label="Add files"
-            title={`Add files — up to ${STEWART_MAX_ATTACHMENT_MB} MB each`}
-            className="flex h-7 shrink-0 items-center justify-center gap-1 rounded-lg border border-gray-300 px-2 bg-white text-gray-700 hover:border-blue-400 hover:text-blue-800 disabled:cursor-wait disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-          >
-            {uploading ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Paperclip size={16} aria-hidden />}<span className="text-xs">Add files</span>
-          </button>
-          <div className="basis-full" />
           <label htmlFor="stewart-input" className="sr-only">Ask Stuart a question</label>
-          <div className="relative min-w-0 flex-1">
+          <div className="relative">
           <textarea
             ref={transcriptFollow.ref}
             id="stewart-input"
-            rows={1}
+            rows={2}
             disabled={!!pendingKey || uploading || !!loadingConversation}
             value={draft}
             onChange={(e) => speech.edit(e.target.value)}
@@ -436,19 +428,36 @@ export default function StuwartPanel({ context, threadKey, studyingLabel, classN
             placeholder={ready ? "Ask about the attached document…" : "Ask Stuart…"}
             aria-invalid={tooLong}
             aria-describedby="stewart-hint stewart-voice-status"
-            className="block w-full max-h-32 min-h-[2.5rem] min-w-0 resize-none rounded-xl border px-3 py-2 pr-10 text-sm"
+            // Grows with the text where field-sizing is supported, up to max-h-32; elsewhere it scrolls.
+            className="block max-h-32 min-h-[3.25rem] w-full resize-none rounded-t-xl border-0 bg-transparent px-3 pt-2.5 pb-1 text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none [field-sizing:content]"
           />
           {transcriptFollow.paused && <JumpToLatest onClick={() => transcriptFollow.follow(true)} className="absolute bottom-1 right-1" />}
           </div>
-          <VoiceInputControls speech={speech} disabled={!!pendingKey || uploading || !!loadingConversation} />
-          <button
-            type="submit"
-            disabled={(!draft.trim() && !files.length) || speech.active || !!pendingKey || uploading || tooLong || !!loadingConversation}
-            aria-label="Send message to Stuart"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-          >
-            <SendHorizontal size={16} aria-hidden />
-          </button>
+          <div className="flex items-center justify-between gap-2 px-2 pb-2">
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={!!pendingKey || uploading || !!loadingConversation}
+              aria-label="Add files"
+              title={`Add files — up to ${STEWART_MAX_ATTACHMENT_MB} MB each`}
+              className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-blue-700 disabled:cursor-wait disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+            >
+              {uploading ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Paperclip size={16} aria-hidden />}
+              Add files
+            </button>
+            {/* The shared voice button is sized for a taller row; match it to this toolbar. */}
+            <div className="flex shrink-0 items-center gap-1.5 [&>button]:h-8 [&>button]:w-8 [&>button]:rounded-lg">
+              <VoiceInputControls speech={speech} disabled={!!pendingKey || uploading || !!loadingConversation} />
+              <button
+                type="submit"
+                disabled={(!draft.trim() && !files.length) || speech.active || !!pendingKey || uploading || tooLong || !!loadingConversation}
+                aria-label="Send message to Stuart"
+                className="flex shrink-0 items-center justify-center bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              >
+                <SendHorizontal size={16} aria-hidden />
+              </button>
+            </div>
+          </div>
         </form>
         <div id="stewart-voice-status"><VoiceInputStatus speech={speech} recipient="Stuart" /></div>
         <p id="stewart-hint" className={`mt-2 text-[11px] ${tooLong ? "text-red-800" : "text-gray-600"}`}>
@@ -456,7 +465,7 @@ export default function StuwartPanel({ context, threadKey, studyingLabel, classN
             ? `That message is too long (${draft.length.toLocaleString("en")} of ${STEWART_MAX_MESSAGE_CHARS.toLocaleString("en")} characters).`
             : uploading
               ? "You can send your question once the document has finished uploading."
-              : "Stuart can make mistakes — check important answers against your course material."}
+              : "Stuart can make mistakes, check important information against your course material."}
         </p>
       </div>
     </section>

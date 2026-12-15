@@ -1,8 +1,8 @@
 import { redirect, unstable_rethrow } from "next/navigation";
 import { requireProductivityUser } from "@/services/productivity-layer/auth";
 import { ServiceError } from "@/lib/service-error";
-import { ProductivityClient } from "@/features/productivity/ProductivityClient";
-import { WorkspaceFailure } from "@/features/productivity/WorkspaceFailure";
+import { ProductivityClient } from "@/app/studashboard/productivity-layer/_components/ProductivityClient";
+import { WorkspaceFailure } from "@/app/studashboard/productivity-layer/_components/WorkspaceFailure";
 import { publicProductivityError } from "@/services/productivity-layer/errors";
 
 export default async function ProductivityPage() {

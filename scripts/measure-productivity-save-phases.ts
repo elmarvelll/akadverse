@@ -4,8 +4,8 @@ import { PrismaClient } from "@prisma/client";
 import { CORE_PRISMA_SCHEMA_HASH } from "../src/generated/core-prisma-metadata";
 import { writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { localNow, type Dataset } from "../src/features/productivity/schedule/domain";
-import { TaskService } from "../src/features/productivity/tasks/service";
+import { localNow, type Dataset } from "../services/productivity-layer/shared/schedule/domain";
+import { TaskService } from "../services/productivity-layer/shared/tasks/service";
 
 Object.assign(process.env, { NODE_ENV: "development" });
 const queries: number[] = [];
@@ -20,7 +20,7 @@ async function main() {
   const user = await makeUser(); signInAs(user);
   const today = localNow("Africa/Lagos").date;
   const report: { label: string; fixture: object; operations: object[] } = { label: process.argv[2] || "before", fixture: { tasks: 640 }, operations: [] };
-  let dataset = { version: 2 as const, tasks: [] as import("../src/features/productivity/tasks/domain").Task[] };
+  let dataset = { version: 2 as const, tasks: [] as import("../services/productivity-layer/shared/tasks/domain").Task[] };
   const service = new TaskService({ load: async () => dataset, save: async value => { dataset = value; } }, { getCurrentStudent: async () => ({ id: user.id, name: "Local timing fixture", timezone: "Africa/Lagos", development: false }) });
   const originalInfo = console.info;
   let timing: unknown;

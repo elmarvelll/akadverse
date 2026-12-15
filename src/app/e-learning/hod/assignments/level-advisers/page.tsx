@@ -10,9 +10,9 @@ import { listAdvisorContexts } from "@/services/e-learning/hod/level-advisors";
 import { assignLevelAdvisorAction } from "./actions";
 import UnassignAdviser from "./UnassignAdviser";
 import SubmitButton from "@/app/e-learning/_components/SubmitButton";
+import { Dropdown } from "@/app/components/dropdown";
 
 const LEVELS = [100, 200, 300, 400, 500, 600];
-const control = "border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-900 min-w-0";
 
 export default async function LevelAdvisorsPage({ searchParams }: { searchParams: Promise<{ session?: string; programme?: string; level?: string; ok?: string; error?: string }> }) {
   const hod = await requireElearningRole(["hod"]).then(requireHodProfile);
@@ -37,21 +37,13 @@ export default async function LevelAdvisorsPage({ searchParams }: { searchParams
 
       <form method="get" className="rounded-2xl border border-gray-200 bg-white p-4 flex flex-wrap items-end gap-3">
         <label className="text-xs font-semibold text-gray-800 space-y-1 block">Academic Session
-          <select name="session" defaultValue={session?.id ?? ""} className={`${control} block`}>
-            {sessions.map((s) => <option key={s.id} value={s.id}>{s.name}{s.isCurrent ? " (current)" : ""}</option>)}
-          </select>
+          <Dropdown name="session" defaultValue={session?.id ?? ""} options={sessions.map((s) => ({ value: s.id, label: s.isCurrent ? `${s.name} (current)` : s.name }))} className="mt-1 w-52" />
         </label>
         <label className="text-xs font-semibold text-gray-800 space-y-1 block">Programme
-          <select name="programme" defaultValue={q.programme ?? ""} className={`${control} block`}>
-            <option value="">All programmes</option>
-            {programmes.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.code})</option>)}
-          </select>
+          <Dropdown name="programme" defaultValue={q.programme ?? ""} options={[{ value: "", label: "All programmes" }, ...programmes.map((p) => ({ value: p.id, label: `${p.name} (${p.code})` }))]} className="mt-1 w-64" />
         </label>
         <label className="text-xs font-semibold text-gray-800 space-y-1 block">Level
-          <select name="level" defaultValue={q.level ?? ""} className={`${control} block`}>
-            <option value="">All levels</option>
-            {levels.map((l) => <option key={l} value={l}>{l} Level</option>)}
-          </select>
+          <Dropdown name="level" defaultValue={q.level ?? ""} options={[{ value: "", label: "All levels" }, ...levels.map((l) => ({ value: String(l), label: `${l} Level` }))]} className="mt-1 w-40" />
         </label>
         <button className="px-4 py-2 rounded-lg bg-gray-900 text-white text-sm font-semibold hover:bg-black">Apply filters</button>
         {filtered && <Link href={`/e-learning/hod/assignments/level-advisers?session=${session?.id ?? ""}`} className="px-4 py-2 rounded-lg border border-gray-400 text-sm font-semibold text-gray-900 hover:bg-gray-50">Clear</Link>}
@@ -92,10 +84,7 @@ export default async function LevelAdvisorsPage({ searchParams }: { searchParams
                     <input type="hidden" name="session" value={session.id} />
                     <input type="hidden" name="fProgramme" value={q.programme ?? ""} />
                     <input type="hidden" name="fLevel" value={q.level ?? ""} />
-                    <select name="facultyUserId" required defaultValue={c.assignment?.facultyUserId ?? ""} className={`${control} flex-1`}>
-                      <option value="" disabled>Select faculty…</option>
-                      {faculty.map((f) => <option key={f.userId} value={f.userId}>{f.name}</option>)}
-                    </select>
+                    <Dropdown name="facultyUserId" required placeholder="Select faculty…" aria-label="Level adviser" defaultValue={c.assignment?.facultyUserId ?? ""} options={faculty.map((f) => ({ value: f.userId, label: f.name }))} className="flex-1" />
                     <SubmitButton className="px-4 py-2 rounded-lg bg-blue-700 text-white text-sm font-semibold hover:bg-blue-800">{c.assignment ? "Change Level Advisor" : "Assign Level Advisor"}</SubmitButton>
                   </form>
 
@@ -121,9 +110,9 @@ export default async function LevelAdvisorsPage({ searchParams }: { searchParams
               <input type="hidden" name="session" value={session.id} />
               <input type="hidden" name="fProgramme" value={q.programme ?? ""} />
               <input type="hidden" name="fLevel" value={q.level ?? ""} />
-              <select name="programme" required defaultValue="" className={control}><option value="" disabled>Programme…</option>{programmes.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.code})</option>)}</select>
-              <select name="level" required defaultValue="" className={control}><option value="" disabled>Level…</option>{LEVELS.map((l) => <option key={l} value={l}>{l} Level</option>)}</select>
-              <select name="facultyUserId" required defaultValue="" className={control}><option value="" disabled>Select faculty…</option>{faculty.map((f) => <option key={f.userId} value={f.userId}>{f.name}</option>)}</select>
+              <Dropdown name="programme" required placeholder="Programme…" aria-label="Programme" options={programmes.map((p) => ({ value: p.id, label: `${p.name} (${p.code})` }))} />
+              <Dropdown name="level" required placeholder="Level…" aria-label="Level" options={LEVELS.map((l) => ({ value: String(l), label: `${l} Level` }))} />
+              <Dropdown name="facultyUserId" required placeholder="Select faculty…" aria-label="Level adviser" options={faculty.map((f) => ({ value: f.userId, label: f.name }))} />
               <SubmitButton className="px-4 py-2 rounded-lg bg-blue-700 text-white text-sm font-semibold hover:bg-blue-800">Assign Level Advisor</SubmitButton>
             </form>
           </section>

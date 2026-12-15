@@ -24,6 +24,7 @@ import api from "@/lib/axios";
 import { confirmPayment, openPaystackCheckout, reportCancelled } from "./_components/paystackCheckout";
 import type { CheckoutSummary, InitializeCheckoutResponse } from "@/types/checkout";
 import MarketplacePageShell from "@/app/studashboard/marketplace/_components/MarketplacePageShell";
+import { Dropdown } from "@/app/components/dropdown";
 
 const nairaFormatter = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 2 });
 
@@ -228,8 +229,7 @@ export default function CheckoutPage() {
 
             <section className="bg-white rounded-2xl border border-gray-100 p-6 mb-6 space-y-3">
               <h2 className="font-semibold">Delivery ranges</h2>
-              {summary.businesses.map(g=><label className="block" key={g.businessId}>{g.businessName}<select aria-label={`Delivery range for ${g.businessName}`} className="block w-full border rounded-lg p-2" value={g.selectedSlotId??""} disabled={pricingLoading||status!=="ready"} onChange={e=>refreshPricing({...selections,[g.businessId]:e.target.value})}>
-              {!g.options.length&&<option value="">Delivery pricing unavailable</option>}{g.options.map(o=><option key={o.slotId} value={o.slotId}>{o.date.slice(0,10)} · {o.label} · ₦{(o.feeKobo/100).toLocaleString("en-NG")}</option>)}</select></label>)}
+              {summary.businesses.map(g=><label className="block" key={g.businessId}>{g.businessName}<Dropdown aria-label={`Delivery range for ${g.businessName}`} value={g.selectedSlotId ?? ""} placeholder={g.options.length ? "Select a delivery range" : "Delivery pricing unavailable"} disabled={pricingLoading || status !== "ready"} onChange={slotId => refreshPricing({ ...selections, [g.businessId]: slotId })} options={g.options.map(o => ({ value: o.slotId, label: `${o.date.slice(0, 10)} · ${o.label} · ₦${(o.feeKobo / 100).toLocaleString("en-NG")}` }))} className="mt-1" /></label>)}
               {!summary.available&&<p role="alert">Delivery pricing is unavailable for one or more businesses. Payment is disabled.</p>}
               {pricingLoading&&<p role="status">Updating pricing…</p>}
             </section>

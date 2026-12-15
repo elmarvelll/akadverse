@@ -3,6 +3,9 @@
 // The course's weeks as document tabs sitting on top of the viewer (the active tab joins the reading surface below
 // it, like an open document in a word processor). A real ARIA tablist: arrow keys / Home / End move between weeks,
 // and only the active tab is in the Tab order.
+//
+// The strip scrolls sideways with no visible scrollbar. It stays reachable without one: trackpads and shift+wheel scroll
+// it natively, a plain mouse wheel over it is turned into sideways scrolling, and the active tab is kept in view.
 
 import { useEffect, useRef } from "react";
 import type { StudyWeek } from "@/services/e-learning/student/study-zone";
@@ -25,6 +28,23 @@ export default function WeekTabs({ weeks, active, onSelect }: { weeks: StudyWeek
     }
   }, [active]);
 
+  // A vertical mouse wheel over the strip scrolls it sideways. Native, non-passive listener so the page doesn't also
+  // scroll; it only takes the wheel while the strip can still move that way, then lets the page have it.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || list.scrollWidth <= list.clientWidth) return;
+      const atStart = list.scrollLeft <= 0;
+      const atEnd = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1;
+      if ((e.deltaY < 0 && atStart) || (e.deltaY > 0 && atEnd)) return;
+      e.preventDefault();
+      list.scrollLeft += e.deltaY;
+    };
+    list.addEventListener("wheel", onWheel, { passive: false });
+    return () => list.removeEventListener("wheel", onWheel);
+  }, []);
+
   function onKeyDown(e: React.KeyboardEvent) {
     const index = weeks.findIndex((w) => w.weekNumber === active);
     const next =
@@ -41,7 +61,7 @@ export default function WeekTabs({ weeks, active, onSelect }: { weeks: StudyWeek
   }
 
   return (
-    <div ref={listRef} role="tablist" aria-label="Course weeks" onKeyDown={onKeyDown} className="flex shrink-0 items-end gap-1 overflow-x-auto px-1 pt-0.5 -mb-px" style={{ scrollbarWidth: "thin" }}>
+    <div ref={listRef} role="tablist" aria-label="Course weeks" onKeyDown={onKeyDown} className="flex shrink-0 items-end gap-1 overflow-x-auto px-1 pt-0.5 -mb-px [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {weeks.map((w) => {
         const selected = w.weekNumber === active;
         const empty = w.documents.length === 0;
@@ -56,7 +76,7 @@ export default function WeekTabs({ weeks, active, onSelect }: { weeks: StudyWeek
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(w.weekNumber)}
             title={w.topic ? `Week ${w.weekNumber}: ${w.topic}${w.documents.length > 1 ? ` and ${w.documents.length - 1} more` : ""}` : `Week ${w.weekNumber}: no material yet`}
-            className={`w-36 shrink-0 rounded-t-xl border px-3 pb-1.5 pt-1.5 text-left transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 ${
+            className={`w-36 shrink-0 rounded-t border px-3 pb-1.5 pt-1.5 text-left transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 ${
               selected
                 ? "relative z-[1] border-gray-200 border-b-white bg-white shadow-[inset_0_3px_0_#2563eb]"
                 : "border-transparent bg-gray-100 hover:bg-gray-200/80"

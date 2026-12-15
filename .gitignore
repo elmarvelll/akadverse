@@ -5,6 +5,9 @@
 *.key
 secrets/
 
+# Local course-material files (STORAGE_DRIVER=local)
+.local-storage/
+
 # Node / TypeScript
 node_modules/
 dist/

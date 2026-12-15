@@ -18,6 +18,7 @@ import DeliveryDaysField from "../_components/DeliveryDaysField";
 import { useBusinessDetail } from "../_components/useBusinessDetail";
 import GetVerifiedSection from "../_components/GetVerifiedSection";
 import type { BusinessDetail, BusinessFormValues } from "@/types/business";
+import { Dropdown } from "@/app/components/dropdown";
 
 const DAY_LABELS: Record<string, string> = {
   MONDAY: "Monday",
@@ -76,7 +77,7 @@ export default function BusinessProfilePage({ params }: { params: Promise<{ id: 
   };
 
   const updateField = (key: keyof BusinessFormValues) => (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     setForm((current) => ({ ...current, [key]: e.target.value }));
   };
@@ -242,20 +243,16 @@ export default function BusinessProfilePage({ params }: { params: Promise<{ id: 
               <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="edit-industry">
                 Category
               </label>
-              <select
+              <Dropdown
                 id="edit-industry"
+                size="lg"
                 value={form.industry}
-                onChange={updateField("industry")}
+                onChange={(industry) => setForm((current) => ({ ...current, industry }))}
                 required
                 disabled={saveStatus === "saving"}
-                className="w-full px-4 py-2.5 border border-gray-400 rounded-xl text-sm text-gray-900 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition disabled:opacity-60"
-              >
-                {productCategories.map((category) => (
-                  <option key={category.id} value={category.name}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
+                placeholder="Select a category"
+                options={productCategories.map((category) => ({ value: category.name, label: category.name }))}
+              />
             </div>
 
             <div>

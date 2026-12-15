@@ -1,6 +1,6 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
-import { workspaceChanged } from "@/features/productivity/assistant/workspace-changed";
+import { workspaceChanged } from "@/app/studashboard/productivity-layer/_components/assistant/workspace-changed";
 it("invalidates the workspace only for newly confirmed saved mutations", () => {
   const read = { id: "read-1", status: "completed", result: { rows: [] } };
   const saved = { id: "write-1", status: "completed", result: { saved: true } };

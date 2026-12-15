@@ -33,7 +33,7 @@ You need a working internet connection to save changes. Records belong to your a
 
 Open **Account settings** to check your timezone. The default is `Africa/Lagos`; the settings can suggest the device timezone. Save the timezone you actually want to use before checking deadlines or calendar dates.
 
-The desktop sidebar can collapse. On smaller screens, use the navigation menu. **Back to Akadverse** returns to the main student dashboard.
+The desktop sidebar can collapse. On smaller screens, use the navigation menu. **Back to Home** returns to the main student dashboard.
 
 ## 2. Understanding the four sections
 
@@ -463,13 +463,13 @@ Treat cross-account exposure, incorrect destructive actions, or false success on
 
 The implementation behind this guide is in:
 
-- [Workspace and navigation](../src/features/productivity/workspace/Workspace.tsx).
-- [Today](../src/features/productivity/today/TodayView.tsx).
-- [Tasks](../src/features/productivity/tasks/TaskManager.tsx).
-- [Habits](../src/features/productivity/habits/HabitTracker.tsx).
-- [Schedule](../src/features/productivity/schedule/ScheduleManager.tsx).
-- [Analytics](../src/features/productivity/analytics/AnalyticsPanel.tsx).
-- [Account settings](../src/features/productivity/AccountTools.tsx).
+- [Workspace and navigation](../src/app/studashboard/productivity-layer/_components/workspace/Workspace.tsx).
+- [Today](../src/app/studashboard/productivity-layer/_components/today/TodayView.tsx).
+- [Tasks](../src/app/studashboard/productivity-layer/_components/tasks/TaskManager.tsx).
+- [Habits](../src/app/studashboard/productivity-layer/_components/habits/HabitTracker.tsx).
+- [Schedule](../src/app/studashboard/productivity-layer/_components/schedule/ScheduleManager.tsx).
+- [Analytics](../src/app/studashboard/productivity-layer/_components/analytics/AnalyticsPanel.tsx).
+- [Account settings](../src/app/studashboard/productivity-layer/_components/AccountTools.tsx).
 - [API route](../src/app/api/productivity/route.ts) and [operation dispatcher](../services/productivity-layer/operations.ts).
 - [Core Prisma schema](../prisma/schema.prisma).
 

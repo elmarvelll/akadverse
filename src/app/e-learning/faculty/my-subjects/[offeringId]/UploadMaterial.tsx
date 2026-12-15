@@ -18,6 +18,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { CANONICAL_MIME, extensionOf, MATERIAL_LABELS, MATERIAL_TYPES, MAX_MATERIAL_MB, checkFileMeta } from "@/lib/course-materials/config";
 import { confirmUploadAction, requestUploadAction } from "./actions";
+import { Dropdown } from "@/app/components/dropdown";
 
 type Stage = "idle" | "preparing" | "uploading" | "saving";
 
@@ -115,9 +116,7 @@ export default function UploadMaterial({
       <fieldset disabled={pending} className="min-w-0 space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium text-gray-900">Material type
-            <select name="type" required className={`${field} mt-1`}>
-              {MATERIAL_TYPES.map((t) => <option key={t} value={t}>{MATERIAL_LABELS[t].singular}</option>)}
-            </select>
+            <Dropdown name="type" required options={MATERIAL_TYPES.map((t) => ({ value: t, label: MATERIAL_LABELS[t].singular }))} className="mt-1" />
           </label>
           <label className="text-sm font-medium text-gray-900">Title
             <input name="title" required maxLength={200} className={`${field} mt-1`} />

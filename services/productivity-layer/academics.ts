@@ -1,9 +1,9 @@
 import { elearningDb } from "@/lib/db/elearning";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { getRegisteredCourses } from "@/services/e-learning/student/registered-courses";
-import { addDays, localNow, validDate, type OfficialClass } from "@/features/productivity/schedule/domain";
-import { localInstant } from "@/features/productivity/analytics/periods";
-import { slotTouchesDates } from "@/features/productivity/schedule/timetable";
+import { addDays, localNow, validDate, type OfficialClass } from "@/services/productivity-layer/shared/schedule/domain";
+import { localInstant } from "@/services/productivity-layer/shared/analytics/periods";
+import { slotTouchesDates } from "@/services/productivity-layer/shared/schedule/timetable";
 import { badRequest } from "@/lib/service-error";
 import { OfficialTimetableError } from "./errors";
 import { timed } from "./diagnostics";

@@ -10,9 +10,9 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { addDays, localNow, type Dataset, type Student } from "@/features/productivity/schedule/domain";
-import type { Habit, Occurrence } from "@/features/productivity/habits/domain";
-import type { Task } from "@/features/productivity/tasks/domain";
+import { addDays, localNow, type Dataset, type Student } from "@/services/productivity-layer/shared/schedule/domain";
+import type { Habit, Occurrence } from "@/services/productivity-layer/shared/habits/domain";
+import type { Task } from "@/services/productivity-layer/shared/tasks/domain";
 
 const databaseKeys = ["DATABASE_URL", "DIRECT_URL", "ELEARNING_DATABASE_URL", "ELEARNING_DIRECT_URL"] as const;
 for (const key of databaseKeys) {
@@ -111,7 +111,7 @@ async function main() {
     const today = localNow("Africa/Lagos").date, tomorrow = addDays(today, 1), yesterday = addDays(today, -1);
     const key = randomUUID(), taskInput = { title: "Private integration task", priority: "medium", scheduledSlot: { date: tomorrow, start: "09:00", end: "10:30", timezone: "Africa/Lagos" }, ownerId: studentB.id };
     const task = await a.rpc<Task>("tasks.create", [taskInput], key);
-    const scheduled = await a.rpc<import("@/features/productivity/workspace/data").WorkspaceSnapshot>("workspace.view", [{ section: "schedule", start: tomorrow, end: tomorrow }]);
+    const scheduled = await a.rpc<import("@/services/productivity-layer/shared/workspace/data").WorkspaceSnapshot>("workspace.view", [{ section: "schedule", start: tomorrow, end: tomorrow }]);
     assert.equal(scheduled.data.tasks.tasks.find(row => row.id === task.id)?.scheduledSlot?.start, "09:00");
     assert.equal(await prisma.productivityEvent.count({ where: { ownerId: studentA.id } }), 0, "task allocation does not create an event copy");
     assert.equal(task.ownerId, studentA.id); assert.equal((await a.rpc<Task>("tasks.create", [taskInput], key)).id, task.id);

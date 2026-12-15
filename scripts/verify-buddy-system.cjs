@@ -11,7 +11,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function waitFor(check, name) { const until = Date.now() + 30000; while (Date.now() < until) { if (await check()) return; await delay(50); } throw Error(`Timed out: ${name}`); }
 async function main() {
   const bundle = buildSync({ entryPoints: ['tests/productivity/buddy.browser.tsx'], bundle: true, write: false, outdir: '/tmp/buddy-browser-build', platform: 'browser', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' } }).outputFiles[0].text;
-  const css = readFileSync('src/features/productivity/styles.css', 'utf8') + buildSync({ entryPoints: ['tests/productivity/buddy.browser.tsx'], bundle: true, write: false, outdir: '/tmp/buddy-browser-build', platform: 'browser', jsx: 'automatic' }).outputFiles.find(file => file.path.endsWith('.css')).text;
+  const css = readFileSync('src/app/studashboard/productivity-layer/_components/styles.css', 'utf8') + buildSync({ entryPoints: ['tests/productivity/buddy.browser.tsx'], bundle: true, write: false, outdir: '/tmp/buddy-browser-build', platform: 'browser', jsx: 'automatic' }).outputFiles.find(file => file.path.endsWith('.css')).text;
   const server = createServer((req,res) => { if (req.url === '/app.js') { res.setHeader('content-type','text/javascript'); res.end(bundle); } else res.end(`<html><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><div id="root"></div><script src="/app.js"></script></html>`); });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const profile = mkdtempSync(join(tmpdir(), 'akadverse-assistant-chrome-'));

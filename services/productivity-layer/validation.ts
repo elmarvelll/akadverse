@@ -1,7 +1,7 @@
 import { badRequest, forbidden } from "@/lib/service-error";
-import { validDate, validSlot, type EventInput, type Slot, type SchedulingOptions } from "@/features/productivity/schedule/domain";
-import { validateTaskInput, type TaskInput } from "@/features/productivity/tasks/domain";
-import { validateHabit, type HabitInput } from "@/features/productivity/habits/domain";
+import { validDate, validSlot, type EventInput, type Slot, type SchedulingOptions } from "@/services/productivity-layer/shared/schedule/domain";
+import { validateTaskInput, type TaskInput } from "@/services/productivity-layer/shared/tasks/domain";
+import { validateHabit, type HabitInput } from "@/services/productivity-layer/shared/habits/domain";
 import type { ProductivityCommand } from "./types";
 
 export function object(value: unknown): Record<string, unknown> {

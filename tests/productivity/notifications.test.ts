@@ -1,7 +1,7 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
-import { SaveNotifications } from "../../src/features/productivity/notifications";
-import { ProductivityError } from "../../src/features/productivity/errors";
+import { SaveNotifications } from "../../src/app/studashboard/productivity-layer/_components/notifications";
+import { ProductivityError } from "../../services/productivity-layer/shared/errors";
 
 function fixture() {
   let now = 0, sequence = 0;

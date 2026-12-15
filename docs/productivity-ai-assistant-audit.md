@@ -34,13 +34,13 @@ The supplied specification's section 16 requires: “Deliver the audit report, e
 
 ### 3.1 Structure and navigation
 
-The page lives at [the student Productivity Layer route](../src/app/studashboard/productivity-layer/page.tsx). Its layout supplies the feature stylesheet and host wrapper. The page resolves a real student account before mounting [ProductivityClient](../src/features/productivity/ProductivityClient.tsx).
+The page lives at [the student Productivity Layer route](../src/app/studashboard/productivity-layer/page.tsx). Its layout supplies the feature stylesheet and host wrapper. The page resolves a real student account before mounting [ProductivityClient](../src/app/studashboard/productivity-layer/_components/ProductivityClient.tsx).
 
 The client maintains a per-account read cache and unmounts the workspace when the session changes. It prevents an expected-account mismatch from continuing requests. Setup failures can pause automatic loading, with dedicated failure UI rather than fabricated empty data.
 
-[Workspace](../src/features/productivity/workspace/Workspace.tsx) manages Today, To-do List, Schedule Manager, and Habit Tracker. Visited sections stay mounted but hidden/inert to preserve view state; inactive timers are paused. Initial workspace data is batched, with section loading as a fallback. Official timetable reads are separable from personal data.
+[Workspace](../src/app/studashboard/productivity-layer/_components/workspace/Workspace.tsx) manages Today, To-do List, Schedule Manager, and Habit Tracker. Visited sections stay mounted but hidden/inert to preserve view state; inactive timers are paused. Initial workspace data is batched, with section loading as a fallback. Official timetable reads are separable from personal data.
 
-[Navigation](../src/features/productivity/workspace/navigation.ts) uses fragments such as `#tasks?task=<id>`, `#schedule?event=<id>&date=YYYY-MM-DD`, and `#habits?habit=<id>&date=YYYY-MM-DD&edit=true`. A confirmed assistant result can eventually deep-link into these existing views.
+[Navigation](../services/productivity-layer/shared/workspace/navigation.ts) uses fragments such as `#tasks?task=<id>`, `#schedule?event=<id>&date=YYYY-MM-DD`, and `#habits?habit=<id>&date=YYYY-MM-DD&edit=true`. A confirmed assistant result can eventually deep-link into these existing views.
 
 ### 3.2 Existing product capabilities
 
@@ -59,13 +59,13 @@ The UI has no reminder delivery system, general collaborative planning, or auton
 
 A personal event completion method exists in domain code, but there is no registered `schedule.complete` operation and no general personal-event completion/miss button in the current Schedule Manager. `schedule.miss` is registered backend functionality. An assistant may expose it only with an explicit design decision and the existing elapsed-end guard.
 
-A “Needs review” habit presentation state exists, but [the current outcome function](../src/features/productivity/habits/domain.ts) never returns `review`. Automatic review-credit handling is therefore not an established working capability. Resolve or explicitly defer this mismatch before promising that workflow.
+A “Needs review” habit presentation state exists, but [the current outcome function](../services/productivity-layer/shared/habits/domain.ts) never returns `review`. Automatic review-credit handling is therefore not an established working capability. Resolve or explicitly defer this mismatch before promising that workflow.
 
 ### 3.3 UI conventions and integration point
 
 The feature uses its own stylesheet, native dialogs, accessible chart alternatives, a collapsible desktop sidebar, and mobile navigation. Framer Motion is already a dependency, but the Productivity Layer does not need a new animation framework to add a panel.
 
-Recommended placement is an account-scoped assistant host inside [WorkspaceShell](../src/features/productivity/workspace/WorkspaceShell.tsx), outside individual section contents. The panel can survive section changes and minimisation while being destroyed on account change. Persistent history must still come from the backend, not component lifetime or browser storage.
+Recommended placement is an account-scoped assistant host inside [WorkspaceShell](../src/app/studashboard/productivity-layer/_components/workspace/WorkspaceShell.tsx), outside individual section contents. The panel can survive section changes and minimisation while being destroyed on account change. Persistent history must still come from the backend, not component lifetime or browser storage.
 
 Native dialogs occupy the browser's top layer. A floating panel's z-index alone cannot put it over an open dialog. Define whether chat closes/minimises during form dialogs, or use an accessible coordinated overlay pattern. Follow the existing save-notification portal approach where appropriate. Reserve mobile space so the assistant button cannot cover Save, navigation, or timetable controls.
 
@@ -433,9 +433,9 @@ Existing scripts in [package.json](../package.json) cover Productivity services,
 
 Primary repository sources:
 
-- [Student page](../src/app/studashboard/productivity-layer/page.tsx), [client lifecycle](../src/features/productivity/ProductivityClient.tsx), [workspace shell](../src/features/productivity/workspace/WorkspaceShell.tsx), [account tools](../src/features/productivity/AccountTools.tsx).
+- [Student page](../src/app/studashboard/productivity-layer/page.tsx), [client lifecycle](../src/app/studashboard/productivity-layer/_components/ProductivityClient.tsx), [workspace shell](../src/app/studashboard/productivity-layer/_components/workspace/WorkspaceShell.tsx), [account tools](../src/app/studashboard/productivity-layer/_components/AccountTools.tsx).
 - [API route](../src/app/api/productivity/route.ts), [operations](../services/productivity-layer/operations.ts), [validation](../services/productivity-layer/validation.ts), [auth](../services/productivity-layer/auth.ts), [repository](../services/productivity-layer/repository.ts), [import](../services/productivity-layer/import.ts), [proxy](../src/proxy.ts).
-- [Task domain](../src/features/productivity/tasks/domain.ts), [task service](../src/features/productivity/tasks/service.ts), [habit domain](../src/features/productivity/habits/domain.ts), [habit service](../src/features/productivity/habits/service.ts), [schedule domain](../src/features/productivity/schedule/domain.ts), [analytics](../src/features/productivity/analytics/calculations.ts).
+- [Task domain](../services/productivity-layer/shared/tasks/domain.ts), [task service](../services/productivity-layer/shared/tasks/service.ts), [habit domain](../services/productivity-layer/shared/habits/domain.ts), [habit service](../services/productivity-layer/shared/habits/service.ts), [schedule domain](../services/productivity-layer/shared/schedule/domain.ts), [analytics](../services/productivity-layer/shared/analytics/calculations.ts).
 - [Core schema](../prisma/schema.prisma), [E-Learning schema](../prisma/elearning/schema.prisma), [existing migration](../prisma/migrations/20261112000000_productivity_layer/migration.sql).
 
 Official Gemini references checked for the recommendation:

@@ -20,6 +20,7 @@ import api from "@/lib/axios";
 import BankDetailsFields from "../../business/_components/BankDetailsFields";
 import { VENDOR_CATEGORIES, type VendorApplicationFormValues } from "@/types/vendor";
 import MarketplacePageShell from "@/app/studashboard/marketplace/_components/MarketplacePageShell";
+import { Dropdown } from "@/app/components/dropdown";
 
 type SubmitState = "idle" | "submitting" | "success" | "error";
 
@@ -39,7 +40,7 @@ export default function VendorApplyPage() {
   const [createdName, setCreatedName] = useState("");
 
   const updateField = (key: keyof VendorApplicationFormValues) => (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement>
   ) => {
     setForm((current) => ({ ...current, [key]: e.target.value }));
   };
@@ -135,20 +136,15 @@ export default function VendorApplyPage() {
               <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="vendorCategory">
                 Category
               </label>
-              <select
+              <Dropdown
                 id="vendorCategory"
+                size="lg"
                 value={form.vendorCategory}
-                onChange={updateField("vendorCategory")}
+                onChange={(category) => setForm((current) => ({ ...current, vendorCategory: category as VendorApplicationFormValues["vendorCategory"] }))}
                 required
                 disabled={status === "submitting"}
-                className="w-full px-4 py-3 border border-gray-400 rounded-xl text-sm text-gray-900 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition disabled:opacity-60"
-              >
-                {VENDOR_CATEGORIES.map((category) => (
-                  <option key={category} value={category}>
-                    {category}
-                  </option>
-                ))}
-              </select>
+                options={VENDOR_CATEGORIES.map((category) => ({ value: category, label: category }))}
+              />
             </div>
 
             <div>
