@@ -1,6 +1,6 @@
-// src/app/login/page.tsx
+// src/app/(auth)/login/page.tsx
 //
-// The "sign in" page, reachable at /login. Layout/visuals come from components/auth (AuthShell + primitives).
+// The "sign in" page, reachable at /login. Layout/visuals come from ../layout.tsx (AuthShell) and components/auth.
 // Functional wiring:
 //   - Email + password calls NextAuth's `signIn("credentials", ...)`, which runs the `authorize` function in
 //     src/lib/auth.ts. It is a normal email field: the person types their WHOLE email. There is no role or domain
@@ -16,10 +16,10 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { PasswordInput } from "../components/auth/password-input";
-import { AuthHeading, AuthShell } from "../components/auth/AuthShell";
-import { Alert, Button, ContinueWith, Field, TextInput } from "../components/auth/ui";
-import { ArrowRightIcon, FlaskIcon, MailIcon } from "../components/auth/icons";
+import { PasswordInput } from "../../components/auth/password-input";
+import { AuthHeading } from "../../components/auth/AuthShell";
+import { Alert, Button, ContinueWith, Field, TextInput } from "../../components/auth/ui";
+import { ArrowRightIcon, FlaskIcon, MailIcon } from "../../components/auth/icons";
 import { authErrorMessage } from "@/lib/auth-error-message";
 import { MICROSOFT_PROVIDER_ID, providerNotSetUp, useSignInProviders } from "@/hooks/use-sign-in-providers";
 
@@ -103,7 +103,7 @@ function LoginForm() {
   };
 
   return (
-    <AuthShell>
+    <>
       <AuthHeading title="Welcome to Akadverse" subtitle="Sign in to continue to your academic workspace." />
 
       <div className="space-y-5">
@@ -171,6 +171,6 @@ function LoginForm() {
           </Link>
         </p>
       </div>
-    </AuthShell>
+    </>
   );
 }

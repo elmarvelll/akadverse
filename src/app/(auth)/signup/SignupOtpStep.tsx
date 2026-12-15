@@ -1,4 +1,4 @@
-// src/app/signup/SignupOtpStep.tsx
+// src/app/(auth)/signup/SignupOtpStep.tsx
 //
 // Step 2 of every sign-up (Student, Faculty, HOD, DAPU): enter the 6-digit code emailed to the address being signed up,
 // with resend (countdown while the cooldown runs) and a way back to the details. `onVerified` runs once the server has
@@ -9,9 +9,9 @@
 import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
 import api from "@/lib/axios";
-import { OtpInput } from "../components/auth/otp-input";
-import { Alert, Button } from "../components/auth/ui";
-import { ArrowLeftIcon } from "../components/auth/icons";
+import { OtpInput } from "../../components/auth/otp-input";
+import { Alert, Button } from "../../components/auth/ui";
+import { ArrowLeftIcon } from "../../components/auth/icons";
 
 const messageOf = (err: unknown, fallback: string) => (isAxiosError<{ error?: string }>(err) && err.response?.data?.error) || fallback;
 

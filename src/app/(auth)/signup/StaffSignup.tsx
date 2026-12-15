@@ -1,4 +1,4 @@
-// src/app/signup/StaffSignup.tsx
+// src/app/(auth)/signup/StaffSignup.tsx
 //
 // Faculty / HOD / DAPU sign-up: details -> emailed 6-digit OTP to that exact address -> account created -> signed in.
 // Same verification as students (services/auth/signup-otp). Faculty and HOD also pick a College and Department (DAPU is
@@ -11,11 +11,11 @@ import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { isAxiosError } from "axios";
 import api from "@/lib/axios";
-import { PasswordInput } from "../components/auth/password-input";
-import { EmailDomainInput } from "../components/email-domain-input";
-import { AuthSelect } from "../components/auth-select";
-import { Alert, Button, Field, TextInput } from "../components/auth/ui";
-import { ArrowRightIcon, PinIcon, UserIcon } from "../components/auth/icons";
+import { PasswordInput } from "../../components/auth/password-input";
+import { EmailDomainInput } from "../../components/email-domain-input";
+import { AuthSelect } from "../../components/auth-select";
+import { Alert, Button, Field, TextInput } from "../../components/auth/ui";
+import { ArrowRightIcon, PinIcon, UserIcon } from "../../components/auth/icons";
 import { SignupOtpStep } from "./SignupOtpStep";
 import { SignupFormStage } from "./SignupFormStage";
 import { SignupFormLoading, SignupLoadError } from "./SignupFormLoading";

@@ -1,4 +1,4 @@
-// src/app/signup/page.tsx
+// src/app/(auth)/signup/page.tsx
 //
 // Signup uses approved institutions and role-specific domains from the backend.
 // Student and staff forms retain their OTP flows; institution changes reset the
@@ -10,10 +10,10 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { AuthHeading, AuthShell } from "../components/auth/AuthShell";
-import { Alert, ContinueWith } from "../components/auth/ui";
-import { UserIcon } from "../components/auth/icons";
-import { AuthSelect } from "../components/auth-select";
+import { AuthHeading } from "../../components/auth/AuthShell";
+import { Alert, ContinueWith } from "../../components/auth/ui";
+import { UserIcon } from "../../components/auth/icons";
+import { AuthSelect } from "../../components/auth-select";
 import InstitutionPicker, { type InstitutionSelection } from "./InstitutionPicker";
 import { StudentSignup } from "./StudentSignup";
 import { StaffSignup } from "./StaffSignup";
@@ -71,7 +71,7 @@ function SignUpForm() {
   const onOtp = step === "otp";
 
   return (
-    <AuthShell>
+    <>
       <AuthHeading
         title={onOtp ? "Check your email" : "Join Akadverse"}
         subtitle={onOtp ? undefined : isStudent ? "Create your student account." : "Create your account."}
@@ -135,6 +135,6 @@ function SignUpForm() {
           </p>
         )}
       </div>
-    </AuthShell>
+    </>
   );
 }

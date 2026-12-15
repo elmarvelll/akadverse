@@ -1,4 +1,4 @@
-// src/app/signup/StudentSignup.tsx
+// src/app/(auth)/signup/StudentSignup.tsx
 //
 // Student sign-up: details -> emailed 6-digit OTP -> account created (Main DB User + E-Learning StudentProfile) -> signed in.
 //
@@ -14,11 +14,11 @@ import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { isAxiosError } from "axios";
 import api from "@/lib/axios";
-import { EmailDomainInput } from "../components/email-domain-input";
-import { PasswordInput } from "../components/auth/password-input";
-import { AuthSelect } from "../components/auth-select";
-import { Alert, Button, Field, SectionLabel, TextInput } from "../components/auth/ui";
-import { ArrowRightIcon, GoogleMark, IdCardIcon, UserIcon } from "../components/auth/icons";
+import { EmailDomainInput } from "../../components/email-domain-input";
+import { PasswordInput } from "../../components/auth/password-input";
+import { AuthSelect } from "../../components/auth-select";
+import { Alert, Button, Field, SectionLabel, TextInput } from "../../components/auth/ui";
+import { ArrowRightIcon, GoogleMark, IdCardIcon, UserIcon } from "../../components/auth/icons";
 import { SignupOtpStep } from "./SignupOtpStep";
 import { SignupFormStage } from "./SignupFormStage";
 import { SignupFormLoading, SignupLoadError } from "./SignupFormLoading";

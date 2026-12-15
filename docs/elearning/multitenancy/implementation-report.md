@@ -128,7 +128,7 @@ academic access. Old pending OTPs without institution context must restart.
 | `services/auth/{student-signup,staff-signup}/**` | Institution-bound OTP signup/verification and safe onboarding |
 | `services/e-learning/shared/auth.ts` | Fresh membership gates for sessions and profile helpers |
 | `src/lib/auth.ts`, `src/types/next-auth.d.ts`, `src/proxy.ts` | Authorized session identity, Google verification and route protection |
-| `src/app/signup/**`, `src/app/components/email-domain-input.tsx` | Searchable institution selection and dynamic domain UI |
+| `src/app/(auth)/signup/**`, `src/app/components/email-domain-input.tsx` | Searchable institution selection and dynamic domain UI |
 | `src/app/studashboard/admin/e-learning/**` | Functional Institutions tab and native admin interface |
 | `scripts/backfill-institutions.ts` | Reviewed, dry-run-first legacy membership migration |
 | `scripts/verify-institutions-browser.mjs` | Local-only browser acceptance without real verification email |
