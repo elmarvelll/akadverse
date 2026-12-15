@@ -33,7 +33,7 @@ You need a working internet connection to save changes. Records belong to your a
 
 Open **Account settings** to check your timezone. The default is `Africa/Lagos`; the settings can suggest the device timezone. Save the timezone you actually want to use before checking deadlines or calendar dates.
 
-The desktop sidebar can collapse. On smaller screens, use the navigation menu. **Back to Akadverse** returns to the main student dashboard.
+The desktop sidebar can collapse. On smaller screens, use the navigation menu. **Back to Home** returns to the main student dashboard.
 
 ## 2. Understanding the four sections
 

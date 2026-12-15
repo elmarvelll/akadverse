@@ -26,6 +26,7 @@ import { Fragment, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { SidebarBackLink } from "@/app/components/sidebar-back-link";
 import type { ElearningRole } from "@/services/e-learning/shared/auth";
 import type { NavLeaf, NavSection } from "./nav-config";
 import { getBackLink, getStudentNav, getFacultyNav, getHodNav, getDapuNav, getDeanNav, getVcNav } from "./nav-config";
@@ -199,7 +200,7 @@ export default function Sidebar({
       <nav aria-label="E-Learning" className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto py-4">
         {backLink && (
           <>
-            <Link href={backLink.href} aria-label={backLink.label} title={backLink.label} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 transition hover:bg-blue-50 hover:text-blue-600 ${focusRing}`}>
+            <Link href={backLink.href} aria-label={backLink.label} title={backLink.label} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#374151] transition hover:bg-[#e2e8f099] hover:text-[#185cff] ${focusRing}`}>
               <ArrowLeft size={18} aria-hidden />
             </Link>
             <span aria-hidden className="my-2 h-px w-6 shrink-0 bg-gray-200" />
@@ -247,12 +248,7 @@ export default function Sidebar({
       {rail}
       <div className={`flex h-full flex-col ${collapsed ? "lg:hidden" : ""}`}>
         <nav aria-label="E-Learning" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-3 lg:pt-4">
-          {backLink && (
-            <Link href={backLink.href} className={`group mb-3 flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-gray-500 transition hover:text-blue-600 ${focusRing}`}>
-              <ArrowLeft size={16} aria-hidden className="shrink-0 transition-transform group-hover:-translate-x-0.5" />
-              {backLink.label}
-            </Link>
-          )}
+          {backLink && <SidebarBackLink href={backLink.href} label={backLink.label} />}
           {sections.map((section, index) => {
             const heading = headingFor(index);
             return (

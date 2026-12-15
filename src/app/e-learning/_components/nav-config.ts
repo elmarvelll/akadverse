@@ -92,7 +92,7 @@ export interface NavSection {
 
 export function getStudentNav(): NavSection[] {
   return [
-    { label: "Overview", icon: LayoutDashboard, href: "/e-learning/student/dashboard" },
+    { label: "Dashboard", icon: LayoutDashboard, href: "/e-learning/student/dashboard" },
     {
       label: "Academic Essentials",
       group: "Learning",

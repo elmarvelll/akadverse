@@ -7,13 +7,16 @@
 // hook with one shared key fixes that (and means this logic only needs to
 // be reasoned about, and tested, once).
 //
-// Defaults to dark mode: falls back to the OS-level color-scheme
-// preference only when the visitor has never explicitly toggled it here.
+// Follows the device's light/dark setting. The toggle saves a choice only while
+// it differs from the device; toggling back to match forgets it, so the pages
+// follow the device again.
 
 import { useCallback, useSyncExternalStore } from "react";
 
 const THEME_STORAGE_KEY = "akadverse-theme";
 const THEME_EVENT = "akadverse-theme-change";
+
+const deviceIsDark = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
 
 // The saved choice, or the OS setting when nothing has been saved. Browser-only, so it is never used for the server render.
 function readDark(): boolean {
@@ -24,7 +27,7 @@ function readDark(): boolean {
   } catch {
     // storage blocked (private mode etc.): fall back to the OS setting
   }
-  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  return deviceIsDark();
 }
 
 function subscribe(onChange: () => void) {
@@ -45,11 +48,12 @@ function subscribe(onChange: () => void) {
 export function useThemePreference() {
   const isDarkMode = useSyncExternalStore(subscribe, readDark, () => true);
 
-  // Same shape as a useState setter (a value or an updater), so callers are unchanged. Only an explicit toggle is saved.
+  // Same shape as a useState setter (a value or an updater), so callers are unchanged.
   const setIsDarkMode = useCallback((next: boolean | ((current: boolean) => boolean)) => {
     const value = typeof next === "function" ? next(readDark()) : next;
     try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, value ? "dark" : "light");
+      if (value === deviceIsDark()) window.localStorage.removeItem(THEME_STORAGE_KEY);
+      else window.localStorage.setItem(THEME_STORAGE_KEY, value ? "dark" : "light");
     } catch {
       // ignore: the choice just won't persist
     }

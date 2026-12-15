@@ -5,8 +5,7 @@
  * Everything is scoped to `.akv-auth`, so no other part of the app is affected. Light/dark is driven by
  * `data-theme` on that root (set by AuthShell from useThemePreference), not by the OS media query.
  *
- * Typeface: SF Pro. Apple's licence doesn't allow self-hosting SF Pro on the web, so we ask for it by its system
- * names: Apple devices render real SF Pro; everything else falls back to the closest native UI face.
+ * Typeface: the site font (--font-sans in globals.css).
  */
 
 .akv-auth {
@@ -42,9 +41,7 @@
   --akv-success-bg: #e7f6ee;
   --akv-success-ink: #13643b;
 
-  font-family: "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Roboto,
-    Inter, Arial, sans-serif;
-  font-feature-settings: "ss01", "cv11";
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background: var(--akv-bg);
@@ -84,8 +81,6 @@
 
 /* ---------- type ---------- */
 .akv-display {
-  font-family: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Roboto,
-    Inter, Arial, sans-serif;
   letter-spacing: -0.028em;
   font-weight: 700;
   line-height: 1.08;
@@ -189,6 +184,22 @@
   opacity: 1;
 }
 
+/* Fixed text at the end of a field, e.g. the email domain on sign-up. */
+.akv-suffix {
+  flex-shrink: 0;
+  max-width: 56%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 14px;
+  font-size: 14px;
+  color: var(--akv-ink-2);
+}
+.akv-skeleton {
+  border-radius: var(--akv-control-radius);
+  background: var(--akv-line);
+}
+
 /* ---------- dropdown (colours for components/dropdown.tsx) ---------- */
 .akv-dropdown {
   --dropdown-height: 48px;
@@ -213,6 +224,16 @@
 .akv-auth[data-theme="dark"] .akv-dropdown {
   --dropdown-placeholder: var(--akv-ink);
   --dropdown-list-line: var(--akv-field-line);
+}
+
+/* When the options arrive, "Loading…" and the spinner fade into the placeholder and arrow instead of snapping. */
+.akv-dropdown .dropdown-button:not([aria-busy]) :is(.dropdown-value, .dropdown-chevron) {
+  animation: akv-fade-in 0.3s ease-out;
+}
+@keyframes akv-fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .akv-icon-btn {
@@ -512,7 +533,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .akv-otp-caret {
+  .akv-otp-caret,
+  .akv-dropdown .dropdown-button:not([aria-busy]) :is(.dropdown-value, .dropdown-chevron) {
     animation: none;
   }
 }

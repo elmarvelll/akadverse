@@ -33,6 +33,8 @@ export function SignupFormStage({ stage, children }: { stage: string; children: 
     return () => observer.disconnect();
   }, []);
   return (
+    // The wrapper keeps the parent's spacing: the negative margin below (room for focus outlines) would cancel it.
+    <div className="flow-root">
     <motion.div animate={{ height }} transition={{ duration: reducedMotion ? 0 : 0.24, ease: "easeOut" }} className="-m-1 overflow-hidden">
       <div ref={content}>
         <AnimatePresence initial={false} mode="wait">
@@ -40,5 +42,6 @@ export function SignupFormStage({ stage, children }: { stage: string; children: 
         </AnimatePresence>
       </div>
     </motion.div>
+    </div>
   );
 }

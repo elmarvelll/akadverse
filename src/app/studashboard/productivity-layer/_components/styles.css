@@ -109,9 +109,7 @@
   color: var(--ink);
   background: #f7f9f8;
   font:
-    14px/1.55 Arial,
-    Helvetica,
-    sans-serif;
+    14px/1.55 var(--font-sans, system-ui, sans-serif);
 }
 .productivity-host button,
 .productivity-host input,
@@ -1129,22 +1127,6 @@
 .productivity-host .habit-today > th:first-child { background: #e9f0ff; color: #1e40af; box-shadow: inset 3px 0 #2563eb; }
 .productivity-host .habit-future .habit-unrecorded { background: #f8fafc; outline: 1px dashed #94a3b8; color: #64748b; }
 
-@font-face {
-  font-family: 'Inter';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url(/productivity/fonts/inter-latin.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  font-style: normal;
-  font-weight: 500 800;
-  font-display: swap;
-  src: url(/productivity/fonts/jakarta-latin.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
 
 /* Adapted from the supplied ProductivityPortal, components and screens.
    Scoped to the working dashboard; the Vite/Tailwind reference is not imported. */
@@ -1152,9 +1134,9 @@
   --ink: #0f172a; --muted: #64748b; --border: #e5e7eb; --accent: #185cff;
   --surface: #fff; --canvas: #f7f8fa; --soft-blue: #eef4ff;
   min-height: 100vh; background: var(--canvas); color: var(--ink);
-  font: 400 14px/1.55 Inter, Arial, sans-serif;
+  font: 400 14px/1.55 var(--font-sans, system-ui, sans-serif);
 }
-.productivity-host .productivity-workspace h1, .productivity-host .productivity-workspace h2, .productivity-host .productivity-workspace h3 { color: var(--ink); font-family: "Plus Jakarta Sans", Inter, sans-serif; }
+.productivity-host .productivity-workspace h1, .productivity-host .productivity-workspace h2, .productivity-host .productivity-workspace h3 { color: var(--ink); font-family: inherit; }
 .productivity-host .productivity-workspace button, .productivity-host .productivity-workspace input, .productivity-host .productivity-workspace select, .productivity-host .productivity-workspace textarea { font-family: inherit; }
 .productivity-host .productivity-workspace button { border-radius: 12px; font-size: 13px; font-weight: 500; transition: background .15s, box-shadow .15s, transform .15s; }
 .productivity-host .productivity-workspace button:hover { background: #eef0f4; }
@@ -1171,38 +1153,39 @@
 .productivity-host .portal-identity small { display: block; font-size: 11px; color: #64748b; }
 .productivity-host .portal-tag { color: #185cff; background: #eef4ff; border-radius: 100px; margin-left: 10px; padding: 4px 9px; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .productivity-host .portal-top-right { display: flex; align-items: center; gap: 16px; }
-.productivity-host .back-to-akadverse { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px; border: 1px solid #185cff; border-radius: 12px; background: #185cff; color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; box-shadow: 0 2px 6px #185cff25; transition: background-color 150ms ease, box-shadow 150ms ease; }
-.productivity-host .back-to-akadverse:hover { background: #124de0; box-shadow: 0 4px 12px #185cff30; }
-.productivity-host .back-to-akadverse:focus-visible { outline: 3px solid #185cff88; outline-offset: 3px; }
-.productivity-host .back-to-akadverse-icon { font-size: 20px; line-height: 1; }
-.productivity-host .prod-sidebar-bottom { margin-top: 20px; }
-.productivity-host .prod-sidebar-bottom .back-to-akadverse { display: flex; width: 100%; margin-top: 16px; }
-.productivity-host .sidebar-collapsed .back-to-akadverse { padding: 10px; }
-.productivity-host .sidebar-collapsed .back-to-akadverse-label { display: none; }
+/* The sidebar matches E-Learning's (src/app/e-learning/_components/Sidebar.tsx): same sizes, colours and collapsed rail. */
+.productivity-host .prod-sidebar { position: fixed; z-index: 20; left: 0; top: 64px; bottom: 0; width: 252px; display: flex; flex-direction: column; overflow: hidden; background: #fff; border-right: 1px solid #e2e8f080; transition: width .4s cubic-bezier(.4,0,.2,1); }
+.productivity-host .prod-sidebar-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 12px 12px; }
+.productivity-host .prod-sidebar-footer { flex-shrink: 0; padding: 12px; border-top: 1px solid #f3f4f6; }
+.productivity-host .prod-sidebar nav { display: flex; flex-direction: column; gap: 2px; }
+.productivity-host .prod-sidebar svg { flex-shrink: 0; }
+.productivity-host .prod-sidebar .nav-group { margin: 0; padding: 20px 12px 6px; color: #4b5563; font-size: 11px; line-height: 16.5px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+.productivity-host .prod-sidebar .nav-item { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px; margin: 0; padding: 8px 12px; border: none; border-radius: 8px; box-shadow: none; background: transparent; color: #1f2937; font-size: 14px; line-height: 20px; font-weight: 500; text-align: left; white-space: nowrap; }
+.productivity-host .prod-sidebar .nav-item svg { color: #4b5563; }
+.productivity-host .prod-sidebar .nav-item:hover { background: #e2e8f099; color: #0f172a; }
+.productivity-host .prod-sidebar .nav-item.selected { background: #eff6ff; color: #185cff; }
+.productivity-host .prod-sidebar .nav-item.selected svg { color: #155dfc; }
+.productivity-host .prod-sidebar .nav-item.selected::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: 0; width: 3px; border-radius: 0 999px 999px 0; background: #185cff; }
+.productivity-host .prod-sidebar .nav-item:focus-visible { outline: 2px solid #155dfc; outline-offset: -2px; }
 .productivity-host .portal-date { padding: 6px 12px; border-radius: 100px; font-size: 12px; background: #eef0f4; }
 .productivity-host .local-storage-label { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #64748b; white-space: nowrap; }
 .productivity-host .local-storage-label > span { width: 6px; height: 6px; border-radius: 50%; background: #94a3b8; }
-.productivity-host .prod-sidebar { position: fixed; z-index: 20; left: 0; top: 64px; bottom: 0; width: 240px; background: #fff; padding: 20px 12px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 1px 0 2px #0f172a04; overflow-y: auto; transition: width .2s; }
-.productivity-host .sidebar-caption { display: flex; align-items: center; justify-content: space-between; padding: 0 9px; margin-bottom: 20px; }
-.productivity-host .sidebar-caption > span { font-size: 10px; font-weight: 600; color: #64748b; letter-spacing: .1em; }
-.productivity-host .sidebar-caption button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: none; box-shadow: none; }
-.productivity-host .sidebar-caption .prod-icon { width: 16px; height: 16px; transform: rotate(180deg); }
-.productivity-host .prod-sidebar .nav-item { display: flex; align-items: center; gap: 12px; margin-bottom: 5px; width: 100%; min-height: 42px; padding: 10px 12px; border: none; color: #475569; font-size: 13px; font-weight: 500; background: transparent; text-align: left; white-space: nowrap; }
-.productivity-host .prod-sidebar .nav-item .prod-icon { width: 18px; height: 18px; }
-.productivity-host .prod-sidebar .nav-item:hover { background: #eef0f4; color: #0f172a; }
-.productivity-host .prod-sidebar .nav-item.selected { background: #185cff; color: #fff; box-shadow: 0 8px 24px #185cff25; }
-.productivity-host .prod-sidebar-footer { border-top: 1px solid #e5e7eb; padding: 20px 12px 4px; color: #64748b; font-size: 11px; }
-.productivity-host .sidebar-wordmark { display: flex; align-items: center; gap: 8px; color: #475569; font-weight: 600; font-size: 13px; }
-.productivity-host .prod-sidebar-footer p { margin: 9px 0 24px; }
-.productivity-host .prod-main { margin-left: 240px; padding: 32px; min-width: 0; }
+.productivity-host .prod-main { margin-left: 252px; padding: 32px; min-width: 0; transition: margin-left .4s cubic-bezier(.4,0,.2,1); }
 .productivity-host .prod-main > .module-view { max-width: 1200px; margin: 0 auto; min-width: 0; }
 .productivity-host .productivity-workspace .content { margin: 0; padding: 0; max-width: none; min-width: 0; }
-.productivity-host .sidebar-collapsed .prod-sidebar { width: 72px; }
-.productivity-host .sidebar-collapsed .prod-main { margin-left: 72px; }
-.productivity-host .sidebar-collapsed .sidebar-caption { padding: 0; justify-content: center; }
-.productivity-host .sidebar-collapsed .sidebar-caption > span, .productivity-host .sidebar-collapsed .nav-item > span, .productivity-host .sidebar-collapsed .prod-sidebar-footer { display: none; }
-.productivity-host .sidebar-collapsed .sidebar-caption .prod-icon { transform: none; }
-.productivity-host .sidebar-collapsed .nav-item { justify-content: center; padding: 10px; }
+@media (min-width: 761px) {
+  .productivity-host .sidebar-collapsed .prod-sidebar { width: 68px; }
+  .productivity-host .sidebar-collapsed .prod-main { margin-left: 68px; }
+  .productivity-host .sidebar-collapsed .prod-sidebar :is(.nav-item, .sidebar-back) { justify-content: center; width: 40px; height: 40px; margin-inline: auto; padding: 0; }
+  .productivity-host .sidebar-collapsed .prod-sidebar :is(.nav-item, .sidebar-back, .nav-group) > span { display: none; }
+  .productivity-host .sidebar-collapsed .prod-sidebar .nav-item.selected::before { display: none; }
+  .productivity-host .sidebar-collapsed .prod-sidebar nav { gap: 4px; }
+  .productivity-host .sidebar-collapsed .prod-sidebar .sidebar-back { margin-bottom: 4px; }
+  .productivity-host .sidebar-collapsed .prod-sidebar .sidebar-back svg { width: 18px; height: 18px; }
+  .productivity-host .sidebar-collapsed .prod-sidebar .nav-item:not(.selected) svg { color: #64748b; }
+  .productivity-host .sidebar-collapsed .prod-sidebar .nav-item.selected svg { color: #185cff; }
+  .productivity-host .sidebar-collapsed .prod-sidebar nav::before, .productivity-host .sidebar-collapsed .prod-sidebar .nav-group { content: ""; flex-shrink: 0; width: 24px; height: 1px; margin: 8px auto; padding: 0; background: #e5e7eb; }
+}
 .productivity-host .mobile-menu, .productivity-host .navigation-backdrop { display: none; }
 .productivity-host .skip-navigation { position: fixed; top: -80px; left: 16px; z-index: 100; background: white; color: #185cff; padding: 12px; }
 .productivity-host .skip-navigation:focus { top: 8px; }
@@ -1230,7 +1213,7 @@
 .productivity-host .productivity-workspace .event-card:hover { box-shadow: 0 2px 8px #0f172a12; background: #fcfcfd; }
 .productivity-host .productivity-workspace .task-card { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; align-items: center; min-height: 56px; padding: 10px 16px; margin-bottom: 10px; gap: 12px; border: none; }
 .productivity-host .task-card-info { grid-column: 2; grid-row: 1; min-width: 0; }
-.productivity-host .productivity-workspace .task-card-info .task-title { margin: 0; font-family: Inter, Arial, sans-serif; font-size: 14px; font-weight: 500; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.productivity-host .productivity-workspace .task-card-info .task-title { margin: 0; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .productivity-host .task-card-source { margin: 2px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.25; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .productivity-host .task-card-meta { grid-column: 3; grid-row: 1; display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; }
 .productivity-host .task-card-deadline { font-size: 12px; color: #475569; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1462,17 +1445,15 @@
   .productivity-host .productivity-workspace .task-card .outcome-missed { grid-column: 3; grid-row: 2; }
 }
 @media (max-width: 760px) {
-  .productivity-host .sidebar-collapsed .back-to-akadverse-label { display: inline; }
   .productivity-host .prod-topbar { padding: 0 16px; gap: 8px; }
   .productivity-host .mobile-menu { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: none; }
   .productivity-host .portal-identity { gap: 9px; } .productivity-host .portal-identity strong { font-size: 12px; } .productivity-host .portal-avatar { width: 30px; height: 30px; font-size: 10px; }
   .productivity-host .portal-date { display: none; } .productivity-host .local-storage-label { font-size: 10px; }
-  .productivity-host .prod-sidebar, .productivity-host .sidebar-collapsed .prod-sidebar { width: 240px; visibility: hidden; transform: translateX(-101%); transition: transform .2s; }
+  .productivity-host .prod-sidebar { width: 256px; max-width: 85vw; visibility: hidden; transform: translateX(-101%); transition: transform .2s; }
+  .productivity-host .prod-sidebar-footer { display: none; }
   .productivity-host .navigation-open .prod-sidebar { transform: translateX(0); visibility: visible; }
   .productivity-host .navigation-open .navigation-backdrop { display: block; position: fixed; inset: 64px 0 0; z-index: 19; background: #0f172a66; border: 0; border-radius: 0; }
-  .productivity-host .sidebar-collapsed .nav-item > span, .productivity-host .sidebar-collapsed .sidebar-caption > span, .productivity-host .sidebar-collapsed .prod-sidebar-footer { display: block; }
-  .productivity-host .sidebar-collapsed .nav-item { justify-content: flex-start; } .productivity-host .sidebar-caption button { visibility: hidden; }
-  .productivity-host .prod-main, .productivity-host .sidebar-collapsed .prod-main { margin-left: 0; padding: 24px 16px; }
+  .productivity-host .prod-main { margin-left: 0; padding: 24px 16px; }
   .productivity-host .productivity-workspace .page-heading { align-items: flex-start; gap: 14px; margin-bottom: 20px; }
   .productivity-host .productivity-workspace .page-heading h1 { font-size: 22px; }
   .productivity-host .productivity-workspace .page-heading > button { align-self: flex-start; }

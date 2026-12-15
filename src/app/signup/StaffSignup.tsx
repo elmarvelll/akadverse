@@ -9,32 +9,34 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { Loader2 } from "lucide-react";
 import { isAxiosError } from "axios";
 import api from "@/lib/axios";
-import { PasswordInput } from "../components/password-input";
+import { PasswordInput } from "../components/auth/password-input";
 import { EmailDomainInput } from "../components/email-domain-input";
 import { AuthSelect } from "../components/auth-select";
+import { Alert, Button, Field, TextInput } from "../components/auth/ui";
+import { ArrowRightIcon, PinIcon, UserIcon } from "../components/auth/icons";
 import { SignupOtpStep } from "./SignupOtpStep";
 import { SignupFormStage } from "./SignupFormStage";
 import { SignupFormLoading, SignupLoadError } from "./SignupFormLoading";
 import type { InstitutionSelection } from "./InstitutionPicker";
 import type { AccountTypeRole } from "@/lib/account-domains";
+import type { SignupStep } from "./types";
 
 const messageOf = (err: unknown, fallback: string) => (isAxiosError<{ error?: string }>(err) && err.response?.data?.error) || fallback;
 
 export function StaffSignup({
   institution,
-  isDarkMode,
   localPart,
   onLocalPartChange,
   accountType,
+  onStepChange,
 }: {
   institution: InstitutionSelection;
-  isDarkMode: boolean;
   localPart: string;
   onLocalPartChange: (v: string) => void;
   accountType: Exclude<AccountTypeRole, "student">;
+  onStepChange: (step: SignupStep) => void;
 }) {
   const router = useRouter();
   const [form, setForm] = useState({ firstName: "", lastName: "", password: "", location: "" });
@@ -68,6 +70,7 @@ export function StaffSignup({
     try {
       const { data } = await api.post("/signup/staff/start", { ...form, institutionId: institution.id, accountType, localPart, ...(needsDepartment ? { collegeId, departmentId } : {}) });
       setPending({ id: data.pendingId, email: data.email, cooldown: data.resendAfterSeconds });
+      onStepChange("otp");
     } catch (err) {
       setError(messageOf(err, "Couldn't start sign-up. Please try again."));
     } finally {
@@ -87,61 +90,59 @@ export function StaffSignup({
       <SignupFormStage stage="verification">
       <SignupOtpStep
         key={pending.id}
-        isDarkMode={isDarkMode}
         email={pending.email}
         pendingId={pending.id}
         initialCooldown={pending.cooldown}
         verifyPath="/signup/staff/verify"
         resendPath="/signup/staff/resend"
         onVerified={afterVerified}
-        onBack={() => { setPending(null); setError(""); }}
+        onBack={() => { setPending(null); setError(""); onStepChange("details"); }}
       />
       </SignupFormStage>
     );
   }
 
-  const fieldCls = `w-full px-4 py-3 border rounded-2xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition text-base sm:text-sm ${
-    isDarkMode ? "bg-[#171717] border-[#262626] text-white placeholder-[#a3a3a3]" : "bg-white border-gray-300 text-gray-900 placeholder-gray-500"
-  }`;
   const loading = needsDepartment && !orgOptions && !orgError;
   return (
     <SignupFormStage stage={loading ? "loading" : orgError ? "error" : "details"}>
-    {loading ? <SignupFormLoading isDarkMode={isDarkMode} academicFields={2} message="Loading your college and department options…" /> : orgError ? <SignupLoadError isDarkMode={isDarkMode} message={orgError} onRetry={() => { setOrgError(""); setOrgAttempt(n => n + 1); }} /> : (
+    {loading ? <SignupFormLoading academicFields={2} message="Loading your college and department options…" /> : orgError ? <SignupLoadError message={orgError} onRetry={() => { setOrgError(""); setOrgAttempt(n => n + 1); }} /> : (
     <form aria-busy={busy} onSubmit={sendDetails} className="space-y-4" data-testid="staff-form">
-      <p className="text-sm text-gray-500">Your requested staff role requires administrator review. Verifying your email does not grant academic staff access.</p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <input type="text" aria-label="First name" placeholder="First name" value={form.firstName} onChange={updateField("firstName")} required className={fieldCls} />
-        <input type="text" aria-label="Last name" placeholder="Last name" value={form.lastName} onChange={updateField("lastName")} required className={fieldCls} />
+      <Alert tone="info">Your requested staff role requires administrator review. Verifying your email does not grant academic staff access.</Alert>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="First name" htmlFor="su-first">
+          <TextInput id="su-first" icon={<UserIcon />} type="text" placeholder="First name" value={form.firstName} onChange={updateField("firstName")} required autoComplete="given-name" />
+        </Field>
+        <Field label="Last name" htmlFor="su-last">
+          <TextInput id="su-last" icon={<UserIcon />} type="text" placeholder="Last name" value={form.lastName} onChange={updateField("lastName")} required autoComplete="family-name" />
+        </Field>
       </div>
-      <input type="text" aria-label="Location (optional)" placeholder="Location (optional)" value={form.location} onChange={updateField("location")} className={fieldCls} />
+      <Field label={<>Location <span className="akv-faint font-normal">(optional)</span></>} htmlFor="su-location">
+        <TextInput id="su-location" icon={<PinIcon />} type="text" placeholder="Location" value={form.location} onChange={updateField("location")} />
+      </Field>
       {needsDepartment && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <AuthSelect
-            id="su-college" label="College" placeholder="Select college" isDarkMode={isDarkMode} loading={!orgOptions && !error}
+            id="su-college" label="College" placeholder="Select college" loading={!orgOptions && !error}
             value={collegeId} onChange={(v) => { setCollegeId(v); setDepartmentId(""); }}
             options={(orgOptions?.colleges ?? []).map((c) => ({ value: c.id, label: `${c.code} — ${c.name}` }))}
           />
           <AuthSelect
-            id="su-department" label="Department" placeholder="Select department" isDarkMode={isDarkMode}
+            id="su-department" label="Department" placeholder="Select department"
             value={departmentId} onChange={setDepartmentId} disabled={!collegeId}
             options={departmentsOfCollege.map((d) => ({ value: d.id, label: d.name }))}
           />
         </div>
       )}
-      <div>
-        <span className={`mb-1.5 block text-xs font-semibold ${isDarkMode ? "text-[#d4d4d4]" : "text-gray-800"}`}>Email</span>
-        <EmailDomainInput domain={institution.domain} localPart={localPart} onLocalPartChange={onLocalPartChange} accountType={accountType} isDarkMode={isDarkMode} />
-      </div>
-      <PasswordInput value={form.password} onChange={updateField("password")} placeholder="Password (at least 8 characters)" isDarkMode={isDarkMode} minLength={8} />
-      {error && <div role="alert" className={`text-sm p-3 rounded-lg ${isDarkMode ? "text-red-300 bg-red-900/30" : "text-red-800 bg-red-100"}`}>{error}</div>}
-      <button
-        type="submit"
-        disabled={busy || (needsDepartment && !orgOptions)}
-        className="inline-flex items-center justify-center gap-2 w-full py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold rounded-full transition disabled:opacity-50 disabled:cursor-not-allowed mt-2"
-      >
-        {busy && <Loader2 size={16} aria-hidden="true" className="motion-safe:animate-spin" />}
-        {busy ? "Sending code…" : "Send verification code"}
-      </button>
+      <Field label="Email" htmlFor="su-email">
+        <EmailDomainInput domain={institution.domain} localPart={localPart} onLocalPartChange={onLocalPartChange} />
+      </Field>
+      <Field label="Password" htmlFor="su-password">
+        <PasswordInput id="su-password" value={form.password} onChange={updateField("password")} placeholder="At least 8 characters" minLength={8} autoComplete="new-password" showStrength />
+      </Field>
+      {error && <Alert>{error}</Alert>}
+      <Button type="submit" disabled={busy || (needsDepartment && !orgOptions)} loading={busy} loadingText="Sending code…" className="!mt-6">
+        Send verification code <ArrowRightIcon size={18} />
+      </Button>
     </form>
     )}
     </SignupFormStage>

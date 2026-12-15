@@ -9,9 +9,8 @@ import type { AccountTypeRole } from "@/lib/account-domains";
 export interface InstitutionSelection { id: string; role: AccountTypeRole; domain: string; academicAvailable: boolean }
 interface ApprovedInstitution { id: string; name: string; country: string }
 
-export default function InstitutionPicker({ role, isDarkMode, onChange, onLoadingChange }: {
+export default function InstitutionPicker({ role, onChange, onLoadingChange }: {
   role: AccountTypeRole;
-  isDarkMode: boolean;
   onChange: (selection: InstitutionSelection | null) => void;
   onLoadingChange: (loading: boolean) => void;
 }) {
@@ -66,17 +65,18 @@ export default function InstitutionPicker({ role, isDarkMode, onChange, onLoadin
   }, [id, role, configurationAttempt, onChange, onLoadingChange]);
 
   return (
-    <div className="space-y-3">
+    <div className="relative space-y-3">
       <AuthSelect
         id="su-institution" label="Institution" placeholder="Select an approved institution"
-        isDarkMode={isDarkMode} loading={loading} value={id} disabled={!rows.length}
+        loading={loading} value={id} disabled={!rows.length}
         onChange={value => { setConfigurationError(null); onChange(null); onLoadingChange(true); setId(value); }}
         options={rows.map(row => ({ value: row.id, label: `${row.name} (${row.country})` }))}
       />
-      {loading && <p role="status" className={`text-xs ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>Loading approved institutions…</p>}
-      {listError && <SignupLoadError isDarkMode={isDarkMode} message={listError} onRetry={() => { setListError(""); setLoading(true); setListAttempt(n => n + 1); }} />}
-      {configurationError?.id === id && configurationError.role === role && <SignupLoadError isDarkMode={isDarkMode} message={configurationError.message} onRetry={() => { setConfigurationError(null); onLoadingChange(true); setConfigurationAttempt(n => n + 1); }} />}
-      {!loading && !rows.length && !listError && <p className={`text-sm ${isDarkMode ? "text-gray-400" : "text-gray-500"}`}>No approved institutions are available yet.</p>}
+      {/* Announced only: the dropdown itself shows "Loading…", and a visible line here would move the fields below it. */}
+      <p role="status" className="sr-only">{loading ? "Loading approved institutions…" : ""}</p>
+      {listError && <SignupLoadError message={listError} onRetry={() => { setListError(""); setLoading(true); setListAttempt(n => n + 1); }} />}
+      {configurationError?.id === id && configurationError.role === role && <SignupLoadError message={configurationError.message} onRetry={() => { setConfigurationError(null); onLoadingChange(true); setConfigurationAttempt(n => n + 1); }} />}
+      {!loading && !rows.length && !listError && <p className="akv-hint">No approved institutions are available yet.</p>}
     </div>
   );
 }

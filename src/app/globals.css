@@ -9,8 +9,15 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+}
+
+/*
+ * The one typeface for the whole site: Plus Jakarta Sans, with Google Sans Code for delivery codes and code samples. Both are
+ * loaded in src/app/layout.tsx. Everything else refers to these two variables; don't name fonts anywhere else.
+ */
+@theme static {
+  --font-sans: var(--font-jakarta-sans);
+  --font-mono: var(--font-google-sans-code);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,11 +30,11 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
 }
 
 /*
- * E-Learning typography: Google Sans (applied in src/app/e-learning/layout.tsx), kept light. Tailwind's heavier
+ * E-Learning typography is kept light. Tailwind's heavier
  * weights are remapped one step down inside the E-Learning shell, so font-semibold renders 500 and font-bold /
  * extrabold / black render 600; <b>/<strong> follow suit. Marketplace pages are unaffected.
  */

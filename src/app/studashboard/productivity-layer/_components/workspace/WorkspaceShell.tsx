@@ -5,13 +5,13 @@ import { type Student } from "@/services/productivity-layer/shared/schedule/doma
 import { WorkspaceSections } from "./WorkspaceSections";
 import { Icon } from "./Design";
 import type { WorkspaceSelection } from "@/services/productivity-layer/shared/workspace/navigation";
-import Link from "next/link";
+import { SidebarBackLink } from "@/app/components/sidebar-back-link";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { AssistantPanel } from "../assistant/AssistantPanel";
 import { AccountTools } from "../AccountTools";
 import { SaveNotificationRegion } from "../SaveNotifications";
 
-
-// Shell proportions and selected treatment adapted from ProductivityPortal.
+// Shell proportions adapted from ProductivityPortal.
 export function WorkspaceShell({ active, children }: { active: WorkspaceSelection["section"]; children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false), [open, setOpen] = useState(false);
   const [student, setStudent] = useState<Student | undefined>(() => peekStudent());
@@ -30,7 +30,18 @@ export function WorkspaceShell({ active, children }: { active: WorkspaceSelectio
     <button type="button" className="skip-navigation" onClick={() => document.getElementById("workspace-content")?.focus()}>Skip to content</button>
     <header className="prod-topbar"><div className="portal-identity"><button type="button" className="mobile-menu" aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} aria-controls="workspace-sidebar" onClick={() => setOpen(value => !value)}><Icon name="menu"/></button><span className="portal-avatar">{initials}</span><div><strong>{student?.name || "Your workspace"}</strong><span className="portal-tag">Productivity Layer</span><small>Your time. Your priorities.</small></div></div><div className="portal-top-right"><AccountTools /></div></header>
     {open && <button className="navigation-backdrop" aria-label="Close navigation" onClick={() => setOpen(false)}/>}
-    <aside className="prod-sidebar" id="workspace-sidebar"><div><div className="sidebar-caption"><span>WORKSPACE</span><button type="button" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed} onClick={() => setCollapsed(value => !value)}><Icon name="arrow"/></button></div><WorkspaceSections active={active} onSelect={() => setOpen(false)} /></div><div className="prod-sidebar-bottom"><div className="prod-sidebar-footer"><span className="sidebar-wordmark"><Icon name="habit"/> Productivity</span><p>Make room for what matters.</p><small>Saved to your AkadVerse account</small></div><Link href="/studashboard" className="back-to-akadverse" aria-label="Back to Akadverse dashboard" title="Back to Akadverse"><span className="back-to-akadverse-icon" aria-hidden="true">←</span><span className="back-to-akadverse-label">Back to Akadverse</span></Link></div></aside>
+    {/* Laid out like the E-Learning sidebar (src/app/e-learning/_components/Sidebar.tsx): keep the two in step. */}
+    <aside className="prod-sidebar" id="workspace-sidebar">
+      <div className="prod-sidebar-scroll">
+        <SidebarBackLink href="/studashboard" label="Back to Home" className="sidebar-back" />
+        <WorkspaceSections active={active} onSelect={() => setOpen(false)} />
+      </div>
+      <div className="prod-sidebar-footer">
+        <button type="button" className="nav-item" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : undefined} aria-expanded={!collapsed} onClick={() => setCollapsed(value => !value)}>
+          {collapsed ? <PanelLeftOpen size={18} aria-hidden="true"/> : <PanelLeftClose size={18} aria-hidden="true"/>}<span>Collapse</span>
+        </button>
+      </div>
+    </aside>
     <div className="prod-main" id="workspace-content" tabIndex={-1} inert={open}><SaveNotificationRegion />{children}</div>
     {student && <AssistantPanel key={student.id} ownerId={student.id} studentName={student.name} />}
   </div>;
