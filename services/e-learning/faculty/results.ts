@@ -16,6 +16,7 @@ import { badRequest, forbidden } from "@/lib/service-error";
 import { computeFullCA, computeTotalScore, gradeForScore } from "@/services/e-learning/shared/grading";
 import { getStudentsForCourse } from "@/services/e-learning/faculty/students";
 import { isTimeFrameOpen } from "@/services/e-learning/shared/timeframes";
+import { assertAssignedToCourse } from "./assigned-courses";
 
 // Ensures every currently-registered (APPROVED) student for this course has
 // a Result row to edit, creating empty DRAFT ones for anyone missing —
@@ -57,6 +58,10 @@ export async function updateResultScores(
   const result = await elearningDb.result.findUnique({ where: { id: resultId } });
   if (!result) throw badRequest("Result not found.");
   if (result.status !== "DRAFT") throw forbidden("Only a draft result can be edited.");
+
+  // Authorize the stored result, not only the separately submitted courseId.
+  // Otherwise an assigned course can be paired with another course's resultId.
+  await assertAssignedToCourse(facultyUserId, result.courseId, result.academicSessionId, result.semesterId);
 
   const fullCA = computeFullCA(input.test1, input.test2, input.fullCAOverride);
   const totalScore = computeTotalScore(fullCA, input.exam);
