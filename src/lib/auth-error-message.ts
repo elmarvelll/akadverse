@@ -11,6 +11,7 @@ const messages: Record<string, string> = {
   OAuthCallback: "Google sign-in could not be completed. Please try again.",
   OAuthAccountNotLinked: "Please sign in using the method you originally used for this account.",
   OAuthCreateAccount: "Your Google account could not be connected. Please try again.",
+  microsoft_no_account: "There's no Akadverse account for that Microsoft email yet. Create one first — after that you can sign in with Microsoft.",
   AccessDenied: "This account could not sign in. Please use an eligible account.",
   Configuration: "Sign-in is temporarily unavailable. Please try again later.",
   CredentialsSignin: "That email and password don't match.",

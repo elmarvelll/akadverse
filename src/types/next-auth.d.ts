@@ -24,12 +24,14 @@ declare module "next-auth" {
       firstName: string;
       role: Role;
       isAdmin: boolean;
+      institutionId?: string | null;
     };
   }
 }
 
 declare module "next-auth/jwt" {
   interface JWT {
+    institutionId?: string | null;
     devLogin?: boolean;
     id: string;
     firstName: string;

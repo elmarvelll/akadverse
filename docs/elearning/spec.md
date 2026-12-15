@@ -259,9 +259,6 @@ The selected account type/domain may influence the test login flow during develo
 
 # 8. Login / Email Domain Selection
 
-> **Superseded (2026-12):** Akadverse serves many universities, so sign-up no longer builds the email from a role's fixed
-> domain. People type their whole institutional email. See `systems/authentication-and-domains.md`. Kept for history.
-
 The current login experience asks the user for the local part of their email and allows them to select the account type/domain.
 
 Maintain this behavior.

@@ -56,8 +56,8 @@ afterEach(async () => {
 });
 after(async () => { await elearningDb.$disconnect(); await prisma.$disconnect(); });
 async function fixture() {
-  const scenario = await courseScenario(); academicContext = scenario.ctx;
-  for (const id of [scenario.studentId]) { await prisma.user.create({ data: { id, firstName: "Revision", lastName: "Fixture", email: `${id}@example.test`, password: "unused" } }); userIds.push(id); }
+  const scenario = await courseScenario({ institutionalIdentity: true }); academicContext = scenario.ctx;
+  for (const id of [scenario.studentId]) { await prisma.user.update({ where: { id }, data: { firstName: "Revision", lastName: "Fixture", email: `${id}@example.test`, password: "unused" } }); userIds.push(id); }
   const material = await elearningDb.courseMaterial.create({ data: { courseOfferingId: scenario.offering.id, uploadedByFacultyUserId: scenario.lecturerId, title: "Quadratics", type: "NOTES", startWeek: 1, endWeek: 3, fileName: "notes.pdf", mimeType: "application/pdf", fileSize: 1234, storageBucket: "test", storagePath: randomUUID(), aiIngestStatus: "INGESTED" } }); materialIds.push(material.id);
   const meta = { subject: scenario.course.title, curriculum: `Test ${scenario.course.id}`, level: "100", title: "Discriminants", learningObjective: "Interpret the sign of a quadratic discriminant." };
   const concept = await elearningDb.revisionConcept.create({ data: { materialId: material.id, externalId: "external-discriminant", title: meta.title, description: "Understand quadratic discriminants.", learningObjective: meta.learningObjective, conceptKey: conceptKey(meta), subject: meta.subject, curriculum: meta.curriculum, level: meta.level, topic: "Quadratics" } });
@@ -101,7 +101,7 @@ it("reuses exact global questions across students with independent cards and unc
   const repeat = await processBatch((await eventFor(f)).payload); assert.equal(repeat.results[0].question_id, first.results[0].question_id); assert.equal(repeat.results[0].student_card_id, cardId);
   assert.deepEqual(await elearningDb.revisionStudentCard.findUniqueOrThrow({ where: { id: cardId } }), reviewed);
   assert.equal(await elearningDb.revisionReviewLog.count({ where: { studentCardId: cardId } }), 1);
-  const otherId = await f.makeStudent("APPROVED"); await prisma.user.create({ data: { id: otherId, email: `${otherId}@example.test`, firstName: "Other", lastName: "Fixture", password: "unused" } }); userIds.push(otherId);
+  const otherId = await f.makeStudent("APPROVED"); await prisma.user.update({ where: { id: otherId }, data: { email: `${otherId}@example.test`, firstName: "Other", lastName: "Fixture", password: "unused" } }); userIds.push(otherId);
   const other = await processBatch((await eventFor(f, otherId)).payload); assert.equal(other.results[0].question_id, first.results[0].question_id); assert.notEqual(other.results[0].student_card_id, cardId);
   await assert.rejects(students.reviewRevisionCard(otherId, { cardId, rating: 3, version: 1, requestId: randomUUID() }));
 });

@@ -1,0 +1,73 @@
+name: Repository CI
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, type-check, and test
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: akadverse
+          POSTGRES_PASSWORD: ci_local_only
+          POSTGRES_DB: akadverse
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U akadverse -d akadverse"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://akadverse:ci_local_only@127.0.0.1:5432/akadverse
+      DIRECT_URL: postgresql://akadverse:ci_local_only@127.0.0.1:5432/akadverse
+      ELEARNING_DATABASE_URL: postgresql://akadverse:ci_local_only@127.0.0.1:5432/akadverse_elearning
+      ELEARNING_DIRECT_URL: postgresql://akadverse:ci_local_only@127.0.0.1:5432/akadverse_elearning
+      TEST_DATABASE_URL: postgresql://akadverse:ci_local_only@127.0.0.1:5432/akadverse
+      TEST_ELEARNING_DATABASE_URL: postgresql://akadverse:ci_local_only@127.0.0.1:5432/akadverse_elearning
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Reject tracked browser state
+        run: node scripts/check-browser-artifacts.mjs
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Create e-learning test database
+        run: docker exec ${{ job.services.postgres.id }} psql -U akadverse -d akadverse -c 'CREATE DATABASE akadverse_elearning'
+
+      - name: Prepare local test databases
+        run: npm run test:db:setup
+
+      - name: Test
+        run: npm test

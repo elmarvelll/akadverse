@@ -1,26 +1,31 @@
 # System: Authentication & Account-Type Domains
 
+> Historical single-institution behavior below has been superseded by the
+> [institution foundation](../multitenancy/README.md). Signup now requires an
+> approved institution and resolves role domains from the database. Staff signup
+> no longer promotes the development email account. Existing credentials remain
+> valid; academic access requires a reviewed verified membership.
+
 ## Purpose
 
-One AkadVerse-wide login (NextAuth — `src/lib/auth.ts`) serves both Marketplace and E-Learning. This doc covers **sign-up**: the institutional-email rule, the emailed OTP that **every account type** (Student, Faculty, HOD, DAPU) must enter before its account exists, and how a new student is created across the two databases. **Login is a normal email + password form that accepts any email** — it has no role or domain selector.
+One AkadVerse-wide login (NextAuth — `src/lib/auth.ts`) serves both Marketplace and E-Learning. This doc covers **sign-up**: the Role field that fixes the email domain, the emailed OTP that **every account type** (Student, Faculty, HOD, DAPU) must enter before its account exists, and how a new student is created across the two databases. **Login is a normal email + password form that accepts any email** — it has no role or domain selector.
 
 ## Actors
 
 Everyone signs in through `/login`. Sign-up is at `/signup`.
 
-## Email rule (sign-up only)
+## Role → email domain (sign-up only)
 
-Akadverse serves many universities, so **no university's domain is built in** (until 2026-12 the Role field fixed one university's domain; that superseded §8 of the spec). `/signup` has one ordinary email field for the whole address and a separate **Role** dropdown: Student, Faculty, HOD, DAPU (VC and Dean are not selectable — no functionality yet).
+`src/app/signup/page.tsx` has a **Role** dropdown (its own field) offering Student, Faculty, HOD and DAPU (VC and Dean are not selectable — no functionality yet). The role fixes the domain shown right beside the email input (plain non-editable text), and the complete address is displayed under the field. `src/lib/account-domains.ts` — `ACCOUNT_TYPES`:
 
-`services/auth/signup-email.ts` (`requireSignupEmail`) is applied to every account type, typed or from Google, when the code is issued **and** again when the account is created:
-
-| Rule | Why |
+| Role | Domain |
 |---|---|
-| Must be a valid address | One `@`, dotted domain, no spaces or control characters. |
-| Must not be a personal mailbox (Gmail, Yahoo, Outlook… — `src/lib/account-domains.ts`) | Anyone can open one. |
-| The platform admin's local part only at that person's existing addresses | `isAdminEmail` matches the local part at **any** domain, so without this a stranger could sign up as an administrator. |
+| Student | `stu.cu.edu.ng` |
+| Faculty | `faculty.cu.edu.ng` |
+| HOD | `HODEIE.cu.stu.ng` |
+| DAPU | `DAPU.cu.edu.ng` |
 
-**What it does not prove:** that someone is enrolled at a particular university. There is no university/tenant record in either database yet, so there is nothing to check a domain against, and everyone who signs up picks from the same Colleges and Departments. Per-university domains belong on that record once it exists.
+The HOD domain is intentionally inconsistent with the others (`.cu.stu.ng` vs `.cu.edu.ng`) — exactly what §8 specifies; do not "fix" it. Domains are stored/compared lower-case. The **server never trusts the browser's display**: `buildEmail` rebuilds the address from the local part + role and `isEmailForRole` re-checks the domain (and that the local part contains no `@`/spaces, so a domain can't be smuggled in).
 
 ## Email verification (OTP) — every account type
 
@@ -58,7 +63,7 @@ Tests: `tests/auth/password-reset.test.ts`.
 Services: `services/auth/student-signup/`. API: `/api/signup/student/{options,start,verify,resend,google-context}` (public in `src/proxy.ts`).
 
 ```text
-Sign up → Role: Student (Faculty/HOD instead pick only College + Department) → institutional email → College / Department / Programme / Level (dropdowns from the
+Sign up → Role: Student (Faculty/HOD instead pick only College + Department) → email local part (+ fixed @stu.cu.edu.ng) → College / Department / Programme / Level (dropdowns from the
 E-Learning DB) → first/last name, matric number, password → "Send verification code"
    start:   validate everything server-side → store a PendingSignup (hashed OTP, bcrypt password hash) → email the 6-digit code
    verify:  check the code → create the Main User → create the E-Learning StudentProfile (StudentProfile.userId === User.id)
@@ -72,14 +77,14 @@ E-Learning DB) → first/last name, matric number, password → "Send verificati
 - **`PendingSignup`** (Main DB) is the one table added for this: the flow is "verify OTP, then create the User", so before verification there is no `User` row for the OTP to live on, and a stateless token can't enforce attempts/cooldown/single use. Rows are deleted on success and after 24 h.
 - **Two-database safety**: everything is validated before the first write; the User is created first with a pre-generated id, then the StudentProfile; if the profile write fails, the User created in that call is deleted and the OTP is released so the student can retry; an existing account with no profile ("link" mode) only gets a profile attached (no second User, password untouched); an existing account with a non-student role, or a student who is already registered, is refused.
 - **Faculty and HOD sign-up** also asks for a **College** and a **Department** (dropdowns from the E-Learning DB, same testing-phase scope); DAPU is university-wide and asks for neither. They are required and re-validated on the server (`resolveDepartmentSelection`: the department must belong to the college and be in scope). **Choosing them grants nothing**: the role is never set by the form (still the database / the dev-only exception), and a profile is created (`services/auth/staff-signup/create-staff-profile.ts`) only for an account whose role really is faculty/hod, in the chosen department. A HOD profile is unique per department and approvals are routed to "the HOD of a department", so it is never created when the department already has one — the sign-up is refused up front instead. Consequence to be aware of: for an ordinary sign-up the chosen department is validated but not stored, because there is no approval step or table for a pending staff affiliation yet.
-- **Faculty / HOD / DAPU sign-up** (`start-staff-signup.ts` → OTP → `verify-staff-signup.ts`): the email is re-checked; Faculty/HOD's College → Department is re-validated; an existing email is refused before any email is sent. On a correct code the User is created with the schema's **default role** (choosing Faculty/HOD/DAPU never grants it — `staff-role.ts`), except the dev-test exception below, which also gets its Faculty/HOD profile in the chosen department.
+- **Faculty / HOD / DAPU sign-up** (`start-staff-signup.ts` → OTP → `verify-staff-signup.ts`): the email is rebuilt from local part + account type and re-checked; Faculty/HOD's College → Department is re-validated; an existing email is refused before any email is sent. On a correct code the User is created with the schema's **default role** (choosing Faculty/HOD/DAPU never grants it — `staff-role.ts`), except the dev-test exception below, which also gets its Faculty/HOD profile in the chosen department.
 
 ## Google
 
 "Continue with Google" is on both pages. Google **alone grants nothing** (`src/lib/auth.ts` `signIn` callback):
 
 - An **existing** account signs in normally — no OTP again.
-- A **new** Google user must have a verified institutional address (otherwise refused: Gmail and other personal mailboxes can't become students). They are **not auto-created**: they are sent to `/signup?google=<token>` — a short-lived token signed by the server with the identity Google verified — where the email is locked, they give their academic details, receive the OTP, and only then is the account created. Afterwards they continue through Google to get a session.
+- A **new** Google user must have a verified `@stu.cu.edu.ng` address (otherwise refused: Gmail and other domains can't become students). They are **not auto-created**: they are sent to `/signup?google=<token>` — a short-lived token signed by the server with the identity Google verified — where the email is locked, they give their academic details, receive the OTP, and only then is the account created. Afterwards they continue through Google to get a session.
 
 ## Login
 
@@ -96,7 +101,7 @@ E-Learning DB) → first/last name, matric number, password → "Send verificati
 1. `process.env.NODE_ENV !== "production"`, **and**
 2. the new account's email local part is exactly `marvelousifezue31`,
 
-...then the role assigned at creation is taken from the domain actually used (`DEV_TEST_DOMAINS`) instead of defaulting to `student`. This lets that one account sign up under each domain — `marvelousifezue31@stu.cu.edu.ng`, `@faculty.cu.edu.ng`, `@HODEIE.cu.stu.ng`, `@DAPU.cu.edu.ng` — and get **real, separately-stored** accounts with real roles, rather than one account pretending to be six roles via a runtime switch. In production this whole branch is dead code — `NODE_ENV=production` alone makes it unreachable regardless of local part.
+...then the role assigned at creation is taken from the domain actually used (via `accountTypeForEmail`) instead of defaulting to `student`. This lets that one account sign up under each domain — `marvelousifezue31@stu.cu.edu.ng`, `@faculty.cu.edu.ng`, `@HODEIE.cu.stu.ng`, `@DAPU.cu.edu.ng` — and get **real, separately-stored** accounts with real roles, rather than one account pretending to be six roles via a runtime switch. In production this whole branch is dead code — `NODE_ENV=production` alone makes it unreachable regardless of local part.
 
 ## Follow-up needed for each new dev-test role account
 

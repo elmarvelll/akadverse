@@ -27,7 +27,7 @@ before(async () => {
   ({ POST: chat } = await import("@/app/api/e-learning/stewart/chat/route"));
 });
 beforeEach(async () => {
-  scenario = await courseScenario(); academicContext = scenario.ctx;
+  scenario = await courseScenario({ institutionalIdentity: true }); academicContext = scenario.ctx;
   signInAs({ id: scenario.studentId, email: "student@example.test" });
   requests = []; upstream.clear(); uploadFailure = 0; explainFailure = 0; deleteStatus = 204; explainGate = undefined;
   process.env.CONCEPT_EXPLAINER_API_URL = "https://concept.example.test";

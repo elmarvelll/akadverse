@@ -20,8 +20,8 @@ import api from "@/lib/axios";
 import { AuthHeading, AuthShell } from "../components/auth/AuthShell";
 import { Alert, Button, Field, TextInput } from "../components/auth/ui";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, MailIcon } from "../components/auth/icons";
-import { OtpInput } from "../components/otp-input";
-import { PasswordInput } from "../components/password-input";
+import { OtpInput } from "../components/auth/otp-input";
+import { PasswordInput } from "../components/auth/password-input";
 
 const messageOf = (err: unknown, fallback: string) => (isAxiosError<{ error?: string }>(err) && err.response?.data?.error) || fallback;
 

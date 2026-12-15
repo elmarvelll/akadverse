@@ -37,7 +37,13 @@ it("rejects suffixed browser-profile directories", () => {
   const result = check(["browser-profile-test/Default/Preferences"]);
   assert.equal(result.status, 1);
 });
-it("allows browser artifacts removed from the working tree", () => {
+it("rejects tracked browser artifacts even when their working files are missing", () => {
   const result = check(["checkpoints/test/browser-profile/Default/Cookies"], true);
-  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.status, 1);
 });
+
+for (const directory of ["browser-check-profile", "browser-profiles", "user-data-dir", "playwright/.auth"]) {
+  it(`rejects tracked ${directory} state`, () => {
+    assert.equal(check([`checkpoints/test/${directory}/state.json`]).status, 1);
+  });
+}

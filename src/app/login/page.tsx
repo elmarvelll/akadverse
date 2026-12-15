@@ -16,7 +16,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { PasswordInput } from "../components/password-input";
+import { PasswordInput } from "../components/auth/password-input";
 import { AuthHeading, AuthShell } from "../components/auth/AuthShell";
 import { Alert, Button, ContinueWith, Field, TextInput } from "../components/auth/ui";
 import { ArrowRightIcon, FlaskIcon, MailIcon } from "../components/auth/icons";

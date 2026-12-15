@@ -1,6 +1,7 @@
 import "../tests/helpers/env";
 import { signInAs } from "../tests/helpers/session";
 import { PrismaClient } from "@prisma/client";
+import { CORE_PRISMA_SCHEMA_HASH } from "../src/generated/core-prisma-metadata";
 import { writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { localNow, type Dataset } from "../services/productivity-layer/shared/schedule/domain";
@@ -10,7 +11,7 @@ Object.assign(process.env, { NODE_ENV: "development" });
 const queries: number[] = [];
 const db = new PrismaClient({ log: [{ level: "query", emit: "event" }] });
 db.$on("query", event => queries.push(event.duration));
-Object.assign(globalThis, { prisma: db, prismaDatabaseUrl: process.env.DATABASE_URL });
+Object.assign(globalThis, { prisma: db, prismaDatabaseUrl: process.env.DATABASE_URL, prismaSchemaHash: CORE_PRISMA_SCHEMA_HASH });
 
 async function main() {
   const { makeUser } = await import("../tests/helpers/fixtures");

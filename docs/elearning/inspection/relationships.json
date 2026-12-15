@@ -1,0 +1,524 @@
+[
+  {
+    "from": "Semester",
+    "to": "AcademicSession",
+    "field": "academicSession",
+    "declaration": "academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "Department",
+    "to": "College",
+    "field": "college",
+    "declaration": "college           College         @relation(fields: [collegeId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "Programme",
+    "to": "Department",
+    "field": "department",
+    "declaration": "department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "Programme",
+    "to": "CCMASProgramme",
+    "field": "ccmasProgramme",
+    "declaration": "ccmasProgramme   CCMASProgramme? @relation(fields: [ccmasProgrammeId], references: [id], onDelete: SetNull)"
+  },
+  {
+    "from": "StudentProfile",
+    "to": "Department",
+    "field": "department",
+    "declaration": "department         Department      @relation(fields: [departmentId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "StudentProfile",
+    "to": "Programme",
+    "field": "programme",
+    "declaration": "programme          Programme?      @relation(fields: [programmeId], references: [id], onDelete: SetNull)"
+  },
+  {
+    "from": "StudentProfile",
+    "to": "AcademicSession",
+    "field": "admissionSession",
+    "declaration": "admissionSession   AcademicSession @relation(\"StudentAdmissionSession\", fields: [admissionSessionId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "FacultyProfile",
+    "to": "Department",
+    "field": "department",
+    "declaration": "department     Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "FacultyProfile",
+    "to": "LevelAdvisorAssignment",
+    "field": "levelAdvisor",
+    "declaration": "levelAdvisor   LevelAdvisorAssignment? @relation(\"CurrentAdvisorAssignment\", fields: [levelAdvisorId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "HodProfile",
+    "to": "Department",
+    "field": "department",
+    "declaration": "department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "Course",
+    "to": "Department",
+    "field": "department",
+    "declaration": "department   Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)"
+  },
+  {
+    "from": "CourseAssignment",
+    "to": "Course",
+    "field": "course",
+    "declaration": "course            Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "CourseAssignment",
+    "to": "AcademicSession",
+    "field": "academicSession",
+    "declaration": "academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "CourseAssignment",
+    "to": "Semester",
+    "field": "semester",
+    "declaration": "semester          Semester        @relation(fields: [semesterId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "LearningResource",
+    "to": "Course",
+    "field": "course",
+    "declaration": "course            Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "LearningResource",
+    "to": "AcademicSession",
+    "field": "academicSession",
+    "declaration": "academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "LearningResource",
+    "to": "Semester",
+    "field": "semester",
+    "declaration": "semester          Semester        @relation(fields: [semesterId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "Syllabus",
+    "to": "Course",
+    "field": "course",
+    "declaration": "course            Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "Syllabus",
+    "to": "AcademicSession",
+    "field": "academicSession",
+    "declaration": "academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "Syllabus",
+    "to": "Semester",
+    "field": "semester",
+    "declaration": "semester          Semester        @relation(fields: [semesterId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "CourseRegistration",
+    "to": "AcademicSession",
+    "field": "academicSession",
+    "declaration": "academicSession   AcademicSession    @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "CourseRegistration",
+    "to": "Semester",
+    "field": "semester",
+    "declaration": "semester          Semester           @relation(fields: [semesterId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "CourseRegistrationItem",
+    "to": "CourseRegistration",
+    "field": "courseRegistration",
+    "declaration": "courseRegistration   CourseRegistration @relation(fields: [courseRegistrationId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "CourseRegistrationItem",
+    "to": "Course",
+    "field": "course",
+    "declaration": "course               Course             @relation(fields: [courseId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "Result",
+    "to": "Course",
+    "field": "course",
+    "declaration": "course            Course          @relation(fields: [courseId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "Result",
+    "to": "AcademicSession",
+    "field": "academicSession",
+    "declaration": "academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "Result",
+    "to": "Semester",
+    "field": "semester",
+    "declaration": "semester          Semester        @relation(fields: [semesterId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "AcademicTimeFrame",
+    "to": "AcademicSession",
+    "field": "academicSession",
+    "declaration": "academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "AcademicTimeFrame",
+    "to": "Semester",
+    "field": "semester",
+    "declaration": "semester          Semester        @relation(fields: [semesterId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "TimetableEntry",
+    "to": "Course",
+    "field": "course",
+    "declaration": "course            Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "TimetableEntry",
+    "to": "AcademicSession",
+    "field": "academicSession",
+    "declaration": "academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "TimetableEntry",
+    "to": "Semester",
+    "field": "semester",
+    "declaration": "semester          Semester        @relation(fields: [semesterId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "Curriculum",
+    "to": "Programme",
+    "field": "programme",
+    "declaration": "programme         Programme        @relation(fields: [programmeId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "Curriculum",
+    "to": "AcademicSession",
+    "field": "academicSession",
+    "declaration": "academicSession   AcademicSession  @relation(fields: [academicSessionId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "Curriculum",
+    "to": "Semester",
+    "field": "semester",
+    "declaration": "semester          Semester         @relation(fields: [semesterId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "CurriculumCourse",
+    "to": "Curriculum",
+    "field": "curriculum",
+    "declaration": "curriculum   Curriculum           @relation(fields: [curriculumId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "CurriculumCourse",
+    "to": "Course",
+    "field": "course",
+    "declaration": "course       Course               @relation(fields: [courseId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "CurriculumCourse",
+    "to": "CCMASProgrammeCourse",
+    "field": "ccmasProgrammeCourse",
+    "declaration": "ccmasProgrammeCourse    CCMASProgrammeCourse?  @relation(fields: [ccmasProgrammeCourseId], references: [id], onDelete: SetNull)"
+  },
+  {
+    "from": "AcademicRule",
+    "to": "Programme",
+    "field": "programme",
+    "declaration": "programme      Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "AcademicRule",
+    "to": "Semester",
+    "field": "semester",
+    "declaration": "semester       Semester  @relation(fields: [semesterId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "LevelAdvisorAssignment",
+    "to": "FacultyProfile",
+    "field": "faculty",
+    "declaration": "faculty           FacultyProfile  @relation(\"AdvisorAssignments\", fields: [facultyUserId], references: [userId], onDelete: Restrict)"
+  },
+  {
+    "from": "LevelAdvisorAssignment",
+    "to": "Programme",
+    "field": "programme",
+    "declaration": "programme         Programme       @relation(fields: [programmeId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "LevelAdvisorAssignment",
+    "to": "AcademicSession",
+    "field": "academicSession",
+    "declaration": "academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "LevelAdvisorAssignment",
+    "to": "Semester",
+    "field": "semester",
+    "declaration": "semester          Semester?       @relation(fields: [semesterId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "LevelAdvisorAssignmentChange",
+    "to": "LevelAdvisorAssignment",
+    "field": "assignment",
+    "declaration": "assignment         LevelAdvisorAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "CourseOffering",
+    "to": "CurriculumCourse",
+    "field": "curriculumCourse",
+    "declaration": "curriculumCourse    CurriculumCourse @relation(fields: [curriculumCourseId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "CourseOfferingLecturer",
+    "to": "CourseOffering",
+    "field": "courseOffering",
+    "declaration": "courseOffering   CourseOffering       @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "CourseOfferingDay",
+    "to": "CourseOffering",
+    "field": "courseOffering",
+    "declaration": "courseOffering   CourseOffering @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "StudentCourseRegistration",
+    "to": "CourseOffering",
+    "field": "courseOffering",
+    "declaration": "courseOffering          CourseOffering            @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "CCMASImportBatch",
+    "to": "CCMASDocument",
+    "field": "document",
+    "declaration": "document       CCMASDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "CCMASDiscipline",
+    "to": "CCMASDocument",
+    "field": "document",
+    "declaration": "document    CCMASDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "CCMASProgramme",
+    "to": "CCMASDiscipline",
+    "field": "discipline",
+    "declaration": "discipline         CCMASDiscipline @relation(fields: [disciplineId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "CCMASCourse",
+    "to": "CCMASDocument",
+    "field": "document",
+    "declaration": "document    CCMASDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "CCMASProgrammeCourse",
+    "to": "CCMASProgramme",
+    "field": "programme",
+    "declaration": "programme       CCMASProgramme @relation(fields: [programmeId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "CCMASProgrammeCourse",
+    "to": "CCMASCourse",
+    "field": "course",
+    "declaration": "course          CCMASCourse    @relation(fields: [courseId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "CourseMaterial",
+    "to": "CourseOffering",
+    "field": "courseOffering",
+    "declaration": "courseOffering           CourseOffering     @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "CourseMaterial",
+    "to": "FacultyProfile",
+    "field": "uploadedBy",
+    "declaration": "uploadedBy               FacultyProfile     @relation(fields: [uploadedByFacultyUserId], references: [userId], onDelete: Restrict)"
+  },
+  {
+    "from": "ClassroomSession",
+    "to": "CourseOffering",
+    "field": "courseOffering",
+    "declaration": "courseOffering   CourseOffering  @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "ClassroomQuestion",
+    "to": "ClassroomSession",
+    "field": "session",
+    "declaration": "session       ClassroomSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "ClassroomQuestionVote",
+    "to": "ClassroomQuestion",
+    "field": "question",
+    "declaration": "question      ClassroomQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "ClassroomPoll",
+    "to": "ClassroomSession",
+    "field": "session",
+    "declaration": "session   ClassroomSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "ClassroomPollResponse",
+    "to": "ClassroomPoll",
+    "field": "poll",
+    "declaration": "poll          ClassroomPoll       @relation(fields: [pollId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "AiIngestTask",
+    "to": "CourseMaterial",
+    "field": "material",
+    "declaration": "material       CourseMaterial? @relation(fields: [materialId], references: [id], onDelete: SetNull)"
+  },
+  {
+    "from": "ChatMessage",
+    "to": "ChatConversation",
+    "field": "conversation",
+    "declaration": "conversation   ChatConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "RevisionConcept",
+    "to": "CourseMaterial",
+    "field": "material",
+    "declaration": "material          CourseMaterial @relation(fields: [materialId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "RevisionConceptAnalysisJob",
+    "to": "CourseMaterial",
+    "field": "material",
+    "declaration": "material      CourseMaterial @relation(fields: [materialId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "RevisionPracticeAttempt",
+    "to": "RevisionConcept",
+    "field": "concept",
+    "declaration": "concept            RevisionConcept @relation(fields: [conceptId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "RevisionTeachingEvent",
+    "to": "RevisionConcept",
+    "field": "concept",
+    "declaration": "concept           RevisionConcept @relation(fields: [conceptId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "RevisionTeachingEvent",
+    "to": "RevisionPracticeAttempt",
+    "field": "practiceAttempt",
+    "declaration": "practiceAttempt   RevisionPracticeAttempt @relation(fields: [practiceAttemptId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "RevisionGenerationJob",
+    "to": "RevisionTeachingEvent",
+    "field": "teachingEvent",
+    "declaration": "teachingEvent     RevisionTeachingEvent @relation(fields: [teachingEventId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "RevisionQuestion",
+    "to": "RevisionConcept",
+    "field": "concept",
+    "declaration": "concept           RevisionConcept @relation(fields: [conceptId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "RevisionQuestion",
+    "to": "RevisionQuestion",
+    "field": "variantOf",
+    "declaration": "variantOf         RevisionQuestion? @relation(\"RevisionVariants\", fields: [variantOfId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "RevisionQuestionEmbedding",
+    "to": "RevisionQuestion",
+    "field": "question",
+    "declaration": "question          RevisionQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)"
+  },
+  {
+    "from": "RevisionStudentCard",
+    "to": "RevisionQuestion",
+    "field": "question",
+    "declaration": "question          RevisionQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "RevisionReviewLog",
+    "to": "RevisionStudentCard",
+    "field": "card",
+    "declaration": "card              RevisionStudentCard @relation(fields: [studentCardId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "RevisionQuestionProvenance",
+    "to": "RevisionTeachingEvent",
+    "field": "teachingEvent",
+    "declaration": "teachingEvent     RevisionTeachingEvent @relation(fields: [teachingEventId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "RevisionQuestionProvenance",
+    "to": "RevisionQuestion",
+    "field": "question",
+    "declaration": "question          RevisionQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "RevisionQuestionGovernance",
+    "to": "RevisionQuestion",
+    "field": "question",
+    "declaration": "question          RevisionQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "RevisionSessionItem",
+    "to": "RevisionSession",
+    "field": "session",
+    "declaration": "session            RevisionSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "RevisionSessionItem",
+    "to": "RevisionQuestion",
+    "field": "question",
+    "declaration": "question           RevisionQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "RevisionSessionItem",
+    "to": "RevisionTeachingEvent",
+    "field": "coverageEvent",
+    "declaration": "coverageEvent      RevisionTeachingEvent @relation(fields: [coverageEventId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "RevisionSessionItem",
+    "to": "RevisionStudentCard",
+    "field": "card",
+    "declaration": "card               RevisionStudentCard @relation(fields: [cardId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "RevisionSessionItem",
+    "to": "RevisionReviewLog",
+    "field": "review",
+    "declaration": "review             RevisionReviewLog? @relation(fields: [reviewLogId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "LearningPlan",
+    "to": "LearningMaterialVersion",
+    "field": "version",
+    "declaration": "version           LearningMaterialVersion @relation(fields: [materialVersionId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "LearningPlanConcept",
+    "to": "LearningPlan",
+    "field": "plan",
+    "declaration": "plan          LearningPlan @relation(fields: [planId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "LearningLessonRun",
+    "to": "LearningPlan",
+    "field": "plan",
+    "declaration": "plan            LearningPlan @relation(fields: [planId], references: [id], onDelete: Restrict)"
+  },
+  {
+    "from": "LearningLessonAction",
+    "to": "LearningLessonRun",
+    "field": "run",
+    "declaration": "run          LearningLessonRun @relation(fields: [runId], references: [id], onDelete: Restrict)"
+  }
+]

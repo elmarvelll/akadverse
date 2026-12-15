@@ -86,3 +86,9 @@ Thumbs.db
 
 # Generated runtime union; public migrations still use prisma/schema.prisma.
 /prisma/marketplace-runtime/schema.prisma
+
+# Additional machine-local browser automation state
+**/browser-profiles/
+**/playwright/.auth/
+**/user-data-dir/
+**/browser-check-profile/

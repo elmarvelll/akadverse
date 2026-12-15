@@ -152,7 +152,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     // "/api/elearning/<role>/...") segment must match the signed-in user's
     // actual role (AGENTS.md §33 — "do not rely on the URL itself for
     // security", enforced here rather than trusted).
-    const elearningMatch = pathname.match(/^\/(?:e-learning|api\/elearning)\/([^/]+)/);
+    const elearningMatch = pathname.match(/^\/(?:e-learning|api\/(?:e-learning|elearning))\/([^/]+)/);
     const requiredRole = elearningMatch ? ELEARNING_ROLE_PATH_SEGMENTS[elearningMatch[1]] : undefined;
     if (requiredRole && token.role !== requiredRole) {
       if (pathname.startsWith("/api/")) {

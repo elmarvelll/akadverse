@@ -1,90 +1,51 @@
 // src/app/components/password-input.tsx
 //
-// Shared password field for the auth pages: lock icon, show/hide toggle, and (when `showStrength` is on, i.e. when a
-// NEW password is being chosen) a strength meter with a checklist, shown once typing starts. Styling comes from components/auth/auth.css.
+// Shared password field for the login/signup pages: a Lock-prefixed input
+// with a show/hide toggle, styled to match the other icon-prefixed inputs
+// on those pages (User, Mail, MapPin) in both dark and light mode.
 
 "use client";
 
 import { useState } from "react";
-import { CheckIcon, CrossIcon, EyeIcon, EyeOffIcon, LockIcon } from "./auth/icons";
-import { TextInput } from "./auth/ui";
+import { Lock, Eye, EyeOff } from "lucide-react";
 
 interface PasswordInputProps {
   value: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   placeholder?: string;
-  id?: string;
-  // Sign-up enforces a minimum length; login doesn't need to (the account already exists).
+  isDarkMode: boolean;
+  // Signup enforces a minimum length; login doesn't need to (the account
+  // already exists with whatever length password it was created with).
   minLength?: number;
-  autoComplete?: "current-password" | "new-password";
-  showStrength?: boolean;
-  disabled?: boolean;
 }
 
-// One bar and one checklist line per rule. This is guidance: only the 8-character minimum is enforced (here through
-// `minLength`, and again by the server).
-const RULES: { label: string; test: (pw: string) => boolean }[] = [
-  { label: "At least 8 characters", test: (pw) => pw.length >= 8 },
-  { label: "At least 1 number", test: (pw) => /\d/.test(pw) },
-  { label: "At least 1 lowercase letter", test: (pw) => /\p{Ll}/u.test(pw) },
-  { label: "At least 1 uppercase letter", test: (pw) => /\p{Lu}/u.test(pw) },
-  { label: "At least 1 special character", test: (pw) => /[^\p{L}\p{N}\s]/u.test(pw) },
-];
-
-const LEVEL_LABEL = { weak: "Weak password", medium: "Medium password", strong: "Strong password" };
-
-function PasswordStrength({ value }: { value: string }) {
-  const met = RULES.map((rule) => rule.test(value));
-  const score = met.filter(Boolean).length;
-  // Too short is always weak, whatever it mixes: it can't be submitted yet.
-  const level = !met[0] || score <= 2 ? "weak" : score < RULES.length ? "medium" : "strong";
-
-  return (
-    <div className="akv-strength" data-level={level}>
-      <div className="akv-strength-bars" aria-hidden="true">
-        {RULES.map((rule, i) => (
-          <span key={rule.label} data-on={i < score} />
-        ))}
-      </div>
-      <p className="akv-strength-label" role="status">{LEVEL_LABEL[level]}</p>
-      <ul className="akv-rules">
-        {RULES.map((rule, i) => (
-          <li key={rule.label} data-met={met[i]}>
-            <span>{met[i] ? <CheckIcon size={12} strokeWidth={2.75} /> : <CrossIcon size={12} strokeWidth={2.5} />}</span>
-            <span>
-              {rule.label}
-              <span className="sr-only">{met[i] ? " (done)" : " (not yet)"}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export function PasswordInput({ value, onChange, placeholder, id, minLength, autoComplete = "current-password", showStrength, disabled }: PasswordInputProps) {
+export function PasswordInput({ value, onChange, placeholder, isDarkMode, minLength }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
 
   return (
-    <div>
-      <TextInput
-        id={id}
-        icon={<LockIcon />}
+    <div className="relative">
+      <Lock className={`absolute left-4 top-1/2 -translate-y-1/2 ${isDarkMode ? "text-[#737373]" : "text-gray-500"}`} size={20} />
+      <input
         type={visible ? "text" : "password"}
         placeholder={placeholder}
         value={value}
         onChange={onChange}
         required
         minLength={minLength}
-        autoComplete={autoComplete}
-        disabled={disabled}
-        trailing={
-          <button type="button" onClick={() => setVisible((v) => !v)} className="akv-icon-btn" aria-label={visible ? "Hide password" : "Show password"} aria-pressed={visible}>
-            {visible ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
-          </button>
-        }
+        className={`w-full pl-12 pr-11 py-3 border rounded-2xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition text-base sm:text-sm ${
+          isDarkMode
+            ? "bg-[#171717] border-[#262626] text-white placeholder-[#a3a3a3]"
+            : "bg-white border-gray-300 text-gray-900 placeholder-gray-500"
+        }`}
       />
-      {showStrength && value && <PasswordStrength value={value} />}
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        className={`absolute right-4 top-1/2 -translate-y-1/2 ${isDarkMode ? "text-[#737373] hover:text-[#c8c8c8]" : "text-gray-500 hover:text-gray-800"}`}
+        aria-label={visible ? "Hide password" : "Show password"}
+      >
+        {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
     </div>
   );
 }
