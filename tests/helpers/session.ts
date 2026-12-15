@@ -16,6 +16,6 @@ mock.module("next-auth", {
   },
 });
 
-export function signInAs(user: { id: string; email: string; isAdmin?: boolean } | null) {
-  current = user ? { user: { id: user.id, email: user.email, isAdmin: user.isAdmin ?? false, role: "student" } } : null;
+export function signInAs(user: { id: string; email: string; isAdmin?: boolean; role?: string } | null) {
+  current = user ? { user: { id: user.id, email: user.email, isAdmin: user.isAdmin ?? false, role: user.role ?? "student" } } : null;
 }
