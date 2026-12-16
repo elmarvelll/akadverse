@@ -33,7 +33,8 @@ function secret() {
   return s;
 }
 
-const root = () => path.resolve(process.env.LOCAL_STORAGE_DIR || ".local-storage");
+// Local files are created at runtime and must never be bundled into a deployment.
+const root = () => path.resolve(/* turbopackIgnore: true */ process.env.LOCAL_STORAGE_DIR || ".local-storage");
 
 // The file on disk for bucket/path. Never resolves outside the storage folder.
 export function localFilePath(bucket: string, objectPath: string) {
@@ -71,7 +72,7 @@ export async function localCreateSignedUploadUrl(bucket: string, objectPath: str
 
 export async function localGetObjectSize(bucket: string, objectPath: string): Promise<number | null> {
   try {
-    const s = await stat(localFilePath(bucket, objectPath));
+    const s = await stat(/* turbopackIgnore: true */ localFilePath(bucket, objectPath));
     return s.isFile() ? s.size : null;
   } catch {
     return null;
@@ -92,7 +93,7 @@ export async function localCreateSignedDownloadUrl(bucket: string, objectPath: s
 export async function localEnsureBucket(bucket: string) {
   const dir = path.resolve(root(), bucket);
   try {
-    await stat(dir);
+    await stat(/* turbopackIgnore: true */ dir);
     return "updated" as const;
   } catch {
     await mkdir(dir, { recursive: true });

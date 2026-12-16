@@ -50,7 +50,8 @@ export async function GET(req: Request, { params }: Params) {
   if (r.error) return r.error;
   let bytes: Buffer;
   try {
-    bytes = await readFile(r.file);
+    // Uploaded local files exist only at runtime; exclude them from build tracing.
+    bytes = await readFile(/* turbopackIgnore: true */ r.file);
   } catch {
     return Response.json({ error: "This file is no longer available." }, { status: 404 });
   }
