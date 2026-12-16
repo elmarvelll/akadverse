@@ -1,7 +1,7 @@
 "use client";
 
-import { Alert } from "../components/auth/ui";
-import { SpinnerIcon } from "../components/auth/icons";
+import { Alert } from "../../components/auth/ui";
+import { SpinnerIcon } from "../../components/auth/icons";
 
 export function SignupFormLoading({ message = "Getting your form ready…", academicFields = 0 }: { message?: string; academicFields?: number }) {
   const field = (key?: number) => (

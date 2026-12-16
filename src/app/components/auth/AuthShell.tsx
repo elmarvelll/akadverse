@@ -1,6 +1,6 @@
 // src/app/components/auth/AuthShell.tsx
 //
-// The frame every auth page renders in: the page's form, with the theme toggle top right and the
+// The frame every auth page renders in (applied once, by app/(auth)/layout.tsx): the page's form, with the theme toggle top right and the
 // AuthVisualPanel picture on the right from `lg` up (below that the form takes the full width). Light/dark comes from the
 // shared useThemePreference hook (same key as before).
 
@@ -17,7 +17,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="akv-auth relative min-h-screen w-full" data-theme={isDarkMode ? "dark" : "light"}>
-      <div className="flex min-h-screen min-w-0 flex-col px-5 sm:px-10 lg:w-[46%] xl:px-16">
+      <div className="flex min-h-screen min-w-0 flex-col px-5 sm:px-10 lg:w-[51.4%] xl:px-16">
         <main className="flex flex-1 items-center justify-center py-20 sm:py-24">
           <div className="w-full min-w-0 max-w-[440px]">{children}</div>
         </main>

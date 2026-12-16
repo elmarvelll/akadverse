@@ -10,7 +10,7 @@
 // alongside it; the two combine into the full address this app actually
 // authenticates with (marvelousifezue31@stu.cu.edu.ng).
 //
-// Shared between src/app/login/page.tsx, src/app/signup/page.tsx (client)
+// Shared between src/app/(auth)/login/page.tsx, src/app/(auth)/signup/page.tsx (client)
 // and src/app/api/register/route.ts (server) so the domain list only
 // exists in one place. No secrets here — safe to import from the client.
 //

@@ -16,7 +16,7 @@ Everyone signs in through `/login`. Sign-up is at `/signup`.
 
 ## Role → email domain (sign-up only)
 
-`src/app/signup/page.tsx` has a **Role** dropdown (its own field) offering Student, Faculty, HOD and DAPU (VC and Dean are not selectable — no functionality yet). The role fixes the domain shown right beside the email input (plain non-editable text), and the complete address is displayed under the field. `src/lib/account-domains.ts` — `ACCOUNT_TYPES`:
+`src/app/(auth)/signup/page.tsx` has a **Role** dropdown (its own field) offering Student, Faculty, HOD and DAPU (VC and Dean are not selectable — no functionality yet). The role fixes the domain shown right beside the email input (plain non-editable text), and the complete address is displayed under the field. `src/lib/account-domains.ts` — `ACCOUNT_TYPES`:
 
 | Role | Domain |
 |---|---|
@@ -43,7 +43,7 @@ Every sign-up verifies ownership of the exact address being signed up, through o
 | Student | `/api/signup/student/{start,verify,resend}` | `services/auth/student-signup/` |
 | Faculty, HOD, DAPU | `/api/signup/staff/{start,verify,resend}` | `services/auth/staff-signup/` |
 
-UI: `src/app/signup/StudentSignup.tsx` and `StaffSignup.tsx`, both ending in the shared `SignupOtpStep.tsx`. **`/api/register` is retired** (410): until 2026-10-05 it created Faculty/HOD/DAPU accounts with no email verification. VC and Dean can't sign up (not selectable, refused by the staff flow).
+UI: `src/app/(auth)/signup/StudentSignup.tsx` and `StaffSignup.tsx`, both ending in the shared `SignupOtpStep.tsx`. **`/api/register` is retired** (410): until 2026-10-05 it created Faculty/HOD/DAPU accounts with no email verification. VC and Dean can't sign up (not selectable, refused by the staff flow).
 
 ## Forgot password
 
@@ -88,7 +88,7 @@ E-Learning DB) → first/last name, matric number, password → "Send verificati
 
 ## Login
 
-`src/app/login/page.tsx`: a normal `type="email"` field + password (+ Google). Any email address works; it is trimmed and lower-cased (login and `authorize`) so letter case doesn't matter. Role/authorization always come from the account in the database, never from anything typed on this page.
+`src/app/(auth)/login/page.tsx`: a normal `type="email"` field + password (+ Google). Any email address works; it is trimmed and lower-cased (login and `authorize`) so letter case doesn't matter. Role/authorization always come from the account in the database, never from anything typed on this page.
 
 ## Verified
 

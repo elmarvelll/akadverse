@@ -1,4 +1,4 @@
-// src/app/forgot-password/page.tsx
+// src/app/(auth)/forgot-password/page.tsx
 //
 // Forgot password, reachable at /forgot-password (linked from /login). Three steps on one page:
 //   1. email   -> POST /api/password-reset/start    { email }                       -> { resetId, resendAfterSeconds }
@@ -17,11 +17,11 @@ import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { isAxiosError } from "axios";
 import api from "@/lib/axios";
-import { AuthHeading, AuthShell } from "../components/auth/AuthShell";
-import { Alert, Button, Field, TextInput } from "../components/auth/ui";
-import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, MailIcon } from "../components/auth/icons";
-import { OtpInput } from "../components/auth/otp-input";
-import { PasswordInput } from "../components/auth/password-input";
+import { AuthHeading } from "../../components/auth/AuthShell";
+import { Alert, Button, Field, TextInput } from "../../components/auth/ui";
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, MailIcon } from "../../components/auth/icons";
+import { OtpInput } from "../../components/auth/otp-input";
+import { PasswordInput } from "../../components/auth/password-input";
 
 const messageOf = (err: unknown, fallback: string) => (isAxiosError<{ error?: string }>(err) && err.response?.data?.error) || fallback;
 
@@ -112,7 +112,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <AuthShell>
+    <>
       {step !== "done" && (
         <AuthHeading
           title={step === "email" ? "Reset your password" : step === "code" ? "Enter the code" : "Choose a new password"}
@@ -225,6 +225,6 @@ export default function ForgotPasswordPage() {
           </Link>
         </p>
       )}
-    </AuthShell>
+    </>
   );
 }

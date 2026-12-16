@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import api from "@/lib/axios";
-import { AuthSelect } from "../components/auth-select";
+import { AuthSelect } from "../../components/auth-select";
 import { SignupLoadError } from "./SignupFormLoading";
 import type { AccountTypeRole } from "@/lib/account-domains";
 
