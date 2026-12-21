@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/e-learning/pdfjs/**": ["./node_modules/pdfjs-dist/package.json", "./node_modules/pdfjs-dist/build/pdf.worker.min.mjs", "./node_modules/pdfjs-dist/cmaps/**", "./node_modules/pdfjs-dist/standard_fonts/**", "./node_modules/pdfjs-dist/wasm/**"],
     "/*": [
+      // Next 16.3 loads this at startup even in production. Vercel's runtime
+      // tracing omits it because it lives under Next's dev directory.
+      "./node_modules/next/dist/server/dev/browser-logs/file-logger.js",
       "./src/generated/prisma-elearning/package.json",
       "./src/generated/prisma-elearning/index.js",
       "./src/generated/prisma-elearning/runtime/library.js",
