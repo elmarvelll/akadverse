@@ -29,8 +29,7 @@ akadverse-productivity-ai/.pytest_cache/
 **/user-data-dir/
 **/browser-check-profile/
 
-dev/tests/
+# TypeScript checks dev scripts during builds; keep their helper dependencies.
 dev/tools/
 dev/seed/
 documentation/
-dev/services/
