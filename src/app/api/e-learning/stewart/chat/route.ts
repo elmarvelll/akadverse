@@ -1,12 +1,12 @@
 // Backward-compatible text/history endpoint; persistent conversation messages use the same explanation service.
 import { NextResponse } from "next/server";
 import { badRequest } from "@/lib/service-error";
-import { normalizeHistory } from "@/services/e-learning/student/stewart/chat";
-import { enforceRateLimit } from "@/services/e-learning/student/stewart/rate-limit";
-import { attachmentContext } from "@/services/e-learning/student/stewart/attachment-context";
-import { AttachmentError } from "@/services/e-learning/student/stewart/attachment-store";
-import { explainStewart } from "@/services/e-learning/student/stewart/explain";
-import { boundedStewartRequest, requireStewartStudent, stewartErrorResponse } from "../shared";
+import { normalizeHistory } from "@/services/e-learning/stuwart/chat";
+import { enforceRateLimit } from "@/services/e-learning/stuwart/rate-limit";
+import { attachmentContext } from "@/services/e-learning/stuwart/attachment-context";
+import { AttachmentError } from "@/services/e-learning/stuwart/attachment-store";
+import { explainStewart } from "@/services/e-learning/stuwart/explain";
+import { boundedStewartRequest, requireStewartStudent, stewartErrorResponse } from "@/app/api/e-learning/stewart/shared";
 export const maxDuration = 180;
 export async function POST(req: Request) {
   try {

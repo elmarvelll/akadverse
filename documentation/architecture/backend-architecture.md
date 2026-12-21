@@ -1,0 +1,5 @@
+# Backend ownership
+
+Production services moved from root services to src/services, eliminating the special root service alias. Academic calendar/timeframes/timetable are grouped under academic-structure; offerings/subject membership/curriculum under courses; registration and approval workflows under course-registration; results and publication under grading; materials under learning-materials; Stuwart under stuwart; faculty/student management retain their distinct responsibilities. Classroom, tenancy, revision and learning AI areas retain their existing operational boundaries.
+
+Marketplace checkout, vendor checkout, vendor delivery and business delivery are not merged. Financial rules, reservations, fees, payment signatures, idempotency, escrow and payouts retain their implementations and transaction boundaries. Productivity graph validation and user-locked transaction operations remain intact. Repository extraction was deliberately deferred where it would split tightly coupled transaction behavior without reducing duplication.

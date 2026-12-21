@@ -3,7 +3,7 @@
 // Shared shapes for the marketplace's business onboarding/edit form
 // (src/app/studashboard/marketplace/business/_components/), the
 // /api/marketplace/businesses[...] routes, and the business dashboard
-// (src/app/studashboard/marketplace/business/[id]/page.tsx).
+// (src/features/marketplace/business/[id]/views/PageView.tsx).
 
 // Fields collected on the "Create a business" onboarding form and reused by
 // the dashboard's "Edit profile" form. publicId/secureUrl come from
@@ -12,9 +12,9 @@
 // bank dropdown + account resolution flow (lib/external/paystack.ts).
 // bankCode is persisted (needed by the seller-payout system to create a
 // Paystack transfer recipient) — see
-// docs/marketplace/decisions/business-bank-code-reintroduced.md.
+// documentation/features/marketplace/decisions/business-bank-code-reintroduced.md.
 // One of the 7 days of the week a business can select as a delivery day —
-// see docs/marketplace/data/delivery-days.md. Up to 4 may be selected; 1-2
+// see documentation/features/marketplace/data/delivery-days.md. Up to 4 may be selected; 1-2
 // is recommended so the business has enough lead time to prepare orders.
 export type DeliveryDay = "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
 
@@ -41,7 +41,7 @@ export interface BusinessFormValues {
 
 export type BusinessApprovalStatus = "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "SUSPENDED";
 export type VerificationRequestStatus = "NOT_REQUESTED" | "PENDING" | "APPROVED" | "REJECTED";
-// "BUSINESS" | "SCHOOL_VENDOR" — see docs/marketplace/decisions/vendor-extends-business.md.
+// "BUSINESS" | "SCHOOL_VENDOR" — see documentation/features/marketplace/decisions/vendor-extends-business.md.
 export type BusinessType = "BUSINESS" | "SCHOOL_VENDOR";
 
 // Minimal shape used by the navbar's "My Businesses" dropdown — just
@@ -68,7 +68,7 @@ export interface BusinessDetail extends BusinessSummary, Omit<BusinessFormValues
   stats: BusinessStats;
   deliveryRestricted: boolean;
   rejectionReason: string | null;
-  // Admin block (services/marketplace/admin/block-business.ts). Optional so older cached responses still type-check.
+  // Admin block (src/services/marketplace/admin/block-business.ts). Optional so older cached responses still type-check.
   blocked?: boolean;
   blockedReason?: string | null;
   verified: boolean;

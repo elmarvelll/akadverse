@@ -5,7 +5,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { listSides, createSideHandler } from "./route.controller";
+import { listSides, createSideHandler } from "@/app/api/marketplace/vendor/[id]/sides/route.controller";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

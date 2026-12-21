@@ -4,7 +4,7 @@
 // ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { promoteUser } from "./route.controller";
+import { promoteUser } from "@/app/api/marketplace/admin/users/[userId]/promote/route.controller";
 
 export async function POST(_request: NextRequest, { params }: { params: Promise<{ userId: string }> }) {
   const { userId } = await params;

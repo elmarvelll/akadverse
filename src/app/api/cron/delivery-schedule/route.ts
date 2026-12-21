@@ -2,7 +2,7 @@
 //
 // Runs at 12:00 AM (see vercel.json). Emails each approved deliverer their
 // day's confirmed deliveries. Thin route — see
-// services/marketplace/delivery/send-daily-schedule-emails.ts.
+// src/services/marketplace/delivery/send-daily-schedule-emails.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { requireCronSecret } from "@/lib/cron-auth";

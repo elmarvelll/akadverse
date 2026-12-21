@@ -1,7 +1,7 @@
 // .../vendor-checkout/summary/route.controller.ts
 //
 // Controller for GET /api/marketplace/vendor-checkout/summary?date=. See
-// services/marketplace/vendor-checkout/calculate-vendor-checkout-summary.ts.
+// src/services/marketplace/vendor-checkout/calculate-vendor-checkout-summary.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, requireSessionUserId } from "@/lib/marketplace-controller-helpers";

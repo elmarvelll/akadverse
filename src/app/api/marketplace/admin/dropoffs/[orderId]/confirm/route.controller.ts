@@ -1,7 +1,7 @@
 // .../admin/dropoffs/[orderId]/confirm/route.controller.ts
 //
 // Controller for POST .../admin/dropoffs/[orderId]/confirm. See
-// services/marketplace/delivery/confirm-seller-dropoff.ts.
+// src/services/marketplace/delivery/confirm-seller-dropoff.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

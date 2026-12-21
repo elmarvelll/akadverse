@@ -3,15 +3,15 @@ name: marketplace CI
 on:
   push:
     paths:
-      - "services/marketplace/**"
+      - "src/services/marketplace/**"
   pull_request:
     paths:
-      - "services/marketplace/**"
+      - "src/services/marketplace/**"
 
 jobs:
   security-scan:
     uses: ./.github/workflows/shared/snyk-scan-template.yml
     with:
-      working-directory: services/marketplace
+      working-directory: src/services/marketplace
     secrets:
       SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}

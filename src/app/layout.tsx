@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 // Wraps the app in NextAuth's <SessionProvider> so client components
 // anywhere in the tree can call useSession()/signIn()/signOut().
-import { Providers } from "./providers";
-import { PageTitle } from "./components/page-title";
+import { Providers } from "@/app/providers";
+import { PageTitle } from "@/components/page-title";
 
 // The site's typeface, served from our own domain by next/font (no request to Google at runtime). globals.css turns these
 // into --font-sans and --font-mono. The code font's fallbacks are named here because Next has no size data for it and

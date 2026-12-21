@@ -1,6 +1,6 @@
 // GET /api/e-learning/classroom/[sessionId]/token
 //
-// The LiveKit join token for a live class. Authenticates the caller, then services/e-learning/classroom/token.ts
+// The LiveKit join token for a live class. Authenticates the caller, then src/services/e-learning/classroom/token.ts
 // checks they're this class's lecturer or a registered student and sets the publish grant accordingly (only lecturers
 // can publish). The browser then connects straight to LiveKit; no video passes through this server.
 

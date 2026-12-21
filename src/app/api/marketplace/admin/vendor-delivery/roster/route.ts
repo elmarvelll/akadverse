@@ -5,7 +5,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { getRoster, postRosterAssignment } from "./route.controller";
+import { getRoster, postRosterAssignment } from "@/app/api/marketplace/admin/vendor-delivery/roster/route.controller";
 
 export async function GET(request: NextRequest) {
   return getRoster(request);

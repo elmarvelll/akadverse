@@ -1,7 +1,7 @@
 // src/app/api/marketplace/cart/route.controller.ts
 //
 // Controller for GET/POST /api/marketplace/cart. See
-// services/marketplace/cart/{get-cart-for-user,add-to-cart}.ts.
+// src/services/marketplace/cart/{get-cart-for-user,add-to-cart}.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody, requireSessionUserId } from "@/lib/marketplace-controller-helpers";

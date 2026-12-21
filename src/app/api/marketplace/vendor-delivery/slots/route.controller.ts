@@ -4,15 +4,15 @@
 // (not admin-gated) list of active delivery slots plus today's roster
 // fill, e.g. for the deliverer application's ranked preferred-availability
 // picker (spec §16: applicants should see remaining positions per
-// timeframe). "capacity"/studashboard/marketplace"filled"/studashboard/marketplace"available" here are the DELIVERER
+// timeframe). "capacity"/student/marketplace"filled"/student/marketplace"available" here are the DELIVERER
 // roster numbers (VendorDeliverySlot.delivererCapacity /
 // DelivererRosterAssignment) — completely unrelated to any vendor's own
 // order-fulfillment capacity, which is never exposed by this route. See
-// docs/marketplace/decisions/vendor-independent-architecture.md.
+// documentation/features/marketplace/decisions/vendor-independent-architecture.md.
 
 import { NextResponse } from "next/server";
 import { runController, requireSession } from "@/lib/marketplace-controller-helpers";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/database/prisma";
 
 function todayDateOnly(): Date {
   const now = new Date();

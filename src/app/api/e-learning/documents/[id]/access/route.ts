@@ -11,7 +11,7 @@
 import { NextResponse } from "next/server";
 import { requireElearningSession } from "@/services/e-learning/shared/auth";
 import { resolveDownload } from "@/services/e-learning/shared/course-materials/resolve-download";
-import { isDatabaseUnavailable } from "@/lib/database-availability";
+import { isDatabaseUnavailable } from "@/lib/database/availability";
 import { ServiceError } from "@/lib/service-error";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {

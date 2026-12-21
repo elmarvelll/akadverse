@@ -1,7 +1,7 @@
 // .../admin/vendor-delivery/roster/upcoming/route.controller.ts
 //
 // Controller for GET .../vendor-delivery/roster/upcoming. See
-// services/marketplace/admin/roster/manage-roster.ts.
+// src/services/marketplace/admin/roster/manage-roster.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

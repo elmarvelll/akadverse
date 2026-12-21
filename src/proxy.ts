@@ -7,12 +7,11 @@
 // before every matched request completes. Only one `proxy.ts` is supported
 // per project.
 //
-// IMPORTANT: proxy/middleware code runs in the Edge Runtime, not Node.js —
-// it can't use Prisma (Prisma needs Node APIs/native engines) or import
-// src/lib/auth.ts's full NextAuthOptions (which imports Prisma). Instead we
-// use NextAuth's lightweight `getToken` helper, which just verifies and
-// decodes the JWT cookie using NEXTAUTH_SECRET — no database access needed.
-// This is the standard, supported way to check auth state here.
+// This entry point intentionally uses only NextAuth's lightweight JWT helper.
+// Full provider configuration and Prisma queries remain behind the server-side
+// API/service boundaries, where current membership and resource scope are checked.
+// Next.js 16 Proxy uses the server runtime; avoiding database imports here is an
+// architectural choice, not an Edge-runtime limitation.
 //
 // Behavior:
 //   - Public pages (/login, /signup) and NextAuth's own endpoints
@@ -22,7 +21,7 @@
 //     accounts get created in the first place.
 //   - "/" is a dynamic dispatcher, not a real page: a signed-in visitor is
 //     immediately redirected to their role's dashboard (see
-//     ROLE_HOME_PATHS below); a signed-out visitor falls through to the
+//     ROLE_HOME_PATHS in src/config/dashboard.config.ts); a signed-out visitor falls through to the
 //     normal "redirect to /login" handling further down.
 //   - Every other page: if there's no valid session token, redirect to
 //     /login (preserving the original URL as `callbackUrl` so we can send
@@ -34,8 +33,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
-import type { Role } from "@prisma/client";
-import { canUseDevSession } from "@/lib/dev-login-policy";
+import { dashboardForRole, academicRoleForPath, workspaceRoleForPath, isAdminWorkspacePath, isAdminApiPath } from "@/config/dashboard.config";
 
 // Page routes that must stay reachable without being signed in.
 const PUBLIC_PAGE_PATHS = ["/login", "/signup", "/forgot-password"];
@@ -49,46 +47,14 @@ const PUBLIC_PAGE_PATHS = ["/login", "/signup", "/forgot-password"];
 // src/lib/cron-auth.ts.
 const PUBLIC_API_PREFIXES = ["/api/auth", "/api/register", "/api/signup", "/api/password-reset", "/api/webhooks", "/api/cron"];
 
-// Where a signed-in user's role sends them when they land on "/". Faculty
-// and admin routes are simple "coming soon" pages for now — see
-// src/app/facultydashboard, src/app/admindashboard.
-//
-// super_admin has no distinct portal of its own — there used to be one
-// (src/app/superadmindashboard, now removed) but Marketplace admin access
-// is no longer tied to `role` at all: it's the independent `User.isAdmin`
-// flag (see prisma/schema.prisma's comment on that field and
-// docs/admin/decisions/admin-flag-replaces-role-check.md). A super_admin
-// account lands on the same home as everyone else and, if `isAdmin` is
-// also true, sees the Admin card there
-// (src/app/studashboard/page.tsx) like any other admin-flagged user.
-//
-// hod/dapu/dean/vc have no Marketplace portal at all (Marketplace is
-// students-only, see the MARKETPLACE_PATH_PREFIXES check below), so "/"
-// sends them straight into their E-Learning portal. student and faculty
-// each land on their own hub page instead — src/app/studashboard/page.tsx
-// and src/app/facultydashboard/page.tsx respectively — a card grid of
-// their available workspaces (E-Learning included) rather than any one
-// workspace directly, the same pattern for both roles now. (Faculty's hub
-// used to be a bare "Coming soon" stub with no link out to
-// /e-learning/faculty/... anywhere on it, making the real Faculty portal
-// unreachable via normal sign-in — fixed by building the hub out properly
-// instead of skipping straight past it.)
-const ROLE_HOME_PATHS: Record<Role, string> = {
-  student: "/studashboard",
-  faculty: "/facultydashboard",
-  admin: "/admindashboard",
-  super_admin: "/studashboard",
-  hod: "/e-learning/hod/dashboard",
-  dapu: "/e-learning/dapu/dashboard",
-  dean: "/e-learning/dean",
-  vc: "/e-learning/vc",
-};
+// Admin workspace access is an independent database-backed permission.
+// The JWT flag is an initial routing gate; server guards recheck the database.
 
 // Marketplace is students-only (AGENTS.md §9) — this is the routing layer
 // of that three-level enforcement (nav hides the card; this blocks direct
 // navigation; src/lib/marketplace-auth.ts#requireStudent guards individual
 // API handlers so they never rely on this proxy check alone).
-const MARKETPLACE_PATH_PREFIXES = ["/studashboard/marketplace", "/api/marketplace"];
+const MARKETPLACE_PATH_PREFIXES = ["/student/marketplace", "/marketplace", "/api/marketplace"];
 
 // Which E-Learning role each top-level "/e-learning/<role>/..." (or
 // "/api/elearning/<role>/...") segment belongs to (AGENTS.md §33/§34) — a
@@ -96,20 +62,10 @@ const MARKETPLACE_PATH_PREFIXES = ["/studashboard/marketplace", "/api/marketplac
 // trusting the URL. "/e-learning" with no role segment (or an unrecognized
 // one) just falls through to the generic "signed in -> let it through"
 // case below, since there's no role-specific gate to apply there.
-const ELEARNING_ROLE_PATH_SEGMENTS: Record<string, Role> = {
-  student: "student",
-  faculty: "faculty",
-  hod: "hod",
-  dapu: "dapu",
-  dean: "dean",
-  vc: "vc",
-};
+
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
-
-  // Let public pages and public API routes through untouched, regardless of
-  // auth state.
   const isPublicPage = PUBLIC_PAGE_PATHS.includes(pathname);
   // Exact service callback only. Its route independently requires service credentials
   // and an expiring, conversation-bound RS256 delegation (never a browser user ID).
@@ -121,23 +77,38 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   // Attempt to read and verify the session JWT from the request's cookies.
   // Returns null if there's no cookie, or if it fails signature/expiry
-  // verification. Because src/lib/auth.ts's `jwt` callback already stashes
+  // verification. Because src/auth.ts's `jwt` callback already stashes
   // `role` on the token, we get it here for free — no extra database call
   // needed inside the proxy.
   let token = await getToken({
     req: request,
     secret: process.env.NEXTAUTH_SECRET,
   });
-  if (token?.devLogin && !canUseDevSession()) token = null;
+
+  // Reject existing cookies from the removed passwordless test provider.
+  if (token?.devLogin) token = null;
+
+  // Missing or unsupported role claims must authenticate again, not inherit a workspace.
+  const homePath = dashboardForRole(token?.role);
+  if (token && !homePath) token = null;
+
+  // A role name never substitutes for the independent admin flag.
+  if (token && homePath) {
+    if (isAdminWorkspacePath(pathname) || isAdminApiPath(pathname)) {
+      if (token.isAdmin !== true) {
+        return NextResponse.json({ error: "Admin access required." }, { status: 403 });
+      }
+      return NextResponse.next();
+    }
+  }
 
   // Signed in and hitting "/": dispatch to the role's dashboard instead of
   // rendering a generic homepage.
-  if (token && pathname === "/") {
-    const homePath = ROLE_HOME_PATHS[token.role] ?? ROLE_HOME_PATHS.student;
+  if (token && homePath && pathname === "/") {
     return NextResponse.redirect(new URL(homePath, request.url));
   }
 
-  if (token) {
+  if (token && homePath) {
     // Marketplace is students-only — reject/redirect anyone else who
     // navigates there directly (AGENTS.md §9's "Routing" level).
     const isMarketplacePath = MARKETPLACE_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
@@ -145,20 +116,19 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       if (pathname.startsWith("/api/")) {
         return NextResponse.json({ error: "Marketplace is only available to students." }, { status: 403 });
       }
-      return NextResponse.redirect(new URL(ROLE_HOME_PATHS[token.role] ?? "/", request.url));
+      return NextResponse.redirect(new URL(homePath, request.url));
     }
 
     // E-Learning: the role in the URL's "/e-learning/<role>/..." (or
     // "/api/elearning/<role>/...") segment must match the signed-in user's
     // actual role (AGENTS.md §33 — "do not rely on the URL itself for
     // security", enforced here rather than trusted).
-    const elearningMatch = pathname.match(/^\/(?:e-learning|api\/(?:e-learning|elearning))\/([^/]+)/);
-    const requiredRole = elearningMatch ? ELEARNING_ROLE_PATH_SEGMENTS[elearningMatch[1]] : undefined;
+    const requiredRole = academicRoleForPath(pathname) ?? workspaceRoleForPath(pathname);
     if (requiredRole && token.role !== requiredRole) {
       if (pathname.startsWith("/api/")) {
         return NextResponse.json({ error: "You don't have access to this." }, { status: 403 });
       }
-      return NextResponse.redirect(new URL(ROLE_HOME_PATHS[token.role] ?? "/", request.url));
+      return NextResponse.redirect(new URL(homePath, request.url));
     }
 
     // Signed in and hitting anything else: let the request through.
@@ -174,7 +144,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // Not signed in and hitting a page: redirect to /login, remembering where
   // they were trying to go so we can send them back after sign-in.
   const loginUrl = new URL("/login", request.url);
-  loginUrl.searchParams.set("callbackUrl", pathname);
+  loginUrl.searchParams.set("callbackUrl", pathname + request.nextUrl.search);
   return NextResponse.redirect(loginUrl);
 }
 

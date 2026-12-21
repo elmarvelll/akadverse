@@ -6,13 +6,13 @@
 // with every marketplace component (bell, dropdown, etc) via context.
 //
 // Delivery is two-layered: the in-process broadcaster
-// (services/marketplace/notifications/sse-broadcaster.ts) pushes
+// (src/services/marketplace/notifications/sse-broadcaster.ts) pushes
 // immediately when a notification is created on THIS server instance; a
 // short interval poll (every 5s) inside this same connection also checks
 // the DB directly, so a notification created by a request handled on a
 // different instance still arrives within a few seconds. The database
 // stays the single source of truth either way (see
-// services/marketplace/notifications/notification.service.ts) — SSE only
+// src/services/marketplace/notifications/notification.service.ts) — SSE only
 // ever communicates that something changed.
 //
 // Idempotency: both paths funnel through the same send() below, which is
@@ -30,7 +30,7 @@
 import { NextRequest } from "next/server";
 import { getActiveSession } from "@/lib/marketplace-session";
 import { serviceErrorResponse } from "@/lib/controller-helpers";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/database/prisma";
 import { subscribe } from "@/services/marketplace/notifications/sse-broadcaster";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +43,7 @@ export const runtime = "nodejs";
 // and every open connection runs this query on its own timer regardless of
 // whether anything changed, so 5s was needlessly aggressive DB load for
 // what's meant to be a rare-case safety net, not the primary mechanism —
-// see docs/marketplace/decisions/notification-poll-connection-safety.md.
+// see documentation/features/marketplace/decisions/notification-poll-connection-safety.md.
 // Delivery semantics are unchanged: same eventual-delivery guarantee, same
 // dedup, just a longer worst-case delay for the fallback path specifically.
 const POLL_INTERVAL_MS = 20000;
@@ -120,7 +120,7 @@ export async function GET(request: NextRequest) {
       // the DB (e.g. queueing for a pooled connection under load) when the
       // next interval tick fires, that tick is skipped rather than piling
       // another concurrent query onto an already-contended pool — see
-      // docs/marketplace/decisions/notification-poll-connection-safety.md.
+      // documentation/features/marketplace/decisions/notification-poll-connection-safety.md.
       let polling = false;
 
       // Fallback path — see file header. Catches notifications created on
@@ -142,7 +142,7 @@ export async function GET(request: NextRequest) {
         // Temporary diagnostic (see the decision doc above) — wall-clock
         // time for the whole await, to compare against Prisma's own
         // engine-reported query duration (logged separately when
-        // DB_TIMING_DEBUG=1 — see src/lib/prisma.ts) and isolate how much
+        // DB_TIMING_DEBUG=1 — see src/lib/database/prisma.ts) and isolate how much
         // of any slowness is time spent queueing for a pooled connection
         // versus actual query execution. Safe to remove once the pool
         // sizing is confirmed fixed.

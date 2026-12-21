@@ -1,7 +1,7 @@
 // src/app/api/marketplace/deliverer/status/route.controller.ts
 //
 // Controller for GET /api/marketplace/deliverer/status. See
-// services/marketplace/deliverer/get-deliverer-state.ts.
+// src/services/marketplace/deliverer/get-deliverer-state.ts.
 
 import { NextResponse } from "next/server";
 import { runController, requireSessionUserId } from "@/lib/marketplace-controller-helpers";

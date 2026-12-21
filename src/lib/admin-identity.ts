@@ -1,15 +1,5 @@
-// src/lib/admin-identity.ts
-//
-// The one place that decides "this email belongs to the platform admin":
-// the COMPLETE local-part (text before the final "@") must equal
-// ADMIN_EMAIL_LOCAL_PART, compared case-insensitively. No domain is pinned, and
-// a local-part that merely contains the text (e.g. "not-marvelousifezue31")
-// does not match. Server-side only — callers pass the email stored on the
-// authenticated user/JWT, never a client-supplied claim.
-//
-// Admin access itself is still `User.isAdmin` (see src/lib/admin.ts); this
-// helper only feeds that existing flag, so nothing else about roles changes and
-// the account keeps its portal `role` (student/faculty/hod/dapu…).
+// Legacy email-name matcher retained for compatibility.
+// Never use this helper for authorization: User.isAdmin is the database authority.
 
 export const ADMIN_EMAIL_LOCAL_PART = "marvelousifezue31";
 

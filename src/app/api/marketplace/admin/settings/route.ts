@@ -6,7 +6,7 @@
 // ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { getAdminSettings, updateAdminSettings } from "./route.controller";
+import { getAdminSettings, updateAdminSettings } from "@/app/api/marketplace/admin/settings/route.controller";
 
 export async function GET() {
   return getAdminSettings();

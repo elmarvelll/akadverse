@@ -4,7 +4,7 @@
 // POST            -> creates a central (Marketplace) delivery slot.
 
 import { NextRequest } from "next/server";
-import { getSlots, postCentralSlot } from "../route.controller";
+import { getSlots, postCentralSlot } from "@/app/api/marketplace/admin/delivery-roster/route.controller";
 
 export async function GET(request: NextRequest) {
   return getSlots(request);

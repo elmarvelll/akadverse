@@ -3,7 +3,7 @@
 // Controller for POST .../orders/[orderId]/drop-off — the seller's side of
 // the Seller -> Coordinator handoff (step 1: request the handoff, get
 // issued an OTP to show the coordinator). See
-// services/marketplace/order/initiate-order-dropoff.ts. The coordinator's
+// src/services/marketplace/order/initiate-order-dropoff.ts. The coordinator's
 // side (verifying that OTP) is a separate admin route — see
 // src/app/api/marketplace/admin/dropoffs/[orderId]/confirm/route.controller.ts.
 

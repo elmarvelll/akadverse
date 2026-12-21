@@ -1,7 +1,7 @@
 // .../admin/users/[userId]/promote/route.controller.ts
 //
 // Controller for POST .../users/[userId]/promote. See
-// services/marketplace/admin/promote-user-to-admin.ts.
+// src/services/marketplace/admin/promote-user-to-admin.ts.
 //
 // Security note: the target user id comes from the URL; the requesting
 // admin's identity comes only from requireAdmin()'s server-side session

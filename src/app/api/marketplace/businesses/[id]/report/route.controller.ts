@@ -2,7 +2,7 @@
 //
 // Controller for POST .../businesses/[id]/report — buyer-facing, not
 // owner-scoped (any signed-in user can report any business). See
-// services/marketplace/business/report-business.ts.
+// src/services/marketplace/business/report-business.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody, requireSessionUserId } from "@/lib/marketplace-controller-helpers";

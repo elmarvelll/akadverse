@@ -2,7 +2,7 @@
 //
 // Controllers for one date's availability override — close a specific date
 // or open an extra one, without touching the weekly rule. See
-// services/marketplace/vendor/capacity/vendor-delivery-schedule.ts.
+// src/services/marketplace/vendor/capacity/vendor-delivery-schedule.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

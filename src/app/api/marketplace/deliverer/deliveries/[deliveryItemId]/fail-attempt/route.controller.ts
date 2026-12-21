@@ -1,11 +1,11 @@
 // .../deliveries/[deliveryItemId]/fail-attempt/route.controller.ts
 //
 // Controller for POST .../fail-attempt. See
-// services/marketplace/delivery/report-failed-attempt.ts.
+// src/services/marketplace/delivery/report-failed-attempt.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
-import { requireDelivererId } from "../../../shared/require-deliverer";
+import { requireDelivererId } from "@/app/api/marketplace/deliverer/shared/require-deliverer";
 import { reportFailedAttempt as reportFailedAttemptAction } from "@/services/marketplace/delivery/report-failed-attempt";
 
 export async function reportFailedAttempt(deliveryItemId: string, request: NextRequest): Promise<NextResponse> {

@@ -1,7 +1,7 @@
 // src/app/api/marketplace/cart/[itemId]/route.controller.ts
 //
 // Controller for PATCH/DELETE /api/marketplace/cart/[itemId]. See
-// services/marketplace/cart/{update-cart-item-quantity,remove-cart-item}.ts.
+// src/services/marketplace/cart/{update-cart-item-quantity,remove-cart-item}.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody, requireSessionUserId } from "@/lib/marketplace-controller-helpers";

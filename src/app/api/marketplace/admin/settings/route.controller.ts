@@ -1,7 +1,7 @@
 // src/app/api/marketplace/admin/settings/route.controller.ts
 //
 // Controller for GET/PUT /api/marketplace/admin/settings. See
-// services/marketplace/admin/shared/marketplace-settings.ts.
+// src/services/marketplace/admin/shared/marketplace-settings.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
@@ -14,7 +14,7 @@ interface UpdateSettingsBody {
   handoffWindowStart?: string;
   handoffWindowEnd?: string;
   dropoffLocation?: string | null;
-  // School Vendor fields — see services/marketplace/admin/shared/marketplace-settings.ts.
+  // School Vendor fields — see src/services/marketplace/admin/shared/marketplace-settings.ts.
   dropoffLocationName?: string | null;
   dropoffLocationInstructions?: string | null;
   dropoffLocationActive?: boolean;

@@ -1,7 +1,7 @@
 // src/types/next-auth.d.ts
 //
 // NextAuth's built-in `Session` and `JWT` types don't know about the custom
-// fields we attach in the `jwt`/`session` callbacks (src/lib/auth.ts): `id`,
+// fields we attach in the `jwt`/`session` callbacks (src/auth.ts): `id`,
 // `role` (for role-based home-route redirects, see src/proxy.ts),
 // `firstName` (so the dashboard can greet the user without a second fetch —
 // see src/context/AuthContext.tsx), and `isAdmin` (Marketplace admin
@@ -32,7 +32,6 @@ declare module "next-auth" {
 declare module "next-auth/jwt" {
   interface JWT {
     institutionId?: string | null;
-    devLogin?: boolean;
     id: string;
     firstName: string;
     role: Role;

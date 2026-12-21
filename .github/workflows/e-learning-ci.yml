@@ -3,15 +3,15 @@ name: e-learning CI
 on:
   push:
     paths:
-      - "services/e-learning/**"
+      - "src/services/e-learning/**"
   pull_request:
     paths:
-      - "services/e-learning/**"
+      - "src/services/e-learning/**"
 
 jobs:
   security-scan:
     uses: ./.github/workflows/shared/snyk-scan-template.yml
     with:
-      working-directory: services/e-learning
+      working-directory: src/services/e-learning
     secrets:
       SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}

@@ -2,11 +2,11 @@
 //
 // POST { reason } -> the student couldn't be reached. Same per-item rule as
 // before (first failure schedules a retry, second cancels and refunds). See
-// services/marketplace/vendor-delivery/handover/booking-delivery.ts.
+// src/services/marketplace/vendor-delivery/handover/booking-delivery.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
-import { requireDelivererId } from "../../../shared/require-deliverer";
+import { requireDelivererId } from "@/app/api/marketplace/deliverer/shared/require-deliverer";
 import { reportBookingFailedAttempt } from "@/services/marketplace/vendor-delivery/handover/booking-delivery";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ bookingId: string }> }) {

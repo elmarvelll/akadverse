@@ -1,7 +1,7 @@
 // .../admin/deliveries/ready-items/route.controller.ts
 //
 // Controller for GET .../ready-items. See
-// services/marketplace/delivery/list-ready-items.ts.
+// src/services/marketplace/delivery/list-ready-items.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

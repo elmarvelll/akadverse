@@ -1,5 +1,5 @@
 // POST .../admin/users/[userId]/unblock -> admin lifts a user block.
-// See services/marketplace/admin/block-user.ts.
+// See src/services/marketplace/admin/block-user.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

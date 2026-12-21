@@ -3,7 +3,7 @@
 // GET -> the signed-in deliverer's own upcoming roster schedule. Thin
 // route — see ./route.controller.ts.
 
-import { getMyRoster } from "./route.controller";
+import { getMyRoster } from "@/app/api/marketplace/deliverer/roster/route.controller";
 
 export async function GET() {
   return getMyRoster();

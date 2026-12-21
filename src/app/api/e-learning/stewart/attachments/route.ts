@@ -3,11 +3,11 @@ import { NextResponse } from "next/server";
 import { badRequest } from "@/lib/service-error";
 import { STEWART_MAX_ATTACHMENT_BYTES } from "@/lib/stewart/config";
 import { AiServiceError } from "@/services/e-learning/ai-ingest/client";
-import { attachmentContext } from "@/services/e-learning/student/stewart/attachment-context";
-import { AttachmentError, removeAttachment, storeAttachment } from "@/services/e-learning/student/stewart/attachment-store";
-import { validateAttachment } from "@/services/e-learning/student/stewart/validate-attachment";
-import { enforceRateLimit } from "@/services/e-learning/student/stewart/rate-limit";
-import { boundedStewartRequest, requireStewartStudent, stewartErrorResponse } from "../shared";
+import { attachmentContext } from "@/services/e-learning/stuwart/attachment-context";
+import { AttachmentError, removeAttachment, storeAttachment } from "@/services/e-learning/stuwart/attachment-store";
+import { validateAttachment } from "@/services/e-learning/stuwart/validate-attachment";
+import { enforceRateLimit } from "@/services/e-learning/stuwart/rate-limit";
+import { boundedStewartRequest, requireStewartStudent, stewartErrorResponse } from "@/app/api/e-learning/stewart/shared";
 
 export const maxDuration = 60;
 function uploadError(error: unknown) {

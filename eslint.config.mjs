@@ -10,7 +10,7 @@ const eslintConfig = defineConfig([
     rules: {
       "no-restricted-syntax": ["error", {
         selector: "JSXOpeningElement[name.name='select']",
-        message: "Use <Dropdown> from @/app/components/dropdown instead of the browser's <select>.",
+        message: "Use <Dropdown> from @/components/dropdown instead of the browser's <select>.",
       }],
     },
   },

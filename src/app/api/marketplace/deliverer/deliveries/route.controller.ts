@@ -1,11 +1,11 @@
 // src/app/api/marketplace/deliverer/deliveries/route.controller.ts
 //
 // Controller for GET /api/marketplace/deliverer/deliveries. See
-// services/marketplace/delivery/list-assigned-delivery-items.ts.
+// src/services/marketplace/delivery/list-assigned-delivery-items.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";
-import { requireDelivererId } from "../shared/require-deliverer";
+import { requireDelivererId } from "@/app/api/marketplace/deliverer/shared/require-deliverer";
 import { listAssignedDeliveryItems } from "@/services/marketplace/delivery/list-assigned-delivery-items";
 
 export async function listDeliveries(): Promise<NextResponse> {

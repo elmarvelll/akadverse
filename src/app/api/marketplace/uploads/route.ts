@@ -5,7 +5,7 @@
 // src/proxy.ts. Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { upload } from "./route.controller";
+import { upload } from "@/app/api/marketplace/uploads/route.controller";
 
 export async function POST(request: NextRequest) {
   return upload(request);

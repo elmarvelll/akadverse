@@ -1,0 +1,5 @@
+# Tenant enforcement
+
+Institutional identity belongs to the Core database. requireAcademicMembership reloads the user role and membership and applies the existing legacy-workspace availability policy. academicDatabaseForUser additionally validates the fresh role, active verified membership, approved institution and ready academic workspace, then provides a scoped Prisma extension. scopeAcademicQuery retains model ownership filters and rejects unsupported/raw access. Identity references in academic writes are checked against active institution membership.
+
+This refactor preserves those separate existing paths. It does not claim to retrofit every legacy academic service onto the tenant extension. Existing legacy-workspace restrictions and multi-institution test coverage remain significant audit topics. HOD department, faculty assignment, student registration and document-access checks remain in services. No database model, ownership JSON or migration definition was intentionally changed.

@@ -1,7 +1,7 @@
 // .../orders/[id]/dispute/route.controller.ts
 //
 // Controller for POST .../orders/[id]/dispute — buyer-owned-order only.
-// See services/marketplace/order/dispute-order.ts.
+// See src/services/marketplace/order/dispute-order.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody, requireSessionUserId } from "@/lib/marketplace-controller-helpers";

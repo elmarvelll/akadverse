@@ -1,7 +1,7 @@
 // src/types/search.ts
 //
 // Shared shape for GET /api/marketplace/search/products, consumed by the
-// Explore page (src/app/studashboard/marketplace/explore/page.tsx) when a
+// Explore page (src/features/marketplace/customer/explore/views/PageView.tsx) when a
 // search/filter is active.
 
 export interface ProductSearchResult {

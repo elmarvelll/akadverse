@@ -1,0 +1,13 @@
+# Role-aware Google signup
+
+New verified Google identities can select Student, Faculty, HOD, or DAPU and an approved active institution. The Google identity token contains the verified email and names, not an authoritative role or institution. Existing Google sign-in continues to accept existing accounts of any supported role after Google verifies the email.
+
+The shared `/api/signup/google-context` endpoint validates the identity token and compares its email with the selected institution's current domain for the selected role. Exact role overrides take precedence over the default domain. Both student and staff signup start APIs independently validate the same domain rule, using the token email rather than a browser-supplied email/local part. OTP verification rechecks the current institution and domain configuration from the database.
+
+Google staff signup uses the existing staff OTP flow and records `authMethod: google` with no password hash. After verification, the account has an empty password and signs in through Google, not credentials. Requested academic profiles are created when E-Learning is enabled, following the existing department ownership and HOD uniqueness checks. Google authentication does not approve a staff role or set `isAdmin`; the current pending-staff role behavior remains unchanged.
+
+The signup role picker remains available with a Google token. Staff forms fetch the role-validated identity, prefill names, show the verified email read-only, and omit password entry. Invalid or incompatible identities show the server's error, while the user can change their selected role or institution. Following successful OTP verification, staff Google users resume Google sign-in.
+
+Google signup token utilities now live under `src/services/auth/google-signup/`. The old student import is a compatibility re-export. The reader also accepts previously issued student-purpose identity tokens for their remaining validity period; identity/domain checks apply equally. The old student-only identity endpoint remains available for compatibility, but current forms use the guarded shared endpoint.
+
+Automated coverage includes all four role choices, domain mismatches between every role pair, default-domain fallback, invalid/expired/wrong-purpose tokens, current institution status, configuration changes before OTP verification, Google staff accounts without passwords, requested staff profiles, and existing Google logins. Test accounts, institution ownership, provider secrets, and production data were not modified. Existing academic ownership setup remains required for Faculty/HOD profile creation.

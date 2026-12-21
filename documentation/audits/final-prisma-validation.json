@@ -1,0 +1,14 @@
+[
+  {
+    "schema": "prisma/schema.prisma",
+    "exitCode": 0
+  },
+  {
+    "schema": "prisma/elearning/schema.prisma",
+    "exitCode": 0
+  },
+  {
+    "schema": "prisma/marketplace-runtime/schema.prisma",
+    "exitCode": 0
+  }
+]

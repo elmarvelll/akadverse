@@ -1,6 +1,6 @@
 // src/lib/service-error.ts
 //
-// The one error type every services/marketplace/** function throws instead
+// The one error type every src/services/marketplace/** function throws instead
 // of building a NextResponse itself — services stay framework-agnostic
 // (no next/server import), and every API controller catches ServiceError
 // via src/lib/controller-helpers.ts#serviceErrorResponse to turn it into

@@ -1,7 +1,7 @@
 // src/app/api/webhooks/paystack/route.controller.ts
 //
 // Controller for POST /api/webhooks/paystack. See
-// services/marketplace/payment/{is-valid-paystack-signature,handle-paystack-event}.ts.
+// src/services/marketplace/payment/{is-valid-paystack-signature,handle-paystack-event}.ts.
 //
 // Responses: 401 bad/missing signature · 400 unparseable body · 200 handled
 // or ignored · 503 when the payment's state couldn't be established (Paystack

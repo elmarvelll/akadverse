@@ -1,7 +1,7 @@
 // .../admin/users/[userId]/revoke-admin/route.controller.ts
 //
 // Controller for POST .../users/[userId]/revoke-admin. See
-// services/marketplace/admin/revoke-admin.ts.
+// src/services/marketplace/admin/revoke-admin.ts.
 //
 // Same identity guarantees as the promote route: the target user id comes
 // from the URL, the requesting admin comes only from requireAdmin()'s

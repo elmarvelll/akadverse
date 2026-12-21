@@ -1,0 +1,50 @@
+[
+  {
+    "database": "core",
+    "query": "approved institution list",
+    "planningMs": 0.165,
+    "executionMs": 0.058,
+    "actualRows": 1,
+    "rootNode": "Limit"
+  },
+  {
+    "database": "core",
+    "query": "institution selection",
+    "planningMs": 0.076,
+    "executionMs": 0.036,
+    "actualRows": 1,
+    "rootNode": "Index Scan"
+  },
+  {
+    "database": "core",
+    "query": "role domains",
+    "planningMs": 0.067,
+    "executionMs": 0.033,
+    "actualRows": 4,
+    "rootNode": "Seq Scan"
+  },
+  {
+    "database": "elearning",
+    "query": "colleges",
+    "planningMs": 0.535,
+    "executionMs": 0.26,
+    "actualRows": 4,
+    "rootNode": "Index Scan"
+  },
+  {
+    "database": "elearning",
+    "query": "departments",
+    "planningMs": 0.177,
+    "executionMs": 0.321,
+    "actualRows": 5,
+    "rootNode": "Sort"
+  },
+  {
+    "database": "elearning",
+    "query": "programmes",
+    "planningMs": 3.297,
+    "executionMs": 0.14,
+    "actualRows": 3,
+    "rootNode": "Sort"
+  }
+]

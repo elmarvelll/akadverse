@@ -1,7 +1,7 @@
 // .../admin/businesses/[businessId]/reject-verification/route.controller.ts
 //
 // Controller for POST .../reject-verification. See
-// services/marketplace/admin/reject-verification-request.ts.
+// src/services/marketplace/admin/reject-verification-request.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

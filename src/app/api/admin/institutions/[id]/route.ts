@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { readJsonBody, runController } from "@/lib/controller-helpers";
 import { assertSameOrigin, requireInstitutionAdmin, updateInstitution } from "@/services/institutions/admin";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/database/prisma";
 import { notFound } from "@/lib/service-error";
 type Context = { params: Promise<{ id: string }> };
 export async function GET(_request: Request, context: Context) {

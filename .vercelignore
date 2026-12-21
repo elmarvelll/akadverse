@@ -28,3 +28,9 @@ akadverse-productivity-ai/.pytest_cache/
 **/playwright/.auth/
 **/user-data-dir/
 **/browser-check-profile/
+
+dev/tests/
+dev/tools/
+dev/seed/
+documentation/
+dev/services/

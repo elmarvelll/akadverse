@@ -1,7 +1,7 @@
 // src/app/api/marketplace/uploads/route.controller.ts
 //
 // Controller for POST /api/marketplace/uploads. See
-// services/marketplace/uploads/upload.service.ts.
+// src/services/marketplace/uploads/upload.service.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, requireSession } from "@/lib/marketplace-controller-helpers";

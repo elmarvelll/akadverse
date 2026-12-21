@@ -4,7 +4,7 @@
 // see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { listAllReports } from "./route.controller";
+import { listAllReports } from "@/app/api/marketplace/admin/reports/route.controller";
 
 export async function GET(request: NextRequest) {
   return listAllReports(request);

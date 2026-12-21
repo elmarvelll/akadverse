@@ -1,7 +1,7 @@
 // .../admin/businesses/[businessId]/verify/route.controller.ts
 //
 // Controller for POST .../verify. See
-// services/marketplace/admin/verify-business.ts.
+// src/services/marketplace/admin/verify-business.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

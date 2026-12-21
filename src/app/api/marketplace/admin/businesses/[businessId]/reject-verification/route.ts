@@ -4,7 +4,7 @@
 // route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { rejectVerification } from "./route.controller";
+import { rejectVerification } from "@/app/api/marketplace/admin/businesses/[businessId]/reject-verification/route.controller";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ businessId: string }> }) {
   const { businessId } = await params;

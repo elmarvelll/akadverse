@@ -4,7 +4,7 @@
 // ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { deleteAssignment } from "./route.controller";
+import { deleteAssignment } from "@/app/api/marketplace/admin/vendor-delivery/roster/[assignmentId]/route.controller";
 
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ assignmentId: string }> }) {
   const { assignmentId } = await params;

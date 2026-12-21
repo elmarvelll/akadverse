@@ -4,7 +4,7 @@
 // ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { getPublicProduct } from "./route.controller";
+import { getPublicProduct } from "@/app/api/marketplace/products/[id]/route.controller";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

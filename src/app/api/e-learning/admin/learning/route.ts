@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { unstable_rethrow } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
-import { elearningDb } from "@/lib/db/elearning";
+import { elearningDb } from "@/lib/database/elearning";
 import { ServiceError } from "@/lib/service-error";
-import { boundedStewartRequest } from "../../stewart/shared";
+import { boundedStewartRequest } from "@/app/api/e-learning/stewart/shared";
 import { requireLearning } from "@/services/e-learning/learning-ai/lessons";
 import { json } from "@/services/e-learning/learning-ai/plans";
 import { dirtySnapshot } from "@/services/e-learning/learning-ai/snapshot";

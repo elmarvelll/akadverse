@@ -1,19 +1,19 @@
 // src/app/api/marketplace/checkout/initialize/route.controller.ts
 //
 // Controller for POST /api/marketplace/checkout/initialize. See
-// services/marketplace/checkout/create-orders-for-checkout.ts.
+// src/services/marketplace/checkout/create-orders-for-checkout.ts.
 //
 // Initializing a checkout reserves stock and records a payment attempt; it
 // never marks anything paid. The response carries the Paystack publishable
 // key for the SAME mode (test/live) the server will verify in, so the browser
-// popup and the server can't disagree (see src/lib/external/paystack.ts).
+// popup and the server can't disagree (see src/lib/payments/paystack.client.ts).
 
 import { NextRequest, NextResponse } from "next/server";
 import { getActiveSession } from "@/lib/marketplace-session";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
 import { getCheckoutSummary } from "@/services/marketplace/checkout/get-checkout-summary";
 import { ServiceError, unauthorized, badRequest } from "@/lib/service-error";
-import { getPaystackPublicKey } from "@/lib/external/paystack";
+import { getPaystackPublicKey } from "@/lib/payments/paystack.client";
 import { createOrdersForCheckout, EmptyCartError } from "@/services/marketplace/checkout/create-orders-for-checkout";
 import { reconcileUserPendingCheckouts } from "@/services/marketplace/checkout/reconcile-user-pending-checkouts";
 import { scheduleCheckoutBackgroundWork } from "@/lib/schedule-checkout-background";

@@ -6,7 +6,7 @@ import { revisionReadiness } from "@/services/e-learning/revision-questions/read
 import { ServiceError } from "@/lib/service-error";
 import { RevisionWebhookError } from "@/services/e-learning/revision-questions/errors";
 import { sourceFingerprint, sourceSnapshot, workspaceEnabled } from "@/services/e-learning/revision-questions/eligibility";
-import { elearningDb } from "@/lib/db/elearning";
+import { elearningDb } from "@/lib/database/elearning";
 const headers = { "Cache-Control": "private, no-store" };
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

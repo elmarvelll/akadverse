@@ -1,7 +1,7 @@
 // .../orders/[orderId]/items/[itemId]/refund/route.controller.ts
 //
 // Controller for POST .../refund. See
-// services/marketplace/admin/vendor-delivery/refund-vendor-item.ts.
+// src/services/marketplace/admin/vendor-delivery/refund-vendor-item.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

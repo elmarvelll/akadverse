@@ -1,7 +1,7 @@
 // .../fines/[fineId]/verify/route.controller.ts
 //
 // Controller for POST .../fines/[fineId]/verify. See
-// services/marketplace/fines/verify-fine-payment.ts.
+// src/services/marketplace/fines/verify-fine-payment.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

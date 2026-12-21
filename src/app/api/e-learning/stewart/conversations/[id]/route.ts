@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { deleteConversation, getConversation } from "@/services/e-learning/student/stewart/conversations";
-import { requireStewartStudent, stewartErrorResponse } from "../../shared";
+import { deleteConversation, getConversation } from "@/services/e-learning/stuwart/conversations";
+import { requireStewartStudent, stewartErrorResponse } from "@/app/api/e-learning/stewart/shared";
 export const maxDuration = 120;
 const headers = { "Cache-Control": "no-store" };
 export async function GET(req: Request, context: { params: Promise<{ id: string }> }) {

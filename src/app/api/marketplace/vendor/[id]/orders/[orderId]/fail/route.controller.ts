@@ -1,7 +1,7 @@
 // .../vendor/[id]/orders/[orderId]/fail/route.controller.ts
 //
 // Controller for POST .../fail — vendor's "X — couldn't fulfill" control
-// (spec §11). See services/marketplace/vendor/order/mark-vendor-order-failed.ts.
+// (spec §11). See src/services/marketplace/vendor/order/mark-vendor-order-failed.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

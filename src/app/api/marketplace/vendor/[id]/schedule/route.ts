@@ -5,7 +5,7 @@
 // delivery weekdays ([] = every day). Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { getSchedule, putWeekdays } from "./route.controller";
+import { getSchedule, putWeekdays } from "@/app/api/marketplace/vendor/[id]/schedule/route.controller";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -1,9 +1,9 @@
 // src/lib/schedule-checkout-background.ts
 //
-// Schedules services/marketplace/checkout/shared/checkout-background.ts to run
+// Schedules src/services/marketplace/checkout/shared/checkout-background.ts to run
 // AFTER the current response has been sent (next/server's after()), so
 // delivering queued emails and sweeping expired reservations never slows a
-// checkout request down. Lives here, not in services/, because services stay
+// checkout request down. Lives here, not in src/services/, because services stay
 // free of next/server imports (see src/lib/service-error.ts's header).
 //
 // If after() isn't available (called outside a request scope — a test or a

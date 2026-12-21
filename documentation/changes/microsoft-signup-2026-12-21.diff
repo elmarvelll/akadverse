@@ -1,0 +1,1099 @@
+diff --git a/.env.example b/.env.example
+--- a/.env.example
++++ b/.env.example
+@@ -36,7 +36,8 @@
+ MARKETPLACE_VENDOR_BRIEFING_ENABLED=false
+ 
+ # Optional "Continue with Microsoft" (Entra ID app registration, redirect URI <origin>/api/auth/callback/azure-ad).
+-# Must be the university's tenant ID — "common"/"organizations"/"consumers" are refused. Signs existing accounts in only.
++# Must be the university tenant GUID; "common"/"organizations"/"consumers" are refused.
++# Enable email + xms_edov optional ID-token claims in Entra. Existing accounts sign in; new identities complete role-aware signup + OTP.
+ AZURE_AD_CLIENT_ID=
+ AZURE_AD_CLIENT_SECRET=
+ AZURE_AD_TENANT_ID=
+diff --git a/dev/tests/auth/microsoft-role-signup.test.ts b/dev/tests/auth/microsoft-role-signup.test.ts
+new file mode 100644
+--- /dev/null
++++ b/dev/tests/auth/microsoft-role-signup.test.ts
+@@ -0,0 +1,186 @@
++import "../helpers/env";
++import { before, beforeEach, it, mock } from "node:test";
++import assert from "node:assert/strict";
++import { encode } from "next-auth/jwt";
++import type { Profile } from "next-auth";
++
++type Role = "student" | "faculty" | "hod" | "dapu";
++const tenantId = "11111111-2222-3333-4444-555555555555";
++process.env.AZURE_AD_TENANT_ID = tenantId;
++process.env.AZURE_AD_CLIENT_ID = "test-microsoft-client";
++process.env.AZURE_AD_CLIENT_SECRET = "test-microsoft-secret";
++const microsoftProfile = (verified: boolean, email = "verified@faculty.example.test"): Profile => ({ sub: "subject-a", oid: "object-a", tid: tenantId, email, name: "Microsoft Identity", xms_edov: verified } as Profile);
++const roles: Role[] = ["student", "faculty", "hod", "dapu"];
++const domains = { student: "students.example.test", faculty: "faculty.example.test", hod: "hod.example.test", dapu: "dapu.example.test" };
++const users = new Map<string, Record<string, unknown>>();
++const members = new Map<string, Record<string, unknown>>();
++let institution = makeInstitution();
++function makeInstitution() { return { id: "institution-a", isApproved: true, isActive: true, elearningEnabled: false, defaultDomain: "university.example.test", roleDomains: roles.map(role => ({ role, customDomain: domains[role] })) }; }
++let issued: Record<string, unknown> | null = null;
++let pending: Record<string, unknown> = {};
++let issueCount = 0;
++mock.module("@/lib/database/prisma", { namedExports: { prisma: {
++  institution: { findUnique: async ({ where }: { where: { id: string } }) => where.id === institution.id ? institution : null },
++  user: {
++    findUnique: async ({ where }: { where: { email?: string; id?: string } }) => where.id ? users.get(where.id) ?? null : [...users.values()].find(user => user.email === where.email) ?? null,
++    create: async ({ data }: { data: Record<string, unknown> & { id: string } }) => { users.set(data.id, data); return data; },
++    deleteMany: async ({ where }: { where: { id: string } }) => { users.delete(where.id); members.delete(where.id); return { count: 1 }; },
++  },
++  institutionMembership: {
++    findUnique: async ({ where }: { where: { userId: string } }) => members.get(where.userId) ?? null,
++    upsert: async ({ create }: { create: Record<string, unknown> & { userId: string } }) => { const row = { ...create, isActive: true }; members.set(create.userId, row); return row; },
++  },
++  pendingSignup: { deleteMany: async () => ({ count: 1 }) },
++} } });
++mock.module("@/lib/database/elearning", { namedExports: { elearningDb: {
++  studentProfile: { findUnique: async () => null },
++} } });
++mock.module("@/services/auth/signup-otp/issue-signup-otp", { namedExports: { issueSignupOtp: async (email: string, details: Record<string, unknown>) => {
++  issueCount++; issued = { email, ...details }; pending = { id: "pending-a", ...issued };
++  return { pendingId: "pending-a", email };
++} } });
++mock.module("@/services/auth/signup-otp/claim-signup-otp", { namedExports: { claimSignupOtp: async () => ({ pending, release: async () => ({ count: 1 }) }) } });
++let createToken: typeof import("@/services/auth/microsoft-signup/microsoft-signup-token").createMicrosoftSignupToken;
++let readToken: typeof import("@/services/auth/microsoft-signup/microsoft-signup-token").readMicrosoftSignupToken;
++let startStaff: typeof import("@/services/auth/staff-signup/start-staff-signup").startStaffSignup;
++let verifyStaff: typeof import("@/services/auth/staff-signup/verify-staff-signup").verifyStaffSignup;
++let startStudent: typeof import("@/services/auth/student-signup/start-student-signup").startStudentSignup;
++let verifyStudent: typeof import("@/services/auth/student-signup/verify-student-signup").verifyStudentSignup;
++let context: typeof import("@/app/api/signup/microsoft-context/route").GET;
++let options: typeof import("@/auth").authOptions;
++before(async () => {
++  ({ createMicrosoftSignupToken: createToken, readMicrosoftSignupToken: readToken } = await import("@/services/auth/microsoft-signup/microsoft-signup-token"));
++  ({ startStaffSignup: startStaff } = await import("@/services/auth/staff-signup/start-staff-signup"));
++  ({ verifyStaffSignup: verifyStaff } = await import("@/services/auth/staff-signup/verify-staff-signup"));
++  ({ startStudentSignup: startStudent } = await import("@/services/auth/student-signup/start-student-signup"));
++  ({ verifyStudentSignup: verifyStudent } = await import("@/services/auth/student-signup/verify-student-signup"));
++  ({ GET: context } = await import("@/app/api/signup/microsoft-context/route"));
++  ({ authOptions: options } = await import("@/auth"));
++});
++beforeEach(() => { users.clear(); members.clear(); institution = makeInstitution(); issued = null; pending = {}; issueCount = 0; });
++const identity = (role: Role) => ({ tenantId, objectId: "object-a", email: `verified@${domains[role]}`, firstName: "Microsoft", lastName: "Identity" });
++async function start(role: Role, microsoftToken: string) {
++  if (role === "student") return startStudent({ institutionId: institution.id, firstName: "", lastName: "", microsoftToken, matricNumber: "", collegeId: "", departmentId: "", programmeId: "", level: 0 });
++  return startStaff({ institutionId: institution.id, accountType: role, firstName: "", lastName: "", microsoftToken, localPart: "attacker", password: "must-not-be-used" });
++}
++for (const role of roles) it(`accepts a verified Microsoft identity matching the selected ${role} domain`, async () => {
++  const result = await start(role, await createToken(identity(role)));
++  assert.equal(result.email, identity(role).email);
++  assert.equal(issued!.authMethod, "microsoft"); assert.equal(issued!.passwordHash, null);
++  assert.equal(issued!.role, role); assert.equal(issued!.firstName, "Microsoft"); assert.equal(issueCount, 1);
++  assert.equal(users.size, 0, "Microsoft identity alone must not create an account before OTP");
++});
++it("rejects every incompatible email/role combination before issuing an OTP", async () => {
++  for (const emailRole of roles) for (const selectedRole of roles) if (emailRole !== selectedRole) {
++    await assert.rejects(start(selectedRole, await createToken(identity(emailRole))));
++  }
++  assert.equal(issueCount, 0); assert.equal(users.size, 0);
++});
++it("uses the current default domain when a role has no override", async () => {
++  institution.roleDomains = [];
++  const token = await createToken({ tenantId, objectId: "object-a", email: "verified@university.example.test", firstName: "Microsoft", lastName: "Identity" });
++  for (const role of roles) assert.equal((await start(role, token)).email, "verified@university.example.test");
++});
++it("rejects invalid, expired or unrelated-purpose Microsoft tokens", async () => {
++  const wrongPurpose = await encode({ secret: process.env.NEXTAUTH_SECRET!, token: { purpose: "not-signup", ...identity("faculty") } as never });
++  const expired = await encode({ secret: process.env.NEXTAUTH_SECRET!, maxAge: -120, token: { purpose: "microsoft-signup", ...identity("faculty") } as never });
++  for (const token of ["invalid", wrongPurpose, expired]) await assert.rejects(start("faculty", token));
++  assert.equal(issueCount, 0);
++});
++it("validates shared Microsoft context against current institution status and role domains", async () => {
++  const token = await createToken(identity("faculty"));
++  const request = (role: string, id = institution.id) => new Request(`https://akadverse.test/api/signup/microsoft-context?${new URLSearchParams({ token, role, institutionId: id })}`);
++  const success = await context(request("faculty"));
++  assert.equal(success.status, 200); assert.equal(success.headers.get("cache-control"), "no-store");
++  assert.equal((await success.json()).email, identity("faculty").email);
++  for (const role of ["student", "hod", "dapu", "super_admin", "admin"]) assert.equal((await context(request(role))).status, 400);
++  assert.equal((await context(request("faculty", "missing"))).status, 403);
++  institution.isActive = false; assert.equal((await context(request("faculty"))).status, 403);
++});
++it("rechecks domain changes during OTP verification", async () => {
++  await start("faculty", await createToken(identity("faculty")));
++  institution.roleDomains = institution.roleDomains.map(item => item.role === "faculty" ? { ...item, customDomain: "changed.example.test" } : item);
++  await assert.rejects(verifyStaff("pending-a", "123456")); assert.equal(users.size, 0);
++});
++for (const role of ["faculty", "hod", "dapu"] as const) it(`completes ${role} Microsoft OTP signup without a password or automatic staff approval`, async () => {
++  await start(role, await createToken(identity(role)));
++  const result = await verifyStaff("pending-a", "123456");
++  const user = users.get(result.userId)!;
++  assert.equal(user.email, identity(role).email); assert.equal(user.password, "");
++  assert.equal(user.role, "student"); assert.equal(user.isAdmin, false);
++  assert.equal(members.get(result.userId)!.requestedRole, role);
++});
++it("allows existing users of all roles to sign in with verified Microsoft email", async () => {
++  for (const role of roles) {
++    const email = identity(role).email;
++    users.set(role, { id: role, email, role, isAdmin: false });
++    assert.equal(await options.callbacks!.signIn!({ user: { id: role, email }, account: { provider: "azure-ad", providerAccountId: role, type: "oauth" }, profile: microsoftProfile(true, email) }), true);
++  }
++  assert.equal(await options.callbacks!.signIn!({ user: { id: "faculty", email: identity("faculty").email }, account: { provider: "azure-ad", providerAccountId: "faculty", type: "oauth" }, profile: microsoftProfile(false, identity("faculty").email) }), "/signup?error=microsoft_unverified");
++});
++it("redirects a new verified staff Microsoft identity to role selection instead of creating it", async () => {
++  const result = await options.callbacks!.signIn!({ user: { id: "new-microsoft", email: identity("hod").email, name: "Microsoft Identity" }, account: { provider: "azure-ad", providerAccountId: "new-microsoft", type: "oauth" }, profile: microsoftProfile(true, identity("hod").email) });
++  assert.equal(typeof result, "string");
++  const token = new URL(String(result), "https://akadverse.test").searchParams.get("microsoft")!;
++  assert.equal((await readToken(token)).email, identity("hod").email); assert.equal(users.size, 0);
++});
++
++it("uses only verified ID-token claims for existing Microsoft account matching", async () => {
++  const email = identity("faculty").email;
++  users.set("faculty", { id: "faculty", email, role: "faculty" });
++  const user = { id: "callback", email: "attacker@other.example.test" };
++  assert.equal(await options.callbacks!.signIn!({ user, account: { provider: "azure-ad", providerAccountId: "object-a", type: "oauth" }, profile: microsoftProfile(true, email) }), true);
++  assert.equal(user.email, email);
++});
++it("rejects missing verification, username-only, wrong-tenant and malformed Microsoft claims", async () => {
++  const { verifiedMicrosoftIdentity } = await import("@/services/auth/microsoft-signup/microsoft-identity");
++  const valid = microsoftProfile(true, identity("student").email) as Record<string, unknown>;
++  assert.equal(verifiedMicrosoftIdentity(valid)?.email, identity("student").email);
++  for (const altered of [
++    { xms_edov: false }, { xms_edov: undefined, email_verified: true }, { xms_edov: "true" },
++    { email: undefined, preferred_username: identity("student").email }, { email: "not-an-email" },
++    { tid: "another-tenant" }, { tid: undefined }, { oid: "" }, { sub: "" },
++  ]) {
++    const profile = { ...valid, ...altered };
++    assert.equal(verifiedMicrosoftIdentity(profile), null);
++    assert.equal(await options.callbacks!.signIn!({ user: { id: "callback", email: identity("student").email }, account: { provider: "azure-ad", providerAccountId: "object-a", type: "oauth" }, profile }), "/signup?error=microsoft_unverified");
++  }
++  assert.equal(verifiedMicrosoftIdentity(valid, "common"), null);
++  assert.equal(users.size, 0);
++});
++it("separates Google and Microsoft signup tokens and rejects mixed provider inputs", async () => {
++  const { createGoogleSignupToken, readGoogleSignupToken } = await import("@/services/auth/google-signup/google-signup-token");
++  const microsoftToken = await createToken(identity("student"));
++  const googleToken = await createGoogleSignupToken(identity("student"));
++  await assert.rejects(readToken(googleToken));
++  await assert.rejects(readGoogleSignupToken(microsoftToken));
++  await assert.rejects(startStaff({ institutionId: institution.id, accountType: "faculty", firstName: "Test", lastName: "Identity", googleToken, microsoftToken }));
++  await assert.rejects(startStaff({ institutionId: institution.id, accountType: "faculty", firstName: "Test", lastName: "Identity", microsoftToken: "" }));
++  assert.equal(issueCount, 0);
++});
++it("invalidates Microsoft signup context when the configured tenant changes", async () => {
++  const token = await createToken(identity("student"));
++  process.env.AZURE_AD_TENANT_ID = "other-tenant";
++  try { await assert.rejects(readToken(token)); } finally { process.env.AZURE_AD_TENANT_ID = tenantId; }
++});
++it("completes Microsoft student OTP signup without a password or admin grant", async () => {
++  await start("student", await createToken(identity("student")));
++  const result = await verifyStudent("pending-a", "123456");
++  const user = users.get(result.userId)!;
++  assert.equal(user.email, identity("student").email); assert.equal(user.password, "");
++  assert.equal(user.role, "student"); assert.equal(user.isAdmin, false);
++});
++it("rejects staff Microsoft pending signups carrying an unexpected password", async () => {
++  await start("faculty", await createToken(identity("faculty")));
++  pending.passwordHash = "unexpected-password";
++  await assert.rejects(verifyStaff("pending-a", "123456"));
++  assert.equal(users.size, 0);
++});
++
++it("configures validated ID-token claims and standard OIDC callback checks", () => {
++  const provider = options.providers.find(item => typeof item !== "function" && item.id === "azure-ad") as { options?: { idToken?: boolean; checks?: string[]; tenantId?: string; authorization?: { params?: { scope?: string } } } };
++  assert.ok(provider); assert.equal(provider.options?.idToken, true);
++  assert.deepEqual(provider.options?.checks, ["pkce", "state", "nonce"]);
++  assert.equal(provider.options?.tenantId, tenantId);
++  assert.equal(provider.options?.authorization?.params?.scope, "openid profile email");
++});
+diff --git a/dev/tests/auth/staff-profile-signup.test.ts b/dev/tests/auth/staff-profile-signup.test.ts
+--- a/dev/tests/auth/staff-profile-signup.test.ts
++++ b/dev/tests/auth/staff-profile-signup.test.ts
+@@ -17,7 +17,7 @@
+ const department = () => ({ id: "department-a", institutionId: departmentOwner, collegeId: "college-a", code: departmentCode, college: college() });
+ let pending = makePending("faculty");
+ function makePending(role: Role) {
+-  return { id: "pending-a", email: `${role}@staff.example.test`, role, passwordHash: "stored-password-hash" as string | null, authMethod: "credentials" as "credentials" | "google", firstName: "Staff", lastName: "Applicant",
++  return { id: "pending-a", email: `${role}@staff.example.test`, role, passwordHash: "stored-password-hash" as string | null, authMethod: "credentials" as "credentials" | "google" | "microsoft", firstName: "Staff", lastName: "Applicant",
+     payload: { institutionId: "institution-a", accountType: role, departmentId: role === "dapu" ? null : "department-a", location: "Lagos" } };
+ }
+ function profileDelegate(role: Role) {
+@@ -156,3 +156,14 @@
+     assert.equal(users.get(result.userId)!.role, "student");
+   }
+ });
++
++it("creates Microsoft staff profiles with no password while retaining role approval", async () => {
++  for (const role of ["faculty", "hod", "dapu"] as const) {
++    pending = makePending(role); pending.authMethod = "microsoft"; pending.passwordHash = null;
++    const result = await verify(pending.id, "123456");
++    assert.ok(profiles[role].has(result.userId));
++    assert.equal(users.get(result.userId)!.password, "");
++    assert.equal(users.get(result.userId)!.role, "student");
++    assert.equal(users.get(result.userId)!.isAdmin, false);
++  }
++});
+diff --git a/dev/tests/regression/microsoft-role-signup-ui.test.tsx b/dev/tests/regression/microsoft-role-signup-ui.test.tsx
+new file mode 100644
+--- /dev/null
++++ b/dev/tests/regression/microsoft-role-signup-ui.test.tsx
+@@ -0,0 +1,46 @@
++import { before, it, mock } from "node:test";
++import assert from "node:assert/strict";
++import React from "react";
++import { renderToStaticMarkup } from "react-dom/server";
++let query = "";
++let choices: string[] = [];
++mock.module("next/navigation", { namedExports: { useSearchParams: () => new URLSearchParams(query), useRouter: () => ({ push() {}, refresh() {} }) } });
++mock.module("next/link", { defaultExport: ({ children, ...props }: React.ComponentProps<"a">) => <a {...props}>{children}</a> });
++mock.module("next-auth/react", { namedExports: { signIn: async () => ({ ok: true }) } });
++mock.module("@/features/auth/shared/hooks/use-sign-in-providers", { namedExports: { useSignInProviders: () => ({ google: true, microsoft: true, loading: false, failed: false }), MICROSOFT_PROVIDER_ID: "azure-ad", providerNotSetUp: () => "Unavailable" } });
++mock.module("@/features/auth/shared/components/ui", { namedExports: { Alert: ({ children }: { children: React.ReactNode }) => <p>{children}</p>, ContinueWith: ({ microsoft, google }: { microsoft: boolean; google: boolean }) => <div>{google && <button>Google</button>}{microsoft && <button>Microsoft</button>}</div> } });
++mock.module("@/features/auth/shared/components/icons", { namedExports: { UserIcon: () => null } });
++mock.module("@/features/auth/signup/StudentSignup", { namedExports: { StudentSignup: () => null } });
++mock.module("@/features/auth/signup/StaffSignup", { namedExports: { StaffSignup: () => null } });
++mock.module("@/features/auth/signup/SignupFormStage", { namedExports: { SignupFormStage: ({ children }: { children: React.ReactNode }) => <div>{children}</div> } });
++mock.module("@/features/auth/signup/SignupFormLoading", { namedExports: { SignupFormLoading: () => null } });
++mock.module("@/features/auth/shared/components/AuthShell", { namedExports: { AuthHeading: ({ title }: { title: string }) => <h1>{title}</h1> } });
++mock.module("@/features/auth/signup/InstitutionPicker", { defaultExport: () => <div>Choose institution</div> });
++mock.module("@/components/auth-select", { namedExports: { AuthSelect: ({ id, options }: { id: string; options: { value: string; label: string }[] }) => {
++  if (id === "su-role") choices = options.map(option => option.value);
++  return <select id={id} defaultValue="student">{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>;
++} } });
++let Page: typeof import("@/features/auth/signup/views/PageView").default;
++before(async () => { ({ default: Page } = await import("@/features/auth/signup/views/PageView")); });
++it("offers all four role choices for both OAuth signup providers", () => {
++  for (const value of ["", "google=identity-token", "microsoft=identity-token"]) {
++    query = value; choices = [];
++    const html = renderToStaticMarkup(<Page />);
++    assert.ok(html.includes('id="su-role"'));
++    assert.deepEqual(choices, ["student", "faculty", "hod", "dapu"]);
++  }
++});
++
++it("shows both configured providers before signup and hides them after receiving an identity", () => {
++  query = ""; const initial = renderToStaticMarkup(<Page />);
++  assert.match(initial, /<button>Google<\/button>/); assert.match(initial, /<button>Microsoft<\/button>/);
++  for (const provider of ["google", "microsoft"]) {
++    query = `${provider}=identity-token`; const html = renderToStaticMarkup(<Page />);
++    assert.doesNotMatch(html, /<button>(Google|Microsoft)<\/button>/);
++  }
++});
++it("rejects ambiguous or empty OAuth signup links", () => {
++  for (const value of ["google=a&microsoft=b", "microsoft=", "google="]) {
++    query = value; assert.match(renderToStaticMarkup(<Page />), /Use one valid sign-in provider link/);
++  }
++});
+diff --git a/documentation/features/authentication.md b/documentation/features/authentication.md
+--- a/documentation/features/authentication.md
++++ b/documentation/features/authentication.md
+@@ -5,3 +5,5 @@
+ Views are in src/features/auth; server workflows are in src/services/auth; NextAuth configuration is src/auth.ts. use-sign-in-providers controls optional provider buttons. Relevant routes remain /login, /signup and /forgot-password. API paths remain /api/auth/*, /api/signup/*, /api/register and /api/password-reset/*.
+ 
+ Database responsibilities include User, institutional membership, pending signup and password-reset records; academic student/staff profile creation uses the separate academic client. Core and academic writes cannot be one cross-database transaction. Provider/email keys are external prerequisites. Error messages and OTP retry/expiry rules remain in their existing owners. See dev/tests/auth, dev/tests/institutions and the detailed academic authentication/domain reference. Live Google/Microsoft and delivered-email verification are not claimed by mocked tests.
++
++Microsoft signup now shares the Google role/institution/OTP workflow. It requires a fixed tenant and verified ID-token email claims; username-only profiles are rejected. See [Microsoft setup and role-domain policy](e-learning/multitenancy/microsoft-signup-roles.md).
+diff --git a/documentation/features/e-learning/multitenancy/microsoft-signup-roles.md b/documentation/features/e-learning/multitenancy/microsoft-signup-roles.md
+new file mode 100644
+--- /dev/null
++++ b/documentation/features/e-learning/multitenancy/microsoft-signup-roles.md
+@@ -0,0 +1,63 @@
++# Microsoft sign-in and role-aware signup
++
++Implemented 2026-12-21. Microsoft and Google use the same institution selection, four academic roles, current-domain checks and emailed OTP workflow. Microsoft identities are validated using Microsoft-specific ID-token claims, not Google's `email_verified` flag.
++
++## Workflow
++
++1. Login and signup offer Microsoft when its credentials are configured. NextAuth uses the existing `azure-ad` provider ID, a fixed tenant, validated ID tokens, and its standard PKCE/state/nonce checks. The unused Graph profile-photo request is skipped.
++2. The callback requires `tid` to match the configured tenant, nonempty `sub` and `oid`, a valid `email`, and boolean `xms_edov: true`. Missing/false/string verification claims, wrong tenants, malformed addresses and username-only identities are rejected, including for existing accounts. A typed email or `preferred_username` never substitutes for that proof.
++3. If the verified email already exists, normal sign-in proceeds using that database user's existing role and administrator flag. Provider claims do not grant privileges.
++4. Otherwise, the server issues a purpose-bound, encrypted 15-minute signup token and redirects to `/signup?microsoft=...`. The token includes the verified address, name, tenant and object ID, with no requested role or administrator grant. Google/Microsoft signup tokens cannot be interchanged.
++5. The user chooses an approved, active institution and student/faculty/HOD/DAPU role. The context API checks the address against that role's current override or the institution's default domain. The form shows the verified address as a locked value and requests no password.
++6. Signup submission independently validates the token, institution, role domain, duplicate accounts and applicable academic selections before issuing an emailed OTP. The browser cannot supply a replacement email. Simultaneous provider tokens are rejected.
++7. OTP verification rechecks current institution/domain policy and creates the normal account/profile records. Students receive the student role. Staff requests retain the existing administrator-review requirement; profile creation does not approve the Core staff role or grant admin access.
++8. After OTP succeeds, the browser restarts `azure-ad` sign-in so NextAuth creates the normal session. A signup token itself is not a session.
++
++Microsoft's `xms_edov` describes verified email-domain ownership; it is not a replacement for this app's mailbox OTP. Microsoft documents that ordinary `email` and `preferred_username` claims alone are not proof for authorization. See the [optional-claims reference](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference) and [ID-token claims reference](https://learn.microsoft.com/en-us/entra/identity-platform/id-token-claims-reference). Academic authorization continues using current Core roles/memberships and the app's access checks.
++
++## Entra app registration setup
++
++Local credentials were placed only in the ignored `.env.development.local`. Production `.env` and deployed Vercel settings were not modified. The server-only variable names are `AZURE_AD_CLIENT_ID`, `AZURE_AD_CLIENT_SECRET`, `AZURE_AD_TENANT_ID`; never prefix them with `NEXT_PUBLIC_`. `NEXTAUTH_SECRET` remains required for application-issued signup tokens and sessions.
++
++1. Use a Web application registration for the university tenant. Supported account type remains single-tenant. Set the tenant GUID rather than `common`, `organizations`, `consumers` or a tenant-domain alias.
++2. Add Web redirect URIs for each supported origin:
++   - Local: `http://localhost:3000/api/auth/callback/azure-ad` (adjust the port if necessary).
++   - Staging/production: `https://YOUR_ORIGIN/api/auth/callback/azure-ad`.
++   Keep `NEXTAUTH_URL` aligned with the deployed origin. A successful callback can redirect a new person to signup; the registered Microsoft callback is still the API URI above.
++3. Under Token configuration, add the **ID token** optional claims `email` and `xms_edov`. If necessary, merge these entries into the app manifest's existing `optionalClaims.idToken` array, preserving other entries:
++
++```json
++{
++  "optionalClaims": {
++    "idToken": [
++      { "name": "email", "source": null, "essential": false, "additionalProperties": [] },
++      { "name": "xms_edov", "source": null, "essential": false, "additionalProperties": [] }
++    ]
++  }
++}
++```
++
++4. The application requests `openid profile email` and the email-verification ID-token claims. Requesting a claim in code does not configure the app registration or guarantee Microsoft will release it. Accounts whose email/domain Microsoft cannot verify remain rejected.
++5. Set the credentials separately in the appropriate Vercel environments and redeploy. Restart local development if environment changes have not reloaded. This implementation does not modify the Entra registration or deployed environments.
++6. Perform an interactive Microsoft sign-in after setup: check one existing account, a new compatible role, an incompatible role/domain, missing verification, and final OTP completion. Never log full ID/access tokens, client secrets or signup tokens.
++
++There is no database migration: `PendingSignup.authMethod` is already a String and now accepts `microsoft` alongside `google`/`credentials`. Signup tokens, account permissions and authorization decisions are not added to public caches. `/api/signup/microsoft-context` returns only the public email/name context and sets `Cache-Control: no-store`.
++
++## Code ownership
++
++- `src/auth.ts`: provider configuration, verified identity matching and new-user redirect.
++- `src/services/auth/microsoft-signup/`: claim policy and purpose-bound signup token.
++- `src/services/auth/oauth-signup/read-signup-identity.ts`: shared provider input dispatch; rejects ambiguous or malformed inputs.
++- `src/app/api/signup/microsoft-context/route.ts`: fresh institution/role-domain compatibility.
++- Existing student/staff signup services: validation, pending auth method and OTP account creation.
++- `src/features/auth/signup/oauth-signup.ts`: browser provider labels, API paths and post-OTP provider IDs; both forms reuse their existing workflows.
++
++## Verification
++
++The supplied tenant's public OIDC discovery document returned HTTP 200 with the expected tenant issuer and authorization/token endpoints. This verifies tenant discovery only, not the client secret or tenant-admin optional-claim settings.
++
++Automated tests cover all four compatible roles, all incompatible role-domain combinations, current default/override domains, suspension, token purpose/expiry/tenant isolation, ambiguous inputs, verified-claim rejection, existing-account sign-in, new-user redirects, OTP creation with no password/admin escalation and staff-profile creation with approval preserved. Browser fixtures cover all four roles and the post-OTP `azure-ad` sign-in restart without real accounts, emails or Microsoft authentication.
++
++A real interactive Microsoft authorization and delivered mailbox OTP remain manual checks after Entra setup. Test results do not claim these external actions were performed.
++
++Final checks: 82 regression tests, 8 isolated browser checks, TypeScript, targeted ESLint, architecture checks and the production build passed. The running local `/api/auth/providers` endpoint advertises `azure-ad` alongside credentials and Google. No real signup emails or accounts were created by these checks.
+diff --git a/prisma/schema.prisma b/prisma/schema.prisma
+--- a/prisma/schema.prisma
++++ b/prisma/schema.prisma
+@@ -527,7 +527,7 @@
+   id             String   @id @default(cuid())
+   email          String   @unique
+   role           Role     @default(student)
+-  // "credentials" (email + password) or "google" (verified Google identity, no password).
++  // "credentials" (email + password), "google", or "microsoft" (verified OAuth identity, no password).
+   authMethod     String
+   passwordHash   String?
+   firstName      String
+diff --git a/src/app/api/signup/microsoft-context/route.ts b/src/app/api/signup/microsoft-context/route.ts
+new file mode 100644
+--- /dev/null
++++ b/src/app/api/signup/microsoft-context/route.ts
+@@ -0,0 +1,16 @@
++import { NextResponse } from "next/server";
++import { runController } from "@/lib/controller-helpers";
++import { badRequest } from "@/lib/service-error";
++import { readMicrosoftSignupToken } from "@/services/auth/microsoft-signup/microsoft-signup-token";
++import { registrationInstitution } from "@/services/institutions/access";
++import { emailMatchesDomain } from "@/services/institutions/policy";
++
++export async function GET(request: Request) {
++  return runController(async () => {
++    const params = new URL(request.url).searchParams;
++    const identity = await readMicrosoftSignupToken(params.get("token") ?? "");
++    const { domain } = await registrationInstitution(params.get("institutionId"), params.get("role"));
++    if (!emailMatchesDomain(identity.email, domain)) throw badRequest("Your verified Microsoft email does not match the selected institution and role. Choose a compatible role or use another Microsoft account.");
++    return NextResponse.json({ email: identity.email, firstName: identity.firstName, lastName: identity.lastName }, { headers: { "Cache-Control": "no-store" } });
++  });
++}
+diff --git a/src/auth.ts b/src/auth.ts
+--- a/src/auth.ts
++++ b/src/auth.ts
+@@ -14,8 +14,8 @@
+ //      and OTP verification instead of being auto-created
+ //      (see the `signIn` callback below).
+ //   3. AzureADProvider — "Continue with Microsoft". Only configured for a
+-//      single university tenant, and only signs EXISTING accounts in; it
+-//      never creates one (a new person signs up with email first).
++//      single university tenant. Verified new identities choose an institution
++//      and role, then complete the same domain validation and OTP as Google.
+ 
+ import { NextAuthOptions } from "next-auth";
+ import CredentialsProvider from "next-auth/providers/credentials";
+@@ -23,6 +23,8 @@
+ import AzureADProvider from "next-auth/providers/azure-ad";
+ import bcrypt from "bcryptjs";
+ import { prisma } from "@/lib/database/prisma";
++import { verifiedMicrosoftIdentity } from "@/services/auth/microsoft-signup/microsoft-identity";
++import { createMicrosoftSignupToken } from "@/services/auth/microsoft-signup/microsoft-signup-token";
+ import { createGoogleSignupToken } from "@/services/auth/google-signup/google-signup-token";
+ import { hasGoogleCredentials, hasMicrosoftCredentials } from "@/lib/oauth-provider-policy";
+ 
+@@ -119,16 +121,18 @@
+ 
+     // ---- Microsoft (Entra ID) login ----
+     // Single-tenant only (see hasMicrosoftCredentials). The profile is
+-    // mapped here so the email is always set and lower-cased (work accounts
+-    // sometimes only carry it as `preferred_username`), and to skip the
++    // mapped from verified email claims; usernames are never email proof. Skip the
+     // default Graph profile-photo request we don't use.
+     ...(hasMicrosoftCredentials() ? [AzureADProvider({
+       clientId: process.env.AZURE_AD_CLIENT_ID!,
+       clientSecret: process.env.AZURE_AD_CLIENT_SECRET!,
+-      tenantId: process.env.AZURE_AD_TENANT_ID!,
++      tenantId: process.env.AZURE_AD_TENANT_ID!.trim(),
++      idToken: true,
++      checks: ["pkce", "state", "nonce"],
++      authorization: { params: { scope: "openid profile email", claims: JSON.stringify({ id_token: { email: { essential: true }, xms_edov: { essential: true } } }) } },
+       profile(profile) {
+-        const email = String(profile.email ?? profile.preferred_username ?? "").trim().toLowerCase();
+-        return { id: profile.sub, name: profile.name, email: email || null, image: null };
++        const identity = verifiedMicrosoftIdentity(profile);
++        return { id: profile.sub, name: profile.name, email: identity?.email ?? null, image: null };
+       },
+     })] : []),
+   ],
+@@ -220,12 +224,14 @@
+       }
+ 
+       if (account?.provider === "azure-ad") {
+-        // Existing accounts only. The tenant is fixed to the university's
+-        // directory, so the address is one the university issued.
+-        const email = user.email?.trim().toLowerCase();
+-        if (!email) return false;
+-        const existingUser = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+-        return existingUser ? true : "/signup?error=microsoft_no_account";
++        const identity = verifiedMicrosoftIdentity(profile);
++        if (!identity) return "/signup?error=microsoft_unverified";
++        // The validated ID-token email is authoritative, never a typed email or username.
++        user.email = identity.email;
++        const existingUser = await prisma.user.findUnique({ where: { email: identity.email }, select: { id: true } });
++        if (existingUser) return true;
++        const token = await createMicrosoftSignupToken(identity);
++        return `/signup?microsoft=${encodeURIComponent(token)}`;
+       }
+ 
+       // Returning true allows the sign-in to proceed.
+diff --git a/src/features/auth/shared/auth-error-message.ts b/src/features/auth/shared/auth-error-message.ts
+--- a/src/features/auth/shared/auth-error-message.ts
++++ b/src/features/auth/shared/auth-error-message.ts
+@@ -1,10 +1,11 @@
+ // NextAuth returns bounded error codes, not provider/server details. Keep the
+ // custom login/signup pages informative without exposing raw error parameters.
+ const messages: Record<string, string> = {
+-  OAuthSignin: "Google sign-in could not start. Please try again or use email and password.",
+-  OAuthCallback: "Google sign-in could not be completed. Please try again.",
++  OAuthSignin: "Sign-in could not start. Please try again or use email and password.",
++  OAuthCallback: "Sign-in could not be completed. Please try again.",
+   OAuthAccountNotLinked: "Please sign in using the method you originally used for this account.",
+-  OAuthCreateAccount: "Your Google account could not be connected. Please try again.",
++  OAuthCreateAccount: "Your sign-in account could not be connected. Please try again.",
++  microsoft_unverified: "Microsoft could not confirm a verified university email. Use your university Microsoft account or contact your administrator.",
+   microsoft_no_account: "There's no Akadverse account for that Microsoft email yet. Create one first — after that you can sign in with Microsoft.",
+   AccessDenied: "This account could not sign in. Please use an eligible account.",
+   Configuration: "Sign-in is temporarily unavailable. Please try again later.",
+diff --git a/src/features/auth/signup/StaffSignup.tsx b/src/features/auth/signup/StaffSignup.tsx
+--- a/src/features/auth/signup/StaffSignup.tsx
++++ b/src/features/auth/signup/StaffSignup.tsx
+@@ -22,6 +22,8 @@
+ import type { AccountTypeRole } from "@/lib/account-domains";
+ import type { SignupStep } from "@/features/auth/signup/types";
+ 
++import { signupOAuthProviders } from "@/features/auth/signup/oauth-signup";
++
+ const messageOf = (err: unknown, fallback: string) => (isAxiosError<{ error?: string }>(err) && err.response?.data?.error) || fallback;
+ 
+ export function StaffSignup({
+@@ -30,6 +32,7 @@
+   onLocalPartChange,
+   accountType,
+   googleToken,
++  microsoftToken,
+   onStepChange,
+ }: {
+   institution: InstitutionSelection;
+@@ -37,11 +40,15 @@
+   onLocalPartChange: (v: string) => void;
+   accountType: Exclude<AccountTypeRole, "student">;
+   googleToken?: string | null;
++  microsoftToken?: string | null;
+   onStepChange: (step: SignupStep) => void;
+ }) {
+   const router = useRouter();
+-  const [google, setGoogle] = useState<{ email: string; firstName: string; lastName: string } | null>(null);
+-  const [googleError, setGoogleError] = useState("");
++  const oauthToken = microsoftToken || googleToken;
++  const oauthProvider = microsoftToken ? "microsoft" : "google";
++  const oauth = signupOAuthProviders[oauthProvider];
++  const [identity, setIdentity] = useState<{ email: string; firstName: string; lastName: string } | null>(null);
++  const [identityError, setIdentityError] = useState("");
+   const [form, setForm] = useState({ firstName: "", lastName: "", password: "", location: "" });
+   const [busy, setBusy] = useState(false);
+   const [error, setError] = useState("");
+@@ -63,17 +70,17 @@
+     return () => { active = false; };
+   }, [needsDepartment, institution.id, orgAttempt]);
+   useEffect(() => {
+-    if (!googleToken) return;
++    if (!oauthToken) return;
+     const controller = new AbortController();
+-    api.get("/signup/google-context", { params: { token: googleToken, institutionId: institution.id, role: accountType }, signal: controller.signal, timeout: 10000 })
++    api.get(oauth.contextPath, { params: { token: oauthToken, institutionId: institution.id, role: accountType }, signal: controller.signal, timeout: 10000 })
+       .then(({ data }) => {
+         if (controller.signal.aborted) return;
+-        setGoogle(data);
++        setIdentity(data);
+         setForm(current => ({ ...current, firstName: current.firstName || data.firstName, lastName: current.lastName || data.lastName }));
+       })
+-      .catch(error => { if (!controller.signal.aborted) setGoogleError(messageOf(error, "Your Google sign-up link expired. Please continue with Google again.")); });
++      .catch(error => { if (!controller.signal.aborted) setIdentityError(messageOf(error, `Your ${oauth.name} sign-up link expired. Please continue with ${oauth.name} again.`)); });
+     return () => controller.abort();
+-  }, [googleToken, institution.id, accountType]);
++  }, [oauthToken, oauth.contextPath, oauth.name, institution.id, accountType]);
+   const departmentsOfCollege = useMemo(() => orgOptions?.departments.filter((d) => d.collegeId === collegeId) ?? [], [orgOptions, collegeId]);
+ 
+   const updateField = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((current) => ({ ...current, [key]: e.target.value }));
+@@ -84,7 +91,7 @@
+     setError("");
+     try {
+       const { password, ...details } = form;
+-      const { data } = await api.post("/signup/staff/start", { ...details, institutionId: institution.id, accountType, ...(googleToken ? { googleToken } : { localPart, password }), ...(needsDepartment ? { collegeId, departmentId } : {}) });
++      const { data } = await api.post("/signup/staff/start", { ...details, institutionId: institution.id, accountType, ...(oauthToken ? { [oauth.tokenField]: oauthToken } : { localPart, password }), ...(needsDepartment ? { collegeId, departmentId } : {}) });
+       setPending({ id: data.pendingId, email: data.email, cooldown: data.resendAfterSeconds });
+       onStepChange("otp");
+     } catch (err) {
+@@ -98,7 +105,7 @@
+   // The account now exists: start a normal session.
+   const afterVerified = async () => {
+     if (!pending) return;
+-    if (googleToken) { await signIn("google", { callbackUrl: "/" }); return; }
++    if (oauthToken) { await signIn(oauth.providerId, { callbackUrl: "/" }); return; }
+     const res = await signIn("credentials", { email: pending.email, password: form.password, redirect: false });
+     router.push(res?.error ? "/login" : "/");
+   };
+@@ -120,11 +127,11 @@
+     );
+   }
+ 
+-  if (googleToken && googleError) return <Alert>{googleError}</Alert>;
+-  const loading = (needsDepartment && !orgOptions && !orgError) || (!!googleToken && !google);
++  if (oauthToken && identityError) return <Alert>{identityError}</Alert>;
++  const loading = (needsDepartment && !orgOptions && !orgError) || (!!oauthToken && !identity);
+   return (
+     <SignupFormStage stage={loading ? "loading" : orgError ? "error" : "details"}>
+-    {loading ? <SignupFormLoading academicFields={needsDepartment ? 2 : 0} message={googleToken && !google ? "Checking your Google account…" : "Loading your college and department options…"} /> : orgError ? <SignupLoadError message={orgError} onRetry={() => { clearInstitutionBrowserCache(institution.id); setOrgError(""); setOrgAttempt(n => n + 1); }} /> : (
++    {loading ? <SignupFormLoading academicFields={needsDepartment ? 2 : 0} message={oauthToken && !identity ? `Checking your ${oauth.name} account…` : "Loading your college and department options…"} /> : orgError ? <SignupLoadError message={orgError} onRetry={() => { clearInstitutionBrowserCache(institution.id); setOrgError(""); setOrgAttempt(n => n + 1); }} /> : (
+     <form aria-busy={busy} onSubmit={sendDetails} className="space-y-4" data-testid="staff-form">
+       <Alert tone="info">Your requested staff role requires administrator review. Verifying your email does not grant academic staff access.</Alert>
+       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+@@ -152,8 +159,8 @@
+           />
+         </div>
+       )}
+-      {googleToken ? (
+-        <Field label="Email (verified by Google)"><div className="akv-chip !mt-0"><span className="min-w-0 break-all" data-testid="full-email">{google?.email}</span></div></Field>
++      {oauthToken ? (
++        <Field label={`Email (verified by ${oauth.name})`}><div className="akv-chip !mt-0"><span className="min-w-0 break-all" data-testid="full-email">{identity?.email}</span></div></Field>
+       ) : <>
+       <Field label="Email" htmlFor="su-email">
+         <EmailDomainInput domain={institution.domain} localPart={localPart} onLocalPartChange={onLocalPartChange} />
+diff --git a/src/features/auth/signup/StudentSignup.tsx b/src/features/auth/signup/StudentSignup.tsx
+--- a/src/features/auth/signup/StudentSignup.tsx
++++ b/src/features/auth/signup/StudentSignup.tsx
+@@ -4,7 +4,7 @@
+ //
+ // The form never decides anything security-relevant: the server rebuilds the email from local part + the Student role,
+ // re-checks the domain, and re-validates College -> Department -> Programme -> Level against the E-Learning database.
+-// A new Google user arrives here with a server-signed `googleToken`; their institutional email is shown locked
++// New OAuth users arrive with a provider-specific signup token; their institutional email is shown locked
+ // (from the token, not typed) and no password is asked for.
+ import { clearInstitutionBrowserCache, clearRejectedSignupCache, getInstitutionSignupOptions, peekInstitutionSignupOptions } from "@/lib/cache/institutions/browser";
+ import { useEffect, useMemo, useState } from "react";
+@@ -16,7 +16,7 @@
+ import { PasswordInput } from "@/features/auth/shared/components/password-input";
+ import { AuthSelect } from "@/components/auth-select";
+ import { Alert, Button, Field, SectionLabel, TextInput } from "@/features/auth/shared/components/ui";
+-import { ArrowRightIcon, GoogleMark, IdCardIcon, UserIcon } from "@/features/auth/shared/components/icons";
++import { ArrowRightIcon, GoogleMark, MicrosoftMark, IdCardIcon, UserIcon } from "@/features/auth/shared/components/icons";
+ import { SignupOtpStep } from "@/features/auth/signup/SignupOtpStep";
+ import { SignupFormStage } from "@/features/auth/signup/SignupFormStage";
+ import { SignupFormLoading, SignupLoadError } from "@/features/auth/signup/SignupFormLoading";
+@@ -31,6 +31,8 @@
+   studentDomain: string;
+ }
+ 
++import { signupOAuthProviders } from "@/features/auth/signup/oauth-signup";
++
+ const messageOf = (err: unknown, fallback: string) => (isAxiosError<{ error?: string }>(err) && err.response?.data?.error) || fallback;
+ 
+ export function StudentSignup({
+@@ -38,20 +40,25 @@
+   localPart,
+   onLocalPartChange,
+   googleToken,
++  microsoftToken,
+   onStepChange,
+ }: {
+   institution: InstitutionSelection;
+   localPart: string;
+   onLocalPartChange: (v: string) => void;
+   googleToken: string | null;
++  microsoftToken?: string | null;
+   onStepChange: (step: SignupStep) => void;
+ }) {
+   const router = useRouter();
++  const oauthToken = microsoftToken || googleToken;
++  const oauthProvider = microsoftToken ? "microsoft" : "google";
++  const oauth = signupOAuthProviders[oauthProvider];
+   const [options, setOptions] = useState<Options | null>(() => peekInstitutionSignupOptions(institution.id) ?? null);
+   const [optionsError, setOptionsError] = useState("");
+   const [optionsTry, setOptionsTry] = useState(0); // bump to retry the fetch
+-  const [google, setGoogle] = useState<{ email: string; firstName: string; lastName: string } | null>(null);
+-  const [googleError, setGoogleError] = useState("");
++  const [identity, setIdentity] = useState<{ email: string; firstName: string; lastName: string } | null>(null);
++  const [identityError, setIdentityError] = useState("");
+ 
+   const [firstName, setFirstName] = useState("");
+   const [lastName, setLastName] = useState("");
+@@ -77,19 +84,19 @@
+   }, [optionsTry, institution.id]);
+ 
+   useEffect(() => {
+-    if (!googleToken) return;
++    if (!oauthToken) return;
+     const controller = new AbortController();
+     api
+-      .get("/signup/google-context", { params: { token: googleToken, institutionId: institution.id, role: "student" }, signal: controller.signal, timeout: 10000 })
++      .get(oauth.contextPath, { params: { token: oauthToken, institutionId: institution.id, role: "student" }, signal: controller.signal, timeout: 10000 })
+       .then((r) => {
+         if (controller.signal.aborted) return;
+-        setGoogle(r.data);
++        setIdentity(r.data);
+         setFirstName((v) => v || r.data.firstName);
+         setLastName((v) => v || r.data.lastName);
+       })
+-      .catch((e) => { if (!controller.signal.aborted) setGoogleError(messageOf(e, "Your Google sign-up link expired. Please continue with Google again.")); });
++      .catch((e) => { if (!controller.signal.aborted) setIdentityError(messageOf(e, `Your ${oauth.name} sign-up link expired. Please continue with ${oauth.name} again.`)); });
+     return () => controller.abort();
+-  }, [googleToken, institution.id]);
++  }, [oauthToken, oauth.contextPath, oauth.name, institution.id]);
+ 
+   const departments = useMemo(() => options?.departments.filter((d) => d.collegeId === collegeId) ?? [], [options, collegeId]);
+   const programmes = useMemo(() => options?.programmes.filter((p) => p.departmentId === departmentId) ?? [], [options, departmentId]);
+@@ -101,7 +108,7 @@
+     try {
+       const { data } = await api.post("/signup/student/start", {
+         institutionId: institution.id, firstName, lastName, matricNumber: matric, collegeId, departmentId, programmeId, level: Number(level),
+-        ...(googleToken ? { googleToken } : { localPart, password }),
++        ...(oauthToken ? { [oauth.tokenField]: oauthToken } : { localPart, password }),
+       });
+       setPending({ id: data.pendingId, email: data.email, mode: data.mode, cooldown: data.resendAfterSeconds });
+       setStep("otp");
+@@ -116,8 +123,8 @@
+   // The account now exists in both databases: start a normal session.
+   const afterVerified = async () => {
+     if (!pending) return;
+-    if (googleToken) {
+-      await signIn("google", { callbackUrl: "/" });
++    if (oauthToken) {
++      await signIn(oauth.providerId, { callbackUrl: "/" });
+       return;
+     }
+     const res = await signIn("credentials", { email: pending.email, password, redirect: false });
+@@ -148,13 +155,13 @@
+   }
+ 
+   // ------------------------------- step 1: details -----------------------------------------------------------------
+-  if (googleToken && googleError) {
+-    return <Alert>{googleError}</Alert>;
++  if (oauthToken && identityError) {
++    return <Alert>{identityError}</Alert>;
+   }
+-  const loading = (!options && !optionsError) || (!!googleToken && !google);
++  const loading = (!options && !optionsError) || (!!oauthToken && !identity);
+   return (
+     <SignupFormStage stage={loading ? "loading" : optionsError ? "error" : "details"}>
+-    {loading ? <SignupFormLoading academicFields={institution.academicAvailable ? 4 : 0} message={googleToken && !google ? "Checking your Google account…" : institution.academicAvailable ? "Loading your academic options…" : "Getting your form ready…"} /> : optionsError ? <SignupLoadError message={optionsError} onRetry={() => { clearInstitutionBrowserCache(institution.id); setOptionsError(""); setOptionsTry(t => t + 1); }} /> : (
++    {loading ? <SignupFormLoading academicFields={institution.academicAvailable ? 4 : 0} message={oauthToken && !identity ? `Checking your ${oauth.name} account…` : institution.academicAvailable ? "Loading your academic options…" : "Getting your form ready…"} /> : optionsError ? <SignupLoadError message={optionsError} onRetry={() => { clearInstitutionBrowserCache(institution.id); setOptionsError(""); setOptionsTry(t => t + 1); }} /> : (
+     <form aria-busy={busy} onSubmit={sendDetails} className="space-y-4" data-testid="student-form">
+       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+         <Field label="First name" htmlFor="su-first">
+@@ -165,11 +172,11 @@
+         </Field>
+       </div>
+ 
+-      {googleToken ? (
+-        <Field label="Email (verified by Google)">
++      {oauthToken ? (
++        <Field label={`Email (verified by ${oauth.name})`}>
+           <div className="akv-chip !mt-0">
+-            <GoogleMark size={16} />
+-            <span className="min-w-0 break-all" data-testid="full-email">{google?.email ?? "…"}</span>
++            {oauthProvider === "microsoft" ? <MicrosoftMark size={16} /> : <GoogleMark size={16} />}
++            <span className="min-w-0 break-all" data-testid="full-email">{identity?.email ?? "…"}</span>
+           </div>
+         </Field>
+       ) : (
+@@ -208,7 +215,7 @@
+       </Field>
+       </> : <Alert tone="info">Your institution’s academic workspace is being onboarded. You can verify your account now; academic courses and materials will remain unavailable.</Alert>}
+ 
+-      {!googleToken && (
++      {!oauthToken && (
+         <Field label="Password" htmlFor="su-password">
+           <PasswordInput id="su-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} autoComplete="new-password" showStrength />
+         </Field>
+diff --git a/src/features/auth/signup/oauth-signup.ts b/src/features/auth/signup/oauth-signup.ts
+new file mode 100644
+--- /dev/null
++++ b/src/features/auth/signup/oauth-signup.ts
+@@ -0,0 +1,5 @@
++export type SignupOAuthProvider = "google" | "microsoft";
++export const signupOAuthProviders = {
++  google: { name: "Google", providerId: "google", tokenField: "googleToken", contextPath: "/signup/google-context" },
++  microsoft: { name: "Microsoft", providerId: "azure-ad", tokenField: "microsoftToken", contextPath: "/signup/microsoft-context" },
++} as const;
+diff --git a/src/features/auth/signup/views/PageView.tsx b/src/features/auth/signup/views/PageView.tsx
+--- a/src/features/auth/signup/views/PageView.tsx
++++ b/src/features/auth/signup/views/PageView.tsx
+@@ -22,7 +22,7 @@
+ import type { SignupStep } from "@/features/auth/signup/types";
+ import { ACCOUNT_TYPES, type AccountTypeRole } from "@/lib/account-domains";
+ import { authErrorMessage } from "@/features/auth/shared/auth-error-message";
+-import { useSignInProviders } from "@/features/auth/shared/hooks/use-sign-in-providers";
++import { MICROSOFT_PROVIDER_ID, useSignInProviders } from "@/features/auth/shared/hooks/use-sign-in-providers";
+ 
+ // Signed Google signup context and auth errors are read with useSearchParams.
+ export default function SignUpPage() {
+@@ -33,7 +33,7 @@
+   );
+ }
+ 
+-const GOOGLE_ERRORS: Record<string, string> = {
++const OAUTH_ERRORS: Record<string, string> = {
+   google_domain: "Use a verified email matching your selected institution and role.",
+   google_unverified: "Google couldn't verify that email address. Please use a verified account.",
+ };
+@@ -41,8 +41,11 @@
+ function SignUpForm() {
+   const searchParams = useSearchParams();
+   const googleToken = searchParams.get("google");
++  const microsoftToken = searchParams.get("microsoft");
++  const conflictingProviders = googleToken !== null && microsoftToken !== null;
++  const hasOAuthIdentity = googleToken !== null || microsoftToken !== null;
+   const errorCode = searchParams.get("error");
+-  const urlError = errorCode && Object.hasOwn(GOOGLE_ERRORS, errorCode) ? GOOGLE_ERRORS[errorCode] : authErrorMessage(errorCode);
++  const urlError = errorCode && Object.hasOwn(OAUTH_ERRORS, errorCode) ? OAUTH_ERRORS[errorCode] : authErrorMessage(errorCode);
+ 
+   // The selected institution and role determine the email domain.
+   const [institutionLoading, setInstitutionLoading] = useState(false);
+@@ -51,20 +54,20 @@
+   const [accountType, setAccountType] = useState<AccountTypeRole>("student");
+   const [step, setStep] = useState<SignupStep>("details");
+   const isStudent = accountType === "student";
+-  const [googleLoading, setGoogleLoading] = useState(false);
+-  const [googleError, setGoogleError] = useState("");
++  const [oauthPending, setOauthPending] = useState<"google" | "microsoft" | null>(null);
++  const [oauthError, setOauthError] = useState("");
+   const providers = useSignInProviders();
+ 
+-  const handleGoogle = async () => {
+-    if (googleLoading) return;
+-    setGoogleError("");
++  const handleOAuth = async (provider: "google" | "microsoft") => {
++    if (oauthPending || providers.loading) return;
++    setOauthError("");
+     try {
+-      setGoogleLoading(true);
+-      await signIn("google", { callbackUrl: "/" });
++      setOauthPending(provider);
++      await signIn(provider === "microsoft" ? MICROSOFT_PROVIDER_ID : "google", { callbackUrl: "/" });
+     } catch {
+-      setGoogleError("Google sign-in could not start. Check your connection and try again.");
++      setOauthError(`${provider === "microsoft" ? "Microsoft" : "Google"} sign-in could not start. Check your connection and try again.`);
+     } finally {
+-      setGoogleLoading(false);
++      setOauthPending(null);
+     }
+   };
+ 
+@@ -78,7 +81,7 @@
+       />
+ 
+       <div className="space-y-5">
+-        {(googleError || urlError) && <Alert>{googleError || urlError}</Alert>}
++        {(oauthError || urlError) && <Alert>{oauthError || urlError}</Alert>}
+ 
+         {/* Hidden, not removed, while the code is entered: "Change my details" must come back to the same choices. */}
+         <div className="space-y-4" hidden={onOtp}>
+@@ -94,7 +97,7 @@
+           <InstitutionPicker role={isStudent ? "student" : accountType} onChange={setInstitution} onLoadingChange={setInstitutionLoading} />
+         </div>
+ 
+-        <SignupFormStage stage={institutionLoading ? "institution-loading" : institution ? `${institution.id}:${institution.role}:${institution.domain}` : "choose-institution"}>
++        {conflictingProviders || (hasOAuthIdentity && !googleToken && !microsoftToken) ? <Alert>Use one valid sign-in provider link at a time. Please start sign-up again.</Alert> : <SignupFormStage stage={institutionLoading ? "institution-loading" : institution ? `${institution.id}:${institution.role}:${institution.domain}` : "choose-institution"}>
+         {institutionLoading ? <SignupFormLoading academicFields={isStudent ? 4 : accountType === "dapu" ? 0 : 2} /> : institution && institution.role === (isStudent ? "student" : accountType) ? 
+         (isStudent ? (
+           <StudentSignup
+@@ -103,6 +106,7 @@
+             localPart={localPart}
+             onLocalPartChange={setLocalPart}
+             googleToken={googleToken}
++            microsoftToken={microsoftToken}
+             onStepChange={setStep}
+           />
+         ) : (
+@@ -113,16 +117,17 @@
+             onLocalPartChange={setLocalPart}
+             accountType={accountType as Exclude<AccountTypeRole, "student">}
+             googleToken={googleToken}
++            microsoftToken={microsoftToken}
+             onStepChange={setStep}
+           />
+         )) : <p className="akv-muted text-[14px]">Choose your institution to continue.</p>}
+-        </SignupFormStage>
++        </SignupFormStage>}
+ 
+-        {!googleToken && !onOtp && (
++        {!hasOAuthIdentity && !onOtp && (
+           // Which options exist is only known after a request, so they ease in instead of pushing the links below down.
+           <SignupFormStage stage={providers.loading ? "providers-loading" : "providers"}>
+-            <ContinueWith google={providers.google} microsoft={false} pending={googleLoading ? "google" : null} onSelect={handleGoogle} />
+-            {!providers.loading && !providers.google && <p className="akv-faint text-center text-[13px]">{providers.failed ? "Google sign-in options could not be loaded. Reload the page to retry." : "Google sign-in is unavailable in this environment. You can sign up with email instead."}</p>}
++            <ContinueWith google={providers.google} microsoft={providers.microsoft} pending={oauthPending} disabled={providers.loading} onSelect={handleOAuth} />
++            {!providers.loading && !providers.google && !providers.microsoft && <p className="akv-faint text-center text-[13px]">{providers.failed ? "Sign-in options could not be loaded. Reload the page to retry." : "Social sign-in is unavailable in this environment. You can sign up with email instead."}</p>}
+           </SignupFormStage>
+         )}
+ 
+diff --git a/src/lib/oauth-provider-policy.ts b/src/lib/oauth-provider-policy.ts
+--- a/src/lib/oauth-provider-policy.ts
++++ b/src/lib/oauth-provider-policy.ts
+@@ -4,8 +4,8 @@
+ }
+ 
+ // Microsoft (Entra ID) sign-in is enabled only for ONE named tenant (the university's directory). The multi-tenant
+-// endpoints ("common", "organizations", "consumers") are refused on purpose: outside a single tenant the `email` claim
+-// isn't a verified identity, so anyone could create a Microsoft account showing a student's address.
++// endpoints ("common", "organizations", "consumers") are refused. The fixed tenant
++// is one boundary; verifiedMicrosoftIdentity also requires the email and xms_edov claims.
+ export function hasMicrosoftCredentials() {
+   const tenant = process.env.AZURE_AD_TENANT_ID?.trim().toLowerCase();
+   return !!process.env.AZURE_AD_CLIENT_ID?.trim() && !!process.env.AZURE_AD_CLIENT_SECRET?.trim()
+diff --git a/src/services/auth/microsoft-signup/microsoft-identity.ts b/src/services/auth/microsoft-signup/microsoft-identity.ts
+new file mode 100644
+--- /dev/null
++++ b/src/services/auth/microsoft-signup/microsoft-identity.ts
+@@ -0,0 +1,32 @@
++import { emailMatchesDomain, normalizeDomain } from "@/services/institutions/policy";
++
++export interface MicrosoftSignupIdentity {
++  email: string;
++  firstName: string;
++  lastName: string;
++  tenantId: string;
++  objectId: string;
++}
++
++/** Only call with the ID-token profile already validated by NextAuth's OIDC client. */
++export function verifiedMicrosoftIdentity(profile: unknown, tenant = process.env.AZURE_AD_TENANT_ID): MicrosoftSignupIdentity | null {
++  if (!profile || typeof profile !== "object" || !tenant?.trim()) return null;
++  const claims = profile as Record<string, unknown>;
++  const expectedTenant = tenant.trim().toLowerCase();
++  if (["common", "organizations", "consumers"].includes(expectedTenant) ||
++      typeof claims.tid !== "string" || claims.tid.toLowerCase() !== expectedTenant ||
++      typeof claims.oid !== "string" || !claims.oid.trim() ||
++      typeof claims.sub !== "string" || !claims.sub.trim() ||
++      claims.xms_edov !== true || typeof claims.email !== "string") return null;
++  const email = claims.email.trim().toLowerCase();
++  try {
++    const domain = normalizeDomain(email.split("@")[1]);
++    if (!emailMatchesDomain(email, domain)) return null;
++  } catch { return null; }
++  const name = typeof claims.name === "string" ? claims.name.trim().split(/\s+/) : [];
++  return {
++    email, tenantId: expectedTenant, objectId: claims.oid,
++    firstName: typeof claims.given_name === "string" ? claims.given_name : name[0] ?? "",
++    lastName: typeof claims.family_name === "string" ? claims.family_name : name.slice(1).join(" "),
++  };
++}
+diff --git a/src/services/auth/microsoft-signup/microsoft-signup-token.ts b/src/services/auth/microsoft-signup/microsoft-signup-token.ts
+new file mode 100644
+--- /dev/null
++++ b/src/services/auth/microsoft-signup/microsoft-signup-token.ts
+@@ -0,0 +1,22 @@
++import { decode, encode } from "next-auth/jwt";
++import { badRequest } from "@/lib/service-error";
++import type { MicrosoftSignupIdentity } from "./microsoft-identity";
++
++const PURPOSE = "microsoft-signup";
++
++export async function createMicrosoftSignupToken(identity: MicrosoftSignupIdentity): Promise<string> {
++  return encode({ secret: process.env.NEXTAUTH_SECRET!, maxAge: 15 * 60,
++    token: { ...identity, purpose: PURPOSE } as never });
++}
++
++export async function readMicrosoftSignupToken(token: string): Promise<MicrosoftSignupIdentity> {
++  const decoded = typeof token === "string" && token.length <= 12000
++    ? await decode({ token, secret: process.env.NEXTAUTH_SECRET! }).catch(() => null) : null;
++  const tenant = process.env.AZURE_AD_TENANT_ID?.trim().toLowerCase();
++  if (!decoded || decoded.purpose !== PURPOSE || !tenant ||
++      decoded.tenantId !== tenant || typeof decoded.objectId !== "string" || !decoded.objectId ||
++      typeof decoded.email !== "string" || !decoded.email) {
++    throw badRequest("Your Microsoft sign-up link expired. Please continue with Microsoft again.");
++  }
++  return { email: decoded.email, firstName: String(decoded.firstName ?? ""), lastName: String(decoded.lastName ?? ""), tenantId: tenant, objectId: decoded.objectId };
++}
+diff --git a/src/services/auth/oauth-signup/read-signup-identity.ts b/src/services/auth/oauth-signup/read-signup-identity.ts
+new file mode 100644
+--- /dev/null
++++ b/src/services/auth/oauth-signup/read-signup-identity.ts
+@@ -0,0 +1,19 @@
++import { badRequest } from "@/lib/service-error";
++import { readGoogleSignupToken } from "@/services/auth/google-signup/google-signup-token";
++import { readMicrosoftSignupToken } from "@/services/auth/microsoft-signup/microsoft-signup-token";
++
++export interface SignupIdentityInput { googleToken?: string; microsoftToken?: string }
++
++/** Provider identity comes only from its purpose-bound token, never a browser email. */
++export async function readSignupIdentity(input: SignupIdentityInput) {
++  if (input.googleToken !== undefined && input.microsoftToken !== undefined) throw badRequest("Use one sign-in provider at a time.");
++  if (input.googleToken !== undefined) {
++    if (typeof input.googleToken !== "string" || !input.googleToken) throw badRequest("Continue with Google again.");
++    return { ...await readGoogleSignupToken(input.googleToken), authMethod: "google" as const };
++  }
++  if (input.microsoftToken !== undefined) {
++    if (typeof input.microsoftToken !== "string" || !input.microsoftToken) throw badRequest("Continue with Microsoft again.");
++    return { ...await readMicrosoftSignupToken(input.microsoftToken), authMethod: "microsoft" as const };
++  }
++  return null;
++}
+diff --git a/src/services/auth/signup-otp/issue-signup-otp.ts b/src/services/auth/signup-otp/issue-signup-otp.ts
+--- a/src/services/auth/signup-otp/issue-signup-otp.ts
++++ b/src/services/auth/signup-otp/issue-signup-otp.ts
+@@ -15,7 +15,7 @@
+   // The account type the person signed up AS (from the email's domain). Descriptive only: completing a sign-up
+   // re-derives everything from the email and never grants a role from this field.
+   role: Role;
+-  authMethod: "credentials" | "google";
++  authMethod: "credentials" | "google" | "microsoft";
+   passwordHash: string | null;
+   firstName: string;
+   lastName: string;
+diff --git a/src/services/auth/staff-signup/start-staff-signup.ts b/src/services/auth/staff-signup/start-staff-signup.ts
+--- a/src/services/auth/staff-signup/start-staff-signup.ts
++++ b/src/services/auth/staff-signup/start-staff-signup.ts
+@@ -17,7 +17,7 @@
+ import { issueSignupOtp } from "@/services/auth/signup-otp/issue-signup-otp";
+ import { sendSignupOtpEmail, type OtpSender } from "@/services/auth/signup-otp/send-otp-email";
+ import { registrationInstitution } from "@/services/institutions/access";
+-import { readGoogleSignupToken } from "@/services/auth/google-signup/google-signup-token";
++import { readSignupIdentity } from "@/services/auth/oauth-signup/read-signup-identity";
+ import { emailMatchesDomain, institutionalEmail } from "@/services/institutions/policy";
+ import { assertStaffProfileAvailable } from "@/services/auth/staff-signup/create-staff-profile";
+ import { STAFF_ACCOUNT_TYPES, type StaffAccountType } from "@/services/auth/staff-signup/staff-role";
+@@ -30,6 +30,7 @@
+   lastName: string;
+   password?: string;
+   googleToken?: string;
++  microsoftToken?: string;
+   location?: string;
+   collegeId?: string;
+   departmentId?: string;
+@@ -56,13 +57,12 @@
+   if (!STAFF_ACCOUNT_TYPES.includes(accountType)) throw badRequest("Choose Faculty, HOD or DAPU.");
+ 
+   const { institution, domain, academicAvailable } = await registrationInstitution(input.institutionId, accountType);
+-  const isGoogle = !!input.googleToken;
++  const identity = await readSignupIdentity(input);
+   let email: string;
+   let firstName: string;
+   let lastName: string;
+   let passwordHash: string | null = null;
+-  if (isGoogle) {
+-    const identity = await readGoogleSignupToken(String(input.googleToken));
++  if (identity) {
+     email = identity.email.trim().toLowerCase();
+     firstName = cleanName(input.firstName || identity.firstName, "first name");
+     lastName = cleanName(input.lastName || identity.lastName, "last name");
+@@ -94,7 +94,7 @@
+   const payload: StaffPayload = { institutionId: institution.id, accountType, departmentId, location };
+   return issueSignupOtp(
+     email,
+-    { role: accountType, authMethod: isGoogle ? "google" : "credentials", passwordHash, firstName, lastName, payload: { ...payload } },
++    { role: accountType, authMethod: identity?.authMethod ?? "credentials", passwordHash, firstName, lastName, payload: { ...payload } },
+     send,
+   );
+ }
+diff --git a/src/services/auth/staff-signup/verify-staff-signup.ts b/src/services/auth/staff-signup/verify-staff-signup.ts
+--- a/src/services/auth/staff-signup/verify-staff-signup.ts
++++ b/src/services/auth/staff-signup/verify-staff-signup.ts
+@@ -24,9 +24,9 @@
+     if (!accountType || !STAFF_ACCOUNT_TYPES.includes(accountType as StaffAccountType) || !emailMatchesDomain(pending.email, domain) || pending.role !== accountType || payload?.accountType !== accountType) {
+       throw badRequest("That sign-up isn't valid. Please start again.");
+     }
+-    if ((pending.authMethod !== "google" && pending.authMethod !== "credentials") ||
++    if (!["google", "microsoft", "credentials"].includes(pending.authMethod) ||
+         (pending.authMethod === "credentials" && !pending.passwordHash) ||
+-        (pending.authMethod === "google" && pending.passwordHash !== null)) throw badRequest("That sign-up isn't valid. Please start again.");
++        (pending.authMethod !== "credentials" && pending.passwordHash !== null)) throw badRequest("That sign-up isn't valid. Please start again.");
+     if (await prisma.user.findUnique({ where: { email: pending.email }, select: { id: true } })) throw conflict("An account with that email already exists. Please sign in.");
+ 
+     // Requested staff role is retained for review, never assigned by signup.
+@@ -38,7 +38,7 @@
+           firstName: pending.firstName,
+           lastName: pending.lastName,
+           email: pending.email,
+-          password: pending.passwordHash ?? "", // Google-only accounts cannot use password login.
++          password: pending.passwordHash ?? "", // OAuth-only accounts cannot use password login.
+           location: payload.location ?? undefined,
+           isAdmin: false,
+           role: "student",
+diff --git a/src/services/auth/student-signup/start-student-signup.ts b/src/services/auth/student-signup/start-student-signup.ts
+--- a/src/services/auth/student-signup/start-student-signup.ts
++++ b/src/services/auth/student-signup/start-student-signup.ts
+@@ -15,7 +15,7 @@
+ import { assertMatricAvailable, normalizeMatricNumber, resolveAcademicSelection } from "@/services/e-learning/student-management/signup-academics.service";
+ import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, STUDENT_ROLE } from "@/services/auth/signup-otp/config";
+ import { issueSignupOtp } from "@/services/auth/signup-otp/issue-signup-otp";
+-import { readGoogleSignupToken } from "@/services/auth/google-signup/google-signup-token";
++import { readSignupIdentity } from "@/services/auth/oauth-signup/read-signup-identity";
+ import { sendSignupOtpEmail, type OtpSender } from "@/services/auth/signup-otp/send-otp-email";
+ 
+ import { registrationInstitution, assertMembershipNotElsewhere } from "@/services/institutions/access";
+@@ -28,6 +28,7 @@
+   localPart?: string;
+   password?: string;
+   googleToken?: string;
++  microsoftToken?: string;
+   matricNumber: string;
+   collegeId: string;
+   departmentId: string;
+@@ -46,18 +47,17 @@
+ 
+ export async function startStudentSignup(input: StartStudentSignupInput, send: OtpSender = sendSignupOtpEmail) {
+   const { institution, domain, academicAvailable } = await registrationInstitution(input.institutionId, "student");
+-  const isGoogle = !!input.googleToken;
++  const identity = await readSignupIdentity(input);
+ 
+   // ---- identity: who is signing up, and with which email ------------------------------------------------------------
+   let email: string;
+   let firstName: string;
+   let lastName: string;
+   let passwordHash: string | null = null;
+-  if (isGoogle) {
+-    const g = await readGoogleSignupToken(String(input.googleToken));
+-    email = g.email.trim().toLowerCase();
+-    firstName = cleanName(input.firstName || g.firstName, "first name");
+-    lastName = cleanName(input.lastName || g.lastName, "last name");
++  if (identity) {
++    email = identity.email.trim().toLowerCase();
++    firstName = cleanName(input.firstName || identity.firstName, "first name");
++    lastName = cleanName(input.lastName || identity.lastName, "last name");
+   } else {
+     const localPart = String(input.localPart ?? "").trim();
+     if (!localPart || !isValidLocalPart(localPart)) throw badRequest("Enter the part of your student email before the @.");
+@@ -94,7 +94,7 @@
+     email,
+     {
+       role: STUDENT_ROLE,
+-      authMethod: isGoogle ? "google" : "credentials",
++      authMethod: identity?.authMethod ?? "credentials",
+       passwordHash,
+       firstName,
+       lastName,
+diff --git a/src/services/auth/student-signup/verify-student-signup.ts b/src/services/auth/student-signup/verify-student-signup.ts
+--- a/src/services/auth/student-signup/verify-student-signup.ts
++++ b/src/services/auth/student-signup/verify-student-signup.ts
+@@ -60,7 +60,7 @@
+             firstName: pending.firstName,
+             lastName: pending.lastName,
+             email: pending.email,
+-            password: pending.passwordHash ?? "", // Google accounts have no password, exactly as the existing Google flow stores them
++            password: pending.passwordHash ?? "", // OAuth accounts have no password.
+             role: STUDENT_ROLE,
+             isAdmin: false,
+           },

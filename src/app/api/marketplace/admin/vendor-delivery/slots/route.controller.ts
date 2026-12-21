@@ -1,7 +1,7 @@
 // .../admin/vendor-delivery/slots/route.controller.ts
 //
 // Controller for GET/POST .../vendor-delivery/slots. See
-// services/marketplace/admin/vendor-delivery/manage-vendor-slots.ts.
+// src/services/marketplace/admin/vendor-delivery/manage-vendor-slots.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

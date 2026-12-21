@@ -1,7 +1,7 @@
 // src/app/api/marketplace/notifications/[id]/read/route.controller.ts
 //
 // Controller for POST .../notifications/[id]/read. See
-// services/marketplace/notifications/notification.service.ts.
+// src/services/marketplace/notifications/notification.service.ts.
 
 import { NextResponse } from "next/server";
 import { runController, requireSession } from "@/lib/marketplace-controller-helpers";

@@ -4,7 +4,7 @@
 // — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { verifyCheckout } from "./route.controller";
+import { verifyCheckout } from "@/app/api/marketplace/checkout/verify/route.controller";
 
 export async function POST(request: NextRequest) {
   return verifyCheckout(request);

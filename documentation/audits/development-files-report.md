@@ -1,0 +1,5 @@
+# Development files
+
+Tests pre-load local-only database URLs and dummy service credentials through helpers/env.ts. Preserve that guard after moving tests. Browser verification scripts need a local app, browser dependencies and often isolated seeded data. Root generator scripts are build-time tooling, not development-only services; deployment must continue shipping them until Prisma generation finishes. Runtime dev-login provider is feature-gated in production code; moving it into dev would violate the production import boundary. Local disk storage is a runtime development adapter imported by storage dispatch; it is rejected on Vercel. Keep this adapter with storage infrastructure rather than importing dev code at runtime.
+
+`for_Developers` includes guarded local database tools and seeding. Python AI service deploys independently; its .venv, caches and credentials must remain excluded. `schedule-manager` retains its original data-export purpose. `prisma/migrations.mysql.bak` is historical migration backup: retain pending owner review. No historical artifacts are deleted.

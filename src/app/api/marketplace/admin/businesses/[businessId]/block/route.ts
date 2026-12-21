@@ -4,7 +4,7 @@
 // ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { block } from "./route.controller";
+import { block } from "@/app/api/marketplace/admin/businesses/[businessId]/block/route.controller";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ businessId: string }> }) {
   const { businessId } = await params;

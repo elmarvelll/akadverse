@@ -1,0 +1,3625 @@
+{
+  "sourceFiles": 1207,
+  "importCount": 4207,
+  "clientRoots": 196,
+  "violations": [],
+  "unresolved": [
+    {
+      "from": "src/features/auth/shared/components/icons.tsx",
+      "specifier": "./google-g.webp"
+    }
+  ],
+  "cycles": [],
+  "relocationSyntaxComparisons": [
+    {
+      "original": "services/auth/password-reset/complete-password-reset.ts",
+      "current": "src/services/auth/password-reset/complete-password-reset.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/auth/password-reset/issue-reset-otp.ts",
+      "current": "src/services/auth/password-reset/issue-reset-otp.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/auth/password-reset/send-reset-email.ts",
+      "current": "src/services/auth/password-reset/send-reset-email.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/auth/signup-otp/claim-signup-otp.ts",
+      "current": "src/services/auth/signup-otp/claim-signup-otp.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/auth/signup-otp/config.ts",
+      "current": "src/services/auth/signup-otp/config.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/auth/signup-otp/issue-signup-otp.ts",
+      "current": "src/services/auth/signup-otp/issue-signup-otp.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/auth/signup-otp/otp.ts",
+      "current": "src/services/auth/signup-otp/otp.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/auth/signup-otp/resend-signup-otp.ts",
+      "current": "src/services/auth/signup-otp/resend-signup-otp.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/auth/signup-otp/send-otp-email.ts",
+      "current": "src/services/auth/signup-otp/send-otp-email.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/auth/staff-signup/create-staff-profile.ts",
+      "current": "src/services/auth/staff-signup/create-staff-profile.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/auth/staff-signup/staff-role.ts",
+      "current": "src/services/auth/staff-signup/staff-role.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/auth/staff-signup/start-staff-signup.ts",
+      "current": "src/services/auth/staff-signup/start-staff-signup.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/auth/staff-signup/verify-staff-signup.ts",
+      "current": "src/services/auth/staff-signup/verify-staff-signup.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/auth/student-signup/get-signup-options.ts",
+      "current": "src/services/auth/student-signup/get-signup-options.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/auth/student-signup/google-signup-token.ts",
+      "current": "src/services/auth/student-signup/google-signup-token.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/auth/student-signup/start-student-signup.ts",
+      "current": "src/services/auth/student-signup/start-student-signup.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/auth/student-signup/verify-student-signup.ts",
+      "current": "src/services/auth/student-signup/verify-student-signup.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/ai-ingest/client.ts",
+      "current": "src/services/e-learning/ai-ingest/client.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/ai-ingest/ingest-material.ts",
+      "current": "src/services/e-learning/ai-ingest/ingest-material.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/ai-ingest/policy.ts",
+      "current": "src/services/e-learning/ai-ingest/policy.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/ai-ingest/worker.ts",
+      "current": "src/services/e-learning/ai-ingest/worker.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/classroom/access.ts",
+      "current": "src/services/e-learning/classroom/access.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/classroom/lesson.ts",
+      "current": "src/services/e-learning/classroom/lesson.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/classroom/polls.ts",
+      "current": "src/services/e-learning/classroom/polls.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/classroom/questions.ts",
+      "current": "src/services/e-learning/classroom/questions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/classroom/sessions.ts",
+      "current": "src/services/e-learning/classroom/sessions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/classroom/state.ts",
+      "current": "src/services/e-learning/classroom/state.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/classroom/stuwart.ts",
+      "current": "src/services/e-learning/classroom/stuwart.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/classroom/token.ts",
+      "current": "src/services/e-learning/classroom/token.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/dapu/academic-calendar.ts",
+      "current": "src/services/e-learning/academic-structure/academic-calendar.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/dapu/ccmas-reference.ts",
+      "current": "src/services/e-learning/academic-structure/ccmas-reference.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/dapu/course-structure.ts",
+      "current": "src/services/e-learning/courses/course-structure.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/dapu/curriculum/context.ts",
+      "current": "src/services/e-learning/courses/curriculum/context.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/dapu/curriculum/get-structure-view.ts",
+      "current": "src/services/e-learning/courses/curriculum/get-structure-view.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/dapu/curriculum/list-elective-candidates.ts",
+      "current": "src/services/e-learning/courses/curriculum/list-elective-candidates.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/dapu/curriculum/list-structures-for-review.ts",
+      "current": "src/services/e-learning/courses/curriculum/list-structures-for-review.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/dapu/curriculum/publish-structures.ts",
+      "current": "src/services/e-learning/courses/curriculum/publish-structures.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/dapu/curriculum/save-course-selection.ts",
+      "current": "src/services/e-learning/courses/curriculum/save-course-selection.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/dapu/offerings.ts",
+      "current": "src/services/e-learning/courses/offerings.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/dapu/timeframes.ts",
+      "current": "src/services/e-learning/academic-structure/timeframes.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/dapu/timetable.ts",
+      "current": "src/services/e-learning/academic-structure/timetable.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/faculty/assigned-courses.ts",
+      "current": "src/services/e-learning/courses/assigned-courses.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/faculty/materials/delete-material.ts",
+      "current": "src/services/e-learning/learning-materials/delete-material.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/faculty/materials/list-materials.ts",
+      "current": "src/services/e-learning/learning-materials/list-materials.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/faculty/materials/upload-material.ts",
+      "current": "src/services/e-learning/learning-materials/upload-material.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/faculty/my-subjects.ts",
+      "current": "src/services/e-learning/courses/faculty-subjects.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/faculty/results.ts",
+      "current": "src/services/e-learning/grading/faculty-results.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/faculty/students.ts",
+      "current": "src/services/e-learning/student-management/course-students.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/faculty/timetable.ts",
+      "current": "src/services/e-learning/academic-structure/faculty-timetable.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/hod/assignments.ts",
+      "current": "src/services/e-learning/faculty-management/assignments.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/hod/course-offerings.ts",
+      "current": "src/services/e-learning/courses/hod-offerings.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/hod/curriculum-review.ts",
+      "current": "src/services/e-learning/courses/curriculum-review.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/hod/level-advisors.ts",
+      "current": "src/services/e-learning/level-advisory/appointments.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/hod/registration-approvals.ts",
+      "current": "src/services/e-learning/course-registration/hod-approvals.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/hod/result-approvals.ts",
+      "current": "src/services/e-learning/grading/hod-approvals.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/hod/results.ts",
+      "current": "src/services/e-learning/grading/department-results.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/learning-ai/capabilities.ts",
+      "current": "src/services/e-learning/learning-ai/capabilities.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/learning-ai/client.ts",
+      "current": "src/services/e-learning/learning-ai/client.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/learning-ai/executor.ts",
+      "current": "src/services/e-learning/learning-ai/executor.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/learning-ai/flags.ts",
+      "current": "src/services/e-learning/learning-ai/flags.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/learning-ai/lessons.ts",
+      "current": "src/services/e-learning/learning-ai/lessons.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/learning-ai/metering.ts",
+      "current": "src/services/e-learning/learning-ai/metering.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/learning-ai/plans.ts",
+      "current": "src/services/e-learning/learning-ai/plans.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/learning-ai/policy.ts",
+      "current": "src/services/e-learning/learning-ai/policy.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/learning-ai/review-evidence.ts",
+      "current": "src/services/e-learning/learning-ai/review-evidence.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/learning-ai/revision.ts",
+      "current": "src/services/e-learning/learning-ai/revision.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/learning-ai/snapshot.ts",
+      "current": "src/services/e-learning/learning-ai/snapshot.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/learning-ai/worker.ts",
+      "current": "src/services/e-learning/learning-ai/worker.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/level-adviser/registrations.ts",
+      "current": "src/services/e-learning/course-registration/level-adviser.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/analysis-contract.ts",
+      "current": "src/services/e-learning/revision-questions/analysis-contract.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/contract.ts",
+      "current": "src/services/e-learning/revision-questions/contract.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/eligibility.ts",
+      "current": "src/services/e-learning/revision-questions/eligibility.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/errors.ts",
+      "current": "src/services/e-learning/revision-questions/errors.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/handler.ts",
+      "current": "src/services/e-learning/revision-questions/handler.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/idempotency.ts",
+      "current": "src/services/e-learning/revision-questions/idempotency.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/learning-context.ts",
+      "current": "src/services/e-learning/revision-questions/learning-context.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/monitor.ts",
+      "current": "src/services/e-learning/revision-questions/monitor.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/policy.ts",
+      "current": "src/services/e-learning/revision-questions/policy.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/processing.ts",
+      "current": "src/services/e-learning/revision-questions/processing.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/providers.ts",
+      "current": "src/services/e-learning/revision-questions/providers.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/readiness.ts",
+      "current": "src/services/e-learning/revision-questions/readiness.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/scheduler.ts",
+      "current": "src/services/e-learning/revision-questions/scheduler.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/security.ts",
+      "current": "src/services/e-learning/revision-questions/security.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/students.ts",
+      "current": "src/services/e-learning/revision-questions/students.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/worker.ts",
+      "current": "src/services/e-learning/revision-questions/worker.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/revision-questions/workspace.ts",
+      "current": "src/services/e-learning/revision-questions/workspace.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/shared/academic-calendar.ts",
+      "current": "src/services/e-learning/shared/academic-calendar.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/shared/auth.ts",
+      "current": "src/services/e-learning/shared/auth.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/shared/course-materials/offering-access.ts",
+      "current": "src/services/e-learning/shared/course-materials/offering-access.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/shared/course-materials/resolve-download.ts",
+      "current": "src/services/e-learning/shared/course-materials/resolve-download.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/shared/curriculum/level-advisor-checklist.ts",
+      "current": "src/services/e-learning/shared/curriculum/level-advisor-checklist.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/shared/curriculum/load-curriculum.ts",
+      "current": "src/services/e-learning/shared/curriculum/load-curriculum.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/shared/grading.ts",
+      "current": "src/services/e-learning/shared/grading.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/shared/identity.ts",
+      "current": "src/services/e-learning/shared/identity.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/shared/level-advisor-state.ts",
+      "current": "src/services/e-learning/shared/level-advisor-state.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/shared/offering-detail.ts",
+      "current": "src/services/e-learning/shared/offering-detail.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/shared/timeframes.ts",
+      "current": "src/services/e-learning/shared/timeframes.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/student/registered-courses.ts",
+      "current": "src/services/e-learning/courses/registered-courses.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/student/registration.ts",
+      "current": "src/services/e-learning/course-registration/student-registration.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/student/results.ts",
+      "current": "src/services/e-learning/grading/student-results.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/student/signup-academics.ts",
+      "current": "src/services/e-learning/student-management/signup-academics.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/student/stewart/attachment-context.ts",
+      "current": "src/services/e-learning/stuwart/attachment-context.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/student/stewart/attachment-store.ts",
+      "current": "src/services/e-learning/stuwart/attachment-store.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/student/stewart/chat.ts",
+      "current": "src/services/e-learning/stuwart/chat.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/student/stewart/conversation-title.ts",
+      "current": "src/services/e-learning/stuwart/conversation-title.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/student/stewart/conversations.ts",
+      "current": "src/services/e-learning/stuwart/conversations.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/student/stewart/explain.ts",
+      "current": "src/services/e-learning/stuwart/explain.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/student/stewart/extract-text.ts",
+      "current": "src/services/e-learning/stuwart/extract-text.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/student/stewart/rate-limit.ts",
+      "current": "src/services/e-learning/stuwart/rate-limit.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/student/stewart/timing.ts",
+      "current": "src/services/e-learning/stuwart/timing.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/student/stewart/validate-attachment.ts",
+      "current": "src/services/e-learning/stuwart/validate-attachment.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/student/study-zone.ts",
+      "current": "src/services/e-learning/learning-materials/study-zone.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/tenancy/backfill.ts",
+      "current": "src/services/e-learning/tenancy/backfill.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/tenancy/database.ts",
+      "current": "src/services/e-learning/tenancy/database.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/e-learning/tenancy/query-scope.ts",
+      "current": "src/services/e-learning/tenancy/query-scope.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/institutions/access.ts",
+      "current": "src/services/institutions/access.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/institutions/admin.ts",
+      "current": "src/services/institutions/admin.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/institutions/directory.ts",
+      "current": "src/services/institutions/directory.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/institutions/policy.ts",
+      "current": "src/services/institutions/policy.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/approve-business.ts",
+      "current": "src/services/marketplace/admin/approve-business.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/block-business.ts",
+      "current": "src/services/marketplace/admin/block-business.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/block-user.ts",
+      "current": "src/services/marketplace/admin/block-user.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/get-business-detail-for-admin.ts",
+      "current": "src/services/marketplace/admin/get-business-detail-for-admin.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/get-overview-stats.ts",
+      "current": "src/services/marketplace/admin/get-overview-stats.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/get-product-detail-for-admin.ts",
+      "current": "src/services/marketplace/admin/get-product-detail-for-admin.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/get-user-detail.ts",
+      "current": "src/services/marketplace/admin/get-user-detail.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/list-businesses-for-admin.ts",
+      "current": "src/services/marketplace/admin/list-businesses-for-admin.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/list-disputed-orders.ts",
+      "current": "src/services/marketplace/admin/list-disputed-orders.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/list-fines.ts",
+      "current": "src/services/marketplace/admin/list-fines.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/list-order-events.ts",
+      "current": "src/services/marketplace/admin/list-order-events.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/list-products-for-admin.ts",
+      "current": "src/services/marketplace/admin/list-products-for-admin.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/list-reports.ts",
+      "current": "src/services/marketplace/admin/list-reports.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/promote-user-to-admin.ts",
+      "current": "src/services/marketplace/admin/promote-user-to-admin.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/reject-business.ts",
+      "current": "src/services/marketplace/admin/reject-business.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/reject-verification-request.ts",
+      "current": "src/services/marketplace/admin/reject-verification-request.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/resolve-dispute.ts",
+      "current": "src/services/marketplace/admin/resolve-dispute.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/review-report.ts",
+      "current": "src/services/marketplace/admin/review-report.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/revoke-admin.ts",
+      "current": "src/services/marketplace/admin/revoke-admin.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/roster/manage-roster.ts",
+      "current": "src/services/marketplace/admin/roster/manage-roster.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/search-users.ts",
+      "current": "src/services/marketplace/admin/search-users.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/shared/log-admin-action.ts",
+      "current": "src/services/marketplace/admin/shared/log-admin-action.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/shared/marketplace-settings.ts",
+      "current": "src/services/marketplace/admin/shared/marketplace-settings.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/shared/pagination.ts",
+      "current": "src/services/marketplace/admin/shared/pagination.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/unblock-business.ts",
+      "current": "src/services/marketplace/admin/unblock-business.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/vendor-delivery/list-vendor-bookings.ts",
+      "current": "src/services/marketplace/admin/vendor-delivery/list-vendor-bookings.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/vendor-delivery/manage-vendor-slots.ts",
+      "current": "src/services/marketplace/admin/vendor-delivery/manage-vendor-slots.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/vendor-delivery/refund-vendor-item.ts",
+      "current": "src/services/marketplace/admin/vendor-delivery/refund-vendor-item.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/admin/verify-business.ts",
+      "current": "src/services/marketplace/admin/verify-business.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/business/business-ownership.service.ts",
+      "current": "src/services/marketplace/business/business-ownership.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/business/create-business.ts",
+      "current": "src/services/marketplace/business/create-business.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/business/get-business-detail.ts",
+      "current": "src/services/marketplace/business/get-business-detail.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/business/get-featured-businesses.ts",
+      "current": "src/services/marketplace/business/get-featured-businesses.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/business/list-user-businesses.ts",
+      "current": "src/services/marketplace/business/list-user-businesses.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/business/owner-dashboard-path.ts",
+      "current": "src/services/marketplace/business/owner-dashboard-path.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/business/report-business.ts",
+      "current": "src/services/marketplace/business/report-business.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/business/request-verification.ts",
+      "current": "src/services/marketplace/business/request-verification.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/business/shared/business-fields.ts",
+      "current": "src/services/marketplace/business/shared/business-fields.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/business/update-business.ts",
+      "current": "src/services/marketplace/business/update-business.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/cart/add-to-cart.ts",
+      "current": "src/services/marketplace/cart/add-to-cart.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/cart/get-cart-for-user.ts",
+      "current": "src/services/marketplace/cart/get-cart-for-user.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/cart/remove-cart-item.ts",
+      "current": "src/services/marketplace/cart/remove-cart-item.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/cart/shared/cart-mappers.ts",
+      "current": "src/services/marketplace/cart/shared/cart-mappers.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/cart/update-cart-item-quantity.ts",
+      "current": "src/services/marketplace/cart/update-cart-item-quantity.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/checkout/confirm-payment-by-reference.ts",
+      "current": "src/services/marketplace/checkout/confirm-payment-by-reference.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/checkout/create-orders-for-checkout.ts",
+      "current": "src/services/marketplace/checkout/create-orders-for-checkout.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/checkout/ensure-checkout-payment.ts",
+      "current": "src/services/marketplace/checkout/ensure-checkout-payment.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/checkout/get-checkout-summary.ts",
+      "current": "src/services/marketplace/checkout/get-checkout-summary.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/checkout/load-owned-checkout-payment.ts",
+      "current": "src/services/marketplace/checkout/load-owned-checkout-payment.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/checkout/notify-order-paid.ts",
+      "current": "src/services/marketplace/checkout/notify-order-paid.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/checkout/reconcile-checkout-payment.ts",
+      "current": "src/services/marketplace/checkout/reconcile-checkout-payment.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/checkout/reconcile-user-pending-checkouts.ts",
+      "current": "src/services/marketplace/checkout/reconcile-user-pending-checkouts.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/checkout/release-checkout-reservation.ts",
+      "current": "src/services/marketplace/checkout/release-checkout-reservation.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/checkout/run-checkout-reconcile-sweep.ts",
+      "current": "src/services/marketplace/checkout/run-checkout-reconcile-sweep.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/checkout/shared/checkout-background.ts",
+      "current": "src/services/marketplace/checkout/shared/checkout-background.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/checkout/shared/checkout-payment-config.ts",
+      "current": "src/services/marketplace/checkout/shared/checkout-payment-config.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/checkout/shared/empty-cart-error.ts",
+      "current": "src/services/marketplace/checkout/shared/empty-cart-error.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/checkout/shared/payment-log.ts",
+      "current": "src/services/marketplace/checkout/shared/payment-log.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/checkout/shared/service-fee.ts",
+      "current": "src/services/marketplace/checkout/shared/service-fee.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/checkout/shared/stock-reservation.ts",
+      "current": "src/services/marketplace/checkout/shared/stock-reservation.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/deliverer/apply-for-deliverer.ts",
+      "current": "src/services/marketplace/deliverer/apply-for-deliverer.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/deliverer/approve-deliverer.ts",
+      "current": "src/services/marketplace/deliverer/approve-deliverer.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/deliverer/get-deliverer-state.ts",
+      "current": "src/services/marketplace/deliverer/get-deliverer-state.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/deliverer/list-deliverer-applications.ts",
+      "current": "src/services/marketplace/deliverer/list-deliverer-applications.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/deliverer/list-my-roster.ts",
+      "current": "src/services/marketplace/deliverer/list-my-roster.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/deliverer/list-my-schedule.ts",
+      "current": "src/services/marketplace/deliverer/list-my-schedule.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/deliverer/payout-account.ts",
+      "current": "src/services/marketplace/deliverer/payout-account.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/deliverer/reject-deliverer-application.ts",
+      "current": "src/services/marketplace/deliverer/reject-deliverer-application.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/deliverer/request-student-email-otp.ts",
+      "current": "src/services/marketplace/deliverer/request-student-email-otp.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/deliverer/require-approved-deliverer.ts",
+      "current": "src/services/marketplace/deliverer/require-approved-deliverer.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/deliverer/suspend-deliverer.ts",
+      "current": "src/services/marketplace/deliverer/suspend-deliverer.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/deliverer/verify-student-email-otp.ts",
+      "current": "src/services/marketplace/deliverer/verify-student-email-otp.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery-roster/assign-planned.ts",
+      "current": "src/services/marketplace/delivery-roster/assign-planned.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery-roster/central-scheduling.ts",
+      "current": "src/services/marketplace/delivery-roster/central-scheduling.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery-roster/delivery-overview.ts",
+      "current": "src/services/marketplace/delivery-roster/delivery-overview.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery-roster/delivery-plans.ts",
+      "current": "src/services/marketplace/delivery-roster/delivery-plans.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery-roster/overflow-notifications.ts",
+      "current": "src/services/marketplace/delivery-roster/overflow-notifications.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery-roster/roster-capacity.ts",
+      "current": "src/services/marketplace/delivery-roster/roster-capacity.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery-roster/roster-changes.ts",
+      "current": "src/services/marketplace/delivery-roster/roster-changes.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery-roster/roster-resolution.ts",
+      "current": "src/services/marketplace/delivery-roster/roster-resolution.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery-roster/roster-slots.ts",
+      "current": "src/services/marketplace/delivery-roster/roster-slots.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery-roster/roster-views.ts",
+      "current": "src/services/marketplace/delivery-roster/roster-views.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery-roster/shared/roster-calendar.ts",
+      "current": "src/services/marketplace/delivery-roster/shared/roster-calendar.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/assign-delivery.ts",
+      "current": "src/services/marketplace/delivery/assign-delivery.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/confirm-delivery.ts",
+      "current": "src/services/marketplace/delivery/confirm-delivery.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/confirm-pickup.ts",
+      "current": "src/services/marketplace/delivery/confirm-pickup.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/confirm-seller-dropoff.ts",
+      "current": "src/services/marketplace/delivery/confirm-seller-dropoff.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/dropoff-deadline.service.ts",
+      "current": "src/services/marketplace/delivery/dropoff-deadline.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/estimated-delivery.service.ts",
+      "current": "src/services/marketplace/delivery/estimated-delivery.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/get-inventory-snapshot.ts",
+      "current": "src/services/marketplace/delivery/get-inventory-snapshot.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/list-assigned-delivery-items.ts",
+      "current": "src/services/marketplace/delivery/list-assigned-delivery-items.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/list-deliverer-assignments.ts",
+      "current": "src/services/marketplace/delivery/list-deliverer-assignments.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/list-pending-dropoffs.ts",
+      "current": "src/services/marketplace/delivery/list-pending-dropoffs.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/list-pending-handoffs.ts",
+      "current": "src/services/marketplace/delivery/list-pending-handoffs.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/list-ready-items.ts",
+      "current": "src/services/marketplace/delivery/list-ready-items.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/mark-out-for-delivery.ts",
+      "current": "src/services/marketplace/delivery/mark-out-for-delivery.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/report-failed-attempt.ts",
+      "current": "src/services/marketplace/delivery/report-failed-attempt.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/run-delivery-retry-sweep.ts",
+      "current": "src/services/marketplace/delivery/run-delivery-retry-sweep.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/send-daily-schedule-emails.ts",
+      "current": "src/services/marketplace/delivery/send-daily-schedule-emails.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/send-pickup-deadline-reminders.ts",
+      "current": "src/services/marketplace/delivery/send-pickup-deadline-reminders.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/shared/complete-delivered-item.ts",
+      "current": "src/services/marketplace/delivery/shared/complete-delivered-item.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/shared/ready-item-filter.ts",
+      "current": "src/services/marketplace/delivery/shared/ready-item-filter.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/delivery/shared/require-delivery-item.ts",
+      "current": "src/services/marketplace/delivery/shared/require-delivery-item.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/escrow/calculate-item-payout.ts",
+      "current": "src/services/marketplace/escrow/calculate-item-payout.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/escrow/mark-item-eligible-for-payout.ts",
+      "current": "src/services/marketplace/escrow/mark-item-eligible-for-payout.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/escrow/refund-order-item.ts",
+      "current": "src/services/marketplace/escrow/refund-order-item.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/fines/confirm-fine-payment.ts",
+      "current": "src/services/marketplace/fines/confirm-fine-payment.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/fines/initialize-fine-payment.ts",
+      "current": "src/services/marketplace/fines/initialize-fine-payment.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/fines/issue-late-delivery-fine.ts",
+      "current": "src/services/marketplace/fines/issue-late-delivery-fine.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/fines/list-business-fines.ts",
+      "current": "src/services/marketplace/fines/list-business-fines.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/fines/refresh-delivery-restriction.ts",
+      "current": "src/services/marketplace/fines/refresh-delivery-restriction.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/fines/shared/constants.ts",
+      "current": "src/services/marketplace/fines/shared/constants.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/fines/verify-fine-payment.ts",
+      "current": "src/services/marketplace/fines/verify-fine-payment.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/notifications/email-outbox.ts",
+      "current": "src/services/marketplace/notifications/email-outbox.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/notifications/email.service.ts",
+      "current": "src/services/marketplace/notifications/email.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/notifications/notification.service.ts",
+      "current": "src/services/marketplace/notifications/notification.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/notifications/sse-broadcaster.ts",
+      "current": "src/services/marketplace/notifications/sse-broadcaster.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/order/accept-order.ts",
+      "current": "src/services/marketplace/order/accept-order.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/order/dispute-order.ts",
+      "current": "src/services/marketplace/order/dispute-order.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/order/initiate-order-dropoff.ts",
+      "current": "src/services/marketplace/order/initiate-order-dropoff.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/order/list-buyer-orders.ts",
+      "current": "src/services/marketplace/order/list-buyer-orders.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/order/list-seller-orders.ts",
+      "current": "src/services/marketplace/order/list-seller-orders.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/order/mark-order-ready.ts",
+      "current": "src/services/marketplace/order/mark-order-ready.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/order/recompute-order-delivery-outcome.ts",
+      "current": "src/services/marketplace/order/recompute-order-delivery-outcome.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/order/record-order-event.ts",
+      "current": "src/services/marketplace/order/record-order-event.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/order/reject-order-item.ts",
+      "current": "src/services/marketplace/order/reject-order-item.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/order/reject-order.ts",
+      "current": "src/services/marketplace/order/reject-order.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/order/run-seller-response-sweep.ts",
+      "current": "src/services/marketplace/order/run-seller-response-sweep.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/order/seller-order-sections.service.ts",
+      "current": "src/services/marketplace/order/seller-order-sections.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/order/shared/db.ts",
+      "current": "src/services/marketplace/order/shared/db.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/order/shared/paid-order.ts",
+      "current": "src/services/marketplace/order/shared/paid-order.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/payment/handle-paystack-event.ts",
+      "current": "src/services/marketplace/payment/handle-paystack-event.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/payment/is-valid-paystack-signature.ts",
+      "current": "src/services/marketplace/payment/is-valid-paystack-signature.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/payment/list-banks.ts",
+      "current": "src/services/marketplace/payment/list-banks.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/payment/resolve-account.ts",
+      "current": "src/services/marketplace/payment/resolve-account.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/payout/process-item-payout.ts",
+      "current": "src/services/marketplace/payout/process-item-payout.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/payout/run-payout-sweep.ts",
+      "current": "src/services/marketplace/payout/run-payout-sweep.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/pricing/business-pricing.ts",
+      "current": "src/services/marketplace/pricing/business-pricing.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/product-market/data.ts",
+      "current": "src/services/marketplace/product-market/data.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/product/create-product.ts",
+      "current": "src/services/marketplace/product/create-product.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/product/delete-product.ts",
+      "current": "src/services/marketplace/product/delete-product.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/product/get-owned-product-detail.ts",
+      "current": "src/services/marketplace/product/get-owned-product-detail.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/product/get-public-product-detail.ts",
+      "current": "src/services/marketplace/product/get-public-product-detail.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/product/list-business-products.ts",
+      "current": "src/services/marketplace/product/list-business-products.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/product/search-products.ts",
+      "current": "src/services/marketplace/product/search-products.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/product/shared/product-images.ts",
+      "current": "src/services/marketplace/product/shared/product-images.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/product/shared/product-mappers.ts",
+      "current": "src/services/marketplace/product/shared/product-mappers.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/product/shared/product-variants.ts",
+      "current": "src/services/marketplace/product/shared/product-variants.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/product/update-product.ts",
+      "current": "src/services/marketplace/product/update-product.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/shared/categories.ts",
+      "current": "src/services/marketplace/shared/categories.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/shared/types.ts",
+      "current": "src/services/marketplace/shared/types.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/skills-market/data.ts",
+      "current": "src/services/marketplace/skills-market/data.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/uploads/upload.service.ts",
+      "current": "src/services/marketplace/uploads/upload.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-cart/add-to-vendor-cart.ts",
+      "current": "src/services/marketplace/vendor-cart/add-to-vendor-cart.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-cart/get-vendor-cart-for-user.ts",
+      "current": "src/services/marketplace/vendor-cart/get-vendor-cart-for-user.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-cart/shared/vendor-cart-mappers.ts",
+      "current": "src/services/marketplace/vendor-cart/shared/vendor-cart-mappers.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-cart/update-vendor-cart-item-quantity.ts",
+      "current": "src/services/marketplace/vendor-cart/update-vendor-cart-item-quantity.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-checkout/calculate-vendor-checkout-summary.ts",
+      "current": "src/services/marketplace/vendor-checkout/calculate-vendor-checkout-summary.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-checkout/create-vendor-orders-for-checkout.ts",
+      "current": "src/services/marketplace/vendor-checkout/create-vendor-orders-for-checkout.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-checkout/shared/vendor-fees.ts",
+      "current": "src/services/marketplace/vendor-checkout/shared/vendor-fees.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-delivery/deliverer-arrival.ts",
+      "current": "src/services/marketplace/vendor-delivery/deliverer-arrival.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-delivery/dispute-window-sweep.ts",
+      "current": "src/services/marketplace/vendor-delivery/dispute-window-sweep.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-delivery/handover/admin-operations.ts",
+      "current": "src/services/marketplace/vendor-delivery/handover/admin-operations.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-delivery/handover/booking-delivery.ts",
+      "current": "src/services/marketplace/vendor-delivery/handover/booking-delivery.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-delivery/handover/delivery-deadline.ts",
+      "current": "src/services/marketplace/vendor-delivery/handover/delivery-deadline.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-delivery/handover/handover-code.ts",
+      "current": "src/services/marketplace/vendor-delivery/handover/handover-code.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-delivery/handover/manifest.ts",
+      "current": "src/services/marketplace/vendor-delivery/handover/manifest.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-delivery/handover/overdue-confirmations.ts",
+      "current": "src/services/marketplace/vendor-delivery/handover/overdue-confirmations.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-delivery/handover/shift.ts",
+      "current": "src/services/marketplace/vendor-delivery/handover/shift.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-delivery/handover/submit-delivery-code.ts",
+      "current": "src/services/marketplace/vendor-delivery/handover/submit-delivery-code.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-delivery/is-slot-bookable.ts",
+      "current": "src/services/marketplace/vendor-delivery/is-slot-bookable.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-delivery/payout/process-deliverer-payout.ts",
+      "current": "src/services/marketplace/vendor-delivery/payout/process-deliverer-payout.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-delivery/payout/run-deliverer-payout-sweep.ts",
+      "current": "src/services/marketplace/vendor-delivery/payout/run-deliverer-payout-sweep.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-delivery/slot-briefing.ts",
+      "current": "src/services/marketplace/vendor-delivery/slot-briefing.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor-delivery/validate-delivery-date.ts",
+      "current": "src/services/marketplace/vendor-delivery/validate-delivery-date.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor/capacity/manage-vendor-capacity.ts",
+      "current": "src/services/marketplace/vendor/capacity/manage-vendor-capacity.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor/capacity/resolve-vendor-capacity.ts",
+      "current": "src/services/marketplace/vendor/capacity/resolve-vendor-capacity.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor/capacity/vendor-delivery-schedule.ts",
+      "current": "src/services/marketplace/vendor/capacity/vendor-delivery-schedule.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor/create-vendor-application.ts",
+      "current": "src/services/marketplace/vendor/create-vendor-application.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor/get-featured-vendors.ts",
+      "current": "src/services/marketplace/vendor/get-featured-vendors.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor/get-popular-vendor-items.ts",
+      "current": "src/services/marketplace/vendor/get-popular-vendor-items.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor/get-vendor-profile.ts",
+      "current": "src/services/marketplace/vendor/get-vendor-profile.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor/get-vendor-storefront.ts",
+      "current": "src/services/marketplace/vendor/get-vendor-storefront.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor/order/list-vendor-orders.ts",
+      "current": "src/services/marketplace/vendor/order/list-vendor-orders.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor/order/mark-vendor-order-failed.ts",
+      "current": "src/services/marketplace/vendor/order/mark-vendor-order-failed.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor/order/mark-vendor-order-ready.ts",
+      "current": "src/services/marketplace/vendor/order/mark-vendor-order-ready.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor/pause-vendor.ts",
+      "current": "src/services/marketplace/vendor/pause-vendor.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor/product/vendor-product.service.ts",
+      "current": "src/services/marketplace/vendor/product/vendor-product.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor/shared/require-owned-vendor.ts",
+      "current": "src/services/marketplace/vendor/shared/require-owned-vendor.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor/side/side.service.ts",
+      "current": "src/services/marketplace/vendor/side/side.service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/marketplace/vendor/update-vendor-profile.ts",
+      "current": "src/services/marketplace/vendor/update-vendor-profile.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/academics.ts",
+      "current": "src/services/productivity-layer/academics.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/assistant/buddy.ts",
+      "current": "src/services/productivity-layer/assistant/buddy.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/assistant/context.ts",
+      "current": "src/services/productivity-layer/assistant/context.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/assistant/http.ts",
+      "current": "src/services/productivity-layer/assistant/http.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/assistant/outcome.ts",
+      "current": "src/services/productivity-layer/assistant/outcome.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/assistant/schema.ts",
+      "current": "src/services/productivity-layer/assistant/schema.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/assistant/security.ts",
+      "current": "src/services/productivity-layer/assistant/security.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/assistant/service.ts",
+      "current": "src/services/productivity-layer/assistant/service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/assistant/store.ts",
+      "current": "src/services/productivity-layer/assistant/store.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/assistant/timing.ts",
+      "current": "src/services/productivity-layer/assistant/timing.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/assistant/tools.ts",
+      "current": "src/services/productivity-layer/assistant/tools.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/auth.ts",
+      "current": "src/services/productivity-layer/auth.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/buddy-system/service.ts",
+      "current": "src/services/productivity-layer/buddy-system/service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/diagnostics.ts",
+      "current": "src/services/productivity-layer/diagnostics.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/errors.ts",
+      "current": "src/services/productivity-layer/errors.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/import.ts",
+      "current": "src/services/productivity-layer/import.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/operations.ts",
+      "current": "src/services/productivity-layer/operations.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/repository.ts",
+      "current": "src/services/productivity-layer/repository.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/analytics/calculations.ts",
+      "current": "src/services/productivity-layer/shared/analytics/calculations.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/analytics/periods.ts",
+      "current": "src/services/productivity-layer/shared/analytics/periods.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/buddy/domain.ts",
+      "current": "src/services/productivity-layer/shared/buddy/domain.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/errors.ts",
+      "current": "src/services/productivity-layer/shared/errors.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/habits/domain.ts",
+      "current": "src/services/productivity-layer/shared/habits/domain.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/habits/duplicates.ts",
+      "current": "src/services/productivity-layer/shared/habits/duplicates.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/habits/outcomes.ts",
+      "current": "src/services/productivity-layer/shared/habits/outcomes.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/habits/service.ts",
+      "current": "src/services/productivity-layer/shared/habits/service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/habits/storage.ts",
+      "current": "src/services/productivity-layer/shared/habits/storage.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/schedule/domain.ts",
+      "current": "src/services/productivity-layer/shared/schedule/domain.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/schedule/storage.ts",
+      "current": "src/services/productivity-layer/shared/schedule/storage.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/schedule/time.ts",
+      "current": "src/services/productivity-layer/shared/schedule/time.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/schedule/timetable.ts",
+      "current": "src/services/productivity-layer/shared/schedule/timetable.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/tasks/domain.ts",
+      "current": "src/services/productivity-layer/shared/tasks/domain.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/tasks/queries.ts",
+      "current": "src/services/productivity-layer/shared/tasks/queries.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/tasks/service.ts",
+      "current": "src/services/productivity-layer/shared/tasks/service.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/tasks/storage.ts",
+      "current": "src/services/productivity-layer/shared/tasks/storage.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/workspace/data.ts",
+      "current": "src/services/productivity-layer/shared/workspace/data.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/shared/workspace/navigation.ts",
+      "current": "src/services/productivity-layer/shared/workspace/navigation.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/types.ts",
+      "current": "src/services/productivity-layer/types.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/validation.ts",
+      "current": "src/services/productivity-layer/validation.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/productivity-layer/views.ts",
+      "current": "src/services/productivity-layer/views.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "services/speech/assemblyai.ts",
+      "current": "src/services/speech/assemblyai.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/(auth)/forgot-password/page.tsx",
+      "current": "src/features/auth/password-reset/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/(auth)/layout.tsx",
+      "current": "src/features/auth/shared/views/Layout.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/(auth)/login/page.tsx",
+      "current": "src/features/auth/login/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/(auth)/signup/InstitutionPicker.tsx",
+      "current": "src/features/auth/signup/InstitutionPicker.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/(auth)/signup/SignupFormLoading.tsx",
+      "current": "src/features/auth/signup/SignupFormLoading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/(auth)/signup/SignupFormStage.tsx",
+      "current": "src/features/auth/signup/SignupFormStage.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/(auth)/signup/SignupOtpStep.tsx",
+      "current": "src/features/auth/signup/SignupOtpStep.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/(auth)/signup/StaffSignup.tsx",
+      "current": "src/features/auth/signup/StaffSignup.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/(auth)/signup/StudentSignup.tsx",
+      "current": "src/features/auth/signup/StudentSignup.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/(auth)/signup/page.tsx",
+      "current": "src/features/auth/signup/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/(auth)/signup/types.ts",
+      "current": "src/features/auth/signup/types.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/admindashboard/page.tsx",
+      "current": "src/features/admin/dashboard/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/auth-select.tsx",
+      "current": "src/components/auth-select.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/auth-visual-panel.tsx",
+      "current": "src/components/auth-visual-panel.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/auth/AuthShell.tsx",
+      "current": "src/features/auth/shared/components/AuthShell.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/auth/brand.tsx",
+      "current": "src/features/auth/shared/components/brand.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/auth/icons.tsx",
+      "current": "src/features/auth/shared/components/icons.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/auth/otp-input.tsx",
+      "current": "src/features/auth/shared/components/otp-input.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/auth/password-input.tsx",
+      "current": "src/features/auth/shared/components/password-input.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/auth/ui.tsx",
+      "current": "src/features/auth/shared/components/ui.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/dashboard/shared/ComingSoon.tsx",
+      "current": "src/features/workspace/shared/components/shared/ComingSoon.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/dashboard/student/DashboardNavbar.tsx",
+      "current": "src/features/workspace/shared/components/student/DashboardNavbar.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/dropdown.tsx",
+      "current": "src/components/dropdown.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/email-domain-input.tsx",
+      "current": "src/components/email-domain-input.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/page-title.tsx",
+      "current": "src/components/page-title.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/scroll/JumpToLatest.tsx",
+      "current": "src/components/scroll/JumpToLatest.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/scroll/useFollowLatest.ts",
+      "current": "src/components/scroll/useFollowLatest.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/sidebar-back-link.tsx",
+      "current": "src/components/sidebar-back-link.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/theme-toggle.tsx",
+      "current": "src/components/theme-toggle.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/voice/VoiceInputControls.tsx",
+      "current": "src/components/voice/VoiceInputControls.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/components/voice/useSpeechToText.ts",
+      "current": "src/components/voice/useSpeechToText.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/ComingSoon.tsx",
+      "current": "src/features/e-learning/shared/components/ComingSoon.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/CourseMeta.tsx",
+      "current": "src/features/e-learning/shared/components/CourseMeta.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/DocumentLink.tsx",
+      "current": "src/features/e-learning/shared/components/DocumentLink.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/Header.tsx",
+      "current": "src/features/e-learning/shared/components/Header.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/Shell.tsx",
+      "current": "src/features/e-learning/shared/components/Shell.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/Sidebar.tsx",
+      "current": "src/features/e-learning/shared/components/Sidebar.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/Skeletons.tsx",
+      "current": "src/features/e-learning/shared/components/Skeletons.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/SubmitButton.tsx",
+      "current": "src/features/e-learning/shared/components/SubmitButton.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/classroom/ClassroomStuwart.tsx",
+      "current": "src/features/e-learning/shared/components/classroom/ClassroomStuwart.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/classroom/LessonEditor.tsx",
+      "current": "src/features/e-learning/shared/components/classroom/LessonEditor.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/classroom/LiveStage.tsx",
+      "current": "src/features/e-learning/shared/components/classroom/LiveStage.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/classroom/StartClassButton.tsx",
+      "current": "src/features/e-learning/shared/components/classroom/StartClassButton.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/classroom/StudentRoom.tsx",
+      "current": "src/features/e-learning/shared/components/classroom/StudentRoom.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/classroom/TeacherRoom.tsx",
+      "current": "src/features/e-learning/shared/components/classroom/TeacherRoom.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/classroom/actions.ts",
+      "current": "src/features/e-learning/shared/components/classroom/actions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/classroom/callAction.ts",
+      "current": "src/features/e-learning/shared/components/classroom/callAction.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/classroom/livekit-logging.ts",
+      "current": "src/features/e-learning/shared/components/classroom/livekit-logging.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/classroom/useClassroomState.ts",
+      "current": "src/features/e-learning/shared/components/classroom/useClassroomState.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/icons/ClassroomKidsIcon.tsx",
+      "current": "src/features/e-learning/shared/components/icons/ClassroomKidsIcon.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/_components/nav-config.ts",
+      "current": "src/features/e-learning/shared/components/nav-config.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/_components/DateTimeRange.tsx",
+      "current": "src/features/e-learning/dapu/components/DateTimeRange.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/_components/TimeFrameEditor.tsx",
+      "current": "src/features/e-learning/dapu/components/TimeFrameEditor.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/add-course/actions.ts",
+      "current": "src/features/e-learning/dapu/add-course/actions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/add-course/page.tsx",
+      "current": "src/features/e-learning/dapu/add-course/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/ai-ingestion/actions.ts",
+      "current": "src/features/e-learning/dapu/ai-ingestion/actions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/ai-ingestion/page.tsx",
+      "current": "src/features/e-learning/dapu/ai-ingestion/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/course-structure/StructureEditor.tsx",
+      "current": "src/features/e-learning/dapu/course-structure/StructureEditor.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/course-structure/StructurePicker.tsx",
+      "current": "src/features/e-learning/dapu/course-structure/StructurePicker.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/course-structure/actions.ts",
+      "current": "src/features/e-learning/dapu/course-structure/actions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/course-structure/loading.tsx",
+      "current": "src/features/e-learning/dapu/course-structure/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/course-structure/page.tsx",
+      "current": "src/features/e-learning/dapu/course-structure/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/course-structure/receive/page.tsx",
+      "current": "src/features/e-learning/dapu/course-structure/receive/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/course-structure/review/PublishPanel.tsx",
+      "current": "src/features/e-learning/dapu/course-structure/review/PublishPanel.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/course-structure/review/actions.ts",
+      "current": "src/features/e-learning/dapu/course-structure/review/actions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/course-structure/review/page.tsx",
+      "current": "src/features/e-learning/dapu/course-structure/review/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/course-structure/send-to-hod/page.tsx",
+      "current": "src/features/e-learning/dapu/course-structure/send-to-hod/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/dashboard/actions.ts",
+      "current": "src/features/e-learning/dapu/dashboard/actions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/dashboard/page.tsx",
+      "current": "src/features/e-learning/dapu/dashboard/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/loading.tsx",
+      "current": "src/features/e-learning/dapu/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/timeframes/actions.ts",
+      "current": "src/features/e-learning/dapu/timeframes/actions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/timeframes/change-of-course/page.tsx",
+      "current": "src/features/e-learning/dapu/timeframes/change-of-course/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/timeframes/course-registration/page.tsx",
+      "current": "src/features/e-learning/dapu/timeframes/course-registration/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/timeframes/makeup-application/page.tsx",
+      "current": "src/features/e-learning/dapu/timeframes/makeup-application/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/timeframes/result-revalidation/page.tsx",
+      "current": "src/features/e-learning/dapu/timeframes/result-revalidation/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/timeframes/result-upload/page.tsx",
+      "current": "src/features/e-learning/dapu/timeframes/result-upload/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/timetable/actions.ts",
+      "current": "src/features/e-learning/dapu/timetable/actions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/timetable/approve/page.tsx",
+      "current": "src/features/e-learning/dapu/timetable/approve/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/timetable/review/page.tsx",
+      "current": "src/features/e-learning/dapu/timetable/review/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/dapu/timetable/send-to-hods/page.tsx",
+      "current": "src/features/e-learning/dapu/timetable/send-to-hods/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/error.tsx",
+      "current": "src/features/e-learning/shared/layouts/views/ErrorBoundary.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/_components/ConfirmSubmitButton.tsx",
+      "current": "src/features/e-learning/faculty/components/ConfirmSubmitButton.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/classroom/[sessionId]/page.tsx",
+      "current": "src/features/e-learning/faculty/classroom/[sessionId]/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/classroom/page.tsx",
+      "current": "src/features/e-learning/faculty/classroom/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/dashboard/page.tsx",
+      "current": "src/features/e-learning/faculty/dashboard/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/level-adviser/actions.ts",
+      "current": "src/features/e-learning/faculty/level-adviser/actions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/level-adviser/approvals/page.tsx",
+      "current": "src/features/e-learning/faculty/level-adviser/approvals/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/level-adviser/loading.tsx",
+      "current": "src/features/e-learning/faculty/level-adviser/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/level-adviser/registrations/page.tsx",
+      "current": "src/features/e-learning/faculty/level-adviser/registrations/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/my-subjects/[offeringId]/AiIngestBadge.tsx",
+      "current": "src/features/e-learning/faculty/my-subjects/[offeringId]/AiIngestBadge.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/my-subjects/[offeringId]/DeleteMaterialButton.tsx",
+      "current": "src/features/e-learning/faculty/my-subjects/[offeringId]/DeleteMaterialButton.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/my-subjects/[offeringId]/UploadMaterial.tsx",
+      "current": "src/features/e-learning/faculty/my-subjects/[offeringId]/UploadMaterial.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/my-subjects/[offeringId]/actions.ts",
+      "current": "src/features/e-learning/faculty/my-subjects/[offeringId]/actions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/my-subjects/[offeringId]/loading.tsx",
+      "current": "src/features/e-learning/faculty/my-subjects/[offeringId]/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/my-subjects/[offeringId]/page.tsx",
+      "current": "src/features/e-learning/faculty/my-subjects/[offeringId]/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/my-subjects/loading.tsx",
+      "current": "src/features/e-learning/faculty/my-subjects/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/my-subjects/page.tsx",
+      "current": "src/features/e-learning/faculty/my-subjects/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/results/[courseId]/actions.ts",
+      "current": "src/features/e-learning/faculty/results/[courseId]/actions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/results/[courseId]/loading.tsx",
+      "current": "src/features/e-learning/faculty/results/[courseId]/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/results/[courseId]/page.tsx",
+      "current": "src/features/e-learning/faculty/results/[courseId]/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/results/loading.tsx",
+      "current": "src/features/e-learning/faculty/results/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/faculty/results/page.tsx",
+      "current": "src/features/e-learning/faculty/results/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/approvals/actions.ts",
+      "current": "src/features/e-learning/hod/approvals/actions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/approvals/course-registration/page.tsx",
+      "current": "src/features/e-learning/hod/approvals/course-registration/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/approvals/result-upload/page.tsx",
+      "current": "src/features/e-learning/hod/approvals/result-upload/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/assignments/actions.ts",
+      "current": "src/features/e-learning/hod/assignments/actions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/assignments/history/page.tsx",
+      "current": "src/features/e-learning/hod/assignments/history/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/assignments/lecturers/page.tsx",
+      "current": "src/features/e-learning/hod/assignments/lecturers/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/assignments/level-advisers/UnassignAdviser.tsx",
+      "current": "src/features/e-learning/hod/assignments/level-advisers/UnassignAdviser.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/assignments/level-advisers/actions.ts",
+      "current": "src/features/e-learning/hod/assignments/level-advisers/actions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/assignments/level-advisers/page.tsx",
+      "current": "src/features/e-learning/hod/assignments/level-advisers/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/curriculum/[id]/page.tsx",
+      "current": "src/features/e-learning/hod/curriculum/[id]/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/curriculum/actions.ts",
+      "current": "src/features/e-learning/hod/curriculum/actions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/curriculum/loading.tsx",
+      "current": "src/features/e-learning/hod/curriculum/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/curriculum/page.tsx",
+      "current": "src/features/e-learning/hod/curriculum/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/dashboard/page.tsx",
+      "current": "src/features/e-learning/hod/dashboard/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/loading.tsx",
+      "current": "src/features/e-learning/hod/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/results/by-course/page.tsx",
+      "current": "src/features/e-learning/hod/results/by-course/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/results/by-level/page.tsx",
+      "current": "src/features/e-learning/hod/results/by-level/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/results/by-student/page.tsx",
+      "current": "src/features/e-learning/hod/results/by-student/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/hod/results/loading.tsx",
+      "current": "src/features/e-learning/hod/results/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/layout.tsx",
+      "current": "src/features/e-learning/shared/layouts/views/Layout.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/loading.tsx",
+      "current": "src/features/e-learning/shared/layouts/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/not-found.tsx",
+      "current": "src/features/e-learning/shared/layouts/views/NotFound.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/_components/RegistrationPeriod.tsx",
+      "current": "src/features/e-learning/student/components/RegistrationPeriod.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/_components/RegistrationWorkspace.tsx",
+      "current": "src/features/e-learning/student/components/RegistrationWorkspace.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/academic-records/academic-history/page.tsx",
+      "current": "src/features/e-learning/student/academic-records/academic-history/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/academic-records/gpa-cgpa/page.tsx",
+      "current": "src/features/e-learning/student/academic-records/gpa-cgpa/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/academic-records/loading.tsx",
+      "current": "src/features/e-learning/student/academic-records/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/academic-records/results/page.tsx",
+      "current": "src/features/e-learning/student/academic-records/results/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/classroom/[sessionId]/page.tsx",
+      "current": "src/features/e-learning/student/classroom/[sessionId]/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/classroom/page.tsx",
+      "current": "src/features/e-learning/student/classroom/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/course-control/actions.ts",
+      "current": "src/features/e-learning/student/course-control/actions.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/course-control/add-drop/page.tsx",
+      "current": "src/features/e-learning/student/course-control/add-drop/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/course-control/loading.tsx",
+      "current": "src/features/e-learning/student/course-control/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/course-control/registration-status/page.tsx",
+      "current": "src/features/e-learning/student/course-control/registration-status/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/course-control/registration/page.tsx",
+      "current": "src/features/e-learning/student/course-control/registration/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/dashboard/loading.tsx",
+      "current": "src/features/e-learning/student/dashboard/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/dashboard/page.tsx",
+      "current": "src/features/e-learning/student/dashboard/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/my-learning/WeekSlider.tsx",
+      "current": "src/features/e-learning/student/my-learning/WeekSlider.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/my-learning/[courseId]/loading.tsx",
+      "current": "src/features/e-learning/student/my-learning/[courseId]/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/my-learning/[courseId]/page.tsx",
+      "current": "src/features/e-learning/student/my-learning/[courseId]/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/my-learning/loading.tsx",
+      "current": "src/features/e-learning/student/my-learning/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/my-learning/page.tsx",
+      "current": "src/features/e-learning/student/my-learning/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/revisions/RevisionsWorkspace.tsx",
+      "current": "src/features/e-learning/student/revisions/RevisionsWorkspace.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/revisions/page.tsx",
+      "current": "src/features/e-learning/student/revisions/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/[courseId]/loading.tsx",
+      "current": "src/features/e-learning/student/study-zone/[courseId]/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/[courseId]/page.tsx",
+      "current": "src/features/e-learning/student/study-zone/[courseId]/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/AttachmentPreview.tsx",
+      "current": "src/features/e-learning/shared/stuwart/components/AttachmentPreview.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/BackToStudyZone.tsx",
+      "current": "src/features/e-learning/student/study-zone/components/BackToStudyZone.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/DocumentViewer.tsx",
+      "current": "src/features/e-learning/student/study-zone/components/DocumentViewer.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/LearningJourney.tsx",
+      "current": "src/features/e-learning/student/study-zone/components/LearningJourney.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/LearningMarkdown.tsx",
+      "current": "src/features/e-learning/shared/stuwart/components/LearningMarkdown.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/LearningSources.tsx",
+      "current": "src/features/e-learning/shared/stuwart/components/LearningSources.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/LectureBoard.tsx",
+      "current": "src/features/e-learning/shared/stuwart/components/LectureBoard.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/PanelResizer.tsx",
+      "current": "src/features/e-learning/student/study-zone/components/PanelResizer.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/RevisionPracticePanel.tsx",
+      "current": "src/features/e-learning/student/study-zone/components/RevisionPracticePanel.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/StudyWorkspace.tsx",
+      "current": "src/features/e-learning/student/study-zone/components/StudyWorkspace.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/StuwartPanel.tsx",
+      "current": "src/features/e-learning/student/study-zone/components/StuwartPanel.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/WeekTabs.tsx",
+      "current": "src/features/e-learning/student/study-zone/components/WeekTabs.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/capture-region.ts",
+      "current": "src/features/e-learning/student/study-zone/components/capture-region.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/learning-markdown.ts",
+      "current": "src/features/e-learning/shared/stuwart/components/learning-markdown.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/lecture-content.ts",
+      "current": "src/features/e-learning/shared/stuwart/components/lecture-content.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/office/document-access.ts",
+      "current": "src/features/e-learning/student/study-zone/components/office/document-access.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/office/docx.ts",
+      "current": "src/features/e-learning/student/study-zone/components/office/docx.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/office/ooxml.ts",
+      "current": "src/features/e-learning/student/study-zone/components/office/ooxml.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/office/pptx.ts",
+      "current": "src/features/e-learning/student/study-zone/components/office/pptx.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/office/useOfficeDocument.ts",
+      "current": "src/features/e-learning/student/study-zone/components/office/useOfficeDocument.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/office/zip.ts",
+      "current": "src/features/e-learning/student/study-zone/components/office/zip.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/stewart.ts",
+      "current": "src/features/e-learning/student/study-zone/components/stewart.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/study-selection.ts",
+      "current": "src/features/e-learning/student/study-zone/components/study-selection.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/viewers/PdfViewer.tsx",
+      "current": "src/features/e-learning/student/study-zone/components/viewers/PdfViewer.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/viewers/PowerPointViewer.tsx",
+      "current": "src/features/e-learning/student/study-zone/components/viewers/PowerPointViewer.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/viewers/ViewerStates.tsx",
+      "current": "src/features/e-learning/student/study-zone/components/viewers/ViewerStates.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/viewers/WordViewer.tsx",
+      "current": "src/features/e-learning/student/study-zone/components/viewers/WordViewer.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/viewers/useArrowPaging.ts",
+      "current": "src/features/e-learning/student/study-zone/components/viewers/useArrowPaging.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/_components/viewers/usePinchZoom.ts",
+      "current": "src/features/e-learning/student/study-zone/components/viewers/usePinchZoom.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/loading.tsx",
+      "current": "src/features/e-learning/student/study-zone/views/Loading.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/e-learning/student/study-zone/page.tsx",
+      "current": "src/features/e-learning/student/study-zone/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/facultydashboard/page.tsx",
+      "current": "src/features/workspace/faculty/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/_components/AdminDomainSidebar.tsx",
+      "current": "src/features/admin/components/AdminDomainSidebar.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/_components/AdminNotificationBell.tsx",
+      "current": "src/features/admin/components/AdminNotificationBell.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/_components/DomainComingSoon.tsx",
+      "current": "src/features/admin/components/DomainComingSoon.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/_components/domains.ts",
+      "current": "src/features/admin/components/domains.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/ai-studio/page.tsx",
+      "current": "src/features/admin/ai-studio/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/e-learning/InstitutionsPanel.tsx",
+      "current": "src/features/institutions/institution-management/components/InstitutionsPanel.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/e-learning/page.tsx",
+      "current": "src/features/admin/e-learning/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/layout.tsx",
+      "current": "src/features/admin/views/Layout.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/_components/AdminMainMenu.tsx",
+      "current": "src/features/marketplace/admin/components/AdminMainMenu.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/_components/PaginationControls.tsx",
+      "current": "src/features/marketplace/admin/components/PaginationControls.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/businesses/[businessId]/page.tsx",
+      "current": "src/features/marketplace/admin/businesses/[businessId]/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/businesses/[businessId]/pricing/Financials.tsx",
+      "current": "src/features/marketplace/admin/businesses/[businessId]/pricing/Financials.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/businesses/[businessId]/pricing/page.tsx",
+      "current": "src/features/marketplace/admin/businesses/[businessId]/pricing/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/businesses/page.tsx",
+      "current": "src/features/marketplace/admin/businesses/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/deliverers/assignments/page.tsx",
+      "current": "src/features/marketplace/admin/deliverers/assignments/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/deliverers/page.tsx",
+      "current": "src/features/marketplace/admin/deliverers/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/deliveries/_components/AssignmentManager.tsx",
+      "current": "src/features/marketplace/admin/deliveries/components/AssignmentManager.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/deliveries/_components/DeliveryNavigation.tsx",
+      "current": "src/features/marketplace/admin/deliveries/components/DeliveryNavigation.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/deliveries/assign/page.tsx",
+      "current": "src/features/marketplace/admin/deliveries/assign/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/deliveries/businesses/assign/page.tsx",
+      "current": "src/features/marketplace/admin/deliveries/businesses/assign/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/deliveries/businesses/page.tsx",
+      "current": "src/features/marketplace/admin/deliveries/businesses/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/deliveries/layout.tsx",
+      "current": "src/features/marketplace/admin/deliveries/views/Layout.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/deliveries/page.tsx",
+      "current": "src/features/marketplace/admin/deliveries/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/deliveries/vendors/page.tsx",
+      "current": "src/features/marketplace/admin/deliveries/vendors/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/delivery-operations/page.tsx",
+      "current": "src/features/marketplace/admin/delivery-operations/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/delivery-roster/_components/CellEditor.tsx",
+      "current": "src/features/marketplace/admin/delivery-roster/components/CellEditor.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/delivery-roster/_components/DateView.tsx",
+      "current": "src/features/marketplace/admin/delivery-roster/components/DateView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/delivery-roster/_components/DeliveryRosterManager.tsx",
+      "current": "src/features/marketplace/admin/delivery-roster/components/DeliveryRosterManager.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/delivery-roster/_components/ImpactConfirm.tsx",
+      "current": "src/features/marketplace/admin/delivery-roster/components/ImpactConfirm.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/delivery-roster/_components/RosterGrid.tsx",
+      "current": "src/features/marketplace/admin/delivery-roster/components/RosterGrid.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/delivery-roster/_components/RosterSettings.tsx",
+      "current": "src/features/marketplace/admin/delivery-roster/components/RosterSettings.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/delivery-roster/_components/roster-types.ts",
+      "current": "src/features/marketplace/admin/delivery-roster/components/roster-types.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/delivery-roster/_components/useRosterChange.ts",
+      "current": "src/features/marketplace/admin/delivery-roster/components/useRosterChange.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/delivery-roster/page.tsx",
+      "current": "src/features/marketplace/admin/delivery-roster/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/disputes/page.tsx",
+      "current": "src/features/marketplace/admin/disputes/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/dropoffs/page.tsx",
+      "current": "src/features/marketplace/admin/dropoffs/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/events/page.tsx",
+      "current": "src/features/marketplace/admin/events/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/fines/page.tsx",
+      "current": "src/features/marketplace/admin/fines/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/layout.tsx",
+      "current": "src/features/marketplace/admin/views/Layout.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/page.tsx",
+      "current": "src/features/marketplace/admin/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/products/[productId]/page.tsx",
+      "current": "src/features/marketplace/admin/products/[productId]/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/products/page.tsx",
+      "current": "src/features/marketplace/admin/products/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/reports/page.tsx",
+      "current": "src/features/marketplace/admin/reports/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/settings/page.tsx",
+      "current": "src/features/marketplace/admin/settings/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/users/[userId]/page.tsx",
+      "current": "src/features/marketplace/admin/users/[userId]/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/users/page.tsx",
+      "current": "src/features/marketplace/admin/users/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/vendor-delivery/page.tsx",
+      "current": "src/features/marketplace/admin/vendor-delivery/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/marketplace/verifications/page.tsx",
+      "current": "src/features/marketplace/admin/verifications/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/opportunity-hub/page.tsx",
+      "current": "src/features/admin/opportunity-hub/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/page.tsx",
+      "current": "src/features/admin/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/admin/productivity-layer/page.tsx",
+      "current": "src/features/admin/productivity-layer/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/ai-studio/page.tsx",
+      "current": "src/features/workspace/student/ai-studio/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/main-menu/page.tsx",
+      "current": "src/features/workspace/student/main-menu/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/FilterDropdown.tsx",
+      "current": "src/features/marketplace/shared/components/FilterDropdown.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/Hero.tsx",
+      "current": "src/features/marketplace/shared/components/Hero.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/MarketplaceCartDrawer.tsx",
+      "current": "src/features/marketplace/shared/components/MarketplaceCartDrawer.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/MarketplaceComingSoon.tsx",
+      "current": "src/features/marketplace/shared/components/MarketplaceComingSoon.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/MarketplaceFooter.tsx",
+      "current": "src/features/marketplace/shared/components/MarketplaceFooter.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/MarketplaceNavbar.tsx",
+      "current": "src/features/marketplace/shared/components/MarketplaceNavbar.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/MarketplacePageShell.tsx",
+      "current": "src/features/marketplace/shared/components/MarketplacePageShell.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/MyTradeDropdown.tsx",
+      "current": "src/features/marketplace/shared/components/MyTradeDropdown.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/NotificationDropdown.tsx",
+      "current": "src/features/marketplace/shared/components/NotificationDropdown.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/NotificationProvider.tsx",
+      "current": "src/features/marketplace/shared/components/NotificationProvider.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/ProductCard.tsx",
+      "current": "src/features/marketplace/shared/components/ProductCard.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/ProductDetailModal.tsx",
+      "current": "src/features/marketplace/shared/components/ProductDetailModal.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/ProductGrid.tsx",
+      "current": "src/features/marketplace/shared/components/ProductGrid.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/SkillCard.tsx",
+      "current": "src/features/marketplace/shared/components/SkillCard.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/SpotlightCard.tsx",
+      "current": "src/features/marketplace/shared/components/SpotlightCard.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/group-vendor-cart.ts",
+      "current": "src/features/marketplace/shared/components/group-vendor-cart.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/marketplace-features.ts",
+      "current": "src/features/marketplace/shared/components/marketplace-features.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/search-params.ts",
+      "current": "src/features/marketplace/shared/components/search-params.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/use-dropdown.ts",
+      "current": "src/features/marketplace/shared/components/use-dropdown.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/use-load.ts",
+      "current": "src/features/marketplace/shared/components/use-load.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/useCart.ts",
+      "current": "src/features/marketplace/shared/components/useCart.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/_components/useVendorCart.ts",
+      "current": "src/features/marketplace/shared/components/useVendorCart.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/[id]/analytics/page.tsx",
+      "current": "src/features/marketplace/business/[id]/analytics/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/[id]/layout.tsx",
+      "current": "src/features/marketplace/business/[id]/views/Layout.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/[id]/orders/page.tsx",
+      "current": "src/features/marketplace/business/[id]/orders/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/[id]/page.tsx",
+      "current": "src/features/marketplace/business/[id]/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/[id]/products/[productId]/edit/page.tsx",
+      "current": "src/features/marketplace/business/[id]/products/[productId]/edit/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/[id]/products/create/page.tsx",
+      "current": "src/features/marketplace/business/[id]/products/create/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/[id]/products/page.tsx",
+      "current": "src/features/marketplace/business/[id]/products/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/_components/BankDetailsFields.tsx",
+      "current": "src/features/marketplace/business/components/BankDetailsFields.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/_components/BusinessApprovalGate.tsx",
+      "current": "src/features/marketplace/business/components/BusinessApprovalGate.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/_components/BusinessContext.tsx",
+      "current": "src/features/marketplace/business/components/BusinessContext.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/_components/BusinessSidebar.tsx",
+      "current": "src/features/marketplace/business/components/BusinessSidebar.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/_components/DashboardProductCard.tsx",
+      "current": "src/features/marketplace/business/components/DashboardProductCard.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/_components/DeliveryDaysField.tsx",
+      "current": "src/features/marketplace/business/components/DeliveryDaysField.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/_components/DropoffActionPanel.tsx",
+      "current": "src/features/marketplace/business/components/DropoffActionPanel.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/_components/GetVerifiedSection.tsx",
+      "current": "src/features/marketplace/business/components/GetVerifiedSection.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/_components/ImageUploadField.tsx",
+      "current": "src/features/marketplace/business/components/ImageUploadField.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/_components/ProductForm.tsx",
+      "current": "src/features/marketplace/business/components/ProductForm.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/_components/ProductImagesField.tsx",
+      "current": "src/features/marketplace/business/components/ProductImagesField.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/_components/VariantOptionsEditor.tsx",
+      "current": "src/features/marketplace/business/components/VariantOptionsEditor.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/_components/useBusinessDetail.ts",
+      "current": "src/features/marketplace/business/components/useBusinessDetail.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/business/create/page.tsx",
+      "current": "src/features/marketplace/business/create/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/checkout/_components/loadPaystackScript.ts",
+      "current": "src/features/marketplace/customer/checkout/components/loadPaystackScript.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/checkout/_components/paystackCheckout.ts",
+      "current": "src/features/marketplace/customer/checkout/components/paystackCheckout.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/checkout/page.tsx",
+      "current": "src/features/marketplace/customer/checkout/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/deliverer/_components/DeliveryCards.tsx",
+      "current": "src/features/marketplace/deliverer/components/DeliveryCards.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/deliverer/_components/PayoutAccountSection.tsx",
+      "current": "src/features/marketplace/deliverer/components/PayoutAccountSection.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/deliverer/_components/ScheduleOverview.tsx",
+      "current": "src/features/marketplace/deliverer/components/ScheduleOverview.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/deliverer/_components/delivery-panels.ts",
+      "current": "src/features/marketplace/deliverer/components/delivery-panels.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/deliverer/_components/offline-code-queue.ts",
+      "current": "src/features/marketplace/deliverer/components/offline-code-queue.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/deliverer/apply/page.tsx",
+      "current": "src/features/marketplace/deliverer/apply/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/deliverer/page.tsx",
+      "current": "src/features/marketplace/deliverer/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/explore/page.tsx",
+      "current": "src/features/marketplace/customer/explore/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/layout.tsx",
+      "current": "src/features/marketplace/shared/layouts/views/Layout.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/orders/page.tsx",
+      "current": "src/features/marketplace/customer/orders/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/page.tsx",
+      "current": "src/features/marketplace/customer/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/vendor-checkout/_components/DeliveryDatePicker.tsx",
+      "current": "src/features/marketplace/customer/vendor-checkout/components/DeliveryDatePicker.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/vendor-checkout/page.tsx",
+      "current": "src/features/marketplace/customer/vendor-checkout/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/vendor-dashboard/[id]/layout.tsx",
+      "current": "src/features/marketplace/vendor/dashboard/[id]/views/Layout.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/vendor-dashboard/[id]/orders/page.tsx",
+      "current": "src/features/marketplace/vendor/dashboard/[id]/orders/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/vendor-dashboard/[id]/page.tsx",
+      "current": "src/features/marketplace/vendor/dashboard/[id]/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/vendor-dashboard/[id]/products/[productId]/edit/page.tsx",
+      "current": "src/features/marketplace/vendor/dashboard/[id]/products/[productId]/edit/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/vendor-dashboard/[id]/products/create/page.tsx",
+      "current": "src/features/marketplace/vendor/dashboard/[id]/products/create/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/vendor-dashboard/[id]/products/page.tsx",
+      "current": "src/features/marketplace/vendor/dashboard/[id]/products/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/vendor-dashboard/[id]/sides/page.tsx",
+      "current": "src/features/marketplace/vendor/dashboard/[id]/sides/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/vendor-dashboard/_components/DeliveryScheduleSection.tsx",
+      "current": "src/features/marketplace/vendor/dashboard/components/DeliveryScheduleSection.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/vendor-dashboard/_components/VendorApprovalGate.tsx",
+      "current": "src/features/marketplace/vendor/dashboard/components/VendorApprovalGate.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/vendor-dashboard/_components/VendorContext.tsx",
+      "current": "src/features/marketplace/vendor/dashboard/components/VendorContext.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/vendor-dashboard/_components/VendorSidebar.tsx",
+      "current": "src/features/marketplace/vendor/dashboard/components/VendorSidebar.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/vendor/[id]/page.tsx",
+      "current": "src/features/marketplace/vendor/[id]/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/marketplace/vendor/apply/page.tsx",
+      "current": "src/features/marketplace/vendor/apply/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/page.tsx",
+      "current": "src/features/workspace/student/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/AccountTools.tsx",
+      "current": "src/features/productivity-layer/AccountTools.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/ProductivityClient.tsx",
+      "current": "src/features/productivity-layer/ProductivityClient.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/SaveNotifications.tsx",
+      "current": "src/features/productivity-layer/SaveNotifications.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/WorkspaceFailure.tsx",
+      "current": "src/features/productivity-layer/WorkspaceFailure.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/analytics/AnalyticsPanel.tsx",
+      "current": "src/features/productivity-layer/analytics/AnalyticsPanel.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/analytics/AnalyticsView.tsx",
+      "current": "src/features/productivity-layer/analytics/AnalyticsView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/analytics/Charts.tsx",
+      "current": "src/features/productivity-layer/analytics/Charts.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/assistant/AssistantPanel.tsx",
+      "current": "src/features/productivity-layer/assistant/AssistantPanel.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/assistant/PipAvatar.tsx",
+      "current": "src/features/productivity-layer/assistant/PipAvatar.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/assistant/PipMarkdown.tsx",
+      "current": "src/features/productivity-layer/assistant/PipMarkdown.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/assistant/PipWorking.tsx",
+      "current": "src/features/productivity-layer/assistant/PipWorking.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/assistant/workspace-changed.ts",
+      "current": "src/features/productivity-layer/assistant/workspace-changed.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/buddy/BuddySystem.tsx",
+      "current": "src/features/productivity-layer/buddy/BuddySystem.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/client.ts",
+      "current": "src/features/productivity-layer/client.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/habits/HabitFeedback.tsx",
+      "current": "src/features/productivity-layer/habits/HabitFeedback.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/habits/HabitForm.tsx",
+      "current": "src/features/productivity-layer/habits/HabitForm.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/habits/HabitGrid.tsx",
+      "current": "src/features/productivity-layer/habits/HabitGrid.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/habits/HabitLabel.tsx",
+      "current": "src/features/productivity-layer/habits/HabitLabel.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/habits/HabitReplan.tsx",
+      "current": "src/features/productivity-layer/habits/HabitReplan.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/habits/HabitSummaryCards.tsx",
+      "current": "src/features/productivity-layer/habits/HabitSummaryCards.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/habits/HabitTracker.tsx",
+      "current": "src/features/productivity-layer/habits/HabitTracker.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/habits/browser.ts",
+      "current": "src/features/productivity-layer/habits/browser.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/habits/presentation.ts",
+      "current": "src/features/productivity-layer/habits/presentation.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/notifications.ts",
+      "current": "src/features/productivity-layer/notifications.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/read-cache.ts",
+      "current": "src/features/productivity-layer/read-cache.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/save-timing.ts",
+      "current": "src/features/productivity-layer/save-timing.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/schedule/EventBackup.tsx",
+      "current": "src/features/productivity-layer/schedule/EventBackup.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/schedule/Forms.tsx",
+      "current": "src/features/productivity-layer/schedule/Forms.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/schedule/ScheduleManager.tsx",
+      "current": "src/features/productivity-layer/schedule/ScheduleManager.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/schedule/ScheduleTimetable.tsx",
+      "current": "src/features/productivity-layer/schedule/ScheduleTimetable.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/tasks/TaskCard.tsx",
+      "current": "src/features/productivity-layer/tasks/TaskCard.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/tasks/TaskDetailActions.tsx",
+      "current": "src/features/productivity-layer/tasks/TaskDetailActions.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/tasks/TaskForm.tsx",
+      "current": "src/features/productivity-layer/tasks/TaskForm.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/tasks/TaskManager.tsx",
+      "current": "src/features/productivity-layer/tasks/TaskManager.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/tasks/TaskOutcomeActions.tsx",
+      "current": "src/features/productivity-layer/tasks/TaskOutcomeActions.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/tasks/TaskStatusTabs.tsx",
+      "current": "src/features/productivity-layer/tasks/TaskStatusTabs.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/tasks/habits.ts",
+      "current": "src/features/productivity-layer/tasks/habits.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/tasks/todo.ts",
+      "current": "src/features/productivity-layer/tasks/todo.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/today/TodayView.tsx",
+      "current": "src/features/productivity-layer/today/TodayView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/today/selectors.ts",
+      "current": "src/features/productivity-layer/today/selectors.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/workspace/Design.tsx",
+      "current": "src/features/productivity-layer/workspace/Design.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/workspace/RefreshIndicator.tsx",
+      "current": "src/features/productivity-layer/workspace/RefreshIndicator.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/workspace/Workspace.tsx",
+      "current": "src/features/productivity-layer/workspace/Workspace.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/workspace/WorkspaceNavigation.tsx",
+      "current": "src/features/productivity-layer/workspace/WorkspaceNavigation.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/workspace/WorkspaceSections.tsx",
+      "current": "src/features/productivity-layer/workspace/WorkspaceSections.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/workspace/WorkspaceShell.tsx",
+      "current": "src/features/productivity-layer/workspace/WorkspaceShell.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/workspace/create-cache.ts",
+      "current": "src/features/productivity-layer/workspace/create-cache.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/workspace/queries.tsx",
+      "current": "src/features/productivity-layer/workspace/queries.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/_components/workspace/schedule-cache.ts",
+      "current": "src/features/productivity-layer/workspace/schedule-cache.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/error.tsx",
+      "current": "src/features/productivity-layer/dashboard/views/ErrorBoundary.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/layout.tsx",
+      "current": "src/features/productivity-layer/dashboard/views/Layout.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/app/studashboard/productivity-layer/page.tsx",
+      "current": "src/features/productivity-layer/dashboard/views/PageView.tsx",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/hooks/use-sign-in-providers.ts",
+      "current": "src/features/auth/shared/hooks/use-sign-in-providers.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/lib/auth-error-message.ts",
+      "current": "src/features/auth/shared/auth-error-message.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/lib/auth.ts",
+      "current": "src/auth.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/lib/axios.ts",
+      "current": "src/lib/http/axios.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/lib/database-availability.ts",
+      "current": "src/lib/database/availability.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/lib/db/elearning-url.ts",
+      "current": "src/lib/database/elearning-url.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/lib/db/elearning.ts",
+      "current": "src/lib/database/elearning.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/lib/external/cloudinary.ts",
+      "current": "src/lib/storage/cloudinary.client.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/lib/external/paystack.ts",
+      "current": "src/lib/payments/paystack.client.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/lib/page-title.ts",
+      "current": "src/utils/page-title.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/lib/prisma.ts",
+      "current": "src/lib/database/prisma.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/lib/sequential-poll.ts",
+      "current": "src/hooks/sequential-poll.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    },
+    {
+      "original": "src/lib/otp.ts",
+      "current": "src/services/marketplace/delivery/otp.ts",
+      "sameSyntaxExceptStringsAndComments": true
+    }
+  ]
+}

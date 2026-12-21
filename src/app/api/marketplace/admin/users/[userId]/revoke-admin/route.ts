@@ -4,7 +4,7 @@
 // ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { revokeAdmin } from "./route.controller";
+import { revokeAdmin } from "@/app/api/marketplace/admin/users/[userId]/revoke-admin/route.controller";
 
 export async function POST(_request: NextRequest, { params }: { params: Promise<{ userId: string }> }) {
   const { userId } = await params;
