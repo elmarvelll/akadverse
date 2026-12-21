@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { badRequest } from "@/lib/service-error";
-import { createConversation, conversationSummary, listConversations } from "@/services/e-learning/student/stewart/conversations";
-import { enforceRateLimit } from "@/services/e-learning/student/stewart/rate-limit";
-import { boundedStewartRequest, requireStewartStudent, stewartErrorResponse } from "../shared";
+import { createConversation, conversationSummary, listConversations } from "@/services/e-learning/stuwart/conversations";
+import { enforceRateLimit } from "@/services/e-learning/stuwart/rate-limit";
+import { boundedStewartRequest, requireStewartStudent, stewartErrorResponse } from "@/app/api/e-learning/stewart/shared";
 const headers = { "Cache-Control": "no-store" };
 export async function GET(req: Request) {
   try {

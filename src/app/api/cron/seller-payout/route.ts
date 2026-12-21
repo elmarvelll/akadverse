@@ -2,7 +2,7 @@
 //
 // Runs every 5 hours (see vercel.json). Processes delivered items eligible
 // for payout, plus a bounded retry pass. Thin route — see
-// services/marketplace/payout/run-payout-sweep.ts.
+// src/services/marketplace/payout/run-payout-sweep.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { requireCronSecret } from "@/lib/cron-auth";

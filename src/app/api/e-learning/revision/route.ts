@@ -2,10 +2,10 @@ import { requireStewartStudent, boundedStewartRequest } from "@/app/api/e-learni
 import { ServiceError } from "@/lib/service-error";
 import { currentStudent, prepareConcepts, createPractice, evaluatePractice, dueRevisionCards, revealRevisionCard, reviewRevisionCard } from "@/services/e-learning/revision-questions/students";
 import { RevisionWebhookError } from "@/services/e-learning/revision-questions/errors";
-import { enforceRateLimit } from "@/services/e-learning/student/stewart/rate-limit";
+import { enforceRateLimit } from "@/services/e-learning/stuwart/rate-limit";
 import { revisionHome, startRevisionSession, revisionSessionView, answerRevisionItem, rateRevisionItem } from "@/services/e-learning/revision-questions/workspace";
 import { workspaceEnabled } from "@/services/e-learning/revision-questions/eligibility";
-import { elearningDb } from "@/lib/db/elearning";
+import { elearningDb } from "@/lib/database/elearning";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 90;

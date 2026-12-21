@@ -1,7 +1,7 @@
 // .../vendor-checkout/initialize/route.controller.ts
 //
 // Controller for POST /api/marketplace/vendor-checkout/initialize. See
-// services/marketplace/vendor-checkout/create-vendor-orders-for-checkout.ts.
+// src/services/marketplace/vendor-checkout/create-vendor-orders-for-checkout.ts.
 // Mirrors src/app/api/marketplace/checkout/initialize/route.controller.ts's
 // shape exactly (same response shape: reference/amountKobo/email/currency/
 // publicKey) so the frontend's Paystack popup wiring is identical between
@@ -11,7 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getActiveSession } from "@/lib/marketplace-session";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
 import { unauthorized, badRequest } from "@/lib/service-error";
-import { getPaystackPublicKey } from "@/lib/external/paystack";
+import { getPaystackPublicKey } from "@/lib/payments/paystack.client";
 import { createVendorOrdersForCheckout, EmptyCartError } from "@/services/marketplace/vendor-checkout/create-vendor-orders-for-checkout";
 import { reconcileUserPendingCheckouts } from "@/services/marketplace/checkout/reconcile-user-pending-checkouts";
 import { scheduleCheckoutBackgroundWork } from "@/lib/schedule-checkout-background";

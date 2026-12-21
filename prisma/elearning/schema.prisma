@@ -3,15 +3,15 @@
 // The E-Learning system's own Prisma schema, backed by its own Postgres
 // database (ELEARNING_DATABASE_URL) — deliberately separate from
 // prisma/schema.prisma (the AkadVerse Core/Marketplace database). See
-// docs/elearning/ for the architecture write-up.
+// documentation/features/e-learning/ for the architecture write-up.
 //
 // Generated with a custom `output` (below) so this produces its own
 // Prisma Client, distinct from `@prisma/client` (the Marketplace one) —
-// the two are never mixed. Use it via src/lib/db/elearning.ts, never by
+// the two are never mixed. Use it via src/lib/database/elearning.ts, never by
 // importing "@prisma/client" from E-Learning code and vice versa.
 //
 // IDENTITY: there is no `User` model here on purpose. Authentication and
-// the AkadVerse-wide `role` (student/faculty/hod/dapu/dean/vc) live in the
+// the AkadVerse-wide `role` (student/faculty/hod/dapu) live in the
 // Core database's `User` table (prisma/schema.prisma). Every profile below
 // stores only `userId` — an application-level reference to that table's
 // `User.id` — and application code resolves identity across the two
@@ -33,6 +33,18 @@
 // modeling more than the current phase's workflow needs would just be
 // guessing at relationships.
 
+// Schema navigation (models grouped by responsibility):
+// 01 Institution workspace         09 NUC / CCMAS reference data
+// 02 Academic calendar             10 Course materials
+// 03 Colleges and departments      11 Classroom sessions and polls
+// 04 Academic role profiles        12 AI ingestion outbox
+// 05 Courses and registration      13 Stewart attachments and chat
+// 06 Academic schedules            14 Revision practice and delivery
+// 07 Curricula and level advisers  15 AI request observability
+// 08 Course offerings              16 Personalized learning
+//
+// Field values and institution assignments live in the database, not this file.
+
 generator client {
   provider = "prisma-client-js"
   // Own output directory so this never collides with, or gets confused
@@ -48,6 +60,19 @@ datasource db {
   directUrl = env("ELEARNING_DIRECT_URL")
 }
 
+// ===========================================================================
+// 01. Institution workspace
+// ===========================================================================
+
+// Local reference to the Core Institution ID; no cross-database foreign key.
+// Provisioning/readiness is a reviewed operation, never inferred from an email.
+model AcademicWorkspace {
+  institutionId String   @id
+  isReady       Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
 // ---------------------------------------------------------------------------
 // Academic calendar
 //
@@ -57,6 +82,10 @@ datasource db {
 // showing", not a substitute for storing the session/semester a given
 // record actually belongs to.
 // ---------------------------------------------------------------------------
+
+// ===========================================================================
+// 02. Academic calendar
+// ===========================================================================
 
 model AcademicSession {
   // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
@@ -89,13 +118,12 @@ model AcademicSession {
   timeFrames          AcademicTimeFrame[]
   timetableEntries    TimetableEntry[]
 
-  curricula                Curriculum[]
-  levelAdvisorAssignments  LevelAdvisorAssignment[]
+  curricula               Curriculum[]
+  levelAdvisorAssignments LevelAdvisorAssignment[]
 
+  @@unique([institutionId, id])
   @@index([isCurrent])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 model Semester {
@@ -129,23 +157,25 @@ model Semester {
 
   @@unique([academicSessionId, sequence])
   @@unique([academicSessionId, name])
+  @@unique([institutionId, id])
   @@index([isCurrent])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 // ---------------------------------------------------------------------------
 // Academic org hierarchy (AGENTS.md §30)
 //
-//   AcademicFaculty (e.g. "Engineering")
+//   College (e.g. "Engineering"; table: AcademicFaculty)
 //     └── Department (e.g. "Electrical/Electronics Engineering")
-//           └── Program (e.g. "B.Eng Electrical Engineering")
+//           └── Programme (e.g. "B.Eng Electrical Engineering"; table: Program)
 //
-// Named `AcademicFaculty` (not `Faculty`) specifically to avoid colliding
-// with "faculty" the *role* (a person) — this model is the organizational
-// unit a department belongs to.
+// College is the organizational unit a department belongs to; it is
+// separate from the faculty role (a person). The mapped table name is retained.
 // ---------------------------------------------------------------------------
+
+// ===========================================================================
+// 03. Colleges, departments and programmes
+// ===========================================================================
 
 model College {
   // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
@@ -158,24 +188,23 @@ model College {
   updatedAt   DateTime     @updatedAt
   departments Department[]
 
+  @@unique([institutionId, id])
+  @@index([institutionId])
   // Table kept as "AcademicFaculty" — renamed at the Prisma level only, so no data moves.
   @@map("AcademicFaculty")
-  @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 model Department {
   // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
   institutionId String?
 
-  id                String          @id @default(cuid())
-  college           College         @relation(fields: [collegeId], references: [id], onDelete: Restrict)
-  collegeId         String          @map("academicFacultyId")
-  name              String
-  code              String          @unique
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  id        String   @id @default(cuid())
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  collegeId String   @map("academicFacultyId")
+  name      String
+  code      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   programmes      Programme[]
   studentProfiles StudentProfile[]
@@ -183,12 +212,10 @@ model Department {
   hodProfiles     HodProfile[]
   courses         Course[]
 
-  @@index([collegeId])
-
   @@unique([collegeId, name])
-  @@index([institutionId])
   @@unique([institutionId, id])
-
+  @@index([collegeId])
+  @@index([institutionId])
 }
 
 model Programme {
@@ -208,17 +235,16 @@ model Programme {
   ccmasProgramme   CCMASProgramme? @relation(fields: [ccmasProgrammeId], references: [id], onDelete: SetNull)
   ccmasProgrammeId String?
 
-  studentProfiles StudentProfile[]
-  curricula                Curriculum[]
-  levelAdvisorAssignments  LevelAdvisorAssignment[]
-  academicRules            AcademicRule[]
+  studentProfiles         StudentProfile[]
+  curricula               Curriculum[]
+  levelAdvisorAssignments LevelAdvisorAssignment[]
+  academicRules           AcademicRule[]
 
   @@unique([departmentId, name])
-  @@index([departmentId])
-  @@map("Program")
-  @@index([institutionId])
   @@unique([institutionId, id])
-
+  @@index([departmentId])
+  @@index([institutionId])
+  @@map("Program")
 }
 
 // ---------------------------------------------------------------------------
@@ -230,6 +256,10 @@ model Programme {
 // no profile yet (AGENTS.md §29): there's nothing to scope them by until
 // their functionality is actually specified.
 // ---------------------------------------------------------------------------
+
+// ===========================================================================
+// 04. Academic role profiles
+// ===========================================================================
 
 model StudentProfile {
   // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
@@ -251,12 +281,11 @@ model StudentProfile {
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
 
+  @@unique([institutionId, id])
+  @@unique([institutionId, userId])
   @@index([departmentId])
   @@index([programmeId])
   @@index([institutionId])
-  @@unique([institutionId, id])
-  @@unique([institutionId, userId])
-
 }
 
 // FacultyProfile covers every `role = faculty` user, including one who
@@ -276,11 +305,11 @@ model FacultyProfile {
   // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
   institutionId String?
 
-  id             String     @id @default(cuid())
-  userId         String     @unique
-  department     Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  departmentId   String
-  staffId        String?    @unique
+  id                 String                   @id @default(cuid())
+  userId             String                   @unique
+  department         Department               @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  departmentId       String
+  staffId            String?                  @unique
   // Level Advisor state is DERIVED from LevelAdvisorAssignment and kept in step by
   // services/e-learning/hod/level-advisors.ts (never edited directly):
   //   isLevelAdviser  = this faculty member has a Level Advisor assignment in the CURRENT session
@@ -288,25 +317,24 @@ model FacultyProfile {
   //   levelAdviserOf  = its level (kept for the older adviser screens)
   // A DB CHECK enforces isLevelAdviser <=> levelAdvisorId IS NOT NULL. Lecturer/HOD
   // responsibilities live in their own tables, so they can coexist with this.
-  isLevelAdviser Boolean    @default(false)
-  levelAdviserOf Int?
-  levelAdvisorId String?    @unique
+  isLevelAdviser     Boolean                  @default(false)
+  levelAdviserOf     Int?
+  levelAdvisorId     String?                  @unique
   // Restrict, not SetNull: nulling the pointer while isLevelAdviser stays true would break the CHECK, and an
   // assignment that someone currently holds shouldn't be deletable anyway (assignments are history).
-  levelAdvisor   LevelAdvisorAssignment? @relation("CurrentAdvisorAssignment", fields: [levelAdvisorId], references: [id], onDelete: Restrict)
+  levelAdvisor       LevelAdvisorAssignment?  @relation("CurrentAdvisorAssignment", fields: [levelAdvisorId], references: [id], onDelete: Restrict)
   // Every assignment this person has ever held (all sessions) — the history.
   advisorAssignments LevelAdvisorAssignment[] @relation("AdvisorAssignments")
   // Materials this faculty member uploaded (see CourseMaterial).
   courseMaterials    CourseMaterial[]
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
 
+  @@unique([institutionId, id])
+  @@unique([institutionId, userId])
   @@index([departmentId])
   @@index([isLevelAdviser])
   @@index([institutionId])
-  @@unique([institutionId, id])
-  @@unique([institutionId, userId])
-
 }
 
 // One HOD per department at a time, in the same "current responsibility,
@@ -324,10 +352,10 @@ model HodProfile {
   departmentId String     @unique
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
-  @@index([institutionId])
+
   @@unique([institutionId, id])
   @@unique([institutionId, userId])
-
+  @@index([institutionId])
 }
 
 // DAPU is university-wide academic administration (AGENTS.md §25) — no
@@ -340,10 +368,10 @@ model DapuProfile {
   userId    String   @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  @@index([institutionId])
+
   @@unique([institutionId, id])
   @@unique([institutionId, userId])
-
+  @@index([institutionId])
 }
 
 // ---------------------------------------------------------------------------
@@ -355,23 +383,27 @@ model DapuProfile {
 // (AGENTS.md §35/§38).
 // ---------------------------------------------------------------------------
 
+// ===========================================================================
+// 05. Courses, registration and results
+// ===========================================================================
+
 model Course {
   // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
   institutionId String?
 
-  id           String       @id @default(cuid())
-  code         String       @unique
+  id           String      @id @default(cuid())
+  code         String      @unique
   title        String
   description  String?
-  creditUnits  Int          @map("creditUnit")
+  creditUnits  Int         @map("creditUnit")
   // Optional: shared courses (GST, MTH, PHY…) belong to no single department.
-  department   Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   departmentId String?
-  isActive     Boolean      @default(true)
+  isActive     Boolean     @default(true)
   // No level/semester here on purpose (spec §21): a Course is reusable
   // identity. Placement is CurriculumCourse's job.
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
 
   assignments       CourseAssignment[]
   learningResources LearningResource[]
@@ -381,10 +413,9 @@ model Course {
   timetableEntries  TimetableEntry[]
   curriculumCourses CurriculumCourse[]
 
+  @@unique([institutionId, id])
   @@index([departmentId])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 // Who taught a course in a given session/semester — historical by design
@@ -408,10 +439,9 @@ model CourseAssignment {
   createdAt         DateTime        @default(now())
 
   @@unique([courseId, academicSessionId, semesterId])
+  @@unique([institutionId, id])
   @@index([facultyUserId])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 enum ResourceType {
@@ -440,10 +470,9 @@ model LearningResource {
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
+  @@unique([institutionId, id])
   @@index([courseId, academicSessionId, semesterId])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 // One syllabus per course per session/semester (AGENTS.md §13 — "Syllabus
@@ -466,9 +495,8 @@ model Syllabus {
   updatedAt         DateTime        @updatedAt
 
   @@unique([courseId, academicSessionId, semesterId])
-  @@index([institutionId])
   @@unique([institutionId, id])
-
+  @@index([institutionId])
 }
 
 // AGENTS.md §15's state machine.
@@ -513,10 +541,9 @@ model CourseRegistration {
   items CourseRegistrationItem[]
 
   @@unique([studentUserId, academicSessionId, semesterId])
+  @@unique([institutionId, id])
   @@index([status])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 model CourseRegistrationItem {
@@ -531,9 +558,8 @@ model CourseRegistrationItem {
   createdAt            DateTime           @default(now())
 
   @@unique([courseRegistrationId, courseId])
-  @@index([institutionId])
   @@unique([institutionId, id])
-
+  @@index([institutionId])
 }
 
 // AGENTS.md §32's workflow. Only PUBLISHED results are ever shown to the
@@ -577,11 +603,10 @@ model Result {
   updatedAt         DateTime        @updatedAt
 
   @@unique([studentUserId, courseId, academicSessionId, semesterId])
+  @@unique([institutionId, id])
   @@index([studentUserId])
   @@index([status])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 // AGENTS.md §27 — DAPU-controlled deadlines, stored in the database rather
@@ -592,6 +617,10 @@ model Result {
 // column here would be unusable in `@@unique` — Postgres treats NULL as
 // never equal to NULL, so "one row per type+session+(no semester)" isn't
 // expressible as a unique constraint anyway.
+// ===========================================================================
+// 06. Academic schedules and timetable
+// ===========================================================================
+
 enum TimeFrameType {
   COURSE_REGISTRATION
   RESULT_UPLOAD
@@ -616,9 +645,8 @@ model AcademicTimeFrame {
   updatedAt         DateTime        @updatedAt
 
   @@unique([type, academicSessionId, semesterId])
-  @@index([institutionId])
   @@unique([institutionId, id])
-
+  @@index([institutionId])
 }
 
 // ---------------------------------------------------------------------------
@@ -664,11 +692,10 @@ model TimetableEntry {
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
+  @@unique([institutionId, id])
   @@index([courseId, academicSessionId, semesterId])
   @@index([isApproved])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 // ===========================================================================
@@ -681,6 +708,10 @@ model TimetableEntry {
 //
 // Every *UserId column is a Core-database User.id (application-level
 // reference; no cross-database FK — see the header of this file).
+// ===========================================================================
+
+// ===========================================================================
+// 07. Curricula, academic rules and level advisers
 // ===========================================================================
 
 enum CurriculumStatus {
@@ -740,40 +771,38 @@ model Curriculum {
   courses CurriculumCourse[]
 
   @@unique([programmeId, academicSessionId, semesterId, version])
+  @@unique([institutionId, id])
   @@index([status])
   @@index([academicSessionId, semesterId])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 model CurriculumCourse {
   // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
   institutionId String?
 
-  id           String               @id @default(cuid())
-  curriculum   Curriculum           @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
-  curriculumId String
-  course       Course               @relation(fields: [courseId], references: [id], onDelete: Restrict)
-  courseId     String
-  level        Int
-  creditUnits  Int
-  courseType   CurriculumCourseType @default(CORE)
+  id                     String                 @id @default(cuid())
+  curriculum             Curriculum             @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
+  curriculumId           String
+  course                 Course                 @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  courseId               String
+  level                  Int
+  creditUnits            Int
+  courseType             CurriculumCourseType   @default(CORE)
   // Where DAPU got it: picked from the CCMAS reference, or a university course/elective.
-  source                  CurriculumCourseSource @default(UNIVERSITY)
-  ccmasProgrammeCourse    CCMASProgrammeCourse?  @relation(fields: [ccmasProgrammeCourseId], references: [id], onDelete: SetNull)
-  ccmasProgrammeCourseId  String?
-  createdByUserId         String?
-  createdAt    DateTime             @default(now())
-  updatedAt    DateTime             @updatedAt
+  source                 CurriculumCourseSource @default(UNIVERSITY)
+  ccmasProgrammeCourse   CCMASProgrammeCourse?  @relation(fields: [ccmasProgrammeCourseId], references: [id], onDelete: SetNull)
+  ccmasProgrammeCourseId String?
+  createdByUserId        String?
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
 
   offering CourseOffering?
 
   @@unique([curriculumId, courseId])
+  @@unique([institutionId, id])
   @@index([courseId])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 // Credit-unit limits by units, not number of courses (spec §38).
@@ -793,9 +822,8 @@ model AcademicRule {
   updatedAt      DateTime  @updatedAt
 
   @@unique([programmeId, level, semesterId])
-  @@index([institutionId])
   @@unique([institutionId, id])
-
+  @@index([institutionId])
 }
 
 // Faculty responsibility, not a role: Programme + Level + Session + Semester
@@ -823,16 +851,15 @@ model LevelAdvisorAssignment {
   updatedAt         DateTime        @updatedAt
 
   // The faculty member whose "current" advisor assignment this is (at most one — see FacultyProfile.levelAdvisorId).
-  currentFor        FacultyProfile? @relation("CurrentAdvisorAssignment")
-  changes           LevelAdvisorAssignmentChange[]
+  currentFor FacultyProfile?                @relation("CurrentAdvisorAssignment")
+  changes    LevelAdvisorAssignmentChange[]
 
   // One advisor per Programme + Level + Academic Session. Other sessions are separate rows, so history is kept.
   @@unique([programmeId, level, academicSessionId])
+  @@unique([institutionId, id])
   @@index([facultyUserId])
   @@index([academicSessionId])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 // Who held an assignment and when it changed hands, so a change within a session never erases the past.
@@ -840,30 +867,33 @@ model LevelAdvisorAssignmentChange {
   // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
   institutionId String?
 
-  id                 String                 @id @default(cuid())
-  assignment         LevelAdvisorAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-  assignmentId       String
-  fromFacultyUserId  String?
-  toFacultyUserId    String
-  changedByUserId    String
-  changedAt          DateTime               @default(now())
+  id                String                 @id @default(cuid())
+  assignment        LevelAdvisorAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  assignmentId      String
+  fromFacultyUserId String?
+  toFacultyUserId   String
+  changedByUserId   String
+  changedAt         DateTime               @default(now())
 
+  @@unique([institutionId, id])
   @@index([assignmentId])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 // The actual teaching instance of a CurriculumCourse (spec §22).
+// ===========================================================================
+// 08. Course offerings and student enrolment
+// ===========================================================================
+
 model CourseOffering {
   // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
   institutionId String?
 
-  id                  String           @id @default(cuid())
-  curriculumCourse    CurriculumCourse @relation(fields: [curriculumCourseId], references: [id], onDelete: Restrict)
-  curriculumCourseId  String           @unique
-  createdAt           DateTime         @default(now())
-  updatedAt           DateTime         @updatedAt
+  id                 String           @id @default(cuid())
+  curriculumCourse   CurriculumCourse @relation(fields: [curriculumCourseId], references: [id], onDelete: Restrict)
+  curriculumCourseId String           @unique
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
 
   lecturers     CourseOfferingLecturer[]
   days          CourseOfferingDay[]
@@ -872,9 +902,9 @@ model CourseOffering {
   materials     CourseMaterial[]
   // Live classes held for THIS offering (see ClassroomSession).
   classrooms    ClassroomSession[]
-  @@index([institutionId])
-  @@unique([institutionId, id])
 
+  @@unique([institutionId, id])
+  @@index([institutionId])
 }
 
 enum OfferingLecturerRole {
@@ -898,10 +928,9 @@ model CourseOfferingLecturer {
   updatedAt        DateTime             @updatedAt
 
   @@unique([courseOfferingId, facultyUserId])
+  @@unique([institutionId, id])
   @@index([facultyUserId])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 // Possible teaching days — not a timetable (spec §24).
@@ -915,9 +944,8 @@ model CourseOfferingDay {
   dayOfWeek        DayOfWeek
 
   @@unique([courseOfferingId, dayOfWeek])
-  @@index([institutionId])
   @@unique([institutionId, id])
-
+  @@index([institutionId])
 }
 
 enum StudentRegistrationStatus {
@@ -933,29 +961,28 @@ enum StudentRegistrationStatus {
 // A student's registration for one specific CourseOffering — preserves
 // history (offering → curriculum → session + semester) per spec §36/§37.
 // Runs alongside the legacy CourseRegistration until the workflow is moved
-// over (see docs/elearning/todo/roadmap.md).
+// over (see documentation/features/e-learning/todo/roadmap.md).
 model StudentCourseRegistration {
   // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
   institutionId String?
 
-  id                      String                    @id @default(cuid())
-  studentUserId           String
-  courseOffering          CourseOffering            @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
-  courseOfferingId        String
-  status                  StudentRegistrationStatus @default(PENDING_LEVEL_ADVISOR)
-  submittedAt             DateTime                  @default(now())
-  levelAdvisorApprovedAt  DateTime?
-  hodApprovedAt           DateTime?
-  dapuApprovedAt          DateTime?
-  createdAt               DateTime                  @default(now())
-  updatedAt               DateTime                  @updatedAt
+  id                     String                    @id @default(cuid())
+  studentUserId          String
+  courseOffering         CourseOffering            @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
+  courseOfferingId       String
+  status                 StudentRegistrationStatus @default(PENDING_LEVEL_ADVISOR)
+  submittedAt            DateTime                  @default(now())
+  levelAdvisorApprovedAt DateTime?
+  hodApprovedAt          DateTime?
+  dapuApprovedAt         DateTime?
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @updatedAt
 
   @@unique([studentUserId, courseOfferingId])
+  @@unique([institutionId, id])
   @@index([status])
   @@index([courseOfferingId])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 // ===========================================================================
@@ -965,6 +992,10 @@ model StudentCourseRegistration {
 // scripts/ccmas/extract_ccmas.py. Deliberately NOT linked by foreign key to
 // Course/Curriculum: reference data must never silently create or overwrite
 // DAPU's operational curriculum (spec §58).
+// ===========================================================================
+
+// ===========================================================================
+// 09. NUC / CCMAS reference data
 // ===========================================================================
 
 model CCMASDocument {
@@ -1033,7 +1064,7 @@ model CCMASProgramme {
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
 
-  courses CCMASProgrammeCourse[]
+  courses          CCMASProgrammeCourse[]
   linkedProgrammes Programme[]
 
   @@unique([disciplineId, name])
@@ -1058,34 +1089,34 @@ model CCMASCourse {
 // wording/units, so everything programme-specific (title as printed, units,
 // hours, outcomes, contents) lives here, with page references.
 model CCMASProgrammeCourse {
-  id              String         @id @default(cuid())
-  programme       CCMASProgramme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
-  programmeId     String
-  course          CCMASCourse    @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  courseId        String
-  level           Int
+  id               String         @id @default(cuid())
+  programme        CCMASProgramme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  programmeId      String
+  course           CCMASCourse    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseId         String
+  level            Int
   // Null: the document's structure tables are per-level and do not say.
-  semester        String?
+  semester         String?
   // Document status letter: C/E/R/O …
-  statusLetter    String
-  courseType      String
-  titleAsListed   String
-  creditUnits     Int
-  lectureHours    Int?
-  practicalHours  Int?
-  duration        String?
-  prerequisites   String?
-  description     String?
+  statusLetter     String
+  courseType       String
+  titleAsListed    String
+  creditUnits      Int
+  lectureHours     Int?
+  practicalHours   Int?
+  duration         String?
+  prerequisites    String?
+  description      String?
   learningOutcomes String[]
-  sourcePage      Int
-  detailPage      Int?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  sourcePage       Int
+  detailPage       Int?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  curriculumCourses CurriculumCourse[]
 
   @@unique([programmeId, courseId, level])
   @@index([courseId])
-
-  curriculumCourses CurriculumCourse[]
 }
 
 // ===========================================================================
@@ -1098,6 +1129,10 @@ model CCMASProgrammeCourse {
 // startWeek >= 1, endWeek >= startWeek and 0 < fileSize <= 8 MB.
 // ===========================================================================
 
+// ===========================================================================
+// 10. Course materials
+// ===========================================================================
+
 enum CourseMaterialType {
   NOTES
   ASSIGNMENT
@@ -1105,7 +1140,7 @@ enum CourseMaterialType {
 }
 
 // Where a material stands with the AI microservice that chunks/embeds it for Stewart
-// (docs/elearning/systems/ai-ingestion-contract.md). Null on CourseMaterial = never sent
+// (documentation/features/e-learning/systems/ai-ingestion-contract.md). Null on CourseMaterial = never sent
 // (service not configured yet, or uploaded before ingestion existed).
 enum AiIngestStatus {
   PENDING
@@ -1119,37 +1154,36 @@ model CourseMaterial {
   // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
   institutionId String?
 
-  id                       String             @id @default(cuid())
-  courseOffering           CourseOffering     @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
-  courseOfferingId         String
-  uploadedBy               FacultyProfile     @relation(fields: [uploadedByFacultyUserId], references: [userId], onDelete: Restrict)
-  uploadedByFacultyUserId  String
-  title                    String
-  description              String?
-  type                     CourseMaterialType
-  startWeek                Int
-  endWeek                  Int
-  fileName                 String
-  mimeType                 String
-  fileSize                 Int
-  storageBucket            String
-  storagePath              String             @unique
+  id                      String                      @id @default(cuid())
+  courseOffering          CourseOffering              @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
+  courseOfferingId        String
+  uploadedBy              FacultyProfile              @relation(fields: [uploadedByFacultyUserId], references: [userId], onDelete: Restrict)
+  uploadedByFacultyUserId String
+  title                   String
+  description             String?
+  type                    CourseMaterialType
+  startWeek               Int
+  endWeek                 Int
+  fileName                String
+  mimeType                String
+  fileSize                Int
+  storageBucket           String
+  storagePath             String                      @unique
   // AI ingestion (see AiIngestStatus). aiIngestUpdatedAt = when the status last changed (sent / callback received).
-  revisionConcepts         RevisionConcept[]
-  revisionAnalysisJob      RevisionConceptAnalysisJob?
-  aiTask                   AiIngestTask?
-  aiIngestStatus           AiIngestStatus?
-  aiIngestError            String?
-  aiChunkCount             Int?
-  aiIngestUpdatedAt        DateTime?
-  createdAt                DateTime           @default(now())
-  updatedAt                DateTime           @updatedAt
+  revisionConcepts        RevisionConcept[]
+  revisionAnalysisJob     RevisionConceptAnalysisJob?
+  aiTask                  AiIngestTask?
+  aiIngestStatus          AiIngestStatus?
+  aiIngestError           String?
+  aiChunkCount            Int?
+  aiIngestUpdatedAt       DateTime?
+  createdAt               DateTime                    @default(now())
+  updatedAt               DateTime                    @updatedAt
 
+  @@unique([institutionId, id])
   @@index([courseOfferingId, startWeek])
   @@index([uploadedByFacultyUserId])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 // ===========================================================================
@@ -1162,6 +1196,10 @@ model CourseMaterial {
 // persisted here and polled by the clients, so a refresh or reconnect never
 // loses the question queue or an open poll. The LiveKit room name is the
 // ClassroomSession id.
+// ===========================================================================
+
+// ===========================================================================
+// 11. Classroom sessions, questions and polls
 // ===========================================================================
 
 enum ClassroomStatus {
@@ -1179,7 +1217,7 @@ model ClassroomSession {
   lessonTopic      String?
   lessonWeekNumber Int?
   lessonDocumentId String?
-  lessonVersion    Int @default(0)
+  lessonVersion    Int             @default(0)
   id               String          @id @default(cuid())
   courseOffering   CourseOffering  @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)
   courseOfferingId String
@@ -1192,11 +1230,10 @@ model ClassroomSession {
   questions ClassroomQuestion[]
   polls     ClassroomPoll[]
 
+  @@unique([institutionId, id])
   @@index([courseOfferingId, status])
   @@index([hostUserId])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 enum ClassroomQuestionStatus {
@@ -1221,10 +1258,9 @@ model ClassroomQuestion {
 
   votes ClassroomQuestionVote[]
 
+  @@unique([institutionId, id])
   @@index([sessionId, status])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 // "Me too" on someone else's question, so the lecturer sees what most of the class is stuck on.
@@ -1239,7 +1275,6 @@ model ClassroomQuestionVote {
 
   @@id([questionId, studentUserId])
   @@index([institutionId])
-
 }
 
 enum ClassroomPollStatus {
@@ -1261,10 +1296,9 @@ model ClassroomPoll {
 
   responses ClassroomPollResponse[]
 
+  @@unique([institutionId, id])
   @@index([sessionId, status])
   @@index([institutionId])
-  @@unique([institutionId, id])
-
 }
 
 enum ClassroomPollAnswer {
@@ -1284,45 +1318,52 @@ model ClassroomPollResponse {
 
   @@id([pollId, studentUserId])
   @@index([institutionId])
-
 }
+
+// ===========================================================================
+// 12. AI ingestion outbox
+// ===========================================================================
 
 // AkadVerse integration outbox only; never contains AI chunks or service-owned jobs.
 // documentId survives material deletion so remote cleanup remains durable.
 model AiIngestTask {
-  id             String          @id @default(cuid())
-  documentId     String          @unique
-  materialId     String?         @unique
-  material       CourseMaterial? @relation(fields: [materialId], references: [id], onDelete: SetNull)
-  operation      String          @default("INGEST")
-  state          String          @default("READY")
-  attempts       Int             @default(0)
-  submittedAt    DateTime?
-  callbackAt     DateTime?
-  cleanupUncertain Boolean       @default(false)
-  nextAttemptAt  DateTime        @default(now())
-  lastAttemptAt  DateTime?
-  leaseUntil     DateTime?
-  claimToken     String?
-  lastError      String?
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  id               String          @id @default(cuid())
+  documentId       String          @unique
+  materialId       String?         @unique
+  material         CourseMaterial? @relation(fields: [materialId], references: [id], onDelete: SetNull)
+  operation        String          @default("INGEST")
+  state            String          @default("READY")
+  attempts         Int             @default(0)
+  submittedAt      DateTime?
+  callbackAt       DateTime?
+  cleanupUncertain Boolean         @default(false)
+  nextAttemptAt    DateTime        @default(now())
+  lastAttemptAt    DateTime?
+  leaseUntil       DateTime?
+  claimToken       String?
+  lastError        String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 
   @@index([state, nextAttemptAt])
 }
 
 // Temporary Stewart upload metadata only. Binaries expire upstream after six hours.
+// ===========================================================================
+// 13. Stewart attachments and conversations
+// ===========================================================================
+
 model StewartAttachment {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   userId       String
   sessionId    String
   uploadKey    String
-  attachmentId String?  @unique
+  attachmentId String?   @unique
   filename     String
   mimeType     String
   sizeBytes    Int
-  status       String   @default("uploading")
-  createdAt    DateTime @default(now())
+  status       String    @default("uploading")
+  createdAt    DateTime  @default(now())
   expiresAt    DateTime
   inUseUntil   DateTime?
 
@@ -1336,18 +1377,20 @@ enum ChatMessageRole {
   USER
   ASSISTANT
 }
+
 enum ChatMessageStatus {
   PENDING
   COMPLETE
   FAILED
 }
+
 model ChatConversation {
-  id               String   @id @default(cuid())
+  id               String        @id @default(cuid())
   userId           String
   clientKey        String
-  sessionId        String   @unique @default(uuid())
+  sessionId        String        @unique @default(uuid())
   title            String
-  titleGenerated   Boolean  @default(false)
+  titleGenerated   Boolean       @default(false)
   courseId         String
   offeringId       String
   courseCode       String
@@ -1357,14 +1400,15 @@ model ChatConversation {
   pendingRequestId String?
   pendingToken     String?
   pendingUntil     DateTime?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @default(now())
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @default(now())
   messages         ChatMessage[]
 
   @@unique([userId, clientKey])
   @@index([userId, updatedAt, id])
   @@index([userId, courseId, updatedAt, id])
 }
+
 model ChatMessage {
   id             String            @id @default(cuid())
   conversationId String
@@ -1380,31 +1424,34 @@ model ChatMessage {
   @@index([conversationId, createdAt, id])
 }
 
+// ===========================================================================
+// 14. Revision practice, generation and delivery
+// ===========================================================================
+
 // Exact-byte revision delivery receipts. Keep in the same DB as canonical learning writes.
 model RevisionWebhookIdempotency {
-  id               String   @id @default(uuid())
-  idempotencyKey   String   @unique
-  teachingEventId  String
-  eventId          String
-  bodyHash         String   @db.VarChar(64)
-  requestBody      Bytes?
-  status           String   @default("PROCESSING")
-  claimToken       String?
-  leaseExpiresAt   DateTime?
-  attempts         Int      @default(1)
-  responsePayload  String?
-  lastFailureCode  String?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-  completedAt      DateTime?
+  id              String    @id @default(uuid())
+  idempotencyKey  String    @unique
+  teachingEventId String
+  eventId         String
+  bodyHash        String    @db.VarChar(64)
+  requestBody     Bytes?
+  status          String    @default("PROCESSING")
+  claimToken      String?
+  leaseExpiresAt  DateTime?
+  attempts        Int       @default(1)
+  responsePayload String?
+  lastFailureCode String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  completedAt     DateTime?
 
   @@index([status, leaseExpiresAt])
   @@index([teachingEventId])
 }
 
-
 model RevisionConcept {
-  id                String @id @default(uuid())
+  id                String                    @id @default(uuid())
   materialId        String
   externalId        String
   title             String
@@ -1415,100 +1462,105 @@ model RevisionConcept {
   curriculum        String
   level             String
   topic             String
-  language          String @default("en")
-  active            Boolean @default(true)
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-  material          CourseMaterial @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  language          String                    @default("en")
+  active            Boolean                   @default(true)
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+  material          CourseMaterial            @relation(fields: [materialId], references: [id], onDelete: Restrict)
   attempts          RevisionPracticeAttempt[]
   teachingEvents    RevisionTeachingEvent[]
   questions         RevisionQuestion[]
+
   @@unique([materialId, externalId])
   @@index([conceptKey])
 }
 
 model RevisionConceptAnalysisJob {
-  id            String @id @default(uuid())
-  materialId    String @unique
-  learningV2    Boolean @default(false)
-  status        String @default("PENDING")
-  attempts      Int @default(0)
+  id            String         @id @default(uuid())
+  materialId    String         @unique
+  learningV2    Boolean        @default(false)
+  status        String         @default("PENDING")
+  attempts      Int            @default(0)
   claimToken    String?
   leaseUntil    DateTime?
-  nextAttemptAt DateTime @default(now())
+  nextAttemptAt DateTime       @default(now())
   lastErrorCode String?
   completedAt   DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
   material      CourseMaterial @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
   @@index([status, nextAttemptAt])
 }
 
 model RevisionPracticeAttempt {
-  id                 String @id @default(uuid())
-  studentId          String
-  conceptId          String
-  requestKey         String
-  requestHash        String
-  question           Json
-  evaluation         Json?
-  answerHash         String?
-  evaluationToken    String?
-  evaluationLease    DateTime?
-  createdAt          DateTime @default(now())
-  evaluatedAt        DateTime?
-  concept            RevisionConcept @relation(fields: [conceptId], references: [id], onDelete: Restrict)
-  teachingEvent      RevisionTeachingEvent?
+  id              String                 @id @default(uuid())
+  studentId       String
+  conceptId       String
+  requestKey      String
+  requestHash     String
+  question        Json
+  evaluation      Json?
+  answerHash      String?
+  evaluationToken String?
+  evaluationLease DateTime?
+  createdAt       DateTime               @default(now())
+  evaluatedAt     DateTime?
+  concept         RevisionConcept        @relation(fields: [conceptId], references: [id], onDelete: Restrict)
+  teachingEvent   RevisionTeachingEvent?
+
   @@unique([studentId, requestKey])
   @@index([studentId, createdAt])
 }
 
 model RevisionTeachingEvent {
-  id                String @id @default(uuid())
+  id                String                       @id @default(uuid())
   studentId         String
   conceptId         String
-  practiceAttemptId String @unique
+  practiceAttemptId String                       @unique
   context           Json
   taughtSummary     String
-  passedAt          DateTime @default(now())
-  concept           RevisionConcept @relation(fields: [conceptId], references: [id], onDelete: Restrict)
-  practiceAttempt   RevisionPracticeAttempt @relation(fields: [practiceAttemptId], references: [id], onDelete: Restrict)
+  passedAt          DateTime                     @default(now())
+  concept           RevisionConcept              @relation(fields: [conceptId], references: [id], onDelete: Restrict)
+  practiceAttempt   RevisionPracticeAttempt      @relation(fields: [practiceAttemptId], references: [id], onDelete: Restrict)
   generation        RevisionGenerationJob?
   provenance        RevisionQuestionProvenance[]
   sessionItems      RevisionSessionItem[]
+
   @@index([studentId, passedAt])
 }
 
 model RevisionGenerationJob {
-  id                String @id @default(uuid())
-  teachingEventId   String @unique
-  learningV2    Boolean @default(false)
-  status            String @default("PENDING")
-  attempts          Int @default(0)
-  claimToken        String?
-  leaseUntil        DateTime?
-  nextAttemptAt     DateTime @default(now())
-  submittedAt       DateTime?
-  startedAt         DateTime?
-  completedAt       DateTime?
-  lastAttemptAt     DateTime?
-  generatedCount    Int @default(0)
-  acceptedCount     Int @default(0)
-  rejectedCount     Int @default(0)
-  createdCount      Int @default(0)
-  reusedCount       Int @default(0)
-  cardsCreated      Int @default(0)
-  webhookStatus     String?
-  needsReview       Boolean @default(false)
-  errorCode         String?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-  teachingEvent     RevisionTeachingEvent @relation(fields: [teachingEventId], references: [id], onDelete: Restrict)
+  id              String                @id @default(uuid())
+  teachingEventId String                @unique
+  learningV2      Boolean               @default(false)
+  status          String                @default("PENDING")
+  attempts        Int                   @default(0)
+  claimToken      String?
+  leaseUntil      DateTime?
+  nextAttemptAt   DateTime              @default(now())
+  submittedAt     DateTime?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  lastAttemptAt   DateTime?
+  generatedCount  Int                   @default(0)
+  acceptedCount   Int                   @default(0)
+  rejectedCount   Int                   @default(0)
+  createdCount    Int                   @default(0)
+  reusedCount     Int                   @default(0)
+  cardsCreated    Int                   @default(0)
+  webhookStatus   String?
+  needsReview     Boolean               @default(false)
+  errorCode       String?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  teachingEvent   RevisionTeachingEvent @relation(fields: [teachingEventId], references: [id], onDelete: Restrict)
+
   @@index([status, nextAttemptAt])
 }
 
 model RevisionQuestion {
-  id                String @id @default(uuid())
+  id                String                       @id @default(uuid())
   conceptId         String
   scopeKey          String
   canonicalHash     String
@@ -1529,217 +1581,237 @@ model RevisionQuestion {
   conceptTitle      String
   learningObjective String
   variantOfId       String?
-  createdAt         DateTime @default(now())
-  concept           RevisionConcept @relation(fields: [conceptId], references: [id], onDelete: Restrict)
-  variantOf         RevisionQuestion? @relation("RevisionVariants", fields: [variantOfId], references: [id], onDelete: Restrict)
-  variants          RevisionQuestion[] @relation("RevisionVariants")
+  createdAt         DateTime                     @default(now())
+  concept           RevisionConcept              @relation(fields: [conceptId], references: [id], onDelete: Restrict)
+  variantOf         RevisionQuestion?            @relation("RevisionVariants", fields: [variantOfId], references: [id], onDelete: Restrict)
+  variants          RevisionQuestion[]           @relation("RevisionVariants")
   embedding         RevisionQuestionEmbedding?
   cards             RevisionStudentCard[]
   provenance        RevisionQuestionProvenance[]
   governance        RevisionQuestionGovernance?
   sessionItems      RevisionSessionItem[]
+
   @@unique([scopeKey, canonicalHash])
   @@index([scopeKey])
 }
 
 model RevisionQuestionEmbedding {
-  questionId        String @id
-  model             String
-  version           String
-  dimensions        Int
-  vector            Unsupported("vector(1536)")
-  question          RevisionQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  questionId String                      @id
+  model      String
+  version    String
+  dimensions Int
+  vector     Unsupported("vector(1536)")
+  question   RevisionQuestion            @relation(fields: [questionId], references: [id], onDelete: Cascade)
 }
 
 model RevisionStudentCard {
-  id                String @id @default(uuid())
-  studentId         String
-  questionId        String
-  schedulerVersion  String
-  state             Json
-  dueAt             DateTime
-  version           Int @default(0)
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-  question          RevisionQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
-  reviews           RevisionReviewLog[]
-  sessionItems      RevisionSessionItem[]
+  id               String                @id @default(uuid())
+  studentId        String
+  questionId       String
+  schedulerVersion String
+  state            Json
+  dueAt            DateTime
+  version          Int                   @default(0)
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  question         RevisionQuestion      @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  reviews          RevisionReviewLog[]
+  sessionItems     RevisionSessionItem[]
+
   @@unique([studentId, questionId])
   @@index([studentId, dueAt])
 }
 
 model RevisionReviewLog {
-  id                String @id @default(uuid())
-  studentCardId     String
-  studentId         String
-  requestKey        String
-  requestHash       String
-  rating            Int
-  previousState     Json
-  nextState         Json
-  schedulerLog      Json
-  reviewedAt        DateTime @default(now())
-  card              RevisionStudentCard @relation(fields: [studentCardId], references: [id], onDelete: Restrict)
-  sessionItem       RevisionSessionItem?
+  id            String               @id @default(uuid())
+  studentCardId String
+  studentId     String
+  requestKey    String
+  requestHash   String
+  rating        Int
+  previousState Json
+  nextState     Json
+  schedulerLog  Json
+  reviewedAt    DateTime             @default(now())
+  card          RevisionStudentCard  @relation(fields: [studentCardId], references: [id], onDelete: Restrict)
+  sessionItem   RevisionSessionItem?
+
   @@unique([studentId, requestKey])
   @@index([studentCardId, reviewedAt])
 }
 
 model RevisionQuestionProvenance {
-  id                String @id @default(uuid())
-  teachingEventId   String
-  questionId        String
-  clientRef         String
-  outcome           String
-  dedupMetadata     Json?
-  createdAt         DateTime @default(now())
-  teachingEvent     RevisionTeachingEvent @relation(fields: [teachingEventId], references: [id], onDelete: Restrict)
-  question          RevisionQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  id              String                @id @default(uuid())
+  teachingEventId String
+  questionId      String
+  clientRef       String
+  outcome         String
+  dedupMetadata   Json?
+  createdAt       DateTime              @default(now())
+  teachingEvent   RevisionTeachingEvent @relation(fields: [teachingEventId], references: [id], onDelete: Restrict)
+  question        RevisionQuestion      @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
   @@unique([teachingEventId, clientRef])
 }
 
 model RevisionAdminAlert {
-  id                String @id @default(uuid())
-  dedupeKey         String @unique
-  category          String
-  correlationId     String
-  status            String @default("PENDING")
-  attempts          Int @default(0)
-  nextAttemptAt     DateTime @default(now())
-  createdAt         DateTime @default(now())
-  deliveredAt       DateTime?
+  id            String    @id @default(uuid())
+  dedupeKey     String    @unique
+  category      String
+  correlationId String
+  status        String    @default("PENDING")
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+  deliveredAt   DateTime?
+
   @@index([status, nextAttemptAt])
 }
 
 // Standalone Revisions extends the existing bank and shared memory; no second scheduler.
 model RevisionQuestionGovernance {
-  questionId        String @id
-  publicationStatus String @default("UNVERIFIED")
+  questionId        String           @id
+  publicationStatus String           @default("UNVERIFIED")
   sourceFingerprint String
   sourceSnapshot    Json
   note              String?
-  updatedAt         DateTime @updatedAt
+  updatedAt         DateTime         @updatedAt
   question          RevisionQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
   @@index([publicationStatus])
 }
 
 model RevisionSession {
-  id          String @id @default(uuid())
+  id          String                @id @default(uuid())
   studentId   String
   requestKey  String
   requestHash String
   mode        String
   offeringId  String?
-  status      String @default("ACTIVE")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  status      String                @default("ACTIVE")
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
   completedAt DateTime?
   items       RevisionSessionItem[]
+
   @@unique([studentId, requestKey])
   @@index([studentId, status, updatedAt])
 }
 
 model RevisionSessionItem {
-  id                 String @id @default(uuid())
-  sessionId          String
-  position           Int
-  questionId         String
-  coverageEventId    String
-  cardId             String
-  cardVersion        Int
-  introduction       Boolean
-  status             String @default("PENDING")
-  answer             String?
-  reasoning          String?
-  answerHash         String?
-  evaluation         Json?
-  evaluationToken    String?
-  evaluationLease    DateTime?
-  evaluatedAt        DateTime?
-  reviewLogId        String? @unique
-  session            RevisionSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
-  question           RevisionQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
-  coverageEvent      RevisionTeachingEvent @relation(fields: [coverageEventId], references: [id], onDelete: Restrict)
-  card               RevisionStudentCard @relation(fields: [cardId], references: [id], onDelete: Restrict)
-  review             RevisionReviewLog? @relation(fields: [reviewLogId], references: [id], onDelete: Restrict)
+  id              String                @id @default(uuid())
+  sessionId       String
+  position        Int
+  questionId      String
+  coverageEventId String
+  cardId          String
+  cardVersion     Int
+  introduction    Boolean
+  status          String                @default("PENDING")
+  answer          String?
+  reasoning       String?
+  answerHash      String?
+  evaluation      Json?
+  evaluationToken String?
+  evaluationLease DateTime?
+  evaluatedAt     DateTime?
+  reviewLogId     String?               @unique
+  session         RevisionSession       @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  question        RevisionQuestion      @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  coverageEvent   RevisionTeachingEvent @relation(fields: [coverageEventId], references: [id], onDelete: Restrict)
+  card            RevisionStudentCard   @relation(fields: [cardId], references: [id], onDelete: Restrict)
+  review          RevisionReviewLog?    @relation(fields: [reviewLogId], references: [id], onDelete: Restrict)
+
   @@unique([sessionId, position])
   @@unique([sessionId, questionId])
   @@index([sessionId, status, position])
 }
 
 model RevisionLearningContext {
-  studentId      String @id
-  version        Int @default(1)
-  preparedVersion Int @default(0)
+  studentId       String    @id
+  version         Int       @default(1)
+  preparedVersion Int       @default(0)
   preparedAt      DateTime?
-  snapshot       Json?
-  dirty          Boolean @default(true)
-  claimToken     String?
-  leaseUntil     DateTime?
-  attempts       Int @default(0)
-  nextAttemptAt  DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  snapshot        Json?
+  dirty           Boolean   @default(true)
+  claimToken      String?
+  leaseUntil      DateTime?
+  attempts        Int       @default(0)
+  nextAttemptAt   DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
   @@index([dirty, nextAttemptAt])
 }
+
+// ===========================================================================
+// 15. AI request observability
+// ===========================================================================
 
 // Backend-only AI trace/replay state. No raw request payloads or credentials.
 // Application-level references avoid cross-database identity FKs.
 model AiCallLog {
-  id               String   @id @default(uuid())
-  requestId        String   @unique
-  operation        String
-  studentId        String?
-  courseId         String?
-  status           String   @default("PENDING")
-  requestHash      String
-  httpStatus       Int?
-  latencyMs        Int?
-  usageReported    Boolean  @default(false)
-  model            String?
-  inputTokens      Int?
-  outputTokens     Int?
-  embeddingTokens  Int?
-  modelCalls       Int?
-  cached           Boolean  @default(false)
-  creditsCharged   Float    @default(0)
-  errorCode        String?
-  responseRef      Json?
-  capabilities     Json?
-  schemaVersion    String?
-  promptVersion    String?
-  modelVersion     String?
-  createdAt        DateTime @default(now())
-  completedAt      DateTime?
+  id              String    @id @default(uuid())
+  requestId       String    @unique
+  operation       String
+  studentId       String?
+  courseId        String?
+  status          String    @default("PENDING")
+  requestHash     String
+  httpStatus      Int?
+  latencyMs       Int?
+  usageReported   Boolean   @default(false)
+  model           String?
+  inputTokens     Int?
+  outputTokens    Int?
+  embeddingTokens Int?
+  modelCalls      Int?
+  cached          Boolean   @default(false)
+  creditsCharged  Float     @default(0)
+  errorCode       String?
+  responseRef     Json?
+  capabilities    Json?
+  schemaVersion   String?
+  promptVersion   String?
+  modelVersion    String?
+  createdAt       DateTime  @default(now())
+  completedAt     DateTime?
 
   @@index([studentId, createdAt])
   @@index([operation, status, createdAt])
 }
 
+// ===========================================================================
+// 16. Personalized learning
+// ===========================================================================
+
 // Additive personalized learning. Identity references are application-owned;
 // all durable learning/evidence rows are backend-only and never cascade deleted.
 model LearningMaterialVersion {
-  id          String @id @default(uuid())
+  id          String         @id @default(uuid())
   materialId  String
   offeringId  String
   fingerprint String
   source      Json
-  createdAt   DateTime @default(now())
+  createdAt   DateTime       @default(now())
   plans       LearningPlan[]
+
   @@unique([materialId, fingerprint])
 }
+
 model LearningPlan {
-  id                String @id @default(uuid())
-  materialVersionId String @unique
-  status            String @default("READY")
-  sections          Json
+  id                   String                  @id @default(uuid())
+  materialVersionId    String                  @unique
+  status               String                  @default("READY")
+  sections             Json
   missingPrerequisites Json
-  createdAt         DateTime @default(now())
-  version           LearningMaterialVersion @relation(fields: [materialVersionId], references: [id], onDelete: Restrict)
-  concepts          LearningPlanConcept[]
-  runs              LearningLessonRun[]
+  createdAt            DateTime                @default(now())
+  version              LearningMaterialVersion @relation(fields: [materialVersionId], references: [id], onDelete: Restrict)
+  concepts             LearningPlanConcept[]
+  runs                 LearningLessonRun[]
 }
+
 model LearningPlanConcept {
-  id            String @id @default(uuid())
+  id            String       @id @default(uuid())
   planId        String
   conceptId     String
   sourceLocalId String
@@ -1747,55 +1819,61 @@ model LearningPlanConcept {
   prerequisites Json
   sourceChunks  Json
   plan          LearningPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
   @@unique([planId, conceptId])
   @@unique([planId, position])
 }
+
 model LearningLessonRun {
-  id              String @id @default(uuid())
-  studentId       String
-  courseId        String
-  offeringId      String
-  materialId      String
-  week            Int
-  planId          String
+  id               String                 @id @default(uuid())
+  studentId        String
+  courseId         String
+  offeringId       String
+  materialId       String
+  week             Int
+  planId           String
   currentConceptId String
-  status          String @default("ACTIVE")
-  version         Int @default(0)
-  busy            Boolean @default(false)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  plan            LearningPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
-  actions         LearningLessonAction[]
+  status           String                 @default("ACTIVE")
+  version          Int                    @default(0)
+  busy             Boolean                @default(false)
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  plan             LearningPlan           @relation(fields: [planId], references: [id], onDelete: Restrict)
+  actions          LearningLessonAction[]
+
   @@unique([studentId, planId])
   @@index([studentId, courseId, updatedAt])
 }
+
 model LearningLessonAction {
-  id           String @id @default(uuid())
-  requestId    String @unique
-  requestHash  String
-  runId        String
-  runVersion   Int
-  conceptId    String
-  command      String
-  trigger      String
-  action       String?
-  status       String @default("PENDING")
-  input        Json
-  result       Json?
+  id            String            @id @default(uuid())
+  requestId     String            @unique
+  requestHash   String
+  runId         String
+  runVersion    Int
+  conceptId     String
+  command       String
+  trigger       String
+  action        String?
+  status        String            @default("PENDING")
+  input         Json
+  result        Json?
   privateResult Json?
-  attemptId    String?
-  leaseToken   String?
-  leaseUntil   DateTime?
-  errorCode    String?
-  deliveredAt  DateTime?
-  createdAt    DateTime @default(now())
-  completedAt  DateTime?
-  run          LearningLessonRun @relation(fields: [runId], references: [id], onDelete: Restrict)
+  attemptId     String?
+  leaseToken    String?
+  leaseUntil    DateTime?
+  errorCode     String?
+  deliveredAt   DateTime?
+  createdAt     DateTime          @default(now())
+  completedAt   DateTime?
+  run           LearningLessonRun @relation(fields: [runId], references: [id], onDelete: Restrict)
+
   @@unique([runId, runVersion])
   @@index([status, createdAt])
 }
+
 model LearningCoverage {
-  id          String @id @default(uuid())
+  id          String   @id @default(uuid())
   studentId   String
   offeringId  String
   conceptId   String
@@ -1803,25 +1881,29 @@ model LearningCoverage {
   actionId    String
   sources     Json
   deliveredAt DateTime @default(now())
+
   @@unique([studentId, planId, conceptId])
   @@index([offeringId, conceptId])
 }
+
 model LearningMastery {
-  id          String @id @default(uuid())
-  studentId   String
-  planId      String
-  conceptId   String
-  status      String @default("UNKNOWN")
-  policyVersion String @default("1")
-  pendingReview Boolean @default(false)
-  consecutiveReinforce Int @default(0)
-  updatedAt   DateTime @updatedAt
+  id                   String   @id @default(uuid())
+  studentId            String
+  planId               String
+  conceptId            String
+  status               String   @default("UNKNOWN")
+  policyVersion        String   @default("1")
+  pendingReview        Boolean  @default(false)
+  consecutiveReinforce Int      @default(0)
+  updatedAt            DateTime @updatedAt
+
   @@unique([studentId, planId, conceptId])
 }
+
 model LearningEvaluation {
-  id          String @id @default(uuid())
-  actionId    String? @unique
-  reviewLogId String? @unique
+  id          String   @id @default(uuid())
+  actionId    String?  @unique
+  reviewLogId String?  @unique
   studentId   String
   planId      String
   conceptId   String
@@ -1831,54 +1913,51 @@ model LearningEvaluation {
   evidence    Json
   evaluation  Json
   createdAt   DateTime @default(now())
+
   @@index([studentId, planId, conceptId, createdAt])
 }
+
 model LearningHintEvent {
-  id          String @id @default(uuid())
-  actionId    String @unique
-  studentId   String
-  attemptId   String
-  level       Int
-  content     String
-  rationale   String
+  id           String   @id @default(uuid())
+  actionId     String   @unique
+  studentId    String
+  attemptId    String
+  level        Int
+  content      String
+  rationale    String
   attemptDraft String
-  createdAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
+
   @@index([studentId, attemptId, createdAt])
 }
+
 model LearningSnapshot {
-  id          String @id @default(uuid())
-  studentId   String
-  offeringId  String
-  snapshot    Json
-  version     Int @default(0)
-  preparedVersion Int @default(0)
-  dirty       Boolean @default(true)
-  preparedAt  DateTime?
-  updatedAt   DateTime @updatedAt
+  id              String    @id @default(uuid())
+  studentId       String
+  offeringId      String
+  snapshot        Json
+  version         Int       @default(0)
+  preparedVersion Int       @default(0)
+  dirty           Boolean   @default(true)
+  preparedAt      DateTime?
+  updatedAt       DateTime  @updatedAt
+
   @@unique([studentId, offeringId])
   @@index([dirty, updatedAt])
 }
-model OrchestratorDecision {
-  id          String @id @default(uuid())
-  actionId    String @unique
-  requestId   String
-  mode        String
-  trigger     String
-  allowed     Json
-  decision    Json?
-  signals     Json
-  status      String
-  guardReason String?
-  fallbackUsed Boolean @default(false)
-  executedAction String?
-  createdAt   DateTime @default(now())
-}
 
-// Local reference to the Core Institution ID; no cross-database foreign key.
-// Provisioning/readiness is a reviewed operation, never inferred from an email.
-model AcademicWorkspace {
-  institutionId String @id
-  isReady Boolean @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model OrchestratorDecision {
+  id             String   @id @default(uuid())
+  actionId       String   @unique
+  requestId      String
+  mode           String
+  trigger        String
+  allowed        Json
+  decision       Json?
+  signals        Json
+  status         String
+  guardReason    String?
+  fallbackUsed   Boolean  @default(false)
+  executedAction String?
+  createdAt      DateTime @default(now())
 }

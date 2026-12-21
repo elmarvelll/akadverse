@@ -1,7 +1,7 @@
 // src/app/api/marketplace/admin/businesses/route.controller.ts
 //
 // Controller for GET /api/marketplace/admin/businesses. See
-// services/marketplace/admin/list-businesses-for-admin.ts. Also serves
+// src/services/marketplace/admin/list-businesses-for-admin.ts. Also serves
 // the Verifications tab via ?filter=pending_verification.
 
 import { NextRequest, NextResponse } from "next/server";

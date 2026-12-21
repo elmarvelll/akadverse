@@ -4,7 +4,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { getWeek } from "./route.controller";
+import { getWeek } from "@/app/api/marketplace/admin/delivery-roster/route.controller";
 
 export async function GET(request: NextRequest) {
   return getWeek(request);

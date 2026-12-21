@@ -1,7 +1,7 @@
 // .../deliverer/student-email/verify-otp/route.controller.ts
 //
 // Controller for POST .../student-email/verify-otp. See
-// services/marketplace/deliverer/verify-student-email-otp.ts.
+// src/services/marketplace/deliverer/verify-student-email-otp.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody, requireSessionUserId } from "@/lib/marketplace-controller-helpers";

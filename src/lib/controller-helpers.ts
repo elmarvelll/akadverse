@@ -9,7 +9,7 @@
 
 import { NextResponse } from "next/server";
 import { getServerSession, type Session } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/auth";
 import { ServiceError, badRequest, unauthorized } from "@/lib/service-error";
 
 export function serviceErrorResponse(err: unknown): NextResponse {

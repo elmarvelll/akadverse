@@ -1,5 +1,5 @@
 // Legacy single-institution compatibility and migration constants. Live signup
-// resolves domains through services/institutions/access.ts; these domain helpers
+// resolves domains through src/services/institutions/access.ts; these domain helpers
 // must not be used to authorize new institutional registrations.
 
 // src/lib/account-domains.ts
@@ -10,7 +10,7 @@
 // alongside it; the two combine into the full address this app actually
 // authenticates with (marvelousifezue31@stu.cu.edu.ng).
 //
-// Shared between src/app/(auth)/login/page.tsx, src/app/(auth)/signup/page.tsx (client)
+// Shared between src/features/auth/login/views/PageView.tsx, src/features/auth/signup/views/PageView.tsx (client)
 // and src/app/api/register/route.ts (server) so the domain list only
 // exists in one place. No secrets here — safe to import from the client.
 //
@@ -33,7 +33,7 @@ export const ACCOUNT_TYPES = [
   { role: "dapu", label: "DAPU", domain: "DAPU.cu.edu.ng" },
 ] as const;
 // VC and Dean are intentionally NOT selectable: they have no functionality yet
-// (docs/elearning/decisions/dean-vc-not-implemented.md), so nobody can sign up or sign in as one.
+// (documentation/features/e-learning/decisions/dean-vc-not-implemented.md), so nobody can sign up or sign in as one.
 
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 export type AccountTypeRole = AccountType["role"];
@@ -45,7 +45,7 @@ export function getAccountType(role: AccountTypeRole): AccountType {
 // Builds the full email address from a local part + selected account type,
 // e.g. buildEmail("marvelousifezue31", "student") ->
 // "marvelousifezue31@stu.cu.edu.ng". Lower-cased, matching how every email
-// is stored/compared elsewhere in this app (see src/lib/auth.ts,
+// is stored/compared elsewhere in this app (see src/auth.ts,
 // src/app/api/register/route.ts).
 export function buildEmail(localPart: string, role: AccountTypeRole): string {
   return `${localPart.trim()}@${getAccountType(role).domain}`.toLowerCase();
@@ -86,7 +86,7 @@ export function isEmailForRole(email: string, role: AccountTypeRole): boolean {
 // Whole-address checks, used by password reset (services/auth/password-reset).
 // ---------------------------------------------------------------------------
 
-// Trimmed + lower-cased, matching how every email is stored and compared elsewhere (see src/lib/auth.ts).
+// Trimmed + lower-cased, matching how every email is stored and compared elsewhere (see src/auth.ts).
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
 // Letters, digits and . _ + - before a single "@", then a dotted domain: no spaces, control characters or second "@".

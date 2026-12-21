@@ -1,7 +1,7 @@
 // .../admin/businesses/[businessId]/block/route.controller.ts
 //
 // Controller for POST .../block. See
-// services/marketplace/admin/block-business.ts.
+// src/services/marketplace/admin/block-business.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

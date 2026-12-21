@@ -1,0 +1,10 @@
+{
+  "route": ".next/server/app/api/e-learning/documents/[id]/access/route.js.nft.json",
+  "checks": {
+    "/src/generated/prisma-elearning/index.js": true,
+    "/src/generated/prisma-elearning/runtime/library.js": true,
+    "/src/generated/prisma-elearning/schema.prisma": true,
+    "/src/generated/prisma-elearning/package.json": true,
+    "nativeQueryEngine": true
+  }
+}

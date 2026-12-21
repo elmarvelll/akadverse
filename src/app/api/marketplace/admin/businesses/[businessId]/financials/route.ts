@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/marketplace-admin";
 import { runController } from "@/lib/marketplace-controller-helpers";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/database/prisma";
 export async function GET(_r: NextRequest, { params }: {
     params: Promise<{
         businessId: string;

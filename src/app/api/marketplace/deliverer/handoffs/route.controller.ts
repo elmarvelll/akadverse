@@ -1,11 +1,11 @@
 // src/app/api/marketplace/deliverer/handoffs/route.controller.ts
 //
 // Controller for GET /api/marketplace/deliverer/handoffs. See
-// services/marketplace/delivery/list-pending-handoffs.ts.
+// src/services/marketplace/delivery/list-pending-handoffs.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";
-import { requireDelivererId } from "../shared/require-deliverer";
+import { requireDelivererId } from "@/app/api/marketplace/deliverer/shared/require-deliverer";
 import { listPendingHandoffs } from "@/services/marketplace/delivery/list-pending-handoffs";
 
 export async function listHandoffs(): Promise<NextResponse> {

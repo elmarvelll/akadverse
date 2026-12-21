@@ -5,7 +5,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { listVendorCart, addVendorCartItem } from "./route.controller";
+import { listVendorCart, addVendorCartItem } from "@/app/api/marketplace/vendor-cart/route.controller";
 
 export async function GET() {
   return listVendorCart();

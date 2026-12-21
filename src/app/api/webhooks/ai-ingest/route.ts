@@ -6,7 +6,7 @@
 // can show "AI: ready" / "AI: failed". Machine-to-machine only: no user session (it lives under /api/webhooks, which
 // src/proxy.ts lets through unauthenticated, like Paystack's webhook), authorized solely by the shared secret
 // (compared in constant time). It can only set the AI status fields of an existing material — nothing else.
-// Contract: docs/elearning/systems/ai-ingestion-contract.md.
+// Contract: documentation/features/e-learning/systems/ai-ingestion-contract.md.
 
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";

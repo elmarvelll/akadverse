@@ -1,13 +1,15 @@
 import type { NextConfig } from "next";
+import { LEGACY_REDIRECTS } from "./src/config/legacy-routes.config";
 
 const nextConfig: NextConfig = {
+  async redirects() { return LEGACY_REDIRECTS; },
   // Keep secrets and bulky non-runtime files out of the serverless bundles. Originally added because bundling the
   // Prisma-generated E-Learning client traced the WHOLE project (measured: .env* files, the 9 MB CCMAS PDF, scripts); that
-  // client is now loaded natively (see src/lib/db/elearning.ts), so this is a guard rather than the fix. None are read at runtime.
+  // client is now loaded natively (see src/lib/database/elearning.ts), so this is a guard rather than the fix. None are read at runtime.
   outputFileTracingExcludes: {
-    "/*": ["./.env*", "./akadverse-productivity-ai/.env*", "./akadverse-productivity-ai/.venv/**", "./akadverse-productivity-ai/**/__pycache__/**", "./.cleanup-backups/**", "./.vercel/**", "./docs/**", "./scripts/**", "./prisma/migrations/**", "./src/lib/resources/**"],
+    "/*": ["./.env*", "./akadverse-productivity-ai/.env*", "./akadverse-productivity-ai/.venv/**", "./akadverse-productivity-ai/**/__pycache__/**", "./.cleanup-backups/**", "./.vercel/**", "./documentation/**", "./dev/**", "./prisma/migrations/**", "./src/lib/resources/**"],
   },
-  // src/lib/db/elearning.ts loads the E-Learning Prisma client with a native require that Turbopack deliberately doesn't
+  // src/lib/database/elearning.ts loads the E-Learning Prisma client with a native require that Turbopack deliberately doesn't
   // follow, so the files that client needs at runtime (its entry, runtime, schema and the platform's query engine
   // binary) must be traced explicitly. Keep in sync with prisma/elearning/schema.prisma's generator `output`.
   outputFileTracingIncludes: {
@@ -23,13 +25,13 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       // Mock "Popular Products"/"Popular Skills" listings (see
-      // services/marketplace/) are hotlinked from Unsplash.
+      // src/services/marketplace/) are hotlinked from Unsplash.
       {
         protocol: "https",
         hostname: "images.unsplash.com",
       },
       // Real product/business photos uploaded via
-      // services/external_utils/cloudinary.ts — e.g. product search
+      // src/lib/storage/cloudinary.client.ts — e.g. product search
       // results on the Explore page.
       {
         protocol: "https",

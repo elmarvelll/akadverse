@@ -4,7 +4,7 @@
 // route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { rejectDeliverer } from "./route.controller";
+import { rejectDeliverer } from "@/app/api/marketplace/admin/deliverers/[delivererId]/reject/route.controller";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ delivererId: string }> }) {
   const { delivererId } = await params;

@@ -4,7 +4,7 @@
 // `{ error }` shape the document-access route returns, so the browser handles both the same way).
 
 import { NextResponse } from "next/server";
-import { isDatabaseUnavailable } from "@/lib/database-availability";
+import { isDatabaseUnavailable } from "@/lib/database/availability";
 import { ServiceError } from "@/lib/service-error";
 import { requireElearningRole, requireStudentProfile } from "@/services/e-learning/shared/auth";
 

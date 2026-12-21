@@ -2,7 +2,7 @@
 //
 // Controllers for Admin -> Delivery Roster. Every handler is admin-only (requireAdmin, checked against the live
 // User.isAdmin) and every value from the browser is re-validated by the services in
-// services/marketplace/delivery-roster/ — operation, slot, weekday, date, deliverer, limit.
+// src/services/marketplace/delivery-roster/ — operation, slot, weekday, date, deliverer, limit.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

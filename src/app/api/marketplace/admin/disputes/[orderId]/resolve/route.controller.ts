@@ -1,7 +1,7 @@
 // .../admin/disputes/[orderId]/resolve/route.controller.ts
 //
 // Controller for POST .../resolve. See
-// services/marketplace/admin/resolve-dispute.ts.
+// src/services/marketplace/admin/resolve-dispute.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

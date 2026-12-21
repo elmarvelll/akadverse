@@ -2,7 +2,7 @@
 //
 // GET -> every Vendor delivery whose student-code deadline passed without a
 // valid confirmation and that hasn't been delivered or cancelled since, across
-// all days. See services/marketplace/vendor-delivery/handover/overdue-confirmations.ts.
+// all days. See src/services/marketplace/vendor-delivery/handover/overdue-confirmations.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

@@ -3,7 +3,7 @@
 // GET ?date=YYYY-MM-DD -> one day of Vendor Market deliveries for the admin
 // (vendor manager): per slot, the bookings, vendor orders, deliverers,
 // masked codes, deadlines, late confirmations and delivery cards. See
-// services/marketplace/vendor-delivery/handover/admin-operations.ts.
+// src/services/marketplace/vendor-delivery/handover/admin-operations.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

@@ -4,7 +4,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { verifyFinePayment } from "./route.controller";
+import { verifyFinePayment } from "@/app/api/marketplace/businesses/[id]/fines/[fineId]/verify/route.controller";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string; fineId: string }> }) {
   const { id } = await params;

@@ -1,7 +1,7 @@
 // .../admin/vendor-delivery/roster/[assignmentId]/route.controller.ts
 //
 // Controller for DELETE .../roster/[assignmentId] — cancels a roster
-// assignment. See services/marketplace/admin/roster/manage-roster.ts.
+// assignment. See src/services/marketplace/admin/roster/manage-roster.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

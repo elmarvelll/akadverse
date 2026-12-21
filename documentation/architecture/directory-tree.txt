@@ -1,0 +1,3103 @@
+Actual tracked/non-ignored working files. Generated clients, dependencies, builds, ignored local data and secrets are excluded.
+
+akadverse/
+├── .github/
+│   └── workflows/
+│       ├── shared/
+│       │   └── snyk-scan-template.yml
+│       ├── e-learning-ci.yml
+│       ├── main-flow-check.yml
+│       ├── marketplace-ci.yml
+│       ├── productivity-layer-ci.yml
+│       ├── repository-ci.yml
+│       └── secret-scan.yml
+├── akadverse-productivity-ai/
+│   ├── app/
+│   │   ├── agent/
+│   │   │   ├── orchestrator.py
+│   │   │   └── prompts.py
+│   │   ├── integrations/
+│   │   │   ├── akadverse.py
+│   │   │   └── gemini.py
+│   │   ├── tools/
+│   │   │   ├── definitions.json
+│   │   │   └── registry.py
+│   │   ├── __init__.py
+│   │   ├── config.py
+│   │   ├── main.py
+│   │   ├── middleware.py
+│   │   └── security.py
+│   ├── tests/
+│   │   └── test_assistant.py
+│   ├── .dockerignore
+│   ├── .env.example
+│   ├── .gitignore
+│   ├── Dockerfile
+│   ├── pyproject.toml
+│   ├── README.md
+│   ├── requirements-dev.txt
+│   ├── requirements.lock
+│   └── requirements.txt
+├── dev/
+│   ├── scripts/
+│   │   ├── academic-reset/
+│   │   │   ├── audit.ts
+│   │   │   ├── backup.mjs
+│   │   │   ├── promote-students.ts
+│   │   │   ├── reset-academic.ts
+│   │   │   └── verify-backup.mjs
+│   │   ├── ccmas/
+│   │   │   ├── extract_ccmas.py
+│   │   │   ├── import-ccmas.ts
+│   │   │   └── verify-reference.ts
+│   │   ├── elearning-reset/
+│   │   │   ├── backup.mjs
+│   │   │   ├── core-inventory.mjs
+│   │   │   ├── execute.ts
+│   │   │   ├── inventory.ts
+│   │   │   ├── plan.mjs
+│   │   │   ├── storage-inventory.mjs
+│   │   │   ├── verify-backup.mjs
+│   │   │   └── verify-role-states.ts
+│   │   ├── .gitkeep
+│   │   ├── ai-ingest-backfill.ts
+│   │   ├── backfill-academic-ownership.ts
+│   │   ├── backfill-institutions.ts
+│   │   ├── check-architecture.mjs
+│   │   ├── check-browser-artifacts.mjs
+│   │   ├── cleanup-fake-academy-data.ts
+│   │   ├── cleanup-test-accounts.ts
+│   │   ├── dropdown-page.ts
+│   │   ├── elearning-seed.ts
+│   │   ├── generate-academic-ownership.mjs
+│   │   ├── generate-core-prisma.mjs
+│   │   ├── inspect-elearning.mjs
+│   │   ├── measure-productivity-creates.cjs
+│   │   ├── measure-productivity-save-phases.ts
+│   │   ├── measure-productivity.cjs
+│   │   ├── run-productivity-ai.mjs
+│   │   ├── setup-course-material-storage.ts
+│   │   ├── setup-learning-ai-test-db.cjs
+│   │   ├── setup-marketplace-test-db.mjs
+│   │   ├── setup-productivity-ai-local.mjs
+│   │   ├── sync-vercel-env.mjs
+│   │   ├── sync-vercel-env.sh
+│   │   ├── test-admin-identity.ts
+│   │   ├── verify-brand-link.ts
+│   │   ├── verify-buddy-system.cjs
+│   │   ├── verify-course-materials.ts
+│   │   ├── verify-course-structure.ts
+│   │   ├── verify-elearning-role-access.mjs
+│   │   ├── verify-institutions-browser.mjs
+│   │   ├── verify-learning-journey.cjs
+│   │   ├── verify-level-advisors.ts
+│   │   ├── verify-loading-states.ts
+│   │   ├── verify-marketplace-brand-link.ts
+│   │   ├── verify-marketplace-integration.cjs
+│   │   ├── verify-marketplace-ui.ts
+│   │   ├── verify-platform-changes.cjs
+│   │   ├── verify-portal-navigation.cjs
+│   │   ├── verify-productivity-assistant.cjs
+│   │   ├── verify-productivity-integration.ts
+│   │   ├── verify-productivity-notifications.cjs
+│   │   ├── verify-productivity-schedule.cjs
+│   │   ├── verify-reopen-published.ts
+│   │   ├── verify-responsive.ts
+│   │   ├── verify-revision-live.ts
+│   │   ├── verify-revision-panel.cjs
+│   │   ├── verify-revisions-workspace.cjs
+│   │   ├── verify-sidebar.ts
+│   │   ├── verify-signup-browser.ts
+│   │   ├── verify-signup-transitions.mjs
+│   │   ├── verify-stewart-attachment-e2e.ts
+│   │   ├── verify-stewart-capture.ts
+│   │   ├── verify-stewart-learning.ts
+│   │   ├── verify-stewart-study.ts
+│   │   ├── verify-student-browser.ts
+│   │   ├── verify-student-pages.ts
+│   │   ├── verify-student-registration.ts
+│   │   └── verify-student-signup.ts
+│   ├── seed/
+│   │   ├── accounts.ts
+│   │   ├── e-learning.ts
+│   │   ├── ids.ts
+│   │   ├── index.ts
+│   │   ├── marketplace.ts
+│   │   └── users.ts
+│   ├── services/
+│   │   └── e-learning/
+│   │       └── backfill.service.ts
+│   ├── tests/
+│   │   ├── auth/
+│   │   │   ├── dev-login.test.ts
+│   │   │   └── password-reset.test.ts
+│   │   ├── ccmas/
+│   │   │   ├── academic-owner-rehearsal.mjs
+│   │   │   ├── reset-fake-network.mjs
+│   │   │   ├── reset-fixture.ts
+│   │   │   ├── reset-rehearsal.mjs
+│   │   │   └── test_extraction.py
+│   │   ├── elearning/
+│   │   │   ├── academic-fresh-start.test.ts
+│   │   │   ├── ai-ingest-policy.test.ts
+│   │   │   ├── ai-ingest-reconciliation.test.ts
+│   │   │   ├── ai-ingest.test.ts
+│   │   │   ├── ccmas-allocation.test.ts
+│   │   │   ├── classroom-stuwart-route.test.ts
+│   │   │   ├── classroom-stuwart.test.ts
+│   │   │   ├── course-week-documents.test.ts
+│   │   │   ├── lecture-content.test.ts
+│   │   │   ├── pdfjs-assets.test.ts
+│   │   │   ├── platform-navigation.test.tsx
+│   │   │   ├── service-availability.test.ts
+│   │   │   ├── stewart-attachment-integration.test.ts
+│   │   │   ├── stewart-conversations.test.ts
+│   │   │   ├── stewart-document-chat.test.ts
+│   │   │   ├── stewart-explanation-route.test.ts
+│   │   │   ├── stewart-http.test.ts
+│   │   │   ├── stewart-learning-response.test.ts
+│   │   │   └── student-dashboard-load.test.tsx
+│   │   ├── fixtures/
+│   │   │   └── stewart/
+│   │   │       ├── attachment-followup-response.json
+│   │   │       ├── attachment-math-response.json
+│   │   │       ├── conflict-response.json
+│   │   │       ├── definition-response.json
+│   │   │       ├── followup-response.json
+│   │   │       ├── README.md
+│   │   │       └── structured-response.json
+│   │   ├── helpers/
+│   │   │   ├── elearning-fixtures.ts
+│   │   │   ├── env.ts
+│   │   │   ├── fake-providers.ts
+│   │   │   ├── fixtures.ts
+│   │   │   ├── next-link.browser.tsx
+│   │   │   ├── office-files.ts
+│   │   │   ├── priced-checkout.ts
+│   │   │   ├── session.ts
+│   │   │   ├── setup-test-db.mjs
+│   │   │   ├── stewart-browser-harness.tsx
+│   │   │   ├── stewart-conversation-fixture.ts
+│   │   │   └── stewart-study-harness.tsx
+│   │   ├── institutions/
+│   │   │   ├── academic-role-access.db.test.ts
+│   │   │   ├── academic-scope.db.test.ts
+│   │   │   ├── academic-scope.test.ts
+│   │   │   ├── academic-workflows.db.test.ts
+│   │   │   ├── admin-navigation.test.tsx
+│   │   │   ├── membership.db.test.ts
+│   │   │   ├── migration.db.test.ts
+│   │   │   ├── policy.test.ts
+│   │   │   ├── prisma-singleton.test.ts
+│   │   │   ├── services.test.ts
+│   │   │   └── signup-options-route.test.ts
+│   │   ├── learning-ai/
+│   │   │   ├── admin.test.ts
+│   │   │   ├── foundations.test.ts
+│   │   │   ├── journey.browser.tsx
+│   │   │   ├── lessons.db.test.ts
+│   │   │   ├── metering.db.test.ts
+│   │   │   ├── policy.test.ts
+│   │   │   ├── route.test.ts
+│   │   │   └── snapshot.test.ts
+│   │   ├── marketplace/
+│   │   │   ├── browser/
+│   │   │   │   ├── image.tsx
+│   │   │   │   ├── panel.tsx
+│   │   │   │   └── runtime.ts
+│   │   │   ├── admin-deliveries-ui.test.tsx
+│   │   │   ├── business-approval-and-block.test.ts
+│   │   │   ├── business-checkout-payment.test.ts
+│   │   │   ├── business-pricing-admin.test.ts
+│   │   │   ├── business-pricing.test.ts
+│   │   │   ├── cron-jobs.test.ts
+│   │   │   ├── deliverer-cards-ui.test.tsx
+│   │   │   ├── deliverer-payout-account.test.ts
+│   │   │   ├── delivery-panels-ui.test.tsx
+│   │   │   ├── delivery-roster-ui.test.tsx
+│   │   │   ├── delivery-roster.test.ts
+│   │   │   ├── email-outbox.test.ts
+│   │   │   ├── expected-delivery.test.ts
+│   │   │   ├── integration-access.test.ts
+│   │   │   ├── navigation-and-dropoff.test.tsx
+│   │   │   ├── payment-http.test.ts
+│   │   │   ├── storefront-ui.test.tsx
+│   │   │   ├── vendor-checkout-payment.test.ts
+│   │   │   ├── vendor-delivery-handover.test.ts
+│   │   │   ├── vendor-delivery-rules.test.ts
+│   │   │   ├── vendor-delivery-schedule.test.ts
+│   │   │   └── vendor-owner-access.test.ts
+│   │   ├── performance/
+│   │   │   ├── app-latency.test.ts
+│   │   │   └── polling.test.ts
+│   │   ├── platform/
+│   │   │   ├── panel.browser.tsx
+│   │   │   ├── portal-runtime.browser.tsx
+│   │   │   ├── portal.browser.tsx
+│   │   │   └── runtime.browser.tsx
+│   │   ├── productivity/
+│   │   │   ├── academics.test.ts
+│   │   │   ├── buddy-route.test.ts
+│   │   │   ├── buddy.browser.tsx
+│   │   │   ├── buddy.db.test.ts
+│   │   │   ├── buddy.test.ts
+│   │   │   ├── client.test.ts
+│   │   │   ├── errors.test.ts
+│   │   │   ├── lifecycle-client.test.ts
+│   │   │   ├── memory-db.ts
+│   │   │   ├── notifications.browser.tsx
+│   │   │   ├── notifications.test.ts
+│   │   │   ├── operations.test.ts
+│   │   │   ├── persistence.db.test.ts
+│   │   │   ├── read-cache.test.ts
+│   │   │   ├── schedule.browser.tsx
+│   │   │   ├── scheduling.test.ts
+│   │   │   └── task-eligibility.test.ts
+│   │   ├── productivity-ai/
+│   │   │   ├── buddy-tools.test.ts
+│   │   │   ├── context.test.ts
+│   │   │   ├── outcome.test.ts
+│   │   │   ├── panel.browser.tsx
+│   │   │   ├── performance.test.ts
+│   │   │   ├── persistence.db.test.ts
+│   │   │   ├── rendering.test.tsx
+│   │   │   └── security.test.ts
+│   │   ├── regression/
+│   │   │   ├── dashboard-routing.test.ts
+│   │   │   ├── prisma-tracing.test.ts
+│   │   │   └── proxy-access.test.ts
+│   │   ├── revision-questions/
+│   │   │   ├── idempotency.db.test.ts
+│   │   │   ├── learning.db.test.ts
+│   │   │   ├── panel.browser.tsx
+│   │   │   ├── protocol.test.ts
+│   │   │   └── workspace.browser.tsx
+│   │   ├── security/
+│   │   │   └── browser-artifacts.test.ts
+│   │   ├── speech/
+│   │   │   ├── speech-draft.test.ts
+│   │   │   ├── speech-pcm.test.ts
+│   │   │   ├── speech-session.test.ts
+│   │   │   └── speech-token.test.ts
+│   │   └── smoke.test.ts
+│   ├── tools/
+│   │   └── local/
+│   │       ├── docker/
+│   │       │   └── init-databases.sql
+│   │       ├── scripts/
+│   │       │   ├── local-db.mjs
+│   │       │   ├── local-guard.mjs
+│   │       │   └── portable-postgres.ps1
+│   │       ├── .env.example
+│   │       └── docker-compose.yml
+│   └── README.md
+├── documentation/
+│   ├── api/
+│   │   ├── endpoint-inventory.md
+│   │   ├── openapi.yaml
+│   │   └── README.md
+│   ├── architecture/
+│   │   ├── ai-architecture.md
+│   │   ├── authentication-architecture.md
+│   │   ├── backend-architecture.md
+│   │   ├── dashboard-routing.md
+│   │   ├── dependency-rules.md
+│   │   ├── development-boundaries.md
+│   │   ├── directory-tree.txt
+│   │   ├── folder-structure.md
+│   │   ├── frontend-architecture.md
+│   │   ├── module-integration.md
+│   │   ├── multi-tenancy.md
+│   │   └── system-overview.md
+│   ├── audit/
+│   │   ├── screenshots/
+│   │   │   ├── learning-desktop.png
+│   │   │   └── learning-mobile.png
+│   │   ├── ai-integration-audit.md
+│   │   ├── learning-ai-phase1.md
+│   │   └── next-action-contract-snapshot.json
+│   ├── audits/
+│   │   ├── baseline-verification.md
+│   │   ├── cleanup-report.md
+│   │   ├── codebase-inventory.md
+│   │   ├── current-dependency-verification.json
+│   │   ├── current-import-graph.json
+│   │   ├── data-literal-verification.json
+│   │   ├── dependency-audit.md
+│   │   ├── deployment-tracing-verification.json
+│   │   ├── development-files-report.md
+│   │   ├── duplicate-code-report.md
+│   │   ├── environment-inventory.md
+│   │   ├── file-migration-map.md
+│   │   ├── final-prisma-validation.json
+│   │   ├── migration-manifest.json
+│   │   ├── path-case-verification.json
+│   │   ├── restructuring-report.md
+│   │   ├── route-migration-map.md
+│   │   ├── runtime-bundle-boundaries.json
+│   │   ├── security-verification.json
+│   │   ├── source-inventory.json
+│   │   ├── structural-verification.json
+│   │   ├── technical-debt.md
+│   │   └── unused-files-report.md
+│   ├── buddy-system/
+│   │   ├── implementation-report.md
+│   │   └── manual-acceptance.md
+│   ├── database/
+│   │   ├── migrations.md
+│   │   ├── schema-overview.md
+│   │   └── tenant-isolation.md
+│   ├── decisions/
+│   │   ├── ADR-001-application-architecture.md
+│   │   ├── ADR-002-role-based-routing.md
+│   │   ├── ADR-003-module-sharing.md
+│   │   ├── ADR-004-development-separation.md
+│   │   └── README.md
+│   ├── deployment/
+│   │   ├── .gitkeep
+│   │   ├── rollback.md
+│   │   ├── staging-preview-configuration-2026-12-13.md
+│   │   └── vercel-environment-sync.md
+│   ├── developers/
+│   │   ├── seed/
+│   │   │   └── README.md
+│   │   ├── coding-standards.md
+│   │   ├── creating-a-feature.md
+│   │   ├── DATABASE.md
+│   │   ├── environment-variables.md
+│   │   ├── ENVIRONMENT.md
+│   │   ├── getting-started.md
+│   │   ├── README.md
+│   │   ├── SETUP.md
+│   │   ├── TEST_CREDENTIALS.md
+│   │   └── TROUBLESHOOTING.md
+│   ├── features/
+│   │   ├── admin/
+│   │   │   ├── data/
+│   │   │   │   └── schema.md
+│   │   │   ├── decisions/
+│   │   │   │   ├── admin-access-level.md
+│   │   │   │   ├── admin-flag-replaces-role-check.md
+│   │   │   │   ├── blocking-is-a-flag-not-a-delete.md
+│   │   │   │   └── buyer-facing-dispute-and-report-triggers.md
+│   │   │   ├── log/
+│   │   │   │   └── 2026-08.md
+│   │   │   ├── security/
+│   │   │   │   └── authorization.md
+│   │   │   ├── systems/
+│   │   │   │   ├── business-oversight.md
+│   │   │   │   ├── disputes.md
+│   │   │   │   ├── events-and-fines.md
+│   │   │   │   ├── reports.md
+│   │   │   │   ├── user-management.md
+│   │   │   │   └── vendor-delivery.md
+│   │   │   ├── todo/
+│   │   │   │   └── phase-01-admin-dashboard.md
+│   │   │   ├── architecture.md
+│   │   │   └── README.md
+│   │   ├── e-learning/
+│   │   │   ├── data/
+│   │   │   │   ├── schema.md
+│   │   │   │   └── workflow-states.md
+│   │   │   ├── decisions/
+│   │   │   │   ├── academy-schema-reconciliation.md
+│   │   │   │   ├── course-structure-is-catalog-management.md
+│   │   │   │   ├── dean-vc-not-implemented.md
+│   │   │   │   ├── dev-test-role-override.md
+│   │   │   │   ├── hod-result-upload-collapses-workflow.md
+│   │   │   │   ├── role-in-core-user-table.md
+│   │   │   │   ├── separate-elearning-database.md
+│   │   │   │   ├── timeframe-semester-required.md
+│   │   │   │   └── timetable-send-to-hods-is-approval.md
+│   │   │   ├── inspection/
+│   │   │   │   ├── functions/
+│   │   │   │   │   ├── api.md
+│   │   │   │   │   ├── infrastructure.md
+│   │   │   │   │   ├── service-ai-ingest.md
+│   │   │   │   │   ├── service-classroom.md
+│   │   │   │   │   ├── service-dapu.md
+│   │   │   │   │   ├── service-faculty.md
+│   │   │   │   │   ├── service-hod.md
+│   │   │   │   │   ├── service-learning-ai.md
+│   │   │   │   │   ├── service-level-adviser.md
+│   │   │   │   │   ├── service-revision-questions.md
+│   │   │   │   │   ├── service-shared.md
+│   │   │   │   │   ├── service-student.md
+│   │   │   │   │   ├── ui-dapu.md
+│   │   │   │   │   ├── ui-faculty.md
+│   │   │   │   │   ├── ui-hod.md
+│   │   │   │   │   ├── ui-shared.md
+│   │   │   │   │   └── ui-student.md
+│   │   │   │   ├── architecture-and-data.md
+│   │   │   │   ├── classrooms-and-learning.md
+│   │   │   │   ├── database-dictionary.md
+│   │   │   │   ├── findings.md
+│   │   │   │   ├── inventory.json
+│   │   │   │   ├── materials-and-study.md
+│   │   │   │   ├── README.md
+│   │   │   │   ├── relationships.json
+│   │   │   │   ├── requests-and-performance.md
+│   │   │   │   ├── roles-and-workflows.md
+│   │   │   │   ├── routes-and-actions.md
+│   │   │   │   ├── source-inventory.md
+│   │   │   │   └── verification.md
+│   │   │   ├── migration/
+│   │   │   │   ├── ccmas-2023-audit.md
+│   │   │   │   ├── ccmas-2023-implementation-report.md
+│   │   │   │   ├── ccmas-2023-source-review.md
+│   │   │   │   └── owner-academic-reset-20261113.md
+│   │   │   ├── multitenancy/
+│   │   │   │   ├── academic-ownership.md
+│   │   │   │   ├── audit-and-plan.md
+│   │   │   │   ├── covenant-student-memberships-2026-12-15.md
+│   │   │   │   ├── implementation-report.md
+│   │   │   │   ├── migration-execution-2026-12-13.md
+│   │   │   │   └── README.md
+│   │   │   ├── systems/
+│   │   │   │   ├── academic-calendar-system.md
+│   │   │   │   ├── ai-ingestion-contract.md
+│   │   │   │   ├── authentication-and-domains.md
+│   │   │   │   ├── classroom-system.md
+│   │   │   │   ├── concept-explainer-integration.md
+│   │   │   │   ├── course-control-system.md
+│   │   │   │   ├── course-materials-system.md
+│   │   │   │   ├── dapu-system.md
+│   │   │   │   ├── faculty-portal-system.md
+│   │   │   │   ├── hod-system.md
+│   │   │   │   ├── layout-and-navigation.md
+│   │   │   │   ├── level-adviser-system.md
+│   │   │   │   ├── stewart-attachments.md
+│   │   │   │   ├── stewart-conversations.md
+│   │   │   │   ├── stewart-frontend.md
+│   │   │   │   ├── stewart-learning-responses.md
+│   │   │   │   ├── stewart.md
+│   │   │   │   ├── student-portal-system.md
+│   │   │   │   └── study-zone-system.md
+│   │   │   ├── todo/
+│   │   │   │   ├── multi-institution-rollout.md
+│   │   │   │   └── roadmap.md
+│   │   │   ├── architecture.md
+│   │   │   ├── current-implementation.md
+│   │   │   ├── README.md
+│   │   │   ├── revision-questions-audit.md
+│   │   │   ├── revision-questions-deployment-report.md
+│   │   │   ├── revision-questions-implementation-plan.md
+│   │   │   ├── revision-signature-a8f372d0.jsonl
+│   │   │   ├── revision-signature-diagnostics.md
+│   │   │   ├── revisions-ai-integration-gaps.md
+│   │   │   ├── revisions-upgrade-audit-and-plan.md
+│   │   │   ├── revisions-workspace.md
+│   │   │   ├── services.md
+│   │   │   ├── spec.md
+│   │   │   └── voice-input.md
+│   │   ├── marketplace/
+│   │   │   ├── data/
+│   │   │   │   ├── delivery-days.md
+│   │   │   │   ├── estimated-delivery-and-windows.md
+│   │   │   │   ├── order-data-flow.md
+│   │   │   │   ├── order-states.md
+│   │   │   │   ├── price-snapshots.md
+│   │   │   │   ├── schema.md
+│   │   │   │   └── vendor-schema.md
+│   │   │   ├── decisions/
+│   │   │   │   ├── attribute-only-variants.md
+│   │   │   │   ├── business-bank-code-reintroduced.md
+│   │   │   │   ├── business-onboarding-fields.md
+│   │   │   │   ├── cart-cleared-on-payment.md
+│   │   │   │   ├── central-dropoff-location.md
+│   │   │   │   ├── cron-mechanism.md
+│   │   │   │   ├── delivery-coordinator-is-admin.md
+│   │   │   │   ├── delivery-days-max-and-recommendation.md
+│   │   │   │   ├── email-provider.md
+│   │   │   │   ├── estimated-not-expected-delivery.md
+│   │   │   │   ├── flat-zero-service-fee.md
+│   │   │   │   ├── notification-poll-connection-safety.md
+│   │   │   │   ├── one-order-per-business-shared-reference.md
+│   │   │   │   ├── pending-seller-terminology-changed.md
+│   │   │   │   ├── rejected-deliverer-can-reapply.md
+│   │   │   │   ├── second-failed-delivery-cancels.md
+│   │   │   │   ├── seller-dropoff-deadline.md
+│   │   │   │   ├── separate-status-fields.md
+│   │   │   │   ├── vendor-extends-business.md
+│   │   │   │   └── vendor-independent-architecture.md
+│   │   │   ├── integration/
+│   │   │   │   ├── BROWSER_RESULTS.json
+│   │   │   │   ├── CHANGED_FILES.txt
+│   │   │   │   ├── DATABASE_READINESS.md
+│   │   │   │   ├── MARKETPLACE_ARCHITECTURE_AUDIT.md
+│   │   │   │   ├── MARKETPLACE_FINAL_PARITY_REPORT.md
+│   │   │   │   ├── MARKETPLACE_IMPLEMENTATION_REPORT.md
+│   │   │   │   ├── MARKETPLACE_PARITY_MATRIX.md
+│   │   │   │   ├── MARKETPLACE_TEST_REPORT.md
+│   │   │   │   ├── PRODUCTION_DEPLOYMENT_RECEIPT.json
+│   │   │   │   ├── PRODUCTION_DEPLOYMENT_SMOKE.json
+│   │   │   │   ├── PRODUCTION_PRICING_CONFIGURATION.json
+│   │   │   │   ├── PRODUCTION_PRICING_MIGRATION.md
+│   │   │   │   ├── PRODUCTION_PRICING_MIGRATION_RESULT.json
+│   │   │   │   ├── PRODUCTION_READ_ONLY_ACCEPTANCE.json
+│   │   │   │   ├── PRODUCTION_UPLOAD_CHECK.json
+│   │   │   │   ├── README.md
+│   │   │   │   ├── ROLLOUT_STATUS.md
+│   │   │   │   └── SOURCE_INVENTORY.json
+│   │   │   ├── log/
+│   │   │   │   ├── postmortems/
+│   │   │   │   │   └── README.md
+│   │   │   │   └── 2026-08.md
+│   │   │   ├── security/
+│   │   │   │   ├── authentication-and-authorization.md
+│   │   │   │   ├── gaps.md
+│   │   │   │   ├── otp-security.md
+│   │   │   │   └── payment-security.md
+│   │   │   ├── systems/
+│   │   │   │   ├── admin-system.md
+│   │   │   │   ├── business-system.md
+│   │   │   │   ├── cart-system.md
+│   │   │   │   ├── central-dropoff-system.md
+│   │   │   │   ├── checkout-and-payment-system.md
+│   │   │   │   ├── cron-system.md
+│   │   │   │   ├── deliverer-system.md
+│   │   │   │   ├── delivery-coordinator-system.md
+│   │   │   │   ├── delivery-system.md
+│   │   │   │   ├── email-system.md
+│   │   │   │   ├── escrow-system.md
+│   │   │   │   ├── late-delivery-fine-system.md
+│   │   │   │   ├── order-history-system.md
+│   │   │   │   ├── order-system.md
+│   │   │   │   ├── product-system.md
+│   │   │   │   ├── seller-order-system.md
+│   │   │   │   ├── seller-payout-system.md
+│   │   │   │   ├── seller-processing-system.md
+│   │   │   │   ├── seller-response-system.md
+│   │   │   │   ├── skills-marketplace-mock.md
+│   │   │   │   ├── vendor-delivery-system.md
+│   │   │   │   └── vendor-system.md
+│   │   │   ├── todo/
+│   │   │   │   ├── phase-01-foundation.md
+│   │   │   │   ├── phase-02-business-and-products.md
+│   │   │   │   ├── phase-03-orders.md
+│   │   │   │   ├── phase-04-delivery.md
+│   │   │   │   ├── phase-05-escrow-and-payments.md
+│   │   │   │   ├── phase-06-notifications.md
+│   │   │   │   ├── phase-07-admin-and-deliverers.md
+│   │   │   │   ├── phase-08-testing-and-hardening.md
+│   │   │   │   └── phase-vendor-00-overview.md
+│   │   │   ├── architecture.md
+│   │   │   ├── current-implementation.md
+│   │   │   └── README.md
+│   │   ├── productivity-layer/
+│   │   │   └── current-implementation.md
+│   │   ├── authentication.md
+│   │   ├── institutions.md
+│   │   └── workspace.md
+│   ├── learning-ai/
+│   │   ├── manual-acceptance.md
+│   │   ├── README.md
+│   │   └── verification.md
+│   ├── performance/
+│   │   ├── ai-optimization.md
+│   │   ├── benchmark-results.md
+│   │   ├── caching-strategy.md
+│   │   ├── database-optimization.md
+│   │   ├── event-history-pip-stewart-audit.md
+│   │   ├── frontend-optimization.md
+│   │   └── performance-baseline.md
+│   ├── platform-changes/
+│   │   ├── AKADVERSE_CHANGE_AUDIT.md
+│   │   ├── AKADVERSE_FINAL_VERIFICATION.md
+│   │   ├── AKADVERSE_TEST_REPORT.md
+│   │   ├── BROWSER_VERIFICATION.json
+│   │   ├── CLASSROOM_MIGRATION_RECEIPT.json
+│   │   ├── CLASSROOM_STUWART_IMPLEMENTATION.md
+│   │   ├── STUWART_NAMING_MIGRATION.md
+│   │   └── VERIFICATION_RESULTS.json
+│   ├── productivity-creation-performance/
+│   │   ├── browser-after-1.json
+│   │   ├── browser-after-2.json
+│   │   ├── browser-before.json
+│   │   ├── configured-database-readonly.json
+│   │   ├── README.md
+│   │   ├── server-after-final.json
+│   │   ├── server-after.json
+│   │   └── server-before.json
+│   ├── productivity-loading/
+│   │   ├── after.json
+│   │   ├── before.json
+│   │   ├── large.json
+│   │   └── README.md
+│   ├── productivity-upgrade/
+│   │   ├── screenshots/
+│   │   │   ├── pip-desktop.png
+│   │   │   ├── pip-mobile.png
+│   │   │   ├── pip-tablet.png
+│   │   │   ├── portal-e-learning.png
+│   │   │   ├── portal-marketplace.png
+│   │   │   ├── portal-productivity.png
+│   │   │   ├── schedule-desktop.png
+│   │   │   ├── schedule-mobile.png
+│   │   │   └── schedule-overlap.png
+│   │   ├── audit.md
+│   │   ├── files.md
+│   │   ├── implementation-report.md
+│   │   ├── manual-acceptance.md
+│   │   ├── README.md
+│   │   └── verification.md
+│   ├── security/
+│   │   ├── authorization.md
+│   │   ├── browser-profile-cleanup.md
+│   │   ├── gitleaks-findings-2026-12-13.json
+│   │   ├── gitleaks-incident-2026-12-13.md
+│   │   └── secrets-management.md
+│   ├── study-zone/
+│   │   ├── data/
+│   │   │   └── schema.md
+│   │   ├── decisions/
+│   │   │   ├── separate-from-my-learning.md
+│   │   │   └── study-zone-service-placement.md
+│   │   ├── log/
+│   │   │   └── 2026-09.md
+│   │   ├── security/
+│   │   │   └── resource-authorization.md
+│   │   ├── systems/
+│   │   │   ├── academic-study.md
+│   │   │   ├── career-study.md
+│   │   │   └── learning-resources.md
+│   │   ├── todo/
+│   │   │   └── roadmap.md
+│   │   ├── AkadVerse_Study_Zone_NextJS_Development_Plan.md
+│   │   ├── architecture.md
+│   │   └── README.md
+│   ├── testing/
+│   │   ├── artifacts/
+│   │   │   ├── portal-browser.json
+│   │   │   ├── signup-browser.json
+│   │   │   ├── signup-mobile-dark.png
+│   │   │   └── student-hub.png
+│   │   ├── regression-testing.md
+│   │   ├── running-tests.md
+│   │   └── testing-strategy.md
+│   ├── AKADVERSE_IMPLEMENTATION_CHANGELOG.md
+│   ├── development-login.md
+│   ├── productivity-account-loading.md
+│   ├── productivity-ai-assistant-audit.md
+│   ├── productivity-ai-backend-failure.md
+│   ├── productivity-ai-implementation-plan.md
+│   ├── productivity-ai-performance.md
+│   ├── productivity-ai-verification.md
+│   ├── productivity-analytics-eligibility.md
+│   ├── productivity-errors.md
+│   ├── productivity-event-save-timeout.md
+│   ├── productivity-integration.md
+│   ├── productivity-layer-user-and-testing-guide.md
+│   ├── productivity-notifications.md
+│   ├── productivity-release.md
+│   ├── productivity-today-events.md
+│   └── README.md
+├── prisma/
+│   ├── elearning/
+│   │   ├── patches/
+│   │   │   ├── 20261104_ai_ingestion_outbox.sql
+│   │   │   ├── 20261110_stewart_attachments.sql
+│   │   │   ├── 20261111_stewart_conversations.sql
+│   │   │   ├── 20261112_classroom_tables.sql
+│   │   │   ├── 20261115_revision_delivery_recovery.sql
+│   │   │   ├── 20261115_revision_learning.sql
+│   │   │   ├── 20261115_revision_webhook_idempotency.sql
+│   │   │   ├── 20261116_classroom_stuwart.sql
+│   │   │   ├── 20261116_revision_row_security.sql
+│   │   │   ├── 20261116_standalone_revisions.sql
+│   │   │   ├── 20261117_learning_ai_foundations.sql
+│   │   │   ├── 20261117_learning_job_ownership.sql
+│   │   │   ├── 20261117_personalized_learning.sql
+│   │   │   └── 20261213_academic_ownership.sql
+│   │   ├── constraints.sql
+│   │   ├── extensions.sql
+│   │   └── schema.prisma
+│   ├── marketplace-runtime/
+│   │   └── extensions.prisma
+│   ├── marketplace-schema/
+│   │   ├── migrations/
+│   │   │   ├── 20261015120000_marketplace_schema_init/
+│   │   │   │   └── migration.sql
+│   │   │   ├── 20261017120000_delivery_rosters/
+│   │   │   │   └── migration.sql
+│   │   │   ├── 20261020120000_vendor_delivery_handover/
+│   │   │   │   └── migration.sql
+│   │   │   ├── 20261021120000_delivery_shift_check_in/
+│   │   │   │   └── migration.sql
+│   │   │   ├── 20261023120000_delivery_confirmation_overdue/
+│   │   │   │   └── migration.sql
+│   │   │   ├── 20261028120000_delivery_overflow/
+│   │   │   │   └── migration.sql
+│   │   │   ├── 20261112120000_business_pricing/
+│   │   │   │   └── migration.sql
+│   │   │   └── migration_lock.toml
+│   │   └── schema.prisma
+│   ├── migrations/
+│   │   ├── 20260831120000_init_postgres/
+│   │   │   └── migration.sql
+│   │   ├── 20260903182006_vendor_school_delivery_foundation/
+│   │   │   └── migration.sql
+│   │   ├── 20260903185016_vendor_service_fee_exempt/
+│   │   │   └── migration.sql
+│   │   ├── 20260903185421_vendor_fee_settings/
+│   │   │   └── migration.sql
+│   │   ├── 20260903185500_seed_vendor_delivery_slots/
+│   │   │   └── migration.sql
+│   │   ├── 20260903190146_vendor_booking_service_fee/
+│   │   │   └── migration.sql
+│   │   ├── 20260903192201_deliverer_school_delivery_fields/
+│   │   │   └── migration.sql
+│   │   ├── 20260903193038_vendor_disputes_refunds_payout/
+│   │   │   └── migration.sql
+│   │   ├── 20260903193210_deliverer_payout_rate/
+│   │   │   └── migration.sql
+│   │   ├── 20260903193557_deliverer_payout_attempts/
+│   │   │   └── migration.sql
+│   │   ├── 20260906111346_vendor_capacity_and_roster/
+│   │   │   └── migration.sql
+│   │   ├── 20260909091710_vendor_timeframe_capacity_override/
+│   │   │   └── migration.sql
+│   │   ├── 20260920120000_notification_scope_elearning/
+│   │   │   └── migration.sql
+│   │   ├── 20260921180000_pending_signup/
+│   │   │   └── migration.sql
+│   │   ├── 20260923120000_role_elearning_values/
+│   │   │   └── migration.sql
+│   │   ├── 20261013091929_checkout_payments_and_email_outbox/
+│   │   │   └── migration.sql
+│   │   ├── 20261013123945_vendor_delivery_date_override/
+│   │   │   └── migration.sql
+│   │   ├── 20261112000000_productivity_layer/
+│   │   │   └── migration.sql
+│   │   ├── 20261115000000_productivity_ai_assistant/
+│   │   │   └── migration.sql
+│   │   ├── 20261117120000_buddy_system/
+│   │   │   └── migration.sql
+│   │   ├── 20261213120000_institution_foundation/
+│   │   │   └── migration.sql
+│   │   ├── 20261213120000_password_reset/
+│   │   │   └── migration.sql
+│   │   └── migration_lock.toml
+│   ├── migrations.mysql.bak/
+│   │   ├── 20260826143457_init/
+│   │   │   └── migration.sql
+│   │   ├── 20260826152818_add_role_enum/
+│   │   │   └── migration.sql
+│   │   ├── 20260827125712_add_business_logo_url/
+│   │   │   └── migration.sql
+│   │   ├── 20260827130118_business_optional_setup_fields/
+│   │   │   └── migration.sql
+│   │   ├── 20260827143303_business_cloudinary_and_bank_code/
+│   │   │   └── migration.sql
+│   │   ├── 20260827145403_remove_business_bank_code/
+│   │   │   └── migration.sql
+│   │   ├── 20260827151559_product_category_and_optional_cost/
+│   │   │   └── migration.sql
+│   │   ├── 20260827160428_order_reference_shared_across_businesses/
+│   │   │   └── migration.sql
+│   │   ├── 20260827161327_order_delivery_location/
+│   │   │   └── migration.sql
+│   │   ├── 20260828160000_order_delivery_deliverer_escrow_system/
+│   │   │   └── migration.sql
+│   │   ├── 20260828163000_business_bank_code_for_payouts/
+│   │   │   └── migration.sql
+│   │   ├── 20260828170000_admin_dashboard/
+│   │   │   └── migration.sql
+│   │   ├── 20260828171500_business_report_reporter_fk/
+│   │   │   └── migration.sql
+│   │   ├── 20260828180000_user_is_admin_flag/
+│   │   │   └── migration.sql
+│   │   ├── 20260829120000_coordinator_dropoff_handoff_and_settings/
+│   │   │   └── migration.sql
+│   │   ├── 20260829180000_marketplace_settings_dropoff_location/
+│   │   │   └── migration.sql
+│   │   ├── 20260829190000_pickup_otp_deadline_reminder/
+│   │   │   └── migration.sql
+│   │   ├── 20260830120000_notifications_variants_images_phase1/
+│   │   │   └── migration.sql
+│   │   ├── 20260831090000_business_approval_and_verification_requests/
+│   │   │   └── migration.sql
+│   │   └── migration_lock.toml
+│   └── schema.prisma
+├── public/
+│   └── audio/
+│       └── pcm-processor.js
+├── schedule-manager/
+│   ├── figma-reference/
+│   │   ├── guidelines/
+│   │   │   └── Guidelines.md
+│   │   ├── src/
+│   │   │   ├── app/
+│   │   │   │   ├── components/
+│   │   │   │   │   ├── figma/
+│   │   │   │   │   │   └── ImageWithFallback.tsx
+│   │   │   │   │   ├── ui/
+│   │   │   │   │   │   ├── accordion.tsx
+│   │   │   │   │   │   ├── alert-dialog.tsx
+│   │   │   │   │   │   ├── alert.tsx
+│   │   │   │   │   │   ├── aspect-ratio.tsx
+│   │   │   │   │   │   ├── avatar.tsx
+│   │   │   │   │   │   ├── badge.tsx
+│   │   │   │   │   │   ├── breadcrumb.tsx
+│   │   │   │   │   │   ├── button.tsx
+│   │   │   │   │   │   ├── calendar.tsx
+│   │   │   │   │   │   ├── card.tsx
+│   │   │   │   │   │   ├── carousel.tsx
+│   │   │   │   │   │   ├── chart.tsx
+│   │   │   │   │   │   ├── checkbox.tsx
+│   │   │   │   │   │   ├── collapsible.tsx
+│   │   │   │   │   │   ├── command.tsx
+│   │   │   │   │   │   ├── context-menu.tsx
+│   │   │   │   │   │   ├── dialog.tsx
+│   │   │   │   │   │   ├── drawer.tsx
+│   │   │   │   │   │   ├── dropdown-menu.tsx
+│   │   │   │   │   │   ├── form.tsx
+│   │   │   │   │   │   ├── hover-card.tsx
+│   │   │   │   │   │   ├── input-otp.tsx
+│   │   │   │   │   │   ├── input.tsx
+│   │   │   │   │   │   ├── label.tsx
+│   │   │   │   │   │   ├── menubar.tsx
+│   │   │   │   │   │   ├── navigation-menu.tsx
+│   │   │   │   │   │   ├── pagination.tsx
+│   │   │   │   │   │   ├── popover.tsx
+│   │   │   │   │   │   ├── progress.tsx
+│   │   │   │   │   │   ├── radio-group.tsx
+│   │   │   │   │   │   ├── resizable.tsx
+│   │   │   │   │   │   ├── scroll-area.tsx
+│   │   │   │   │   │   ├── select.tsx
+│   │   │   │   │   │   ├── separator.tsx
+│   │   │   │   │   │   ├── sheet.tsx
+│   │   │   │   │   │   ├── sidebar.tsx
+│   │   │   │   │   │   ├── skeleton.tsx
+│   │   │   │   │   │   ├── slider.tsx
+│   │   │   │   │   │   ├── sonner.tsx
+│   │   │   │   │   │   ├── switch.tsx
+│   │   │   │   │   │   ├── table.tsx
+│   │   │   │   │   │   ├── tabs.tsx
+│   │   │   │   │   │   ├── textarea.tsx
+│   │   │   │   │   │   ├── toggle-group.tsx
+│   │   │   │   │   │   ├── toggle.tsx
+│   │   │   │   │   │   ├── tooltip.tsx
+│   │   │   │   │   │   ├── use-mobile.ts
+│   │   │   │   │   │   └── utils.ts
+│   │   │   │   │   ├── Layout.tsx
+│   │   │   │   │   └── MeshGradient.tsx
+│   │   │   │   ├── context/
+│   │   │   │   │   └── AuthContext.tsx
+│   │   │   │   ├── pages/
+│   │   │   │   │   ├── admin/
+│   │   │   │   │   │   ├── index.tsx
+│   │   │   │   │   │   └── TimetableUpload.tsx
+│   │   │   │   │   ├── faculty/
+│   │   │   │   │   │   ├── FacultyAttendance.tsx
+│   │   │   │   │   │   ├── FacultyEmail.tsx
+│   │   │   │   │   │   ├── FacultyEssentials.tsx
+│   │   │   │   │   │   ├── FacultySchedule.tsx
+│   │   │   │   │   │   ├── FacultySuggestions.tsx
+│   │   │   │   │   │   └── index.tsx
+│   │   │   │   │   ├── shared/
+│   │   │   │   │   │   ├── AIStudio.tsx
+│   │   │   │   │   │   ├── Marketplace.tsx
+│   │   │   │   │   │   ├── MarketplaceData.ts
+│   │   │   │   │   │   └── Profile.tsx
+│   │   │   │   │   ├── student/
+│   │   │   │   │   │   ├── productivity/
+│   │   │   │   │   │   │   ├── components.tsx
+│   │   │   │   │   │   │   ├── flowsAndMatrices.tsx
+│   │   │   │   │   │   │   ├── ProductivityPortal.tsx
+│   │   │   │   │   │   │   ├── screens.tsx
+│   │   │   │   │   │   │   └── types.ts
+│   │   │   │   │   │   ├── AttendanceTracker.tsx
+│   │   │   │   │   │   ├── ComingSoon.tsx
+│   │   │   │   │   │   ├── ELearningPortal.tsx
+│   │   │   │   │   │   ├── EmailIntegration.tsx
+│   │   │   │   │   │   ├── index.tsx
+│   │   │   │   │   │   └── ScheduleManager.tsx
+│   │   │   │   │   ├── Login.tsx
+│   │   │   │   │   └── Signup.tsx
+│   │   │   │   ├── App.tsx
+│   │   │   │   └── routes.tsx
+│   │   │   ├── imports/
+│   │   │   │   ├── pasted_text/
+│   │   │   │   │   ├── faculty-attendance-overview.md
+│   │   │   │   │   ├── figma-ai-prompt.md
+│   │   │   │   │   ├── marketplace-design-spec.md
+│   │   │   │   │   ├── my-attendance-update.md
+│   │   │   │   │   ├── pasted-attachment-1.txt
+│   │   │   │   │   ├── pasted-attachment.txt
+│   │   │   │   │   ├── profile-design-system.md
+│   │   │   │   │   └── ui-layout-update.md
+│   │   │   │   ├── akadverse-design-spec.md
+│   │   │   │   ├── akadverse-signin-page.tsx
+│   │   │   │   ├── akadverse-ui-spec.md
+│   │   │   │   ├── AkadVerse_FrontEnd_Simplified_v_4.0.html
+│   │   │   │   ├── attendance-dashboard.md
+│   │   │   │   ├── download__50_.jpg
+│   │   │   │   ├── email-integration.tsx
+│   │   │   │   ├── faculty-dashboard.md
+│   │   │   │   ├── faculty-essentials-prompt.md
+│   │   │   │   ├── InteractiveScheduleManagerDesign.tsx
+│   │   │   │   ├── Loding_by_Alin_on_Dribbble.gif
+│   │   │   │   ├── multi-role-signup-flow.md
+│   │   │   │   ├── pasted-attachment-1.txt
+│   │   │   │   ├── pasted-attachment-2.txt
+│   │   │   │   ├── pasted-attachment.txt
+│   │   │   │   ├── Screenshot_2026-10-29_141446.png
+│   │   │   │   ├── Screenshot_2026-10-29_14153455.png
+│   │   │   │   ├── Screenshot_2026-10-29_141901555.png
+│   │   │   │   ├── Screenshot_2026-10-29_14210955.png
+│   │   │   │   ├── Screenshot_2026-10-29_14562244.png
+│   │   │   │   ├── Screenshot_2026-11-05_20104855555555.png
+│   │   │   │   ├── Search_returns_no_results_found_modern_flat_design_concept___Premium_Vector.jpg
+│   │   │   │   ├── student-essentials.md
+│   │   │   │   ├── student-portal-workspace.tsx
+│   │   │   │   ├── svg-jegxmic9cg.ts
+│   │   │   │   ├── svg-yyqq2j4b7d.ts
+│   │   │   │   └── Untitled.tsx
+│   │   │   ├── styles/
+│   │   │   │   ├── fonts.css
+│   │   │   │   ├── globals.css
+│   │   │   │   ├── index.css
+│   │   │   │   ├── tailwind.css
+│   │   │   │   └── theme.css
+│   │   │   └── main.tsx
+│   │   ├── ATTRIBUTIONS.md
+│   │   ├── default_shadcn_theme.css
+│   │   ├── index.html
+│   │   ├── package.json
+│   │   ├── pnpm-workspace.yaml
+│   │   ├── postcss.config.mjs
+│   │   ├── README.md
+│   │   └── vite.config.ts
+│   ├── public/
+│   │   ├── fonts/
+│   │   │   ├── inter-latin.woff2
+│   │   │   ├── Inter-OFL.txt
+│   │   │   ├── jakarta-latin.woff2
+│   │   │   └── PlusJakartaSans-OFL.txt
+│   │   ├── file.svg
+│   │   ├── globe.svg
+│   │   ├── next.svg
+│   │   ├── vercel.svg
+│   │   └── window.svg
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── favicon.ico
+│   │   │   ├── figma-fonts.css
+│   │   │   ├── figma.css
+│   │   │   ├── globals.css
+│   │   │   ├── layout.tsx
+│   │   │   ├── page.module.css
+│   │   │   └── page.tsx
+│   │   └── features/
+│   │       ├── analytics/
+│   │       │   ├── AnalyticsPanel.tsx
+│   │       │   ├── AnalyticsView.tsx
+│   │       │   ├── calculations.ts
+│   │       │   ├── Charts.tsx
+│   │       │   └── periods.ts
+│   │       ├── habits/
+│   │       │   ├── browser.ts
+│   │       │   ├── domain.ts
+│   │       │   ├── duplicates.ts
+│   │       │   ├── HabitFeedback.tsx
+│   │       │   ├── HabitForm.tsx
+│   │       │   ├── HabitGrid.tsx
+│   │       │   ├── HabitLabel.tsx
+│   │       │   ├── HabitReplan.tsx
+│   │       │   ├── HabitSummaryCards.tsx
+│   │       │   ├── HabitTracker.tsx
+│   │       │   ├── outcomes.ts
+│   │       │   ├── presentation.ts
+│   │       │   ├── service.ts
+│   │       │   └── storage.ts
+│   │       ├── schedule/
+│   │       │   ├── adapters.ts
+│   │       │   ├── domain.ts
+│   │       │   ├── EventBackup.tsx
+│   │       │   ├── Forms.tsx
+│   │       │   ├── ScheduleManager.tsx
+│   │       │   ├── ScheduleTimetable.tsx
+│   │       │   ├── storage.ts
+│   │       │   └── timetable.ts
+│   │       ├── tasks/
+│   │       │   ├── domain.ts
+│   │       │   ├── habits.ts
+│   │       │   ├── queries.ts
+│   │       │   ├── service.ts
+│   │       │   ├── storage.ts
+│   │       │   ├── TaskCard.tsx
+│   │       │   ├── TaskDetailActions.tsx
+│   │       │   ├── TaskForm.tsx
+│   │       │   ├── TaskManager.tsx
+│   │       │   ├── TaskOutcomeActions.tsx
+│   │       │   ├── TaskStatusTabs.tsx
+│   │       │   └── todo.ts
+│   │       ├── today/
+│   │       │   ├── selectors.ts
+│   │       │   └── TodayView.tsx
+│   │       └── workspace/
+│   │           ├── Design.tsx
+│   │           ├── ExportLocalData.tsx
+│   │           ├── navigation.ts
+│   │           ├── Workspace.tsx
+│   │           ├── WorkspaceNavigation.tsx
+│   │           ├── WorkspaceSections.tsx
+│   │           └── WorkspaceShell.tsx
+│   ├── tests/
+│   │   ├── analytics.test.ts
+│   │   ├── design-integration.test.ts
+│   │   ├── event-details.test.ts
+│   │   ├── habit-grid.test.ts
+│   │   ├── habit-integrations.test.ts
+│   │   ├── habit-refinements.test.ts
+│   │   ├── habits.test.ts
+│   │   ├── schedule.test.ts
+│   │   ├── task-cards.test.ts
+│   │   ├── task-tabs.test.ts
+│   │   ├── tasks.test.ts
+│   │   ├── timetable.test.ts
+│   │   ├── todo-habits.test.ts
+│   │   └── workspace.test.ts
+│   ├── .gitignore
+│   ├── AGENTS.md
+│   ├── ANALYTICS.md
+│   ├── DESIGN-INTEGRATION.md
+│   ├── eslint.config.mjs
+│   ├── HABITS.md
+│   ├── next.config.ts
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── README.md
+│   ├── TASKS.md
+│   ├── tsconfig.json
+│   └── VERIFICATION.md
+├── src/
+│   ├── app/
+│   │   ├── (auth)/
+│   │   │   ├── forgot-password/
+│   │   │   │   └── page.tsx
+│   │   │   ├── login/
+│   │   │   │   └── page.tsx
+│   │   │   ├── signup/
+│   │   │   │   └── page.tsx
+│   │   │   └── layout.tsx
+│   │   ├── (dashboard)/
+│   │   │   ├── admin/
+│   │   │   │   ├── (management)/
+│   │   │   │   │   ├── ai-studio/
+│   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   ├── e-learning/
+│   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   ├── marketplace/
+│   │   │   │   │   │   ├── businesses/
+│   │   │   │   │   │   │   ├── [businessId]/
+│   │   │   │   │   │   │   │   ├── pricing/
+│   │   │   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   ├── deliverers/
+│   │   │   │   │   │   │   ├── assignments/
+│   │   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   ├── deliveries/
+│   │   │   │   │   │   │   ├── assign/
+│   │   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   │   ├── businesses/
+│   │   │   │   │   │   │   │   ├── assign/
+│   │   │   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   │   ├── vendors/
+│   │   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   │   ├── layout.tsx
+│   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   ├── delivery-operations/
+│   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   ├── delivery-roster/
+│   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   ├── disputes/
+│   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   ├── dropoffs/
+│   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   ├── events/
+│   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   ├── fines/
+│   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   ├── products/
+│   │   │   │   │   │   │   ├── [productId]/
+│   │   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   ├── reports/
+│   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   ├── settings/
+│   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   ├── users/
+│   │   │   │   │   │   │   ├── [userId]/
+│   │   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   ├── vendor-delivery/
+│   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   ├── verifications/
+│   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   ├── layout.tsx
+│   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   ├── opportunity-hub/
+│   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   ├── overview/
+│   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   ├── productivity-layer/
+│   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   └── layout.tsx
+│   │   │   │   └── dashboard/
+│   │   │   │       └── page.tsx
+│   │   │   ├── dapu/
+│   │   │   │   └── e-learning/
+│   │   │   │       ├── add-course/
+│   │   │   │       │   └── page.tsx
+│   │   │   │       ├── ai-ingestion/
+│   │   │   │       │   └── page.tsx
+│   │   │   │       ├── course-structure/
+│   │   │   │       │   ├── receive/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   ├── review/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   ├── send-to-hod/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   ├── loading.tsx
+│   │   │   │       │   └── page.tsx
+│   │   │   │       ├── timeframes/
+│   │   │   │       │   ├── change-of-course/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   ├── course-registration/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   ├── makeup-application/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   ├── result-revalidation/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   └── result-upload/
+│   │   │   │       │       └── page.tsx
+│   │   │   │       ├── timetable/
+│   │   │   │       │   ├── approve/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   ├── review/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   └── send-to-hods/
+│   │   │   │       │       └── page.tsx
+│   │   │   │       ├── error.tsx
+│   │   │   │       ├── layout.tsx
+│   │   │   │       ├── loading.tsx
+│   │   │   │       ├── not-found.tsx
+│   │   │   │       └── page.tsx
+│   │   │   ├── faculty/
+│   │   │   │   ├── dashboard/
+│   │   │   │   │   └── page.tsx
+│   │   │   │   └── e-learning/
+│   │   │   │       ├── classroom/
+│   │   │   │       │   ├── [sessionId]/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   └── page.tsx
+│   │   │   │       ├── level-adviser/
+│   │   │   │       │   ├── approvals/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   ├── registrations/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   └── loading.tsx
+│   │   │   │       ├── my-subjects/
+│   │   │   │       │   ├── [offeringId]/
+│   │   │   │       │   │   ├── loading.tsx
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   ├── loading.tsx
+│   │   │   │       │   └── page.tsx
+│   │   │   │       ├── results/
+│   │   │   │       │   ├── [courseId]/
+│   │   │   │       │   │   ├── loading.tsx
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   ├── loading.tsx
+│   │   │   │       │   └── page.tsx
+│   │   │   │       ├── error.tsx
+│   │   │   │       ├── layout.tsx
+│   │   │   │       ├── loading.tsx
+│   │   │   │       ├── not-found.tsx
+│   │   │   │       └── page.tsx
+│   │   │   ├── hod/
+│   │   │   │   └── e-learning/
+│   │   │   │       ├── approvals/
+│   │   │   │       │   ├── course-registration/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   └── result-upload/
+│   │   │   │       │       └── page.tsx
+│   │   │   │       ├── assignments/
+│   │   │   │       │   ├── history/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   ├── lecturers/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   └── level-advisers/
+│   │   │   │       │       └── page.tsx
+│   │   │   │       ├── curriculum/
+│   │   │   │       │   ├── [id]/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   ├── loading.tsx
+│   │   │   │       │   └── page.tsx
+│   │   │   │       ├── results/
+│   │   │   │       │   ├── by-course/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   ├── by-level/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   ├── by-student/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   └── loading.tsx
+│   │   │   │       ├── error.tsx
+│   │   │   │       ├── layout.tsx
+│   │   │   │       ├── loading.tsx
+│   │   │   │       ├── not-found.tsx
+│   │   │   │       └── page.tsx
+│   │   │   └── student/
+│   │   │       ├── ai-studio/
+│   │   │       │   └── page.tsx
+│   │   │       ├── dashboard/
+│   │   │       │   └── page.tsx
+│   │   │       ├── e-learning/
+│   │   │       │   ├── (overview)/
+│   │   │       │   │   ├── loading.tsx
+│   │   │       │   │   └── page.tsx
+│   │   │       │   ├── academic-records/
+│   │   │       │   │   ├── academic-history/
+│   │   │       │   │   │   └── page.tsx
+│   │   │       │   │   ├── gpa-cgpa/
+│   │   │       │   │   │   └── page.tsx
+│   │   │       │   │   ├── results/
+│   │   │       │   │   │   └── page.tsx
+│   │   │       │   │   └── loading.tsx
+│   │   │       │   ├── classroom/
+│   │   │       │   │   ├── [sessionId]/
+│   │   │       │   │   │   └── page.tsx
+│   │   │       │   │   └── page.tsx
+│   │   │       │   ├── course-control/
+│   │   │       │   │   ├── add-drop/
+│   │   │       │   │   │   └── page.tsx
+│   │   │       │   │   ├── registration/
+│   │   │       │   │   │   └── page.tsx
+│   │   │       │   │   ├── registration-status/
+│   │   │       │   │   │   └── page.tsx
+│   │   │       │   │   └── loading.tsx
+│   │   │       │   ├── my-learning/
+│   │   │       │   │   ├── [courseId]/
+│   │   │       │   │   │   ├── loading.tsx
+│   │   │       │   │   │   └── page.tsx
+│   │   │       │   │   ├── loading.tsx
+│   │   │       │   │   └── page.tsx
+│   │   │       │   ├── revisions/
+│   │   │       │   │   └── page.tsx
+│   │   │       │   ├── study-zone/
+│   │   │       │   │   ├── [courseId]/
+│   │   │       │   │   │   ├── loading.tsx
+│   │   │       │   │   │   └── page.tsx
+│   │   │       │   │   ├── loading.tsx
+│   │   │       │   │   └── page.tsx
+│   │   │       │   ├── error.tsx
+│   │   │       │   ├── layout.tsx
+│   │   │       │   ├── loading.tsx
+│   │   │       │   └── not-found.tsx
+│   │   │       ├── main-menu/
+│   │   │       │   └── page.tsx
+│   │   │       ├── marketplace/
+│   │   │       │   ├── checkout/
+│   │   │       │   │   └── page.tsx
+│   │   │       │   ├── explore/
+│   │   │       │   │   └── page.tsx
+│   │   │       │   ├── orders/
+│   │   │       │   │   └── page.tsx
+│   │   │       │   ├── vendor-checkout/
+│   │   │       │   │   └── page.tsx
+│   │   │       │   ├── layout.tsx
+│   │   │       │   └── page.tsx
+│   │   │       └── productivity-layer/
+│   │   │           ├── error.tsx
+│   │   │           ├── layout.tsx
+│   │   │           └── page.tsx
+│   │   ├── api/
+│   │   │   ├── admin/
+│   │   │   │   └── institutions/
+│   │   │   │       ├── [id]/
+│   │   │   │       │   └── route.ts
+│   │   │   │       ├── search/
+│   │   │   │       │   └── route.ts
+│   │   │   │       └── route.ts
+│   │   │   ├── auth/
+│   │   │   │   └── [...nextauth]/
+│   │   │   │       └── route.ts
+│   │   │   ├── cron/
+│   │   │   │   ├── ai-ingest/
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── checkout-reconcile/
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── deliverer-inventory/
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── delivery-retry/
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── delivery-schedule/
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── email-retry/
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── learning-ai/
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── pickup-deadline-reminder/
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── revision-generation/
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── seller-payout/
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── seller-response/
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── vendor-dispute-window-sweep/
+│   │   │   │   │   └── route.ts
+│   │   │   │   └── vendor-slot-briefing/
+│   │   │   │       └── route.ts
+│   │   │   ├── e-learning/
+│   │   │   │   ├── admin/
+│   │   │   │   │   ├── learning/
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   └── revision-generation/
+│   │   │   │   │       └── route.ts
+│   │   │   │   ├── classroom/
+│   │   │   │   │   └── [sessionId]/
+│   │   │   │   │       ├── state/
+│   │   │   │   │       │   └── route.ts
+│   │   │   │   │       ├── stuwart/
+│   │   │   │   │       │   └── route.ts
+│   │   │   │   │       └── token/
+│   │   │   │   │           └── route.ts
+│   │   │   │   ├── documents/
+│   │   │   │   │   └── [id]/
+│   │   │   │   │       └── access/
+│   │   │   │   │           └── route.ts
+│   │   │   │   ├── learning/
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── pdfjs/
+│   │   │   │   │   └── [...asset]/
+│   │   │   │   │       └── route.ts
+│   │   │   │   ├── revision/
+│   │   │   │   │   └── route.ts
+│   │   │   │   └── stewart/
+│   │   │   │       ├── attachments/
+│   │   │   │       │   └── route.ts
+│   │   │   │       ├── chat/
+│   │   │   │       │   └── route.ts
+│   │   │   │       ├── conversations/
+│   │   │   │       │   ├── [id]/
+│   │   │   │       │   │   ├── messages/
+│   │   │   │       │   │   │   └── route.ts
+│   │   │   │       │   │   └── route.ts
+│   │   │   │       │   └── route.ts
+│   │   │   │       └── shared.ts
+│   │   │   ├── marketplace/
+│   │   │   │   ├── admin/
+│   │   │   │   │   ├── businesses/
+│   │   │   │   │   │   ├── [businessId]/
+│   │   │   │   │   │   │   ├── approve/
+│   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── block/
+│   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── financials/
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── pricing/
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── reject/
+│   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── reject-verification/
+│   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── unblock/
+│   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── verify/
+│   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── deliverers/
+│   │   │   │   │   │   ├── [delivererId]/
+│   │   │   │   │   │   │   ├── approve/
+│   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── reject/
+│   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   └── suspend/
+│   │   │   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │   │   │       └── route.ts
+│   │   │   │   │   │   ├── assignments/
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── deliveries/
+│   │   │   │   │   │   ├── assign-planned/
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── overview/
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── ready-items/
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── delivery-operations/
+│   │   │   │   │   │   ├── bookings/
+│   │   │   │   │   │   │   └── [bookingId]/
+│   │   │   │   │   │   │       ├── confirm-code/
+│   │   │   │   │   │   │       │   └── route.ts
+│   │   │   │   │   │   │       ├── reassign/
+│   │   │   │   │   │   │       │   └── route.ts
+│   │   │   │   │   │   │       └── reissue-code/
+│   │   │   │   │   │   │           └── route.ts
+│   │   │   │   │   │   ├── check-in/
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── late-submissions/
+│   │   │   │   │   │   │   └── [submissionId]/
+│   │   │   │   │   │   │       └── review/
+│   │   │   │   │   │   │           └── route.ts
+│   │   │   │   │   │   ├── meeting-point/
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── overdue/
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── delivery-roster/
+│   │   │   │   │   │   ├── changes/
+│   │   │   │   │   │   │   ├── preview/
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── date/
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── plans/
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── slots/
+│   │   │   │   │   │   │   ├── [slotId]/
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── disputes/
+│   │   │   │   │   │   ├── [orderId]/
+│   │   │   │   │   │   │   └── resolve/
+│   │   │   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │   │   │       └── route.ts
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── dropoffs/
+│   │   │   │   │   │   ├── [orderId]/
+│   │   │   │   │   │   │   └── confirm/
+│   │   │   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │   │   │       └── route.ts
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── events/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── fines/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── notifications/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── overview/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── products/
+│   │   │   │   │   │   ├── [productId]/
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── reports/
+│   │   │   │   │   │   ├── [reportId]/
+│   │   │   │   │   │   │   └── review/
+│   │   │   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │   │   │       └── route.ts
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── settings/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── users/
+│   │   │   │   │   │   ├── [userId]/
+│   │   │   │   │   │   │   ├── block/
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── promote/
+│   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── revoke-admin/
+│   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── unblock/
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   └── vendor-delivery/
+│   │   │   │   │       ├── bookings/
+│   │   │   │   │       │   ├── route.controller.ts
+│   │   │   │   │       │   └── route.ts
+│   │   │   │   │       ├── orders/
+│   │   │   │   │       │   └── [orderId]/
+│   │   │   │   │       │       └── items/
+│   │   │   │   │       │           └── [itemId]/
+│   │   │   │   │       │               └── refund/
+│   │   │   │   │       │                   ├── route.controller.ts
+│   │   │   │   │       │                   └── route.ts
+│   │   │   │   │       ├── roster/
+│   │   │   │   │       │   ├── [assignmentId]/
+│   │   │   │   │       │   │   ├── route.controller.ts
+│   │   │   │   │       │   │   └── route.ts
+│   │   │   │   │       │   ├── upcoming/
+│   │   │   │   │       │   │   ├── route.controller.ts
+│   │   │   │   │       │   │   └── route.ts
+│   │   │   │   │       │   ├── route.controller.ts
+│   │   │   │   │       │   └── route.ts
+│   │   │   │   │       └── slots/
+│   │   │   │   │           ├── [slotId]/
+│   │   │   │   │           │   ├── route.controller.ts
+│   │   │   │   │           │   └── route.ts
+│   │   │   │   │           ├── route.controller.ts
+│   │   │   │   │           └── route.ts
+│   │   │   │   ├── businesses/
+│   │   │   │   │   ├── [id]/
+│   │   │   │   │   │   ├── fines/
+│   │   │   │   │   │   │   ├── [fineId]/
+│   │   │   │   │   │   │   │   ├── initialize/
+│   │   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   │   └── verify/
+│   │   │   │   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │   │   │   │       └── route.ts
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── orders/
+│   │   │   │   │   │   │   ├── [orderId]/
+│   │   │   │   │   │   │   │   ├── accept/
+│   │   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   │   ├── drop-off/
+│   │   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   │   ├── items/
+│   │   │   │   │   │   │   │   │   └── [itemId]/
+│   │   │   │   │   │   │   │   │       └── reject/
+│   │   │   │   │   │   │   │   │           ├── route.controller.ts
+│   │   │   │   │   │   │   │   │           └── route.ts
+│   │   │   │   │   │   │   │   ├── ready/
+│   │   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   │   └── reject/
+│   │   │   │   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │   │   │   │       └── route.ts
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── products/
+│   │   │   │   │   │   │   ├── [productId]/
+│   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── report/
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── verification-request/
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── featured/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── cart/
+│   │   │   │   │   ├── [itemId]/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── checkout/
+│   │   │   │   │   ├── cancel/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── initialize/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── summary/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   └── verify/
+│   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │       └── route.ts
+│   │   │   │   ├── deliverer/
+│   │   │   │   │   ├── apply/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── bookings/
+│   │   │   │   │   │   └── [bookingId]/
+│   │   │   │   │   │       ├── confirm/
+│   │   │   │   │   │       │   └── route.ts
+│   │   │   │   │   │       └── fail-attempt/
+│   │   │   │   │   │           └── route.ts
+│   │   │   │   │   ├── deliveries/
+│   │   │   │   │   │   ├── [deliveryItemId]/
+│   │   │   │   │   │   │   ├── deliver/
+│   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── fail-attempt/
+│   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   └── out-for-delivery/
+│   │   │   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │   │   │       └── route.ts
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── handoffs/
+│   │   │   │   │   │   ├── [handoffId]/
+│   │   │   │   │   │   │   └── confirm-pickup/
+│   │   │   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │   │   │       └── route.ts
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── manifest/
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── payout-account/
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── roster/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── schedule/
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── shared/
+│   │   │   │   │   │   └── require-deliverer.ts
+│   │   │   │   │   ├── status/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   └── student-email/
+│   │   │   │   │       ├── request-otp/
+│   │   │   │   │       │   ├── route.controller.ts
+│   │   │   │   │       │   └── route.ts
+│   │   │   │   │       └── verify-otp/
+│   │   │   │   │           ├── route.controller.ts
+│   │   │   │   │           └── route.ts
+│   │   │   │   ├── notifications/
+│   │   │   │   │   ├── [id]/
+│   │   │   │   │   │   └── read/
+│   │   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │   │       └── route.ts
+│   │   │   │   │   ├── stream/
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── orders/
+│   │   │   │   │   ├── [id]/
+│   │   │   │   │   │   └── dispute/
+│   │   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │   │       └── route.ts
+│   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── paystack/
+│   │   │   │   │   ├── banks/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   └── resolve-account/
+│   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │       └── route.ts
+│   │   │   │   ├── products/
+│   │   │   │   │   └── [id]/
+│   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │       └── route.ts
+│   │   │   │   ├── search/
+│   │   │   │   │   └── products/
+│   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │       └── route.ts
+│   │   │   │   ├── settings/
+│   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── uploads/
+│   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── vendor/
+│   │   │   │   │   ├── [id]/
+│   │   │   │   │   │   ├── capacity/
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── orders/
+│   │   │   │   │   │   │   ├── [orderId]/
+│   │   │   │   │   │   │   │   ├── fail/
+│   │   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   │   └── ready/
+│   │   │   │   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │   │   │   │       └── route.ts
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── pause/
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── products/
+│   │   │   │   │   │   │   ├── [productId]/
+│   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── profile/
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── schedule/
+│   │   │   │   │   │   │   ├── dates/
+│   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── sides/
+│   │   │   │   │   │   │   ├── [sideId]/
+│   │   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── apply/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── featured/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   └── popular-items/
+│   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │       └── route.ts
+│   │   │   │   ├── vendor-cart/
+│   │   │   │   │   ├── [itemId]/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── vendor-checkout/
+│   │   │   │   │   ├── initialize/
+│   │   │   │   │   │   ├── route.controller.ts
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   └── summary/
+│   │   │   │   │       ├── route.controller.ts
+│   │   │   │   │       └── route.ts
+│   │   │   │   └── vendor-delivery/
+│   │   │   │       └── slots/
+│   │   │   │           ├── route.controller.ts
+│   │   │   │           └── route.ts
+│   │   │   ├── password-reset/
+│   │   │   │   ├── complete/
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── resend/
+│   │   │   │   │   └── route.ts
+│   │   │   │   └── start/
+│   │   │   │       └── route.ts
+│   │   │   ├── productivity/
+│   │   │   │   ├── assistant/
+│   │   │   │   │   ├── service/
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── buddy/
+│   │   │   │   │   └── route.ts
+│   │   │   │   └── route.ts
+│   │   │   ├── register/
+│   │   │   │   └── route.ts
+│   │   │   ├── signup/
+│   │   │   │   ├── institutions/
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── staff/
+│   │   │   │   │   ├── resend/
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   ├── start/
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   └── verify/
+│   │   │   │   │       └── route.ts
+│   │   │   │   └── student/
+│   │   │   │       ├── google-context/
+│   │   │   │       │   └── route.ts
+│   │   │   │       ├── options/
+│   │   │   │       │   └── route.ts
+│   │   │   │       ├── resend/
+│   │   │   │       │   └── route.ts
+│   │   │   │       ├── start/
+│   │   │   │       │   └── route.ts
+│   │   │   │       └── verify/
+│   │   │   │           └── route.ts
+│   │   │   ├── speech/
+│   │   │   │   ├── token/
+│   │   │   │   │   └── route.ts
+│   │   │   │   └── usage/
+│   │   │   │       └── route.ts
+│   │   │   ├── storage/
+│   │   │   │   └── local/
+│   │   │   │       └── [...key]/
+│   │   │   │           └── route.ts
+│   │   │   └── webhooks/
+│   │   │       ├── ai-ingest/
+│   │   │       │   └── route.ts
+│   │   │       ├── paystack/
+│   │   │       │   ├── route.controller.ts
+│   │   │       │   └── route.ts
+│   │   │       └── tutor/
+│   │   │           └── questions/
+│   │   │               └── route.ts
+│   │   ├── marketplace/
+│   │   │   ├── business/
+│   │   │   │   ├── [id]/
+│   │   │   │   │   ├── analytics/
+│   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   ├── orders/
+│   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   ├── products/
+│   │   │   │   │   │   ├── [productId]/
+│   │   │   │   │   │   │   └── edit/
+│   │   │   │   │   │   │       └── page.tsx
+│   │   │   │   │   │   ├── create/
+│   │   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   ├── layout.tsx
+│   │   │   │   │   └── page.tsx
+│   │   │   │   └── create/
+│   │   │   │       └── page.tsx
+│   │   │   ├── deliverer/
+│   │   │   │   ├── apply/
+│   │   │   │   │   └── page.tsx
+│   │   │   │   └── page.tsx
+│   │   │   ├── vendor/
+│   │   │   │   ├── [id]/
+│   │   │   │   │   └── page.tsx
+│   │   │   │   └── apply/
+│   │   │   │       └── page.tsx
+│   │   │   ├── vendor-dashboard/
+│   │   │   │   └── [id]/
+│   │   │   │       ├── orders/
+│   │   │   │       │   └── page.tsx
+│   │   │   │       ├── products/
+│   │   │   │       │   ├── [productId]/
+│   │   │   │       │   │   └── edit/
+│   │   │   │       │   │       └── page.tsx
+│   │   │   │       │   ├── create/
+│   │   │   │       │   │   └── page.tsx
+│   │   │   │       │   └── page.tsx
+│   │   │   │       ├── sides/
+│   │   │   │       │   └── page.tsx
+│   │   │   │       ├── layout.tsx
+│   │   │   │       └── page.tsx
+│   │   │   └── layout.tsx
+│   │   ├── globals.css
+│   │   ├── layout.tsx
+│   │   ├── page.tsx
+│   │   └── providers.tsx
+│   ├── components/
+│   │   ├── scroll/
+│   │   │   ├── JumpToLatest.tsx
+│   │   │   └── useFollowLatest.ts
+│   │   ├── voice/
+│   │   │   ├── useSpeechToText.ts
+│   │   │   └── VoiceInputControls.tsx
+│   │   ├── auth-select.tsx
+│   │   ├── auth-visual-panel.tsx
+│   │   ├── dropdown.css
+│   │   ├── dropdown.tsx
+│   │   ├── email-domain-input.tsx
+│   │   ├── page-title.tsx
+│   │   ├── sidebar-back-link.tsx
+│   │   └── theme-toggle.tsx
+│   ├── config/
+│   │   ├── dashboard.config.ts
+│   │   └── legacy-routes.config.ts
+│   ├── context/
+│   │   └── AuthContext.tsx
+│   ├── features/
+│   │   ├── admin/
+│   │   │   ├── ai-studio/
+│   │   │   │   └── views/
+│   │   │   │       └── PageView.tsx
+│   │   │   ├── components/
+│   │   │   │   ├── AdminDomainSidebar.tsx
+│   │   │   │   ├── AdminNotificationBell.tsx
+│   │   │   │   ├── DomainComingSoon.tsx
+│   │   │   │   └── domains.ts
+│   │   │   ├── dashboard/
+│   │   │   │   └── views/
+│   │   │   │       └── PageView.tsx
+│   │   │   ├── e-learning/
+│   │   │   │   └── views/
+│   │   │   │       └── PageView.tsx
+│   │   │   ├── opportunity-hub/
+│   │   │   │   └── views/
+│   │   │   │       └── PageView.tsx
+│   │   │   ├── productivity-layer/
+│   │   │   │   └── views/
+│   │   │   │       └── PageView.tsx
+│   │   │   └── views/
+│   │   │       ├── Layout.tsx
+│   │   │       └── PageView.tsx
+│   │   ├── auth/
+│   │   │   ├── login/
+│   │   │   │   └── views/
+│   │   │   │       └── PageView.tsx
+│   │   │   ├── password-reset/
+│   │   │   │   └── views/
+│   │   │   │       └── PageView.tsx
+│   │   │   ├── shared/
+│   │   │   │   ├── components/
+│   │   │   │   │   ├── auth-panel.jpg
+│   │   │   │   │   ├── auth.css
+│   │   │   │   │   ├── AuthShell.tsx
+│   │   │   │   │   ├── brand.tsx
+│   │   │   │   │   ├── google-g.webp
+│   │   │   │   │   ├── icons.tsx
+│   │   │   │   │   ├── otp-input.tsx
+│   │   │   │   │   ├── password-input.tsx
+│   │   │   │   │   └── ui.tsx
+│   │   │   │   ├── hooks/
+│   │   │   │   │   └── use-sign-in-providers.ts
+│   │   │   │   ├── views/
+│   │   │   │   │   └── Layout.tsx
+│   │   │   │   └── auth-error-message.ts
+│   │   │   └── signup/
+│   │   │       ├── views/
+│   │   │       │   └── PageView.tsx
+│   │   │       ├── InstitutionPicker.tsx
+│   │   │       ├── SignupFormLoading.tsx
+│   │   │       ├── SignupFormStage.tsx
+│   │   │       ├── SignupOtpStep.tsx
+│   │   │       ├── StaffSignup.tsx
+│   │   │       ├── StudentSignup.tsx
+│   │   │       └── types.ts
+│   │   ├── e-learning/
+│   │   │   ├── dapu/
+│   │   │   │   ├── add-course/
+│   │   │   │   │   ├── views/
+│   │   │   │   │   │   └── PageView.tsx
+│   │   │   │   │   └── actions.ts
+│   │   │   │   ├── ai-ingestion/
+│   │   │   │   │   ├── views/
+│   │   │   │   │   │   └── PageView.tsx
+│   │   │   │   │   └── actions.ts
+│   │   │   │   ├── components/
+│   │   │   │   │   ├── DateTimeRange.tsx
+│   │   │   │   │   └── TimeFrameEditor.tsx
+│   │   │   │   ├── course-structure/
+│   │   │   │   │   ├── receive/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── review/
+│   │   │   │   │   │   ├── views/
+│   │   │   │   │   │   │   └── PageView.tsx
+│   │   │   │   │   │   ├── actions.ts
+│   │   │   │   │   │   └── PublishPanel.tsx
+│   │   │   │   │   ├── send-to-hod/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── views/
+│   │   │   │   │   │   ├── Loading.tsx
+│   │   │   │   │   │   └── PageView.tsx
+│   │   │   │   │   ├── actions.ts
+│   │   │   │   │   ├── StructureEditor.tsx
+│   │   │   │   │   └── StructurePicker.tsx
+│   │   │   │   ├── dashboard/
+│   │   │   │   │   ├── views/
+│   │   │   │   │   │   └── PageView.tsx
+│   │   │   │   │   └── actions.ts
+│   │   │   │   ├── timeframes/
+│   │   │   │   │   ├── change-of-course/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── course-registration/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── makeup-application/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── result-revalidation/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── result-upload/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   └── actions.ts
+│   │   │   │   ├── timetable/
+│   │   │   │   │   ├── approve/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── review/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── send-to-hods/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   └── actions.ts
+│   │   │   │   └── views/
+│   │   │   │       └── Loading.tsx
+│   │   │   ├── faculty/
+│   │   │   │   ├── classroom/
+│   │   │   │   │   ├── [sessionId]/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── components/
+│   │   │   │   │   └── ConfirmSubmitButton.tsx
+│   │   │   │   ├── dashboard/
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── level-adviser/
+│   │   │   │   │   ├── approvals/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── registrations/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── views/
+│   │   │   │   │   │   └── Loading.tsx
+│   │   │   │   │   └── actions.ts
+│   │   │   │   ├── my-subjects/
+│   │   │   │   │   ├── [offeringId]/
+│   │   │   │   │   │   ├── views/
+│   │   │   │   │   │   │   ├── Loading.tsx
+│   │   │   │   │   │   │   └── PageView.tsx
+│   │   │   │   │   │   ├── actions.ts
+│   │   │   │   │   │   ├── AiIngestBadge.tsx
+│   │   │   │   │   │   ├── DeleteMaterialButton.tsx
+│   │   │   │   │   │   └── UploadMaterial.tsx
+│   │   │   │   │   └── views/
+│   │   │   │   │       ├── Loading.tsx
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   └── results/
+│   │   │   │       ├── [courseId]/
+│   │   │   │       │   ├── views/
+│   │   │   │       │   │   ├── Loading.tsx
+│   │   │   │       │   │   └── PageView.tsx
+│   │   │   │       │   └── actions.ts
+│   │   │   │       └── views/
+│   │   │   │           ├── Loading.tsx
+│   │   │   │           └── PageView.tsx
+│   │   │   ├── hod/
+│   │   │   │   ├── approvals/
+│   │   │   │   │   ├── course-registration/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── result-upload/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   └── actions.ts
+│   │   │   │   ├── assignments/
+│   │   │   │   │   ├── history/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── lecturers/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── level-advisers/
+│   │   │   │   │   │   ├── views/
+│   │   │   │   │   │   │   └── PageView.tsx
+│   │   │   │   │   │   ├── actions.ts
+│   │   │   │   │   │   └── UnassignAdviser.tsx
+│   │   │   │   │   └── actions.ts
+│   │   │   │   ├── curriculum/
+│   │   │   │   │   ├── [id]/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── views/
+│   │   │   │   │   │   ├── Loading.tsx
+│   │   │   │   │   │   └── PageView.tsx
+│   │   │   │   │   └── actions.ts
+│   │   │   │   ├── dashboard/
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── results/
+│   │   │   │   │   ├── by-course/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── by-level/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── by-student/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── Loading.tsx
+│   │   │   │   └── views/
+│   │   │   │       └── Loading.tsx
+│   │   │   ├── shared/
+│   │   │   │   ├── components/
+│   │   │   │   │   ├── classroom/
+│   │   │   │   │   │   ├── actions.ts
+│   │   │   │   │   │   ├── callAction.ts
+│   │   │   │   │   │   ├── ClassroomStuwart.tsx
+│   │   │   │   │   │   ├── LessonEditor.tsx
+│   │   │   │   │   │   ├── livekit-logging.ts
+│   │   │   │   │   │   ├── LiveStage.tsx
+│   │   │   │   │   │   ├── StartClassButton.tsx
+│   │   │   │   │   │   ├── StudentRoom.tsx
+│   │   │   │   │   │   ├── TeacherRoom.tsx
+│   │   │   │   │   │   └── useClassroomState.ts
+│   │   │   │   │   ├── icons/
+│   │   │   │   │   │   └── ClassroomKidsIcon.tsx
+│   │   │   │   │   ├── ComingSoon.tsx
+│   │   │   │   │   ├── CourseMeta.tsx
+│   │   │   │   │   ├── DocumentLink.tsx
+│   │   │   │   │   ├── Header.tsx
+│   │   │   │   │   ├── nav-config.ts
+│   │   │   │   │   ├── Shell.tsx
+│   │   │   │   │   ├── Sidebar.tsx
+│   │   │   │   │   ├── Skeletons.tsx
+│   │   │   │   │   ├── student-portal.module.css
+│   │   │   │   │   └── SubmitButton.tsx
+│   │   │   │   ├── layouts/
+│   │   │   │   │   └── views/
+│   │   │   │   │       ├── ErrorBoundary.tsx
+│   │   │   │   │       ├── Layout.tsx
+│   │   │   │   │       ├── Loading.tsx
+│   │   │   │   │       └── NotFound.tsx
+│   │   │   │   └── stuwart/
+│   │   │   │       └── components/
+│   │   │   │           ├── AttachmentPreview.tsx
+│   │   │   │           ├── learning-markdown.ts
+│   │   │   │           ├── LearningMarkdown.tsx
+│   │   │   │           ├── LearningSources.tsx
+│   │   │   │           ├── lecture-content.ts
+│   │   │   │           └── LectureBoard.tsx
+│   │   │   └── student/
+│   │   │       ├── academic-records/
+│   │   │       │   ├── academic-history/
+│   │   │       │   │   └── views/
+│   │   │       │   │       └── PageView.tsx
+│   │   │       │   ├── gpa-cgpa/
+│   │   │       │   │   └── views/
+│   │   │       │   │       └── PageView.tsx
+│   │   │       │   ├── results/
+│   │   │       │   │   └── views/
+│   │   │       │   │       └── PageView.tsx
+│   │   │       │   └── views/
+│   │   │       │       └── Loading.tsx
+│   │   │       ├── classroom/
+│   │   │       │   ├── [sessionId]/
+│   │   │       │   │   └── views/
+│   │   │       │   │       └── PageView.tsx
+│   │   │       │   └── views/
+│   │   │       │       └── PageView.tsx
+│   │   │       ├── components/
+│   │   │       │   ├── RegistrationPeriod.tsx
+│   │   │       │   └── RegistrationWorkspace.tsx
+│   │   │       ├── course-control/
+│   │   │       │   ├── add-drop/
+│   │   │       │   │   └── views/
+│   │   │       │   │       └── PageView.tsx
+│   │   │       │   ├── registration/
+│   │   │       │   │   └── views/
+│   │   │       │   │       └── PageView.tsx
+│   │   │       │   ├── registration-status/
+│   │   │       │   │   └── views/
+│   │   │       │   │       └── PageView.tsx
+│   │   │       │   ├── views/
+│   │   │       │   │   └── Loading.tsx
+│   │   │       │   └── actions.ts
+│   │   │       ├── dashboard/
+│   │   │       │   └── views/
+│   │   │       │       ├── Loading.tsx
+│   │   │       │       └── PageView.tsx
+│   │   │       ├── my-learning/
+│   │   │       │   ├── [courseId]/
+│   │   │       │   │   └── views/
+│   │   │       │   │       ├── Loading.tsx
+│   │   │       │   │       └── PageView.tsx
+│   │   │       │   ├── views/
+│   │   │       │   │   ├── Loading.tsx
+│   │   │       │   │   └── PageView.tsx
+│   │   │       │   └── WeekSlider.tsx
+│   │   │       ├── revisions/
+│   │   │       │   ├── views/
+│   │   │       │   │   └── PageView.tsx
+│   │   │       │   └── RevisionsWorkspace.tsx
+│   │   │       └── study-zone/
+│   │   │           ├── [courseId]/
+│   │   │           │   └── views/
+│   │   │           │       ├── Loading.tsx
+│   │   │           │       └── PageView.tsx
+│   │   │           ├── components/
+│   │   │           │   ├── office/
+│   │   │           │   │   ├── document-access.ts
+│   │   │           │   │   ├── docx.ts
+│   │   │           │   │   ├── ooxml.ts
+│   │   │           │   │   ├── pptx.ts
+│   │   │           │   │   ├── useOfficeDocument.ts
+│   │   │           │   │   └── zip.ts
+│   │   │           │   ├── viewers/
+│   │   │           │   │   ├── PdfViewer.tsx
+│   │   │           │   │   ├── PowerPointViewer.tsx
+│   │   │           │   │   ├── useArrowPaging.ts
+│   │   │           │   │   ├── usePinchZoom.ts
+│   │   │           │   │   ├── ViewerStates.tsx
+│   │   │           │   │   └── WordViewer.tsx
+│   │   │           │   ├── BackToStudyZone.tsx
+│   │   │           │   ├── capture-region.ts
+│   │   │           │   ├── DocumentViewer.tsx
+│   │   │           │   ├── LearningJourney.tsx
+│   │   │           │   ├── PanelResizer.tsx
+│   │   │           │   ├── RevisionPracticePanel.tsx
+│   │   │           │   ├── stewart-avatar.svg
+│   │   │           │   ├── stewart.ts
+│   │   │           │   ├── study-selection.ts
+│   │   │           │   ├── study-workspace.module.css
+│   │   │           │   ├── StudyWorkspace.tsx
+│   │   │           │   ├── StuwartPanel.tsx
+│   │   │           │   └── WeekTabs.tsx
+│   │   │           └── views/
+│   │   │               ├── Loading.tsx
+│   │   │               └── PageView.tsx
+│   │   ├── institutions/
+│   │   │   └── institution-management/
+│   │   │       └── components/
+│   │   │           └── InstitutionsPanel.tsx
+│   │   ├── marketplace/
+│   │   │   ├── admin/
+│   │   │   │   ├── businesses/
+│   │   │   │   │   ├── [businessId]/
+│   │   │   │   │   │   ├── pricing/
+│   │   │   │   │   │   │   ├── views/
+│   │   │   │   │   │   │   │   └── PageView.tsx
+│   │   │   │   │   │   │   └── Financials.tsx
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── components/
+│   │   │   │   │   ├── AdminMainMenu.tsx
+│   │   │   │   │   └── PaginationControls.tsx
+│   │   │   │   ├── deliverers/
+│   │   │   │   │   ├── assignments/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── deliveries/
+│   │   │   │   │   ├── assign/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── businesses/
+│   │   │   │   │   │   ├── assign/
+│   │   │   │   │   │   │   └── views/
+│   │   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── components/
+│   │   │   │   │   │   ├── AssignmentManager.tsx
+│   │   │   │   │   │   └── DeliveryNavigation.tsx
+│   │   │   │   │   ├── vendors/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   └── views/
+│   │   │   │   │       ├── Layout.tsx
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── delivery-operations/
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── delivery-roster/
+│   │   │   │   │   ├── components/
+│   │   │   │   │   │   ├── CellEditor.tsx
+│   │   │   │   │   │   ├── DateView.tsx
+│   │   │   │   │   │   ├── DeliveryRosterManager.tsx
+│   │   │   │   │   │   ├── ImpactConfirm.tsx
+│   │   │   │   │   │   ├── roster-types.ts
+│   │   │   │   │   │   ├── RosterGrid.tsx
+│   │   │   │   │   │   ├── RosterSettings.tsx
+│   │   │   │   │   │   └── useRosterChange.ts
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── disputes/
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── dropoffs/
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── events/
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── fines/
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── products/
+│   │   │   │   │   ├── [productId]/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── reports/
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── settings/
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── users/
+│   │   │   │   │   ├── [userId]/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── vendor-delivery/
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── verifications/
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   └── views/
+│   │   │   │       ├── Layout.tsx
+│   │   │   │       └── PageView.tsx
+│   │   │   ├── business/
+│   │   │   │   ├── [id]/
+│   │   │   │   │   ├── analytics/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── orders/
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   ├── products/
+│   │   │   │   │   │   ├── [productId]/
+│   │   │   │   │   │   │   └── edit/
+│   │   │   │   │   │   │       └── views/
+│   │   │   │   │   │   │           └── PageView.tsx
+│   │   │   │   │   │   ├── create/
+│   │   │   │   │   │   │   └── views/
+│   │   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   │   └── views/
+│   │   │   │   │   │       └── PageView.tsx
+│   │   │   │   │   └── views/
+│   │   │   │   │       ├── Layout.tsx
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── components/
+│   │   │   │   │   ├── BankDetailsFields.tsx
+│   │   │   │   │   ├── BusinessApprovalGate.tsx
+│   │   │   │   │   ├── BusinessContext.tsx
+│   │   │   │   │   ├── BusinessSidebar.tsx
+│   │   │   │   │   ├── DashboardProductCard.tsx
+│   │   │   │   │   ├── DeliveryDaysField.tsx
+│   │   │   │   │   ├── DropoffActionPanel.tsx
+│   │   │   │   │   ├── GetVerifiedSection.tsx
+│   │   │   │   │   ├── ImageUploadField.tsx
+│   │   │   │   │   ├── ProductForm.tsx
+│   │   │   │   │   ├── ProductImagesField.tsx
+│   │   │   │   │   ├── useBusinessDetail.ts
+│   │   │   │   │   └── VariantOptionsEditor.tsx
+│   │   │   │   └── create/
+│   │   │   │       └── views/
+│   │   │   │           └── PageView.tsx
+│   │   │   ├── customer/
+│   │   │   │   ├── checkout/
+│   │   │   │   │   ├── components/
+│   │   │   │   │   │   ├── loadPaystackScript.ts
+│   │   │   │   │   │   └── paystackCheckout.ts
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── explore/
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── orders/
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── vendor-checkout/
+│   │   │   │   │   ├── components/
+│   │   │   │   │   │   └── DeliveryDatePicker.tsx
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   └── views/
+│   │   │   │       └── PageView.tsx
+│   │   │   ├── deliverer/
+│   │   │   │   ├── apply/
+│   │   │   │   │   └── views/
+│   │   │   │   │       └── PageView.tsx
+│   │   │   │   ├── components/
+│   │   │   │   │   ├── delivery-panels.ts
+│   │   │   │   │   ├── DeliveryCards.tsx
+│   │   │   │   │   ├── offline-code-queue.ts
+│   │   │   │   │   ├── PayoutAccountSection.tsx
+│   │   │   │   │   └── ScheduleOverview.tsx
+│   │   │   │   └── views/
+│   │   │   │       └── PageView.tsx
+│   │   │   ├── shared/
+│   │   │   │   ├── components/
+│   │   │   │   │   ├── FilterDropdown.tsx
+│   │   │   │   │   ├── group-vendor-cart.ts
+│   │   │   │   │   ├── Hero.tsx
+│   │   │   │   │   ├── marketplace-features.ts
+│   │   │   │   │   ├── MarketplaceCartDrawer.tsx
+│   │   │   │   │   ├── MarketplaceComingSoon.tsx
+│   │   │   │   │   ├── MarketplaceFooter.tsx
+│   │   │   │   │   ├── MarketplaceNavbar.tsx
+│   │   │   │   │   ├── MarketplacePageShell.tsx
+│   │   │   │   │   ├── MyTradeDropdown.tsx
+│   │   │   │   │   ├── NotificationDropdown.tsx
+│   │   │   │   │   ├── NotificationProvider.tsx
+│   │   │   │   │   ├── ProductCard.tsx
+│   │   │   │   │   ├── ProductDetailModal.tsx
+│   │   │   │   │   ├── ProductGrid.tsx
+│   │   │   │   │   ├── search-params.ts
+│   │   │   │   │   ├── SkillCard.tsx
+│   │   │   │   │   ├── SpotlightCard.tsx
+│   │   │   │   │   ├── use-dropdown.ts
+│   │   │   │   │   ├── use-load.ts
+│   │   │   │   │   ├── useCart.ts
+│   │   │   │   │   └── useVendorCart.ts
+│   │   │   │   └── layouts/
+│   │   │   │       ├── views/
+│   │   │   │       │   └── Layout.tsx
+│   │   │   │       └── marketplace.css
+│   │   │   └── vendor/
+│   │   │       ├── [id]/
+│   │   │       │   └── views/
+│   │   │       │       └── PageView.tsx
+│   │   │       ├── apply/
+│   │   │       │   └── views/
+│   │   │       │       └── PageView.tsx
+│   │   │       └── dashboard/
+│   │   │           ├── [id]/
+│   │   │           │   ├── orders/
+│   │   │           │   │   └── views/
+│   │   │           │   │       └── PageView.tsx
+│   │   │           │   ├── products/
+│   │   │           │   │   ├── [productId]/
+│   │   │           │   │   │   └── edit/
+│   │   │           │   │   │       └── views/
+│   │   │           │   │   │           └── PageView.tsx
+│   │   │           │   │   ├── create/
+│   │   │           │   │   │   └── views/
+│   │   │           │   │   │       └── PageView.tsx
+│   │   │           │   │   └── views/
+│   │   │           │   │       └── PageView.tsx
+│   │   │           │   ├── sides/
+│   │   │           │   │   └── views/
+│   │   │           │   │       └── PageView.tsx
+│   │   │           │   └── views/
+│   │   │           │       ├── Layout.tsx
+│   │   │           │       └── PageView.tsx
+│   │   │           └── components/
+│   │   │               ├── DeliveryScheduleSection.tsx
+│   │   │               ├── VendorApprovalGate.tsx
+│   │   │               ├── VendorContext.tsx
+│   │   │               └── VendorSidebar.tsx
+│   │   ├── productivity-layer/
+│   │   │   ├── analytics/
+│   │   │   │   ├── AnalyticsPanel.tsx
+│   │   │   │   ├── AnalyticsView.tsx
+│   │   │   │   └── Charts.tsx
+│   │   │   ├── assistant/
+│   │   │   │   ├── AssistantPanel.tsx
+│   │   │   │   ├── PipAvatar.tsx
+│   │   │   │   ├── PipMarkdown.tsx
+│   │   │   │   ├── PipWorking.tsx
+│   │   │   │   └── workspace-changed.ts
+│   │   │   ├── buddy/
+│   │   │   │   ├── buddy.module.css
+│   │   │   │   └── BuddySystem.tsx
+│   │   │   ├── dashboard/
+│   │   │   │   └── views/
+│   │   │   │       ├── ErrorBoundary.tsx
+│   │   │   │       ├── Layout.tsx
+│   │   │   │       └── PageView.tsx
+│   │   │   ├── habits/
+│   │   │   │   ├── browser.ts
+│   │   │   │   ├── HabitFeedback.tsx
+│   │   │   │   ├── HabitForm.tsx
+│   │   │   │   ├── HabitGrid.tsx
+│   │   │   │   ├── HabitLabel.tsx
+│   │   │   │   ├── HabitReplan.tsx
+│   │   │   │   ├── HabitSummaryCards.tsx
+│   │   │   │   ├── HabitTracker.tsx
+│   │   │   │   └── presentation.ts
+│   │   │   ├── schedule/
+│   │   │   │   ├── EventBackup.tsx
+│   │   │   │   ├── Forms.tsx
+│   │   │   │   ├── ScheduleManager.tsx
+│   │   │   │   └── ScheduleTimetable.tsx
+│   │   │   ├── tasks/
+│   │   │   │   ├── habits.ts
+│   │   │   │   ├── TaskCard.tsx
+│   │   │   │   ├── TaskDetailActions.tsx
+│   │   │   │   ├── TaskForm.tsx
+│   │   │   │   ├── TaskManager.tsx
+│   │   │   │   ├── TaskOutcomeActions.tsx
+│   │   │   │   ├── TaskStatusTabs.tsx
+│   │   │   │   └── todo.ts
+│   │   │   ├── today/
+│   │   │   │   ├── selectors.ts
+│   │   │   │   └── TodayView.tsx
+│   │   │   ├── workspace/
+│   │   │   │   ├── create-cache.ts
+│   │   │   │   ├── Design.tsx
+│   │   │   │   ├── queries.tsx
+│   │   │   │   ├── RefreshIndicator.tsx
+│   │   │   │   ├── schedule-cache.ts
+│   │   │   │   ├── Workspace.tsx
+│   │   │   │   ├── WorkspaceNavigation.tsx
+│   │   │   │   ├── WorkspaceSections.tsx
+│   │   │   │   └── WorkspaceShell.tsx
+│   │   │   ├── AccountTools.tsx
+│   │   │   ├── client.ts
+│   │   │   ├── notifications.ts
+│   │   │   ├── ProductivityClient.tsx
+│   │   │   ├── read-cache.ts
+│   │   │   ├── save-timing.ts
+│   │   │   ├── SaveNotifications.tsx
+│   │   │   ├── styles.css
+│   │   │   └── WorkspaceFailure.tsx
+│   │   └── workspace/
+│   │       ├── faculty/
+│   │       │   └── views/
+│   │       │       └── PageView.tsx
+│   │       ├── shared/
+│   │       │   └── components/
+│   │       │       ├── shared/
+│   │       │       │   └── ComingSoon.tsx
+│   │       │       └── student/
+│   │       │           └── DashboardNavbar.tsx
+│   │       └── student/
+│   │           ├── ai-studio/
+│   │           │   └── views/
+│   │           │       └── PageView.tsx
+│   │           ├── main-menu/
+│   │           │   └── views/
+│   │           │       └── PageView.tsx
+│   │           └── views/
+│   │               └── PageView.tsx
+│   ├── hooks/
+│   │   ├── sequential-poll.ts
+│   │   └── use-theme-preference.ts
+│   ├── lib/
+│   │   ├── course-materials/
+│   │   │   └── config.ts
+│   │   ├── database/
+│   │   │   ├── availability.ts
+│   │   │   ├── elearning-url.ts
+│   │   │   ├── elearning.ts
+│   │   │   └── prisma.ts
+│   │   ├── http/
+│   │   │   └── axios.ts
+│   │   ├── payments/
+│   │   │   └── paystack.client.ts
+│   │   ├── resources/
+│   │   │   ├── ccmas/
+│   │   │   │   ├── Engineering-CCMAS-2023-review.json
+│   │   │   │   ├── Engineering-CCMAS-2023.json
+│   │   │   │   └── Engineering-CCMAS.json
+│   │   │   ├── Engineering-CCMAS.pdf
+│   │   │   └── Engineering-Technology-CCMAS-2023-FINAL.pdf
+│   │   ├── speech/
+│   │   │   ├── draft.ts
+│   │   │   └── session.ts
+│   │   ├── stewart/
+│   │   │   ├── config.ts
+│   │   │   └── learning-sources.ts
+│   │   ├── storage/
+│   │   │   ├── cloudinary.client.ts
+│   │   │   ├── local-storage.ts
+│   │   │   └── supabase-storage.ts
+│   │   ├── account-domains.ts
+│   │   ├── account-state.ts
+│   │   ├── admin-identity.ts
+│   │   ├── admin.ts
+│   │   ├── controller-helpers.ts
+│   │   ├── cron-auth.ts
+│   │   ├── delivery-code.ts
+│   │   ├── delivery-schedule.ts
+│   │   ├── dev-login-policy.ts
+│   │   ├── dev-login.ts
+│   │   ├── marketplace-admin.ts
+│   │   ├── marketplace-auth.ts
+│   │   ├── marketplace-controller-helpers.ts
+│   │   ├── marketplace-session.ts
+│   │   ├── schedule-checkout-background.ts
+│   │   └── service-error.ts
+│   ├── services/
+│   │   ├── auth/
+│   │   │   ├── password-reset/
+│   │   │   │   ├── complete-password-reset.ts
+│   │   │   │   ├── issue-reset-otp.ts
+│   │   │   │   └── send-reset-email.ts
+│   │   │   ├── signup-otp/
+│   │   │   │   ├── claim-signup-otp.ts
+│   │   │   │   ├── config.ts
+│   │   │   │   ├── issue-signup-otp.ts
+│   │   │   │   ├── otp.ts
+│   │   │   │   ├── resend-signup-otp.ts
+│   │   │   │   └── send-otp-email.ts
+│   │   │   ├── staff-signup/
+│   │   │   │   ├── create-staff-profile.ts
+│   │   │   │   ├── staff-role.ts
+│   │   │   │   ├── start-staff-signup.ts
+│   │   │   │   └── verify-staff-signup.ts
+│   │   │   └── student-signup/
+│   │   │       ├── get-signup-options.ts
+│   │   │       ├── google-signup-token.ts
+│   │   │       ├── start-student-signup.ts
+│   │   │       └── verify-student-signup.ts
+│   │   ├── e-learning/
+│   │   │   ├── academic-structure/
+│   │   │   │   ├── academic-calendar.service.ts
+│   │   │   │   ├── ccmas-reference.service.ts
+│   │   │   │   ├── faculty-timetable.service.ts
+│   │   │   │   ├── timeframes.service.ts
+│   │   │   │   └── timetable.service.ts
+│   │   │   ├── ai-ingest/
+│   │   │   │   ├── client.ts
+│   │   │   │   ├── ingest-material.ts
+│   │   │   │   ├── policy.ts
+│   │   │   │   └── worker.ts
+│   │   │   ├── classroom/
+│   │   │   │   ├── access.ts
+│   │   │   │   ├── lesson.ts
+│   │   │   │   ├── polls.ts
+│   │   │   │   ├── questions.ts
+│   │   │   │   ├── sessions.ts
+│   │   │   │   ├── state.ts
+│   │   │   │   ├── stuwart.ts
+│   │   │   │   └── token.ts
+│   │   │   ├── course-registration/
+│   │   │   │   ├── hod-approvals.service.ts
+│   │   │   │   ├── level-adviser.service.ts
+│   │   │   │   └── student-registration.service.ts
+│   │   │   ├── courses/
+│   │   │   │   ├── curriculum/
+│   │   │   │   │   ├── context.ts
+│   │   │   │   │   ├── get-structure-view.ts
+│   │   │   │   │   ├── list-elective-candidates.ts
+│   │   │   │   │   ├── list-structures-for-review.ts
+│   │   │   │   │   ├── publish-structures.ts
+│   │   │   │   │   └── save-course-selection.ts
+│   │   │   │   ├── assigned-courses.service.ts
+│   │   │   │   ├── course-structure.service.ts
+│   │   │   │   ├── curriculum-review.service.ts
+│   │   │   │   ├── faculty-subjects.service.ts
+│   │   │   │   ├── hod-offerings.service.ts
+│   │   │   │   ├── offerings.service.ts
+│   │   │   │   └── registered-courses.service.ts
+│   │   │   ├── faculty-management/
+│   │   │   │   └── assignments.service.ts
+│   │   │   ├── grading/
+│   │   │   │   ├── department-results.service.ts
+│   │   │   │   ├── faculty-results.service.ts
+│   │   │   │   ├── hod-approvals.service.ts
+│   │   │   │   └── student-results.service.ts
+│   │   │   ├── learning-ai/
+│   │   │   │   ├── capabilities.ts
+│   │   │   │   ├── client.ts
+│   │   │   │   ├── executor.ts
+│   │   │   │   ├── flags.ts
+│   │   │   │   ├── lessons.ts
+│   │   │   │   ├── metering.ts
+│   │   │   │   ├── plans.ts
+│   │   │   │   ├── policy.ts
+│   │   │   │   ├── review-evidence.ts
+│   │   │   │   ├── revision.ts
+│   │   │   │   ├── snapshot.ts
+│   │   │   │   └── worker.ts
+│   │   │   ├── learning-materials/
+│   │   │   │   ├── delete-material.ts
+│   │   │   │   ├── list-materials.ts
+│   │   │   │   ├── study-zone.service.ts
+│   │   │   │   └── upload-material.ts
+│   │   │   ├── level-advisory/
+│   │   │   │   └── appointments.service.ts
+│   │   │   ├── revision-questions/
+│   │   │   │   ├── analysis-contract.ts
+│   │   │   │   ├── contract.ts
+│   │   │   │   ├── eligibility.ts
+│   │   │   │   ├── errors.ts
+│   │   │   │   ├── handler.ts
+│   │   │   │   ├── idempotency.ts
+│   │   │   │   ├── learning-context.ts
+│   │   │   │   ├── monitor.ts
+│   │   │   │   ├── policy.ts
+│   │   │   │   ├── processing.ts
+│   │   │   │   ├── providers.ts
+│   │   │   │   ├── readiness.ts
+│   │   │   │   ├── scheduler.ts
+│   │   │   │   ├── security.ts
+│   │   │   │   ├── students.ts
+│   │   │   │   ├── worker.ts
+│   │   │   │   └── workspace.ts
+│   │   │   ├── shared/
+│   │   │   │   ├── course-materials/
+│   │   │   │   │   ├── offering-access.ts
+│   │   │   │   │   └── resolve-download.ts
+│   │   │   │   ├── curriculum/
+│   │   │   │   │   ├── level-advisor-checklist.ts
+│   │   │   │   │   └── load-curriculum.ts
+│   │   │   │   ├── academic-calendar.ts
+│   │   │   │   ├── auth.ts
+│   │   │   │   ├── grading.ts
+│   │   │   │   ├── identity.ts
+│   │   │   │   ├── level-advisor-state.ts
+│   │   │   │   ├── offering-detail.ts
+│   │   │   │   └── timeframes.ts
+│   │   │   ├── student/
+│   │   │   │   └── study-zone/
+│   │   │   │       ├── academic-study/
+│   │   │   │       │   ├── curriculum/
+│   │   │   │       │   │   └── .gitkeep
+│   │   │   │       │   ├── my-courses/
+│   │   │   │       │   │   └── .gitkeep
+│   │   │   │       │   └── .gitkeep
+│   │   │   │       ├── career-study/
+│   │   │   │       │   ├── career-roadmaps/
+│   │   │   │       │   │   └── .gitkeep
+│   │   │   │       │   └── .gitkeep
+│   │   │   │       ├── learning-resources/
+│   │   │   │       │   └── .gitkeep
+│   │   │   │       └── .gitkeep
+│   │   │   ├── student-management/
+│   │   │   │   ├── course-students.service.ts
+│   │   │   │   └── signup-academics.service.ts
+│   │   │   ├── stuwart/
+│   │   │   │   ├── attachment-context.ts
+│   │   │   │   ├── attachment-store.ts
+│   │   │   │   ├── chat.ts
+│   │   │   │   ├── conversation-title.ts
+│   │   │   │   ├── conversations.ts
+│   │   │   │   ├── explain.ts
+│   │   │   │   ├── extract-text.ts
+│   │   │   │   ├── rate-limit.ts
+│   │   │   │   ├── timing.ts
+│   │   │   │   └── validate-attachment.ts
+│   │   │   └── tenancy/
+│   │   │       ├── database.ts
+│   │   │       ├── ownership.json
+│   │   │       └── query-scope.ts
+│   │   ├── institutions/
+│   │   │   ├── access.ts
+│   │   │   ├── admin.ts
+│   │   │   ├── directory.ts
+│   │   │   └── policy.ts
+│   │   ├── marketplace/
+│   │   │   ├── admin/
+│   │   │   │   ├── roster/
+│   │   │   │   │   └── manage-roster.ts
+│   │   │   │   ├── shared/
+│   │   │   │   │   ├── log-admin-action.ts
+│   │   │   │   │   ├── marketplace-settings.ts
+│   │   │   │   │   └── pagination.ts
+│   │   │   │   ├── vendor-delivery/
+│   │   │   │   │   ├── list-vendor-bookings.ts
+│   │   │   │   │   ├── manage-vendor-slots.ts
+│   │   │   │   │   └── refund-vendor-item.ts
+│   │   │   │   ├── approve-business.ts
+│   │   │   │   ├── block-business.ts
+│   │   │   │   ├── block-user.ts
+│   │   │   │   ├── get-business-detail-for-admin.ts
+│   │   │   │   ├── get-overview-stats.ts
+│   │   │   │   ├── get-product-detail-for-admin.ts
+│   │   │   │   ├── get-user-detail.ts
+│   │   │   │   ├── list-businesses-for-admin.ts
+│   │   │   │   ├── list-disputed-orders.ts
+│   │   │   │   ├── list-fines.ts
+│   │   │   │   ├── list-order-events.ts
+│   │   │   │   ├── list-products-for-admin.ts
+│   │   │   │   ├── list-reports.ts
+│   │   │   │   ├── promote-user-to-admin.ts
+│   │   │   │   ├── reject-business.ts
+│   │   │   │   ├── reject-verification-request.ts
+│   │   │   │   ├── resolve-dispute.ts
+│   │   │   │   ├── review-report.ts
+│   │   │   │   ├── revoke-admin.ts
+│   │   │   │   ├── search-users.ts
+│   │   │   │   ├── unblock-business.ts
+│   │   │   │   └── verify-business.ts
+│   │   │   ├── business/
+│   │   │   │   ├── shared/
+│   │   │   │   │   └── business-fields.ts
+│   │   │   │   ├── business-ownership.service.ts
+│   │   │   │   ├── create-business.ts
+│   │   │   │   ├── get-business-detail.ts
+│   │   │   │   ├── get-featured-businesses.ts
+│   │   │   │   ├── list-user-businesses.ts
+│   │   │   │   ├── owner-dashboard-path.ts
+│   │   │   │   ├── report-business.ts
+│   │   │   │   ├── request-verification.ts
+│   │   │   │   └── update-business.ts
+│   │   │   ├── cart/
+│   │   │   │   ├── shared/
+│   │   │   │   │   └── cart-mappers.ts
+│   │   │   │   ├── add-to-cart.ts
+│   │   │   │   ├── get-cart-for-user.ts
+│   │   │   │   ├── remove-cart-item.ts
+│   │   │   │   └── update-cart-item-quantity.ts
+│   │   │   ├── checkout/
+│   │   │   │   ├── shared/
+│   │   │   │   │   ├── checkout-background.ts
+│   │   │   │   │   ├── checkout-payment-config.ts
+│   │   │   │   │   ├── empty-cart-error.ts
+│   │   │   │   │   ├── payment-log.ts
+│   │   │   │   │   ├── service-fee.ts
+│   │   │   │   │   └── stock-reservation.ts
+│   │   │   │   ├── confirm-payment-by-reference.ts
+│   │   │   │   ├── create-orders-for-checkout.ts
+│   │   │   │   ├── ensure-checkout-payment.ts
+│   │   │   │   ├── get-checkout-summary.ts
+│   │   │   │   ├── load-owned-checkout-payment.ts
+│   │   │   │   ├── notify-order-paid.ts
+│   │   │   │   ├── reconcile-checkout-payment.ts
+│   │   │   │   ├── reconcile-user-pending-checkouts.ts
+│   │   │   │   ├── release-checkout-reservation.ts
+│   │   │   │   └── run-checkout-reconcile-sweep.ts
+│   │   │   ├── deliverer/
+│   │   │   │   ├── apply-for-deliverer.ts
+│   │   │   │   ├── approve-deliverer.ts
+│   │   │   │   ├── get-deliverer-state.ts
+│   │   │   │   ├── list-deliverer-applications.ts
+│   │   │   │   ├── list-my-roster.ts
+│   │   │   │   ├── list-my-schedule.ts
+│   │   │   │   ├── payout-account.ts
+│   │   │   │   ├── reject-deliverer-application.ts
+│   │   │   │   ├── request-student-email-otp.ts
+│   │   │   │   ├── require-approved-deliverer.ts
+│   │   │   │   ├── suspend-deliverer.ts
+│   │   │   │   └── verify-student-email-otp.ts
+│   │   │   ├── delivery/
+│   │   │   │   ├── shared/
+│   │   │   │   │   ├── complete-delivered-item.ts
+│   │   │   │   │   ├── ready-item-filter.ts
+│   │   │   │   │   └── require-delivery-item.ts
+│   │   │   │   ├── assign-delivery.ts
+│   │   │   │   ├── confirm-delivery.ts
+│   │   │   │   ├── confirm-pickup.ts
+│   │   │   │   ├── confirm-seller-dropoff.ts
+│   │   │   │   ├── dropoff-deadline.service.ts
+│   │   │   │   ├── estimated-delivery.service.ts
+│   │   │   │   ├── get-inventory-snapshot.ts
+│   │   │   │   ├── list-assigned-delivery-items.ts
+│   │   │   │   ├── list-deliverer-assignments.ts
+│   │   │   │   ├── list-pending-dropoffs.ts
+│   │   │   │   ├── list-pending-handoffs.ts
+│   │   │   │   ├── list-ready-items.ts
+│   │   │   │   ├── mark-out-for-delivery.ts
+│   │   │   │   ├── otp.ts
+│   │   │   │   ├── report-failed-attempt.ts
+│   │   │   │   ├── run-delivery-retry-sweep.ts
+│   │   │   │   ├── send-daily-schedule-emails.ts
+│   │   │   │   └── send-pickup-deadline-reminders.ts
+│   │   │   ├── delivery-roster/
+│   │   │   │   ├── shared/
+│   │   │   │   │   └── roster-calendar.ts
+│   │   │   │   ├── assign-planned.ts
+│   │   │   │   ├── central-scheduling.ts
+│   │   │   │   ├── delivery-overview.ts
+│   │   │   │   ├── delivery-plans.ts
+│   │   │   │   ├── overflow-notifications.ts
+│   │   │   │   ├── roster-capacity.ts
+│   │   │   │   ├── roster-changes.ts
+│   │   │   │   ├── roster-resolution.ts
+│   │   │   │   ├── roster-slots.ts
+│   │   │   │   └── roster-views.ts
+│   │   │   ├── escrow/
+│   │   │   │   ├── calculate-item-payout.ts
+│   │   │   │   ├── mark-item-eligible-for-payout.ts
+│   │   │   │   └── refund-order-item.ts
+│   │   │   ├── fines/
+│   │   │   │   ├── shared/
+│   │   │   │   │   └── constants.ts
+│   │   │   │   ├── confirm-fine-payment.ts
+│   │   │   │   ├── initialize-fine-payment.ts
+│   │   │   │   ├── issue-late-delivery-fine.ts
+│   │   │   │   ├── list-business-fines.ts
+│   │   │   │   ├── refresh-delivery-restriction.ts
+│   │   │   │   └── verify-fine-payment.ts
+│   │   │   ├── notifications/
+│   │   │   │   ├── email-outbox.ts
+│   │   │   │   ├── email.service.ts
+│   │   │   │   ├── notification.service.ts
+│   │   │   │   └── sse-broadcaster.ts
+│   │   │   ├── order/
+│   │   │   │   ├── shared/
+│   │   │   │   │   ├── db.ts
+│   │   │   │   │   └── paid-order.ts
+│   │   │   │   ├── accept-order.ts
+│   │   │   │   ├── dispute-order.ts
+│   │   │   │   ├── initiate-order-dropoff.ts
+│   │   │   │   ├── list-buyer-orders.ts
+│   │   │   │   ├── list-seller-orders.ts
+│   │   │   │   ├── mark-order-ready.ts
+│   │   │   │   ├── recompute-order-delivery-outcome.ts
+│   │   │   │   ├── record-order-event.ts
+│   │   │   │   ├── reject-order-item.ts
+│   │   │   │   ├── reject-order.ts
+│   │   │   │   ├── run-seller-response-sweep.ts
+│   │   │   │   └── seller-order-sections.service.ts
+│   │   │   ├── payment/
+│   │   │   │   ├── handle-paystack-event.ts
+│   │   │   │   ├── is-valid-paystack-signature.ts
+│   │   │   │   ├── list-banks.ts
+│   │   │   │   └── resolve-account.ts
+│   │   │   ├── payout/
+│   │   │   │   ├── process-item-payout.ts
+│   │   │   │   └── run-payout-sweep.ts
+│   │   │   ├── pricing/
+│   │   │   │   └── business-pricing.ts
+│   │   │   ├── product/
+│   │   │   │   ├── shared/
+│   │   │   │   │   ├── product-images.ts
+│   │   │   │   │   ├── product-mappers.ts
+│   │   │   │   │   └── product-variants.ts
+│   │   │   │   ├── create-product.ts
+│   │   │   │   ├── delete-product.ts
+│   │   │   │   ├── get-owned-product-detail.ts
+│   │   │   │   ├── get-public-product-detail.ts
+│   │   │   │   ├── list-business-products.ts
+│   │   │   │   ├── search-products.ts
+│   │   │   │   └── update-product.ts
+│   │   │   ├── product-market/
+│   │   │   │   └── data.ts
+│   │   │   ├── shared/
+│   │   │   │   ├── categories.ts
+│   │   │   │   └── types.ts
+│   │   │   ├── skills-market/
+│   │   │   │   └── data.ts
+│   │   │   ├── uploads/
+│   │   │   │   └── upload.service.ts
+│   │   │   ├── vendor/
+│   │   │   │   ├── capacity/
+│   │   │   │   │   ├── manage-vendor-capacity.ts
+│   │   │   │   │   ├── resolve-vendor-capacity.ts
+│   │   │   │   │   └── vendor-delivery-schedule.ts
+│   │   │   │   ├── order/
+│   │   │   │   │   ├── list-vendor-orders.ts
+│   │   │   │   │   ├── mark-vendor-order-failed.ts
+│   │   │   │   │   └── mark-vendor-order-ready.ts
+│   │   │   │   ├── product/
+│   │   │   │   │   └── vendor-product.service.ts
+│   │   │   │   ├── shared/
+│   │   │   │   │   └── require-owned-vendor.ts
+│   │   │   │   ├── side/
+│   │   │   │   │   └── side.service.ts
+│   │   │   │   ├── create-vendor-application.ts
+│   │   │   │   ├── get-featured-vendors.ts
+│   │   │   │   ├── get-popular-vendor-items.ts
+│   │   │   │   ├── get-vendor-profile.ts
+│   │   │   │   ├── get-vendor-storefront.ts
+│   │   │   │   ├── pause-vendor.ts
+│   │   │   │   └── update-vendor-profile.ts
+│   │   │   ├── vendor-cart/
+│   │   │   │   ├── shared/
+│   │   │   │   │   └── vendor-cart-mappers.ts
+│   │   │   │   ├── add-to-vendor-cart.ts
+│   │   │   │   ├── get-vendor-cart-for-user.ts
+│   │   │   │   └── update-vendor-cart-item-quantity.ts
+│   │   │   ├── vendor-checkout/
+│   │   │   │   ├── shared/
+│   │   │   │   │   └── vendor-fees.ts
+│   │   │   │   ├── calculate-vendor-checkout-summary.ts
+│   │   │   │   └── create-vendor-orders-for-checkout.ts
+│   │   │   └── vendor-delivery/
+│   │   │       ├── handover/
+│   │   │       │   ├── admin-operations.ts
+│   │   │       │   ├── booking-delivery.ts
+│   │   │       │   ├── delivery-deadline.ts
+│   │   │       │   ├── handover-code.ts
+│   │   │       │   ├── manifest.ts
+│   │   │       │   ├── overdue-confirmations.ts
+│   │   │       │   ├── shift.ts
+│   │   │       │   └── submit-delivery-code.ts
+│   │   │       ├── payout/
+│   │   │       │   ├── process-deliverer-payout.ts
+│   │   │       │   └── run-deliverer-payout-sweep.ts
+│   │   │       ├── deliverer-arrival.ts
+│   │   │       ├── dispute-window-sweep.ts
+│   │   │       ├── is-slot-bookable.ts
+│   │   │       ├── slot-briefing.ts
+│   │   │       └── validate-delivery-date.ts
+│   │   ├── productivity-layer/
+│   │   │   ├── assistant/
+│   │   │   │   ├── .env.example
+│   │   │   │   ├── buddy.ts
+│   │   │   │   ├── context.ts
+│   │   │   │   ├── http.ts
+│   │   │   │   ├── outcome.ts
+│   │   │   │   ├── schema.ts
+│   │   │   │   ├── security.ts
+│   │   │   │   ├── service.ts
+│   │   │   │   ├── store.ts
+│   │   │   │   ├── timing.ts
+│   │   │   │   └── tools.ts
+│   │   │   ├── buddy-system/
+│   │   │   │   ├── .gitkeep
+│   │   │   │   └── service.ts
+│   │   │   ├── shared/
+│   │   │   │   ├── analytics/
+│   │   │   │   │   ├── calculations.ts
+│   │   │   │   │   └── periods.ts
+│   │   │   │   ├── buddy/
+│   │   │   │   │   └── domain.ts
+│   │   │   │   ├── habits/
+│   │   │   │   │   ├── domain.ts
+│   │   │   │   │   ├── duplicates.ts
+│   │   │   │   │   ├── outcomes.ts
+│   │   │   │   │   ├── service.ts
+│   │   │   │   │   └── storage.ts
+│   │   │   │   ├── schedule/
+│   │   │   │   │   ├── domain.ts
+│   │   │   │   │   ├── storage.ts
+│   │   │   │   │   ├── time.ts
+│   │   │   │   │   └── timetable.ts
+│   │   │   │   ├── tasks/
+│   │   │   │   │   ├── domain.ts
+│   │   │   │   │   ├── queries.ts
+│   │   │   │   │   ├── service.ts
+│   │   │   │   │   └── storage.ts
+│   │   │   │   ├── workspace/
+│   │   │   │   │   ├── data.ts
+│   │   │   │   │   └── navigation.ts
+│   │   │   │   └── errors.ts
+│   │   │   ├── academics.ts
+│   │   │   ├── auth.ts
+│   │   │   ├── diagnostics.ts
+│   │   │   ├── errors.ts
+│   │   │   ├── import.ts
+│   │   │   ├── operations.ts
+│   │   │   ├── repository.ts
+│   │   │   ├── types.ts
+│   │   │   ├── validation.ts
+│   │   │   └── views.ts
+│   │   └── speech/
+│   │       └── assemblyai.ts
+│   ├── types/
+│   │   ├── auth.ts
+│   │   ├── business.ts
+│   │   ├── cart.ts
+│   │   ├── checkout.ts
+│   │   ├── marketplace-browse.ts
+│   │   ├── next-auth.d.ts
+│   │   ├── order.ts
+│   │   ├── product.ts
+│   │   ├── search.ts
+│   │   ├── vendor-cart.ts
+│   │   ├── vendor.ts
+│   │   └── word-extractor.d.ts
+│   ├── utils/
+│   │   └── page-title.ts
+│   ├── auth.ts
+│   └── proxy.ts
+├── .env.example
+├── .gitignore
+├── .vercelignore
+├── AGENTS.md
+├── CLAUDE.md
+├── docker-compose.yml
+├── eslint.config.mjs
+├── memory.txt
+├── next-env.d.ts
+├── next.config.ts
+├── package-lock.json
+├── package.json
+├── postcss.config.mjs
+├── README.md
+├── REVISION-QUESTIONS-WEBHOOK-INTEGRATION.md
+├── tsconfig.json
+├── turbo.json
+└── vercel.json

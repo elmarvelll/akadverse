@@ -14,34 +14,14 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-// Which portal a user lands on after signing in, and what they're allowed
-// to see. Every new account defaults to `student` (see User.role below) —
-// promoting someone to faculty/admin/super_admin is a manual step for now,
-// there's no self-service upgrade path yet.
-//
-// hod/dapu/dean/vc were added for the E-Learning academic system (see
-// docs/elearning/ — separate database, prisma/elearning/schema.prisma).
-// They sit in this enum rather than a second role field because `role` is
-// meant to be ONE AkadVerse-wide identity: it's what src/proxy.ts uses to
-// route a signed-in user home, and what gates Marketplace access (students
-// only — see src/proxy.ts's marketplace check and
-// src/lib/marketplace-auth.ts#requireStudent). `admin`/`super_admin` stay
-// Marketplace-only concepts (super_admin has no distinct portal; Marketplace
-// admin access is actually the independent `User.isAdmin` flag below) —
-// they're not part of the academic hierarchy the E-Learning spec describes.
-//
-// Level Adviser is deliberately NOT a role here — it's a responsibility a
-// `faculty` user can additionally hold (see ElearningFacultyProfile in the
-// E-Learning schema), not a separate identity.
+// Academic identity determines the regular home and academic permissions.
+// Administrator access is a separate User.isAdmin permission, never a role.
+// Level Adviser is an additional faculty responsibility, not a role.
 enum Role {
   student
   faculty
-  admin
-  super_admin
   hod
   dapu
-  dean
-  vc
 }
 
 model User {
@@ -54,13 +34,8 @@ model User {
   email                     String                  @unique
   password                  String
   role                      Role                    @default(student)
-  // Marketplace admin access, orthogonal to `role` — a student, faculty,
-  // admin, or super_admin account can independently also be an admin (a
-  // student who is also an admin, a faculty member who is also an admin,
-  // etc). Replaces the earlier super_admin-role-only gate — see
-  // docs/admin/decisions/admin-flag-replaces-role-check.md. Checked by
-  // src/lib/admin.ts#requireAdmin, carried on the session by
-  // src/lib/auth.ts's jwt/session callbacks.
+  // Platform administrator access, independent of the four academic roles.
+  // Checked against the current database flag by src/lib/admin.ts.
   isAdmin                   Boolean                 @default(false)
   location                  String?
   // Deliverer application's student-email verification (see
@@ -552,7 +527,7 @@ model PendingSignup {
   id             String   @id @default(cuid())
   email          String   @unique
   role           Role     @default(student)
-  // "credentials" (email + password) or "google" (verified Google identity, no password).
+  // "credentials" (email + password), "google", or "microsoft" (verified OAuth identity, no password).
   authMethod     String
   passwordHash   String?
   firstName      String
@@ -2036,8 +2011,8 @@ model Institution {
   isActive           Boolean                 @default(true)
   approvedAt         DateTime?
   approvedByUserId   String?
-  // Only the reviewed legacy backfill can assign this key. New tenants stay blocked.
-  legacyWorkspaceKey String?                 @unique
+  // Feature availability is independent of approval. Enable only after academic setup.
+  elearningEnabled   Boolean                 @default(false)
   roleDomains        InstitutionRoleDomain[]
   memberships        InstitutionMembership[]
   createdAt          DateTime                @default(now())

@@ -1,11 +1,11 @@
 import { after } from "next/server";
 import { unstable_rethrow } from "next/navigation";
-import { requireStewartStudent, boundedStewartRequest } from "../stewart/shared";
+import { requireStewartStudent, boundedStewartRequest } from "@/app/api/e-learning/stewart/shared";
 import { ServiceError } from "@/lib/service-error";
 import { RevisionWebhookError } from "@/services/e-learning/revision-questions/errors";
 import { acknowledgeDelivery, lessonView, queueLessonCommand, requireLearning, startLesson } from "@/services/e-learning/learning-ai/lessons";
 import { runLearningSweep } from "@/services/e-learning/learning-ai/worker";
-import { enforceRateLimit } from "@/services/e-learning/student/stewart/rate-limit";
+import { enforceRateLimit } from "@/services/e-learning/stuwart/rate-limit";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 240;

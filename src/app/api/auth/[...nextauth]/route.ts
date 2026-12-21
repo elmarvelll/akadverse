@@ -7,11 +7,11 @@
 // matches any path under /api/auth/.
 //
 // All the actual configuration (providers, callbacks, session strategy)
-// lives in src/lib/auth.ts so it can be imported elsewhere too (e.g. from
+// lives in src/auth.ts so it can be imported elsewhere too (e.g. from
 // middleware or server components calling getServerSession).
 
 import NextAuth from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/auth";
 
 // NextAuth's App Router handler works for both GET requests (e.g. loading
 // the session, OAuth redirects) and POST requests (e.g. submitting the

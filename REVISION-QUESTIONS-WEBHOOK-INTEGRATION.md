@@ -10,7 +10,7 @@ The AI service generates up to five revision questions and sends them to AkadVer
 
 The shared bank reduces repeated questions. Students share question content; they never share review history, due dates, or FSRS state.
 
-This work includes the previously absent teaching tracker, question bank, semantic deduplication, scheduler, background jobs, recovery operations, and student practice/review panel. The original audit is in [revision-questions-audit.md](docs/elearning/revision-questions-audit.md); it describes the starting state, not the completed implementation.
+This work includes the previously absent teaching tracker, question bank, semantic deduplication, scheduler, background jobs, recovery operations, and student practice/review panel. The original audit is in [revision-questions-audit.md](documentation/features/e-learning/revision-questions-audit.md); it describes the starting state, not the completed implementation.
 
 ## 2. Passing a teaching stage
 
@@ -84,7 +84,7 @@ The agreed HMAC signs the body only. It does not cryptographically bind the time
 }
 ```
 
-`event_id` is UUIDv4. There must be 1–5 questions and unique `client_ref` values. Supported types are `mcq`, `short_answer`, and `true_false`; Bloom levels are `remember`, `understand`, and `apply`; difficulty is a finite number from 0 to 1. MCQs have 2–8 `{key,text}` options and a correct answer matching an option key. Short answers use nonempty text. True/false accepts a boolean or the strings `true`/`false`. Unknown fields and malformed batches are rejected. The validator contains the full size limits in [contract.ts](services/e-learning/revision-questions/contract.ts).
+`event_id` is UUIDv4. There must be 1–5 questions and unique `client_ref` values. Supported types are `mcq`, `short_answer`, and `true_false`; Bloom levels are `remember`, `understand`, and `apply`; difficulty is a finite number from 0 to 1. MCQs have 2–8 `{key,text}` options and a correct answer matching an option key. Short answers use nonempty text. True/false accepts a boolean or the strings `true`/`false`. Unknown fields and malformed batches are rejected. The validator contains the full size limits in [contract.ts](src/services/e-learning/revision-questions/contract.ts).
 
 The context, student and taught summary must match the trusted saved teaching event. The producer currently maps its `concept_description` to webhook `context.concept_title`; the receiver verifies that exact contract.
 
@@ -105,7 +105,7 @@ Successful response:
 
 Every input reference receives one ordered result. Outcomes are `created`, `reused_existing`, `created_variant`, and `rejected_invalid`. A semantically invalid question has null question/card IDs; valid questions in that batch can still commit. Structural/authentication/context failures reject the request before question writes.
 
-HTTP 200 means the transaction committed. The endpoint never returns 202. Provider outages and processing contention return retryable failures, not manufactured successful IDs. Different bytes under an existing idempotency key return 409. See [handler.ts](services/e-learning/revision-questions/handler.ts) and [errors.ts](services/e-learning/revision-questions/errors.ts) for error handling.
+HTTP 200 means the transaction committed. The endpoint never returns 202. Provider outages and processing contention return retryable failures, not manufactured successful IDs. Different bytes under an existing idempotency key return 409. See [handler.ts](src/services/e-learning/revision-questions/handler.ts) and [errors.ts](src/services/e-learning/revision-questions/errors.ts) for error handling.
 
 | HTTP status | Meaning / sender action |
 |---|---|
@@ -243,7 +243,7 @@ npm run test:revision:webhook
 npm run test:revision:webhook:db
 npm run typecheck
 npm run build
-node scripts/verify-revision-panel.cjs
+node dev/scripts/verify-revision-panel.cjs
 ```
 
 Database tests require disposable loopback databases and pgvector. Set `TEST_DATABASE_URL` and `TEST_ELEARNING_DATABASE_URL` explicitly when using alternate local ports. Tests replace external providers with fixtures. The opt-in `REVISION_LIVE_PROVIDER_TEST=true npm run test:revision:live` uses a real provider credential from ignored `.env.local` and only synthetic content/local fixture rows; it can incur provider usage.
@@ -273,10 +273,10 @@ Additional operational limits: the student request limiter is process-local; con
 
 The task reattached on 16 November 2026 is identical to the original. Its implementation and previously authorized Supabase migrations are reused. The administrator synchronous original-delivery replay route now explicitly declares the webhook's 300-second hosting duration budget, and a new real-database endpoint test verifies admin authorization, exact response reuse, no provider calls and no duplicate cards/provenance. No additional database migration was required or rerun.
 
-Fresh targeted revalidation: **59 revision tests passed**, **8 browser checks passed**, TypeScript and focused ESLint passed. Read-only checks confirmed all 12 revision tables, pgvector 0.8.2, both local flags enabled and all required local configuration present. The external service's published OpenAPI contract still matches. The detailed implementation map, current environment checklist, deployment dependencies and recovery boundaries are in [the deployment report](docs/elearning/revision-questions-deployment-report.md).
+Fresh targeted revalidation: **59 revision tests passed**, **8 browser checks passed**, TypeScript and focused ESLint passed. Read-only checks confirmed all 12 revision tables, pgvector 0.8.2, both local flags enabled and all required local configuration present. The external service's published OpenAPI contract still matches. The detailed implementation map, current environment checklist, deployment dependencies and recovery boundaries are in [the deployment report](documentation/features/e-learning/revision-questions-deployment-report.md).
 
 Final re-audit verification: **387/387 full-suite tests passed**, production build passed, and the 2,631-artifact credential/tracing audit and browser-artifact guard passed. These supersede the earlier 386-test baseline above. No new remote migration, generation dispatch or deployment was performed during this re-audit.
 
 ## 14. Standalone Revisions workspace upgrade
 
-The separately requested standalone feature now lives at `/e-learning/student/revisions` with Course and Random modes, shared existing cards, saved answers/evaluations and sessions, publication/provenance checks and prepared learning evidence. Four additive tables and backend-only RLS across all 16 revision tables were applied to Supabase; no existing learning rows were reset. Local `REVISION_WORKSPACE_ENABLED=true` activation is complete. External generation/signing contracts are unchanged. See [the workspace implementation/release guide](docs/elearning/revisions-workspace.md). This later upgrade used focused tests only, as requested; the older full-suite counts above remain historical.
+The separately requested standalone feature now lives at `/e-learning/student/revisions` with Course and Random modes, shared existing cards, saved answers/evaluations and sessions, publication/provenance checks and prepared learning evidence. Four additive tables and backend-only RLS across all 16 revision tables were applied to Supabase; no existing learning rows were reset. Local `REVISION_WORKSPACE_ENABLED=true` activation is complete. External generation/signing contracts are unchanged. See [the workspace implementation/release guide](documentation/features/e-learning/revisions-workspace.md). This later upgrade used focused tests only, as requested; the older full-suite counts above remain historical.

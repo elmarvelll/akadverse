@@ -1,0 +1,11 @@
+{
+  "scanner": "Gitleaks 8.30.1",
+  "scope": "Read-only snapshot of tracked/non-ignored working files; not full Git history",
+  "result": "No leaks found",
+  "findings": 0,
+  "dependencyVulnerabilityAudit": {
+    "command": "npm audit --json",
+    "exitCode": 124,
+    "result": "Timed out; vulnerability status not established"
+  }
+}

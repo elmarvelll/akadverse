@@ -55,7 +55,10 @@ jobs:
         run: npm ci
 
       - name: Reject tracked browser state
-        run: node scripts/check-browser-artifacts.mjs
+        run: node dev/scripts/check-browser-artifacts.mjs
+
+      - name: Verify architectural dependencies
+        run: npm run check:architecture
 
       - name: Lint
         run: npm run lint

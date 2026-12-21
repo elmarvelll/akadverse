@@ -5,7 +5,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { updateSideHandler, deleteSideHandler } from "./route.controller";
+import { updateSideHandler, deleteSideHandler } from "@/app/api/marketplace/vendor/[id]/sides/[sideId]/route.controller";
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string; sideId: string }> }) {
   const { id, sideId } = await params;

@@ -16,7 +16,7 @@
 // a bespoke fetch: useSession() itself is backed by a request to
 // /api/auth/session (NextAuth's own endpoint), and the name/role it returns
 // were populated server-side from Prisma in the `jwt` callback
-// (src/lib/auth.ts) — so the data genuinely comes from the backend, just
+// (src/auth.ts) — so the data genuinely comes from the backend, just
 // without us hand-rolling another API route and another loading state for
 // the exact same information.
 
@@ -32,7 +32,7 @@ export interface AuthUser {
   firstName: string;
   role: Role;
   // Marketplace admin access — independent of `role` (a student, faculty,
-  // admin, or super_admin account can independently also be an admin). See
+  // HOD, or DAPU account can independently also be an admin). See
   // prisma/schema.prisma's comment on User.isAdmin.
   isAdmin: boolean;
 }

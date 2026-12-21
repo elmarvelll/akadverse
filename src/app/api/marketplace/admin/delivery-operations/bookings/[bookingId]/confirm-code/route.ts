@@ -5,7 +5,7 @@
 // submit it themselves. Same code check as the deliverer's own submission
 // (wrong codes count towards the lock); recorded as entered by this admin,
 // with the reason, and audited. Never a way to complete a delivery without
-// the code. See services/marketplace/vendor-delivery/handover/submit-delivery-code.ts.
+// the code. See src/services/marketplace/vendor-delivery/handover/submit-delivery-code.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

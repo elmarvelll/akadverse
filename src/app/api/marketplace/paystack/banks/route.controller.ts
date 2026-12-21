@@ -1,7 +1,7 @@
 // src/app/api/marketplace/paystack/banks/route.controller.ts
 //
 // Controller for GET /api/marketplace/paystack/banks. See
-// services/marketplace/payment/list-banks.ts.
+// src/services/marketplace/payment/list-banks.ts.
 
 import { NextResponse } from "next/server";
 import { runController, requireSession } from "@/lib/marketplace-controller-helpers";

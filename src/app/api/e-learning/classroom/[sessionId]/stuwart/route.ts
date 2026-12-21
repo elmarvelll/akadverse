@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { badRequest, ServiceError } from "@/lib/service-error";
 import { requireStewartStudent, boundedStewartRequest, stewartErrorResponse } from "@/app/api/e-learning/stewart/shared";
 import { classroomHistory, askClassroomStuwart } from "@/services/e-learning/classroom/stuwart";
-import { enforceRateLimit } from "@/services/e-learning/student/stewart/rate-limit";
+import { enforceRateLimit } from "@/services/e-learning/stuwart/rate-limit";
 import { AiServiceError } from "@/services/e-learning/ai-ingest/client";
 export const runtime = "nodejs";
 export const maxDuration = 180;

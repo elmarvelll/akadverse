@@ -1,7 +1,7 @@
 // .../admin/businesses/[businessId]/route.controller.ts
 //
 // Controller for GET .../businesses/[businessId]. See
-// services/marketplace/admin/get-business-detail-for-admin.ts.
+// src/services/marketplace/admin/get-business-detail-for-admin.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

@@ -1,7 +1,7 @@
 // src/app/api/marketplace/settings/route.controller.ts
 //
 // Controller for GET /api/marketplace/settings. See
-// services/marketplace/admin/shared/marketplace-settings.ts.
+// src/services/marketplace/admin/shared/marketplace-settings.ts.
 
 import { NextResponse } from "next/server";
 import { runController, requireSession } from "@/lib/marketplace-controller-helpers";

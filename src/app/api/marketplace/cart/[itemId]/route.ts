@@ -6,7 +6,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { updateCartItem, removeCartItem } from "./route.controller";
+import { updateCartItem, removeCartItem } from "@/app/api/marketplace/cart/[itemId]/route.controller";
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ itemId: string }> }) {
   const { itemId } = await params;

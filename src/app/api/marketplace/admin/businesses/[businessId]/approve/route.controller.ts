@@ -1,7 +1,7 @@
 // .../admin/businesses/[businessId]/approve/route.controller.ts
 //
 // Controller for POST .../approve. See
-// services/marketplace/admin/approve-business.ts.
+// src/services/marketplace/admin/approve-business.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

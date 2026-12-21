@@ -1,7 +1,7 @@
 // src/app/api/marketplace/admin/notifications/route.controller.ts
 //
 // Controller for GET /api/marketplace/admin/notifications. See
-// services/marketplace/notifications/notification.service.ts.
+// src/services/marketplace/notifications/notification.service.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

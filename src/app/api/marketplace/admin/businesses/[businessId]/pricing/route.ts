@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/marketplace-admin";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/database/prisma";
 import { badRequest } from "@/lib/service-error";
 import { moneyKobo } from "@/services/marketplace/pricing/business-pricing";
 import { lockRosterOperation } from "@/services/marketplace/delivery-roster/roster-capacity";

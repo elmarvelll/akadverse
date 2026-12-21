@@ -2,7 +2,7 @@
 //
 // Runs hourly (see vercel.json). Emails deliverers whose pickup OTP is
 // expiring within the next few hours and hasn't been confirmed yet. Thin
-// route — see services/marketplace/delivery/send-pickup-deadline-reminders.ts.
+// route — see src/services/marketplace/delivery/send-pickup-deadline-reminders.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { requireCronSecret } from "@/lib/cron-auth";

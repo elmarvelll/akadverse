@@ -1,7 +1,7 @@
 // src/app/api/marketplace/admin/dropoffs/route.controller.ts
 //
 // Controller for GET .../admin/dropoffs. See
-// services/marketplace/delivery/list-pending-dropoffs.ts.
+// src/services/marketplace/delivery/list-pending-dropoffs.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

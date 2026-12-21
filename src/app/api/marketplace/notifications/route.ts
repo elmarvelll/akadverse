@@ -5,7 +5,7 @@
 // only carries NEW events from the moment it connects). Thin route — see
 // ./route.controller.ts.
 
-import { listMarketplaceNotifications } from "./route.controller";
+import { listMarketplaceNotifications } from "@/app/api/marketplace/notifications/route.controller";
 
 export async function GET() {
   return listMarketplaceNotifications();

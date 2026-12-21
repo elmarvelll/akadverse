@@ -1,7 +1,7 @@
 // Marketplace-only access checks. Keep AkadVerse's session/cookies and academic access unchanged.
 import { getServerSession, type Session } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { authOptions } from "@/auth";
+import { prisma } from "@/lib/database/prisma";
 import { forbidden } from "@/lib/service-error";
 
 export async function getActiveSession(): Promise<Session | null> {

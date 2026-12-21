@@ -5,7 +5,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { pauseVendorHandler, unpauseVendorHandler } from "./route.controller";
+import { pauseVendorHandler, unpauseVendorHandler } from "@/app/api/marketplace/vendor/[id]/pause/route.controller";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

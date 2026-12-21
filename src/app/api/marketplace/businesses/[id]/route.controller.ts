@@ -1,7 +1,7 @@
 // src/app/api/marketplace/businesses/[id]/route.controller.ts
 //
 // Controller for GET/PATCH /api/marketplace/businesses/[id]. See
-// services/marketplace/business/{get-business-detail,update-business}.ts.
+// src/services/marketplace/business/{get-business-detail,update-business}.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody, requireSessionUserId } from "@/lib/marketplace-controller-helpers";

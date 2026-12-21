@@ -1,7 +1,7 @@
 // .../admin/vendor-delivery/roster/route.controller.ts
 //
 // Controller for GET/POST .../vendor-delivery/roster?date=YYYY-MM-DD. See
-// services/marketplace/admin/roster/manage-roster.ts.
+// src/services/marketplace/admin/roster/manage-roster.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

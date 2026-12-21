@@ -1,7 +1,7 @@
 // .../admin/vendor-delivery/bookings/route.controller.ts
 //
 // Controller for GET .../vendor-delivery/bookings?slotId=&status=&date=&page=&pageSize=.
-// See services/marketplace/admin/vendor-delivery/list-vendor-bookings.ts.
+// See src/services/marketplace/admin/vendor-delivery/list-vendor-bookings.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

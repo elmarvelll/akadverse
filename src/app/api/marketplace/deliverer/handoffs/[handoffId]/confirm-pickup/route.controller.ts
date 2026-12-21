@@ -1,12 +1,12 @@
 // .../deliverer/handoffs/[handoffId]/confirm-pickup/route.controller.ts
 //
 // Controller for POST .../confirm-pickup. See
-// services/marketplace/delivery/confirm-pickup.ts.
+// src/services/marketplace/delivery/confirm-pickup.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
 import { badRequest } from "@/lib/service-error";
-import { requireDelivererId } from "../../../shared/require-deliverer";
+import { requireDelivererId } from "@/app/api/marketplace/deliverer/shared/require-deliverer";
 import { confirmPickup as confirmPickupAction } from "@/services/marketplace/delivery/confirm-pickup";
 
 export async function confirmPickup(handoffId: string, request: NextRequest): Promise<NextResponse> {

@@ -2,7 +2,7 @@
 //
 // Controller for POST .../ready — vendor marks an order ready for pickup
 // (no accept/reject step exists for vendor — spec §6). See
-// services/marketplace/vendor/order/mark-vendor-order-ready.ts.
+// src/services/marketplace/vendor/order/mark-vendor-order-ready.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

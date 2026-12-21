@@ -2,7 +2,7 @@
 //
 // Releases (or finalizes, if they were actually paid) checkouts whose stock
 // reservation has expired. Thin route — see
-// services/marketplace/checkout/run-checkout-reconcile-sweep.ts. NOT in
+// src/services/marketplace/checkout/run-checkout-reconcile-sweep.ts. NOT in
 // vercel.json (the project's plan only carries daily crons): the same sweep
 // also runs opportunistically after checkout requests. Point any scheduler
 // at this URL with `Authorization: Bearer $CRON_SECRET` to run it on a clock

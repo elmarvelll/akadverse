@@ -1,7 +1,7 @@
 // src/app/api/marketplace/paystack/resolve-account/route.controller.ts
 //
 // Controller for GET /api/marketplace/paystack/resolve-account. See
-// services/marketplace/payment/resolve-account.ts.
+// src/services/marketplace/payment/resolve-account.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, requireSession } from "@/lib/marketplace-controller-helpers";

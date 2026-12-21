@@ -1,7 +1,7 @@
 // .../vendor/[id]/route.controller.ts
 //
 // Controller for GET .../vendor/[id] — the public storefront. See
-// services/marketplace/vendor/get-vendor-storefront.ts.
+// src/services/marketplace/vendor/get-vendor-storefront.ts.
 
 import { NextResponse } from "next/server";
 import { runController, requireSession } from "@/lib/marketplace-controller-helpers";

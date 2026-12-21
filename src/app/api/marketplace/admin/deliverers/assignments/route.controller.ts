@@ -1,7 +1,7 @@
 // src/app/api/marketplace/admin/deliverers/assignments/route.controller.ts
 //
 // Controller for GET .../admin/deliverers/assignments. See
-// services/marketplace/delivery/list-deliverer-assignments.ts.
+// src/services/marketplace/delivery/list-deliverer-assignments.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

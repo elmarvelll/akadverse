@@ -1,7 +1,7 @@
 // src/app/api/marketplace/businesses/[id]/products/route.controller.ts
 //
 // Controller for GET/POST .../businesses/[id]/products. See
-// services/marketplace/product/{list-business-products,create-product}.ts.
+// src/services/marketplace/product/{list-business-products,create-product}.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

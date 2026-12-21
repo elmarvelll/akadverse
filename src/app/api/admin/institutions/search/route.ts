@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { runController } from "@/lib/controller-helpers";
 import { requireInstitutionAdmin } from "@/services/institutions/admin";
 import { searchDirectory } from "@/services/institutions/directory";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/database/prisma";
 export async function GET(request: Request) {
   return runController(async () => {
     await requireInstitutionAdmin();

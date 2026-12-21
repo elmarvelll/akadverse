@@ -4,7 +4,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { listPopularVendorItems } from "./route.controller";
+import { listPopularVendorItems } from "@/app/api/marketplace/vendor/popular-items/route.controller";
 
 export async function GET(request: NextRequest) {
   return listPopularVendorItems(request);

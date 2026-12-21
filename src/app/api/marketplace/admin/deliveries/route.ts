@@ -5,7 +5,7 @@
 // ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { assignDelivery } from "./route.controller";
+import { assignDelivery } from "@/app/api/marketplace/admin/deliveries/route.controller";
 
 export async function POST(request: NextRequest) {
   return assignDelivery(request);

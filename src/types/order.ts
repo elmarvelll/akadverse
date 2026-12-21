@@ -1,9 +1,9 @@
 // src/types/order.ts
 //
 // Shared shapes for the business dashboard's Orders tab
-// (src/app/studashboard/marketplace/business/[id]/orders/page.tsx) and
+// (src/features/marketplace/business/[id]/orders/views/PageView.tsx) and
 // GET /api/marketplace/businesses/[id]/orders — see
-// docs/marketplace/systems/seller-order-system.md.
+// documentation/features/marketplace/systems/seller-order-system.md.
 
 import type { SellerOrderSection } from "@/services/marketplace/order/seller-order-sections.service";
 
@@ -30,8 +30,8 @@ export interface BusinessOrderSummary {
   deliveryWindowEnd: string | null;
   sellerMarkedReadyAt: string | null;
   // Seller -> Coordinator OTP handoff — see
-  // services/marketplace/order/initiate-order-dropoff.ts and
-  // services/marketplace/delivery/confirm-seller-dropoff.ts. dropoffOtp is
+  // src/services/marketplace/order/initiate-order-dropoff.ts and
+  // src/services/marketplace/delivery/confirm-seller-dropoff.ts. dropoffOtp is
   // only ever non-null for the seller who owns this order, between
   // requesting the handoff and the coordinator verifying it.
   dropoffOtp: string | null;
@@ -39,7 +39,7 @@ export interface BusinessOrderSummary {
   sellerDroppedOffAt: string | null;
   coordinatorReceivedAt: string | null;
   // "Ready and dropped at the drop-off point 15 hours before the start of
-  // the new day" — see services/marketplace/delivery/dropoff-deadline.service.ts. Shown so a seller in
+  // the new day" — see src/services/marketplace/delivery/dropoff-deadline.service.ts. Shown so a seller in
   // Accepted/Processing can see their deadline before they miss it.
   dropoffDeadline: string | null;
   missedDropoffDeadline: boolean;

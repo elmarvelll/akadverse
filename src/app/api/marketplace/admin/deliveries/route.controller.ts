@@ -1,7 +1,7 @@
 // src/app/api/marketplace/admin/deliveries/route.controller.ts
 //
 // Controller for POST /api/marketplace/admin/deliveries. See
-// services/marketplace/delivery/assign-delivery.ts.
+// src/services/marketplace/delivery/assign-delivery.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { badRequest } from "@/lib/service-error";
-import { elearningDb } from "@/lib/db/elearning";
-import { attachmentContext } from "@/services/e-learning/student/stewart/attachment-context";
-import { explainStewart } from "@/services/e-learning/student/stewart/explain";
-import { completeMessage, conversationSummary, failMessage, isRequestId, jsonMetadata, messageMetadata, ownedConversation, reserveMessage, validQuestion } from "@/services/e-learning/student/stewart/conversations";
-import { stewartTiming } from "@/services/e-learning/student/stewart/timing";
-import { enforceRateLimit } from "@/services/e-learning/student/stewart/rate-limit";
-import { boundedStewartRequest, requireStewartStudent, stewartErrorResponse } from "../../../shared";
+import { elearningDb } from "@/lib/database/elearning";
+import { attachmentContext } from "@/services/e-learning/stuwart/attachment-context";
+import { explainStewart } from "@/services/e-learning/stuwart/explain";
+import { completeMessage, conversationSummary, failMessage, isRequestId, jsonMetadata, messageMetadata, ownedConversation, reserveMessage, validQuestion } from "@/services/e-learning/stuwart/conversations";
+import { stewartTiming } from "@/services/e-learning/stuwart/timing";
+import { enforceRateLimit } from "@/services/e-learning/stuwart/rate-limit";
+import { boundedStewartRequest, requireStewartStudent, stewartErrorResponse } from "@/app/api/e-learning/stewart/shared";
 export const maxDuration = 240;
 export async function POST(req: Request, context: { params: Promise<{ id: string }> }) {
   const referenceId = crypto.randomUUID();

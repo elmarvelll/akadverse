@@ -1,7 +1,7 @@
 // .../admin/reports/[reportId]/review/route.controller.ts
 //
 // Controller for POST .../review. See
-// services/marketplace/admin/review-report.ts.
+// src/services/marketplace/admin/review-report.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

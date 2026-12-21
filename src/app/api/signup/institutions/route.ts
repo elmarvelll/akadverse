@@ -1,25 +1,19 @@
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/controller-helpers";
-import { prisma } from "@/lib/prisma";
-import { badRequest } from "@/lib/service-error";
-import { registrationInstitution } from "@/services/institutions/access";
+import { institutionRole } from "@/services/institutions/policy";
+import { getCachedInstitutionConfiguration, getCachedInstitutionListPage } from "@/lib/cache/institutions/server";
+
 export async function GET(request: Request) {
   return runController(async () => {
-    const url = new URL(request.url);
-    const id = url.searchParams.get("id");
+    const params = new URL(request.url).searchParams;
+    const id = params.get("id");
+    const headers = { "Cache-Control": "no-store" };
     if (id) {
-      const { domain, academicAvailable } = await registrationInstitution(id, url.searchParams.get("role"));
-      return NextResponse.json({ domain, academicAvailable }, { headers: { "Cache-Control": "no-store" } });
+      const configuration = await getCachedInstitutionConfiguration(id);
+      // Compatibility for older callers; current clients resolve all role domains locally.
+      const role = params.has("role") ? institutionRole(params.get("role")) : null;
+      return NextResponse.json({ ...configuration, ...(role ? { domain: configuration.roleDomains[role] ?? configuration.defaultDomain } : {}) }, { headers });
     }
-    const q = url.searchParams.get("q")?.trim() ?? "";
-    if (q.length > 100) throw badRequest("Search is too long.");
-    const page = Number(url.searchParams.get("page") ?? 1);
-    if (!Number.isSafeInteger(page) || page < 1 || page > 1000) throw badRequest("Invalid institution page.");
-    const rows = await prisma.institution.findMany({
-      where: { isApproved: true, isActive: true, ...(q ? { name: { contains: q, mode: "insensitive" } } : {}) },
-      orderBy: [{ name: "asc" }, { id: "asc" }], skip: (page - 1) * 50, take: 51,
-      select: { id: true, name: true, country: true },
-    });
-    return NextResponse.json({ institutions: rows.slice(0, 50), hasMore: rows.length > 50 }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(await getCachedInstitutionListPage(Number(params.get("page") ?? 1)), { headers });
   });
 }

@@ -4,7 +4,7 @@
 // see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { listAllFines } from "./route.controller";
+import { listAllFines } from "@/app/api/marketplace/admin/fines/route.controller";
 
 export async function GET(request: NextRequest) {
   return listAllFines(request);

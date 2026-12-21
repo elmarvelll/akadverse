@@ -5,7 +5,7 @@
 // operational info a seller or deliverer needs to see, not an admin
 // secret. Thin route — see ./route.controller.ts.
 
-import { getSettings } from "./route.controller";
+import { getSettings } from "@/app/api/marketplace/settings/route.controller";
 
 export async function GET() {
   return getSettings();

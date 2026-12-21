@@ -1,7 +1,7 @@
 // .../admin/businesses/[businessId]/unblock/route.controller.ts
 //
 // Controller for POST .../unblock. See
-// services/marketplace/admin/unblock-business.ts.
+// src/services/marketplace/admin/unblock-business.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

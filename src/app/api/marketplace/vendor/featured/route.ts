@@ -3,7 +3,7 @@
 // GET -> "School Vendors" for the homepage/Explore page. Thin route — see
 // ./route.controller.ts.
 
-import { listFeaturedVendors } from "./route.controller";
+import { listFeaturedVendors } from "@/app/api/marketplace/vendor/featured/route.controller";
 
 export async function GET() {
   return listFeaturedVendors();

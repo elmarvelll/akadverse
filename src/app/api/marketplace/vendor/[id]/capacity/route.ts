@@ -7,7 +7,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { deleteCapacityOverride, getCapacity, putCapacity } from "./route.controller";
+import { deleteCapacityOverride, getCapacity, putCapacity } from "@/app/api/marketplace/vendor/[id]/capacity/route.controller";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

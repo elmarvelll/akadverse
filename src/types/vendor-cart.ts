@@ -5,7 +5,7 @@
 // from CartLineItem (src/types/cart.ts) even though both read the same
 // table, since a vendor line can be a Side (no product at all) and the
 // Business cart deliberately never sees vendor lines (see
-// docs/marketplace/decisions/vendor-extends-business.md).
+// documentation/features/marketplace/decisions/vendor-extends-business.md).
 
 export interface VendorCartLineItem {
   id: string;
@@ -24,6 +24,6 @@ export interface VendorCartLineItem {
   stock: number | null;
   image: string | null;
   // Data-driven service-fee exemption (spec: never hardcode "Fries" —
-  // see services/marketplace/vendor-checkout/calculate-vendor-checkout-summary.ts).
+  // see src/services/marketplace/vendor-checkout/calculate-vendor-checkout-summary.ts).
   serviceFeeExempt: boolean;
 }

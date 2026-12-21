@@ -1,7 +1,7 @@
 // src/app/api/marketplace/businesses/featured/route.controller.ts
 //
 // Controller for GET /api/marketplace/businesses/featured. See
-// services/marketplace/business/get-featured-businesses.ts.
+// src/services/marketplace/business/get-featured-businesses.ts.
 
 import { NextResponse } from "next/server";
 import { runController, requireSessionUserId } from "@/lib/marketplace-controller-helpers";

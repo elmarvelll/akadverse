@@ -2,7 +2,7 @@
 //
 // Controller for POST /api/marketplace/vendor/apply — the footer "Become
 // a Vendor" application form. See
-// services/marketplace/vendor/create-vendor-application.ts.
+// src/services/marketplace/vendor/create-vendor-application.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody, requireSessionUserId } from "@/lib/marketplace-controller-helpers";

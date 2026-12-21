@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "./components/dropdown.css";
+@import "../components/dropdown.css";
 
 :root {
   --background: #ffffff;

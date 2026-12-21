@@ -1,0 +1,5 @@
+# Institutional management
+
+Existing functionality covers approved institution discovery, role domains, administrative approval/management, verified membership and academic availability policy. Institution management UI is src/features/institutions/institution-management/components/InstitutionsPanel.tsx, composed by the platform admin academic area at /admin/e-learning. Server code is src/services/institutions. Discovery is public at /api/signup/institutions; administration remains authenticated and isAdmin-gated at existing /api/admin endpoints.
+
+The Core institution/membership/domain models are authoritative. Requested roles and institutional email domains do not independently grant workspace authority. Fresh membership is required for academic access, and legacy workspace availability remains distinct from the tenant-scoped academic extension. Tests are under dev/tests/institutions. Existing native select controls produce two pre-existing lint errors; UI redesign is outside the relocation.

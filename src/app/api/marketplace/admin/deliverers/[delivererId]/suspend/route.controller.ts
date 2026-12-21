@@ -1,7 +1,7 @@
 // .../admin/deliverers/[delivererId]/suspend/route.controller.ts
 //
 // Controller for POST .../suspend. See
-// services/marketplace/deliverer/suspend-deliverer.ts.
+// src/services/marketplace/deliverer/suspend-deliverer.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

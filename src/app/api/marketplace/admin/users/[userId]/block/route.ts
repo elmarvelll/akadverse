@@ -1,5 +1,5 @@
 // POST .../admin/users/[userId]/block { reason } -> admin blocks a user account.
-// See services/marketplace/admin/block-user.ts.
+// See src/services/marketplace/admin/block-user.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

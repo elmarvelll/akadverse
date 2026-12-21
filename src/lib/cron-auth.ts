@@ -1,6 +1,6 @@
 // src/lib/cron-auth.ts
 //
-// Shared guard for every /api/cron/* route (see docs/marketplace/systems/cron-system.md).
+// Shared guard for every /api/cron/* route (see documentation/features/marketplace/systems/cron-system.md).
 // Vercel Cron calls these routes on schedule with an `Authorization: Bearer
 // <CRON_SECRET>` header (configured once in vercel.json + the project's env
 // vars) — this is the only thing standing between these routes and anyone

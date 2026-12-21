@@ -1,7 +1,7 @@
 // src/app/api/marketplace/admin/disputes/route.controller.ts
 //
 // Controller for GET /api/marketplace/admin/disputes. See
-// services/marketplace/admin/list-disputed-orders.ts.
+// src/services/marketplace/admin/list-disputed-orders.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

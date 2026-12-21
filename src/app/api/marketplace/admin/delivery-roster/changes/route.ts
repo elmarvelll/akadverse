@@ -5,7 +5,7 @@
 // 409 when the change affects existing deliveries and the required decision is missing (preview first).
 
 import { NextRequest } from "next/server";
-import { postChange } from "../route.controller";
+import { postChange } from "@/app/api/marketplace/admin/delivery-roster/route.controller";
 
 export async function POST(request: NextRequest) {
   return postChange(request);

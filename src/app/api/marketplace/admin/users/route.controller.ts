@@ -1,7 +1,7 @@
 // src/app/api/marketplace/admin/users/route.controller.ts
 //
 // Controller for GET /api/marketplace/admin/users. See
-// services/marketplace/admin/search-users.ts.
+// src/services/marketplace/admin/search-users.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

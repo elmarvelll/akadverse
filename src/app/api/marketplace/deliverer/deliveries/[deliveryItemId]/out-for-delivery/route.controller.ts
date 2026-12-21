@@ -1,11 +1,11 @@
 // .../deliveries/[deliveryItemId]/out-for-delivery/route.controller.ts
 //
 // Controller for POST .../out-for-delivery. See
-// services/marketplace/delivery/mark-out-for-delivery.ts.
+// src/services/marketplace/delivery/mark-out-for-delivery.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";
-import { requireDelivererId } from "../../../shared/require-deliverer";
+import { requireDelivererId } from "@/app/api/marketplace/deliverer/shared/require-deliverer";
 import { markOutForDelivery as markOutForDeliveryAction } from "@/services/marketplace/delivery/mark-out-for-delivery";
 
 export async function markOutForDelivery(deliveryItemId: string): Promise<NextResponse> {
