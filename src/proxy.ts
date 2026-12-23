@@ -36,7 +36,8 @@ import { getToken } from "next-auth/jwt";
 import { dashboardForRole, academicRoleForPath, workspaceRoleForPath, isAdminWorkspacePath, isAdminApiPath, isInstitutionAdminPath, isMemberWorkspacePage, isAdminRole, adminSessionIsCurrent } from "@/config/dashboard.config";
 
 // Page routes that must stay reachable without being signed in.
-const PUBLIC_PAGE_PATHS = ["/login", "/signup", "/forgot-password"];
+// /onboard: a university asks to join; /set-password: one-time links for new admins (roles plan, phase 3).
+const PUBLIC_PAGE_PATHS = ["/login", "/signup", "/forgot-password", "/onboard", "/set-password"];
 
 // API path prefixes that must stay reachable without being signed in.
 // /api/webhooks is Paystack calling us directly (see
@@ -45,7 +46,7 @@ const PUBLIC_PAGE_PATHS = ["/login", "/signup", "/forgot-password"];
 // Cron calling us on schedule (see vercel.json) — same situation, no
 // session cookie, authenticated instead via a shared secret checked in
 // src/lib/cron-auth.ts.
-const PUBLIC_API_PREFIXES = ["/api/auth", "/api/register", "/api/signup", "/api/password-reset", "/api/webhooks", "/api/cron"];
+const PUBLIC_API_PREFIXES = ["/api/auth", "/api/register", "/api/signup", "/api/password-reset", "/api/webhooks", "/api/cron", "/api/onboarding", "/api/set-password"];
 
 // Admin areas belong to the super_admin and institution_admin roles. The role on
 // the JWT is only a routing gate; server guards recheck the database every time.

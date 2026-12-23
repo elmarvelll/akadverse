@@ -139,6 +139,15 @@ function SignUpForm() {
             </Link>
           </p>
         )}
+
+        {!onOtp && (
+          <p className="akv-faint text-center text-[13px]">
+            Work in your university&apos;s ICT department?{" "}
+            <Link href="/onboard" className="akv-link">
+              Onboard your school on Akadverse
+            </Link>
+          </p>
+        )}
       </div>
     </>
   );

@@ -106,13 +106,22 @@ this first and carry on from **Next**.
   `notYetScoped` lists are gone; a source test limits `academicScopeForUser` to Productivity.
   **Phase 2 is built.**
 
+- Phase 3 (untested): university requests (`/onboard`: email code, form with the directory search,
+  documents to a private bucket, status, fix and resend after a rejection); the super admin's review
+  screen (E-Learning → Requests: checks, approve, reject with a reason, resend the link, 60-second
+  document links); approval creates the school in SETUP plus an institution admin with a one-time
+  48-hour set-password link (`/set-password`); university stages SETUP / STAFF_OPEN / LIVE; module
+  switches for E-Learning, Productivity and Marketplace (super admin's institution editor, audited,
+  checked on the server); workspace cards follow them; sign-up lists and accepts schools by stage.
+  Migration `20261224130000_university_onboarding`.
+
 ## In progress
 
-- Phase 3.
+- Phase 4.
 
 ## Next
 
-- Phase 2 steps 9–17, then phases 3–7, then the browser tests, then one full test run.
+- Phases 4–7, then the browser tests, then one full test run.
 
 ## Decisions made for you
 
@@ -223,7 +232,37 @@ this first and carry on from **Next**.
 - **The old manifest backfill and its guides were deleted** (23 Dec), as you asked; the tests
   that only covered it went with it. `generate-academic-ownership.mjs` stays.
 
+- **Existing schools are LIVE with Productivity on; Marketplace is on only for Covenant** (24 Dec).
+  The migration sets `marketplaceEnabled` for identityKey `NG:covenant university` only. Nothing
+  changes for today's users.
+- **Students with no university keep Productivity and Marketplace** (24 Dec). The switches belong
+  to a school; refusing them would lock out accounts made before memberships. E-Learning needs a
+  school, so their E-Learning card is hidden.
+- **E-Learning "on but not set up" means the school isn't LIVE yet** (24 Dec): the card says "Your
+  school is still setting this up" and the server still refuses until the workspace is ready.
+- **Request codes go through the email outbox and are delivered at once** (24 Dec), so a failed
+  send is retried. Codes are never in the subject.
+- **A rejected requester reopens the request by confirming their email again** (24 Dec), with a
+  fresh code, instead of a separate link. They see the reason, fix it and send it again.
+- **Approving a school that's already here (Covenant) keeps its stage and switches** (24 Dec), so
+  its users keep working. A new school starts in SETUP with E-Learning and Productivity on and
+  Marketplace off.
+- **The set-password link is returned to the reviewer only outside production** (24 Dec), for
+  local testing. In production it is only in the email.
+- **The staff ID file is deleted after either decision** (24 Dec); the letter and NUC licence stay
+  for the record.
+- **The admin login must not be any school's address** (24 Dec): the directory domains, every
+  institution's domains and every role domain, including subdomains.
+- **Sign-up stages** (24 Dec): SETUP accepts nobody; STAFF_OPEN accepts DAPU, lecturers and HODs;
+  LIVE accepts everyone. The list shows students only LIVE schools and staff STAFF_OPEN and LIVE
+  ones; sign-up start, verify and Google/Microsoft context refuse the wrong stage on the server.
+- **Requester session is a signed, 2-hour, httpOnly cookie naming the request** (24 Dec). Uploads
+  and submission read the request from it, never from the browser's body.
+
 ## Problems
+
+- The Marketplace switch is checked in `getActiveSession` and `requireStudent`, but has no test of
+  its own yet (they need a signed-in session); covered by the browser tests later.
 
 - `learning-ai/plans.ts` logs a course offering's ID in `AiCallLog.courseId`. The ownership
   map accepts either a course or an offering there, so it gets the right school. Not changed:

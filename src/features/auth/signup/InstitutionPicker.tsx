@@ -21,6 +21,7 @@ export default function InstitutionPicker({ role, onChange, onLoadingChange }: {
   const [listAttempt, setListAttempt] = useState(0);
   const [configurationAttempt, setConfigurationAttempt] = useState(0);
 
+  const audience = role === "student" ? "student" : "staff";
   useEffect(() => {
     const controller = new AbortController();
     async function loadInstitutions() {
@@ -28,7 +29,7 @@ export default function InstitutionPicker({ role, onChange, onLoadingChange }: {
         const approved = new Map<string, ApprovedInstitution>();
         for (let page = 1; page <= 1000; page++) {
           const { data } = await api.get<{ institutions: ApprovedInstitution[]; hasMore?: boolean }>("/signup/institutions", {
-            params: { page }, signal: controller.signal, timeout: 10000,
+            params: { page, audience }, signal: controller.signal, timeout: 10000,
           });
           if (controller.signal.aborted) return;
           for (const institution of data.institutions) approved.set(institution.id, institution);
@@ -41,7 +42,7 @@ export default function InstitutionPicker({ role, onChange, onLoadingChange }: {
     }
     void loadInstitutions();
     return () => controller.abort();
-  }, [listAttempt]);
+  }, [listAttempt, audience]);
 
   useEffect(() => {
     if (!id) { onLoadingChange(false); return; }

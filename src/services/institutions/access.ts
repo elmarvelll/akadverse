@@ -1,12 +1,17 @@
 import { prisma } from "@/lib/database/prisma";
 import { badRequest, forbidden } from "@/lib/service-error";
-import { assertAcademicMembership, effectiveDomain, institutionRole } from "@/services/institutions/policy";
+import { assertAcademicMembership, effectiveDomain, institutionRole, stageAcceptsRole } from "@/services/institutions/policy";
 
 export async function registrationInstitution(id: unknown, role: unknown) {
   const selectedRole = institutionRole(role);
   if (typeof id !== "string" || !id || id.length > 100) throw badRequest("Select an approved institution.");
   const institution = await prisma.institution.findUnique({ where: { id }, include: { roleDomains: true } });
   if (!institution?.isApproved || !institution.isActive) throw forbidden("This institution is not accepting registrations.");
+  if (!stageAcceptsRole(institution.stage, selectedRole)) {
+    throw forbidden(selectedRole === "student"
+      ? "Your school is still setting up Akadverse. Student sign-up opens once it is ready."
+      : "Your school is still setting up Akadverse. Staff sign-up opens once the school's admin opens it.");
+  }
   return { institution, role: selectedRole, domain: effectiveDomain(institution, selectedRole), academicAvailable: institution.elearningEnabled === true };
 }
 

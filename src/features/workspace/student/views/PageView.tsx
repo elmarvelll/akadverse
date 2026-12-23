@@ -22,10 +22,13 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { Zap, BookOpen, ShoppingBag, Loader2 } from "lucide-react";
 import DashboardNavbar from "@/features/workspace/shared/components/student/DashboardNavbar";
+import api from "@/lib/http/axios";
+import type { ModuleState, WorkspaceModules } from "@/services/institutions/modules";
 
 const workspaces = [
   {
     id: 1,
+    module: "productivity" as const,
     title: "Productivity Layer",
     description: "Plan your day, allocate time to tasks, manage your schedule, and build habits.",
     icon: Zap,
@@ -35,6 +38,7 @@ const workspaces = [
   },
   {
     id: 3,
+    module: "marketplace" as const,
     title: "Marketplace",
     description: "Buy, sell, and hire within your campus community — browse products, list your own, and manage orders.",
     icon: ShoppingBag,
@@ -44,6 +48,7 @@ const workspaces = [
   },
   {
     id: 4,
+    module: "elearning" as const,
     title: "E-Learning",
     description: "Access courses, learning materials, and track academic progress. Includes learning dashboard, my courses, and learning resources.",
     icon: BookOpen,
@@ -77,6 +82,18 @@ const Page = () => {
   // of the server HTML and can't mismatch (facultydashboard does the same).
   const timeOfDay = getTimeOfDayGreeting();
   const { user, isAuthenticated, isLoading } = useAuth();
+  // Module switches per university (roles plan, phase 3). Until they load,
+  // every card shows as before; the server refuses switched-off modules anyway.
+  const [modules, setModules] = useState<WorkspaceModules | null>(null);
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let active = true;
+    api.get<WorkspaceModules>("/workspace/modules", { timeout: 10000 })
+      .then(({ data }) => { if (active) setModules(data); })
+      .catch(() => { /* keep the default cards; each module checks its own switch */ });
+    return () => { active = false; };
+  }, [isAuthenticated]);
+  const stateOf = (module: keyof WorkspaceModules): ModuleState => modules?.[module] ?? "ready";
 
   useEffect(() => {
     // Defensive fallback only: src/proxy.ts already blocks unauthenticated
@@ -116,8 +133,24 @@ const Page = () => {
         {/* Workspace Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
           {workspaces
+            .filter((workspace) => stateOf(workspace.module) !== "off")
             .map((workspace) => {
             const Icon = workspace.icon;
+            if (stateOf(workspace.module) === "setting-up") {
+              return (
+                <div
+                  key={workspace.id}
+                  aria-disabled="true"
+                  className="relative overflow-hidden p-6 sm:p-8 min-h-[240px] sm:min-h-[260px] rounded-[20px] border border-dashed border-gray-200 bg-gray-50"
+                >
+                  <div className="w-14 h-14 bg-gray-100 text-gray-400 rounded-xl flex items-center justify-center mb-6">
+                    <Icon size={31} className="text-gray-400" />
+                  </div>
+                  <h3 className="text-2xl font-semibold text-gray-700 mb-3">{workspace.title}</h3>
+                  <p className="text-md text-gray-500 leading-relaxed">Your school is still setting this up. You&apos;ll be able to open it once your school is ready.</p>
+                </div>
+              );
+            }
             return (
               <button
                 type="button"

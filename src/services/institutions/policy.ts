@@ -47,3 +47,20 @@ export function assertAcademicMembership(membership: {
     throw forbidden("Your institution's academic workspace is not available. Contact your administrator.");
   }
 }
+
+/**
+ * Which university stages accept sign-ups for a role. A school being set up
+ * (SETUP) accepts nobody; staff can join once the admin opens staff sign-up
+ * (STAFF_OPEN); students only once the school is LIVE.
+ */
+export type SignupAudience = "student" | "staff";
+export const SIGNUP_STAGES: Record<SignupAudience, readonly ("SETUP" | "STAFF_OPEN" | "LIVE")[]> = {
+  student: ["LIVE"],
+  staff: ["STAFF_OPEN", "LIVE"],
+};
+export function signupAudience(role: InstitutionRole): SignupAudience {
+  return role === "student" ? "student" : "staff";
+}
+export function stageAcceptsRole(stage: string | null | undefined, role: InstitutionRole) {
+  return (SIGNUP_STAGES[signupAudience(role)] as readonly string[]).includes(stage ?? "");
+}

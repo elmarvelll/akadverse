@@ -28,6 +28,7 @@ enum Role {
 
 model User {
   institutionMembership InstitutionMembership?
+  accountLinkTokens AccountLinkToken[]
   buddyListings BuddyListing[]
   buddyApplications BuddyApplication[]
   id                        String                  @id @default(uuid())
@@ -2035,13 +2036,93 @@ model Institution {
   approvedByUserId   String?
   // Feature availability is independent of approval. Enable only after academic setup.
   elearningEnabled   Boolean                 @default(false)
+  // Module switches (roles plan, phase 3). Off hides the module and its data; nothing is deleted.
+  productivityEnabled Boolean                @default(true)
+  // Marketplace isn't separated by university yet, so it starts on for Covenant only (the migration).
+  marketplaceEnabled Boolean                 @default(false)
+  // Where the school is in onboarding. Schools that were here before onboarding existed are LIVE.
+  stage              InstitutionStage        @default(LIVE)
   roleDomains        InstitutionRoleDomain[]
+  requests           InstitutionRequest[]
   memberships        InstitutionMembership[]
   buddyListings      BuddyListing[]
   createdAt          DateTime                @default(now())
   updatedAt          DateTime                @updatedAt
 
   @@index([isApproved, isActive, name])
+}
+
+// SETUP: approved, the institution admin works through the checklist. STAFF_OPEN: lecturers and DAPU can sign
+// up. LIVE: students can sign up too.
+enum InstitutionStage {
+  SETUP
+  STAFF_OPEN
+  LIVE
+}
+
+// DRAFT until the email code is confirmed and the form is sent; REJECTED requests can be fixed and sent again.
+enum InstitutionRequestStatus {
+  DRAFT
+  REQUESTED
+  REJECTED
+  APPROVED
+}
+
+// A university's request to join (roles plan, HOW A UNIVERSITY JOINS). No account exists until a super admin
+// approves it. Documents live in a private bucket; only super admins open them, through short-lived links.
+model InstitutionRequest {
+  id              String                   @id @default(cuid())
+  status          InstitutionRequestStatus @default(DRAFT)
+  // The future institution admin's login email: confirmed with a code, never a school address.
+  email           String                   @unique
+  emailVerifiedAt DateTime?
+  otpHash         String?
+  otpExpiresAt    DateTime?
+  otpAttempts     Int                      @default(0)
+  otpLastSentAt   DateTime?
+  codesIssued     Int                      @default(0)
+  fullName        String                   @default("")
+  jobTitle        String                   @default("")
+  phone           String                   @default("")
+  staffId         String                   @default("")
+  // The university, from the directory (never typed in).
+  directoryKey    String?
+  universityName  String?
+  isPrivate       Boolean                  @default(false)
+  letterPath      String?
+  // Deleted after the decision.
+  staffIdPath     String?
+  nucLicencePath  String?
+  // What the reviewer ticked: { phoned, letter, staffId, nucLicence, notSchoolEmail }.
+  checks          Json?
+  decisionReason  String?                  @db.Text
+  reviewedById    String?
+  reviewedAt      DateTime?
+  submittedAt     DateTime?
+  submissions     Int                      @default(0)
+  institutionId   String?
+  institution     Institution?             @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  adminUserId     String?
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  @@index([status, submittedAt])
+}
+
+// One-time account links: "set your password" for a new institution admin, and admin invites. Only a hash of the
+// token is stored; a link works once and expires (48 hours).
+model AccountLinkToken {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique
+  purpose     String
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, usedAt])
 }
 
 model InstitutionRoleDomain {

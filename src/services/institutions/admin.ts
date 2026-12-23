@@ -3,6 +3,7 @@ import { prisma } from "@/lib/database/prisma";
 import { badRequest, conflict, forbidden, notFound } from "@/lib/service-error";
 import { directoryDataset, safeWebsite } from "@/services/institutions/directory";
 import { institutionRole, normalizeDomain } from "@/services/institutions/policy";
+import { recordAudit } from "@/services/audit/record-audit";
 
 // Approved institutions per page in the admin grid (matches the directory's DIRECTORY_PAGE_SIZE).
 export const INSTITUTIONS_PAGE_SIZE = 12;
@@ -47,7 +48,7 @@ export async function listInstitutions(query: string, page: number) {
   return { institutions, filteredTotal, page, pageSize: INSTITUTIONS_PAGE_SIZE, stats: { total, active, suspended: total - active, domains } };
 }
 
-export async function updateInstitution(id: string, body: Record<string, unknown>) {
+export async function updateInstitution(id: string, body: Record<string, unknown>, actorId?: string) {
   if (!body || typeof body !== "object" || Array.isArray(body)) throw badRequest("Invalid request body.");
   if (!await prisma.institution.findUnique({ where: { id }, select: { id: true } })) throw notFound("Institution not found.");
   if (body.action === "domain") {
@@ -64,6 +65,21 @@ export async function updateInstitution(id: string, body: Record<string, unknown
     const website = body.website === "" || body.website === null ? null : safeWebsite(body.website);
     if (body.website && !website) throw badRequest("Enter a valid official website.");
     await prisma.institution.update({ where: { id }, data: { name, defaultDomain: normalizeDomain(body.defaultDomain), website } });
+  } else if (body.action === "modules") {
+    // Module switches (roles plan, phase 3). Off hides the module and refuses its pages and APIs; nothing is deleted.
+    const data: { elearningEnabled?: boolean; productivityEnabled?: boolean; marketplaceEnabled?: boolean } = {};
+    for (const key of ["elearningEnabled", "productivityEnabled", "marketplaceEnabled"] as const) {
+      if (body[key] !== undefined) {
+        if (typeof body[key] !== "boolean") throw badRequest("Turn each module on or off.");
+        data[key] = body[key] as boolean;
+      }
+    }
+    if (!Object.keys(data).length) throw badRequest("Choose a module to turn on or off.");
+    await prisma.$transaction(async tx => {
+      const before = await tx.institution.findUniqueOrThrow({ where: { id }, select: { elearningEnabled: true, productivityEnabled: true, marketplaceEnabled: true } });
+      await tx.institution.update({ where: { id }, data });
+      if (actorId) await recordAudit(tx, { actorId, actorRole: "super_admin", institutionId: id, action: "INSTITUTION_MODULES_CHANGED", targetType: "Institution", targetId: id, before, after: { ...before, ...data } });
+    });
   } else if (body.action === "status" && typeof body.isActive === "boolean") {
     await prisma.institution.update({ where: { id }, data: { isActive: body.isActive } });
   } else throw badRequest("Invalid institution update.");

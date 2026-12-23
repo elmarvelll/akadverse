@@ -41,11 +41,14 @@ export function createTestInstitution(tag: string, label: string, overrides: Par
 
 /**
  * Deletes what a test file created under `tag`: users whose email contains it or who belong to one of its institutions
- * (their memberships and notifications go with them), pending sign-ups, role-domain overrides and the institutions.
+ * (their memberships and notifications go with them), university requests, pending sign-ups, role-domain overrides and
+ * the institutions.
  */
 export async function removeTestData(tag: string) {
   const institutions = await prisma.institution.findMany({ where: { identityKey: { contains: tag } }, select: { id: true } });
   const institutionIds = institutions.map((institution) => institution.id);
+  // University requests point at their institution (Restrict), so they go first.
+  await prisma.institutionRequest.deleteMany({ where: { OR: [{ email: { contains: tag } }, { institutionId: { in: institutionIds } }] } });
   await prisma.user.deleteMany({
     where: { OR: [{ email: { contains: tag } }, { institutionMembership: { institutionId: { in: institutionIds } } }] },
   });

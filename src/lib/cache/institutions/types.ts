@@ -8,6 +8,8 @@ export interface InstitutionConfiguration {
   defaultDomain: string;
   roleDomains: Partial<Record<AccountTypeRole, string>>;
   academicAvailable: boolean;
+  /** SETUP, STAFF_OPEN or LIVE. Sign-up start checks the stage on the server. */
+  stage?: string;
 }
 export interface AcademicSignupOptions {
   colleges: { id: string; code: string; name: string }[];

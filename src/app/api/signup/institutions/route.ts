@@ -14,6 +14,8 @@ export async function GET(request: Request) {
       const role = params.has("role") ? institutionRole(params.get("role")) : null;
       return NextResponse.json({ ...configuration, ...(role ? { domain: configuration.roleDomains[role] ?? configuration.defaultDomain } : {}) }, { headers });
     }
-    return NextResponse.json(await getCachedInstitutionListPage(Number(params.get("page") ?? 1)), { headers });
+    // Students see LIVE schools only; staff also see schools whose staff sign-up is open.
+    const audience = params.get("audience") === "staff" ? "staff" : "student";
+    return NextResponse.json(await getCachedInstitutionListPage(Number(params.get("page") ?? 1), audience), { headers });
   });
 }
