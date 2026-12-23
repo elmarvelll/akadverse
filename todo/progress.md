@@ -31,14 +31,18 @@ this first and carry on from **Next**.
   E-Learning client), Buddy listings take the creator's school, check tests, `--workspace`,
   the staging guide in `docs/deployment.md`, old manifest backfill deleted.
 
+- Phase 2 step 4: `institutionId` required on the 33 academic models (patch
+  `20261224_academic_owner_required.sql` + undo), `--ready` / `--not-ready`, local dev
+  database updated (preview showed 0 records, so nothing to fill).
+
 ## In progress
 
-- Phase 2 step 4: make `institutionId` required for academic models, `isReady` only when
-  nothing is unowned.
+- Phase 2 step 5: foundation (`requireAcademicContext`, `systemAcademicDatabase`, not-found
+  mapping, AI models in the scoped client, transaction test, lint rule with shrinking list).
 
 ## Next
 
-- Phase 2 steps 5–17, then phases 3–7, then the browser tests.
+- Phase 2 steps 6–17, then phases 3–7, then the browser tests.
 
 ## Decisions made for you
 
@@ -69,6 +73,20 @@ this first and carry on from **Next**.
 - **`--workspace=<institutionId>` on the ownership command** (23 Dec). Nothing else creates an
   AcademicWorkspace yet; it requires an approved, active Core school and starts not ready.
   Phase 3's admin onboarding will create it for new schools.
+- **Required, but optional to Prisma when creating** (23 Dec). The academic column is
+  `String @default(dbgenerated("academic_owner_required()"))`: the default is a function that
+  raises an error. Prisma's create types don't demand the school (the guard fills it from the
+  parents, as you asked: "from the parent record"), and the database still refuses any row
+  without one, raw SQL included. A plain `String` would have forced every nested create to
+  pass the school by hand.
+- **Opening Covenant's workspace is a command, not part of the patch** (23 Dec):
+  `--ready=<institutionId>` refuses unless the columns are required, no academic record is
+  empty, and the school is approved and active. The patch can't know which school is
+  Covenant, and a separate step can be undone with `--not-ready`.
+- **The ownership command's database test undoes the step 4 patch for its own run** and
+  applies it again at the end (23 Dec). That keeps the academic fill tested and checks both
+  patch files. Two tests that saved deliberately unowned academic rows now check the database
+  refuses them instead, and a third school's rows stay invisible.
 - **The old manifest backfill and its guides were deleted** (23 Dec), as you asked; the tests
   that only covered it went with it. `generate-academic-ownership.mjs` stays.
 

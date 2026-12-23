@@ -105,12 +105,17 @@ it("a school without an E-Learning workspace can't save academic records", async
   await assert.rejects(elearningDb.academicSession.create({ data: { institutionId: bare.id, name: `Bare ${uid()}` } }), status(409));
 });
 
-it("a child of an older record with no school stays empty until the ownership command runs", async () => {
-  const legacy = await elearningBaseClient.college.create({ data: { name: `Legacy ${uid()}`, code: `L${uid()}` } });
-  const department = await elearningDb.department.create({ data: { collegeId: legacy.id, name: `Legacy child ${uid()}`, code: `LC${uid()}` } });
-  assert.equal(department.institutionId, null);
-  // Naming a school for it would break the (institutionId, collegeId) foreign key: refused with a clear message.
-  await assert.rejects(elearningDb.department.create({ data: { collegeId: legacy.id, institutionId: schoolA.id, name: `Named ${uid()}`, code: `LN${uid()}` } }), status(409));
-  await elearningBaseClient.department.delete({ where: { id: department.id } });
-  await elearningBaseClient.college.delete({ where: { id: legacy.id } });
+it("an AI record whose only link is an older AI record with no school stays empty until the ownership command runs", async () => {
+  // Academic records always have a school since step 4; AI records may still be empty until step 17.
+  // A conversation saved before every write set a school, linking nothing that exists and no member.
+  const legacy = await elearningBaseClient.chatConversation.create({ data: {
+    userId: `guard-legacy-${tag}`, clientKey: uid(), title: "Legacy", courseId: `gone-${uid()}`, offeringId: `gone-${uid()}`, courseCode: "GONE 101", weekNumber: 1,
+  } });
+  const message = await elearningDb.chatMessage.create({ data: { conversationId: legacy.id, requestId: uid(), role: "USER", content: "Legacy" } });
+  assert.equal(message.institutionId, null);
+  await elearningBaseClient.chatConversation.delete({ where: { id: legacy.id } });
+});
+
+it("the database refuses an academic record with no school, even from the plain client", async () => {
+  await assert.rejects(elearningBaseClient.college.create({ data: { name: `No school ${uid()}`, code: `NS${uid()}` } }), { code: "P2011" });
 });

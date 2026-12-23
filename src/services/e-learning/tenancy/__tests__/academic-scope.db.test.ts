@@ -57,10 +57,13 @@ it("cannot expose AI data or reverse private relations through shared reference 
   await assert.rejects(a.cCMASDocument.deleteMany());
   assert.ok(Array.isArray(await a.cCMASDocument.findMany()));
 });
-it("keeps unassigned legacy rows invisible and never uses mutable process-global tenant state", async () => {
-  // A row saved before every write set a school (the plain client has no ownership guard).
-  const unowned = await elearningBaseClient.course.create({ data: { code: `UNOWNED ${tag}`, title: "Pending ownership review", creditUnits: 1 } });
-  assert.equal(await a.course.findUnique({ where: { id: unowned.id } }), null);
+it("keeps a third school's rows invisible, refuses rows with no school, and never uses mutable process-global tenant state", async () => {
+  const cId = `academic-c-${tag}`;
+  await elearningDb.academicWorkspace.create({ data: { institutionId: cId } });
+  const other = await scopeAcademicDatabase(cId).course.create({ data: { code: `C ${tag}`, title: "C private", creditUnits: 1 } });
+  assert.equal(await a.course.findUnique({ where: { id: other.id } }), null);
+  // Since phase 2 step 4 the database refuses a row with no school, even from the plain client (no ownership guard).
+  await assert.rejects(elearningBaseClient.course.create({ data: { code: `UNOWNED ${tag}`, title: "No school", creditUnits: 1 } }), { code: "P2011" });
   const pairs = await Promise.all(Array.from({ length: 8 }, async (_, i) => (i % 2 ? a : b).course.findMany()));
   pairs.forEach((rows, i) => assert.ok(rows.every(row => row.institutionId === (i % 2 ? aId : bId))));
 });

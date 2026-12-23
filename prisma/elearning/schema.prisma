@@ -88,8 +88,9 @@ model AcademicWorkspace {
 // ===========================================================================
 
 model AcademicSession {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String           @id @default(cuid())
   // e.g. "2026/2027"
@@ -129,8 +130,9 @@ model AcademicSession {
 }
 
 model Semester {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String          @id @default(cuid())
   academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)
@@ -180,8 +182,9 @@ model Semester {
 // ===========================================================================
 
 model College {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id          String       @id @default(cuid())
   name        String       @unique
@@ -200,8 +203,9 @@ model College {
 }
 
 model Department {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id        String   @id @default(cuid())
   college   College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
@@ -226,8 +230,9 @@ model Department {
 }
 
 model Programme {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id           String     @id @default(cuid())
   department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
@@ -271,8 +276,9 @@ model Programme {
 // ===========================================================================
 
 model StudentProfile {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                 String          @id @default(cuid())
   // Core database User.id — application-level reference only, see header.
@@ -313,8 +319,9 @@ model StudentProfile {
 // yet per AGENTS.md §39: building it before the workflow that uses it
 // would be guessing at its shape.
 model FacultyProfile {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                 String                   @id @default(cuid())
   userId             String                   @unique
@@ -356,8 +363,9 @@ model FacultyProfile {
 // historical assignment model alongside Phase 5 (HOD) if past HODs need to
 // stay queryable.
 model HodProfile {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id           String     @id @default(cuid())
   userId       String     @unique
@@ -374,8 +382,9 @@ model HodProfile {
 // DAPU is university-wide academic administration (AGENTS.md §25) — no
 // departmental scope, so nothing beyond the identity link is needed yet.
 model DapuProfile {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id        String   @id @default(cuid())
   userId    String   @unique
@@ -401,8 +410,9 @@ model DapuProfile {
 // ===========================================================================
 
 model Course {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id           String      @id @default(cuid())
   code         String      @unique
@@ -439,8 +449,9 @@ model Course {
 // Phase 5 (HOD) workflow; the model exists now because Phase 2's "My
 // Courses" (AGENTS.md §13) needs to display the lecturer.
 model CourseAssignment {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String          @id @default(cuid())
   course            Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -467,8 +478,9 @@ enum ResourceType {
 }
 
 model LearningResource {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String          @id @default(cuid())
   course            Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -495,8 +507,9 @@ model LearningResource {
 // LearningResource since it's a single canonical document per offering,
 // not an open-ended list of uploads.
 model Syllabus {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String          @id @default(cuid())
   course            Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -536,8 +549,9 @@ enum RegistrationStatus {
 // Add/Drop timeframe, APPROVED), never by creating a second registration
 // row for the same session/semester.
 model CourseRegistration {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String             @id @default(cuid())
   // Core database User.id of the student.
@@ -562,8 +576,9 @@ model CourseRegistration {
 }
 
 model CourseRegistrationItem {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                   String             @id @default(cuid())
   courseRegistration   CourseRegistration @relation(fields: [courseRegistrationId], references: [id], onDelete: Cascade)
@@ -589,8 +604,9 @@ enum ResultStatus {
 }
 
 model Result {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String          @id @default(cuid())
   // Core database User.id of the student.
@@ -645,8 +661,9 @@ enum TimeFrameType {
 }
 
 model AcademicTimeFrame {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String          @id @default(cuid())
   type              TimeFrameType
@@ -687,8 +704,9 @@ enum DayOfWeek {
 }
 
 model TimetableEntry {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String          @id @default(cuid())
   course            Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -760,8 +778,9 @@ enum CurriculumCourseSource {
 // Container/identity for "this Programme, in this Session + Semester".
 // Individual courses hang off CurriculumCourse, never off this row.
 model Curriculum {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String           @id @default(cuid())
   programme         Programme        @relation(fields: [programmeId], references: [id], onDelete: Restrict)
@@ -793,8 +812,9 @@ model Curriculum {
 }
 
 model CurriculumCourse {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                     String                 @id @default(cuid())
   curriculum             Curriculum             @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
@@ -822,8 +842,9 @@ model CurriculumCourse {
 
 // Credit-unit limits by units, not number of courses (spec §38).
 model AcademicRule {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id             String    @id @default(cuid())
   programme      Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
@@ -845,8 +866,9 @@ model AcademicRule {
 // → one faculty user (spec §27). Supersedes the "current only"
 // FacultyProfile.isLevelAdviser/levelAdviserOf flags.
 model LevelAdvisorAssignment {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String          @id @default(cuid())
   faculty           FacultyProfile  @relation("AdvisorAssignments", fields: [facultyUserId], references: [userId], onDelete: Restrict)
@@ -879,8 +901,9 @@ model LevelAdvisorAssignment {
 
 // Who held an assignment and when it changed hands, so a change within a session never erases the past.
 model LevelAdvisorAssignmentChange {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String                 @id @default(cuid())
   assignment        LevelAdvisorAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
@@ -901,8 +924,9 @@ model LevelAdvisorAssignmentChange {
 // ===========================================================================
 
 model CourseOffering {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                 String           @id @default(cuid())
   curriculumCourse   CurriculumCourse @relation(fields: [curriculumCourseId], references: [id], onDelete: Restrict)
@@ -931,8 +955,9 @@ enum OfferingLecturerRole {
 // derives from `role` here (spec §23) — there is no separate coordinator
 // column on CourseOffering to drift out of sync.
 model CourseOfferingLecturer {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id               String               @id @default(cuid())
   courseOffering   CourseOffering       @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)
@@ -950,8 +975,9 @@ model CourseOfferingLecturer {
 
 // Possible teaching days — not a timetable (spec §24).
 model CourseOfferingDay {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id               String         @id @default(cuid())
   courseOffering   CourseOffering @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)
@@ -978,8 +1004,9 @@ enum StudentRegistrationStatus {
 // Runs alongside the legacy CourseRegistration until the workflow is moved
 // over (see docs/features/e-learning/todo/roadmap.md).
 model StudentCourseRegistration {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                     String                    @id @default(cuid())
   studentUserId          String
@@ -1166,8 +1193,9 @@ enum AiIngestStatus {
 }
 
 model CourseMaterial {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                      String                      @id @default(cuid())
   courseOffering          CourseOffering              @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
@@ -1226,8 +1254,9 @@ enum ClassroomStatus {
 // services/e-learning/classroom/sessions.ts — Prisma can't express a partial
 // unique index).
 model ClassroomSession {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   lessonTopic      String?
   lessonWeekNumber Int?
@@ -1259,8 +1288,9 @@ enum ClassroomQuestionStatus {
 
 // A student's question (raised-hand then typed). Text only for the MVP.
 model ClassroomQuestion {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id            String                  @id @default(cuid())
   session       ClassroomSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -1280,8 +1310,9 @@ model ClassroomQuestion {
 
 // "Me too" on someone else's question, so the lecturer sees what most of the class is stuck on.
 model ClassroomQuestionVote {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   question      ClassroomQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
   questionId    String
@@ -1299,8 +1330,9 @@ enum ClassroomPollStatus {
 
 // The lecturer's "Do you understand?" check. Anonymous to other students; the lecturer sees counts.
 model ClassroomPoll {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id        String              @id @default(cuid())
   session   ClassroomSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -1322,8 +1354,9 @@ enum ClassroomPollAnswer {
 }
 
 model ClassroomPollResponse {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   poll          ClassroomPoll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
   pollId        String

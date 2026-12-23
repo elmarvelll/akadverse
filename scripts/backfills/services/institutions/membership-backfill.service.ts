@@ -17,8 +17,8 @@ export async function backfillInstitutionMemberships(institutionId: string, user
     const member = user.institutionMembership;
     if (!emailMatchesDomain(user.email, effectiveDomain(institution, role)) ||
         (member && (member.institutionId !== institutionId || member.requestedRole !== role || !member.isActive || !member.emailVerifiedAt))) { ambiguous++; continue; }
-    // Unowned profiles may be reviewed for backfill; another tenant's may not.
-    const where = { userId, OR: [{ institutionId: null }, { institutionId }] };
+    // Only this school's profiles (every academic record has a school since phase 2 step 4).
+    const where = { userId, institutionId };
     const profiles = role === "student" ? await elearningDb.studentProfile.count({ where }) :
       role === "faculty" ? await elearningDb.facultyProfile.count({ where }) :
       role === "hod" ? await elearningDb.hodProfile.count({ where }) : await elearningDb.dapuProfile.count({ where });

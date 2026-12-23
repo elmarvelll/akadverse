@@ -1,0 +1,53 @@
+-- Undoes 20261224_academic_owner_required.sql: "institutionId" is optional again on the 33 academic tables.
+-- Only with code from before phase 2 step 4 (its schema.prisma expects the default function).
+
+BEGIN;
+
+DO $$
+DECLARE
+  tables TEXT[] := ARRAY[
+    'AcademicSession',
+    'Semester',
+    'AcademicFaculty',
+    'Department',
+    'Program',
+    'StudentProfile',
+    'FacultyProfile',
+    'HodProfile',
+    'DapuProfile',
+    'Course',
+    'CourseAssignment',
+    'LearningResource',
+    'Syllabus',
+    'CourseRegistration',
+    'CourseRegistrationItem',
+    'Result',
+    'AcademicTimeFrame',
+    'TimetableEntry',
+    'Curriculum',
+    'CurriculumCourse',
+    'AcademicRule',
+    'LevelAdvisorAssignment',
+    'LevelAdvisorAssignmentChange',
+    'CourseOffering',
+    'CourseOfferingLecturer',
+    'CourseOfferingDay',
+    'StudentCourseRegistration',
+    'CourseMaterial',
+    'ClassroomSession',
+    'ClassroomQuestion',
+    'ClassroomQuestionVote',
+    'ClassroomPoll',
+    'ClassroomPollResponse'
+  ];
+  t TEXT;
+BEGIN
+  FOREACH t IN ARRAY tables LOOP
+    CONTINUE WHEN to_regclass(format('%I', t)) IS NULL;
+    EXECUTE format('ALTER TABLE %I ALTER COLUMN "institutionId" DROP DEFAULT, ALTER COLUMN "institutionId" DROP NOT NULL', t);
+  END LOOP;
+END $$;
+
+DROP FUNCTION IF EXISTS academic_owner_required();
+
+COMMIT;

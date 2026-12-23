@@ -55,10 +55,13 @@ process.stdout.write(prisma(["migrate", "deploy"], { env: { DATABASE_URL: url, D
 console.log("▶ Applying the E-Learning schema…");
 const elearningEnv = { env: { ELEARNING_DATABASE_URL: elearningUrl, ELEARNING_DIRECT_URL: elearningUrl } };
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/extensions.sql"], elearningEnv);
+// The schema's academic "institutionId" defaults call a function this patch creates (tables come with push).
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_academic_owner_required.sql"], elearningEnv);
 prisma(["db", "push", "--skip-generate", `--schema=${ELEARNING_SCHEMA}`], elearningEnv);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/constraints.sql"], elearningEnv);
 // Ownership constraints include mapped columns and compound tenant relationships.
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261213_academic_ownership.sql"], elearningEnv);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261223_per_school_keys.sql"], elearningEnv);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_academic_owner_required.sql"], elearningEnv);
 
 console.log(`\n✔ Test databases ready: ${databaseName(url)}, ${databaseName(elearningUrl)}. Next: npm test`);

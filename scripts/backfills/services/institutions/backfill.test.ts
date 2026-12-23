@@ -7,7 +7,7 @@ type User = { id: string; role: string; email: string; password: string };
 const institutions = new Map<string, { id: string; isApproved: boolean; isActive: boolean; defaultDomain: string; roleDomains: { role: string; customDomain: string }[]; elearningEnabled: boolean }>();
 const users = new Map<string, User>();
 const members = new Map<string, Member>();
-const profiles = new Map<string, string | null>();
+const profiles = new Map<string, string>();
 let transactions = 0;
 let changeBeforeTransaction: (() => void) | undefined;
 const core = {
@@ -28,8 +28,9 @@ const core = {
     catch (error) { members.clear(); for (const [id, member] of snapshot) members.set(id, member); throw error; }
   },
 };
-const academicProfile = { count: async ({ where }: { where: { userId: string; OR: { institutionId: string | null }[] } }) =>
-  profiles.has(where.userId) && where.OR.some(item => item.institutionId === profiles.get(where.userId)) ? 1 : 0 };
+// Every academic profile has a school (phase 2 step 4); the backfill counts only the selected school's.
+const academicProfile = { count: async ({ where }: { where: { userId: string; institutionId: string } }) =>
+  profiles.has(where.userId) && where.institutionId === profiles.get(where.userId) ? 1 : 0 };
 mock.module("@/lib/database/prisma", { namedExports: { prisma: core } });
 mock.module("@/lib/database/elearning", { namedExports: { elearningDb: {
   studentProfile: academicProfile, facultyProfile: academicProfile, hodProfile: academicProfile, dapuProfile: academicProfile,
@@ -40,7 +41,7 @@ beforeEach(() => {
   institutions.clear(); users.clear(); members.clear(); profiles.clear(); transactions = 0; changeBeforeTransaction = undefined;
   for (const id of ["university-a", "university-b"]) institutions.set(id, { id, isApproved: true, isActive: true, defaultDomain: "university.example.test", roleDomains: [{ role: "student", customDomain: "students.example.test" }], elearningEnabled: false });
   users.set("reviewed-user", { id: "reviewed-user", role: "student", email: "person@students.example.test", password: "preserved-hash" });
-  profiles.set("reviewed-user", null);
+  profiles.set("reviewed-user", "university-b");
 });
 it("uses only the explicitly selected institution and stays dry-run by default", async () => {
   const plan = await backfill("university-b", ["reviewed-user"]);

@@ -15,15 +15,20 @@ The external AI changes are explicitly deferred by the user; see the
 
 ## Implemented
 
-33 private academic models now have nullable `institutionId` ownership: calendar,
+33 private academic models have a required `institutionId`: calendar,
 colleges, departments, programmes, four role profiles, courses/assignments,
 registrations, results, timeframes, timetables, curricula/rules, adviser assignments,
-offerings, materials and classroom interactions. Existing rows remain unassigned;
-no name/domain inference or automatic production backfill occurred.
+offerings, materials and classroom interactions. The column's default is a
+function that raises an error (`prisma/elearning/patches/20261224_academic_owner_required.sql`),
+so Prisma lets a create leave it out for the ownership guard to fill, and the
+database refuses any row that still arrives without one. That patch refuses to
+apply while any academic record has no school.
 
 `AcademicWorkspace.institutionId` mirrors the stable Core Institution ID in the
 academic database. There is no cross-database foreign key. A workspace starts
-with `isReady=false`, and no public API can change readiness. Existing global
+with `isReady=false`, and no public API can change readiness: the ownership
+command's `--ready=<institutionId>` opens it only when every academic record has
+its school (and `--not-ready` closes it). Existing global
 academic uniqueness remains in place during this additive phase; duplicate course
 codes are not yet enabled. Do not remove those indexes before migrating the old
 code-based lookups.
@@ -33,8 +38,8 @@ foreign keys and ownership indexes. These supplement existing relationships:
 scalar foreign-key writes cannot link two non-null, different institutional
 owners. Mapped database names (`AcademicFaculty`, `Program`, `academicFacultyId`,
 `programId`) and composite classroom primary keys are handled explicitly. The
-patch is transactional and rerunnable. Nullable owners preserve existing data;
-unassigned rows are invisible to the new scoped client.
+patch is transactional and rerunnable. Since owners became required, these keys
+check every academic row.
 
 `scopeAcademicDatabase(institutionId)` is an infrastructure factory for trusted
 migration/testing code, not an authorization API for a request body.

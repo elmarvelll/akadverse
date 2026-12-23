@@ -67,6 +67,9 @@ section.
   host before writing. (Ysabel)
 - `npm run elearning:ownership -- --workspace=<institutionId>` creates an
   approved school's E-Learning workspace (not ready). (Ysabel)
+- `npm run elearning:ownership -- --ready=<institutionId>` opens a school's
+  E-Learning workspace only when every academic record has its school;
+  `--not-ready` closes it. (Ysabel)
 
 ### Changed
 - Every new academic and AI record gets its school when it's saved, taken from
@@ -75,6 +78,10 @@ section.
   listings take their creator's school, and only school members can post one.
   A lecturer's Level Adviser role follows their own school's current session.
   (Ysabel)
+- Every academic record must have its school: the database refuses one
+  without it. Apply `prisma/elearning/patches/20261224_academic_owner_required.sql`
+  before `db push` (see `docs/deployment.md`); it refuses while any record has
+  no school. (Ysabel)
 - `.env.example` is grouped by feature with one short comment per group.
   (Ysabel)
 - Admin access is the `super_admin` role, re-checked in the database on every

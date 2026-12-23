@@ -23,9 +23,9 @@ const inScope = (list: string[] | null, code: string) => !list || list.includes(
 
 async function loadSignupOptions(institutionId?: string) {
   const [colleges, departments, programmes] = await Promise.all([
-    elearningDb.college.findMany({ where: institutionId ? { OR: [{ institutionId }, { institutionId: null }] } : undefined, orderBy: { name: "asc" } }),
-    elearningDb.department.findMany({ where: institutionId ? { OR: [{ institutionId }, { institutionId: null }] } : undefined, orderBy: { name: "asc" } }),
-    elearningDb.programme.findMany({ where: institutionId ? { OR: [{ institutionId }, { institutionId: null }] } : undefined, orderBy: { name: "asc" } }),
+    elearningDb.college.findMany({ where: institutionId ? { institutionId } : undefined, orderBy: { name: "asc" } }),
+    elearningDb.department.findMany({ where: institutionId ? { institutionId } : undefined, orderBy: { name: "asc" } }),
+    elearningDb.programme.findMany({ where: institutionId ? { institutionId } : undefined, orderBy: { name: "asc" } }),
   ]);
 
   const okColleges = colleges.filter((c) => inScope(SIGNUP_SCOPE.collegeCodes, c.code));

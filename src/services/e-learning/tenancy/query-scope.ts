@@ -1,5 +1,6 @@
 import ownership from "./ownership.json";
 import { forbidden } from "@/lib/service-error";
+import { elearningModels } from "@/lib/database/elearning-runtime";
 
 type ObjectValue = Record<string, unknown>;
 const record = (value: unknown): value is ObjectValue => !!value && typeof value === "object" && !Array.isArray(value) && !(value instanceof Date);
@@ -8,6 +9,9 @@ const sharedModels = new Set(["CCMASDocument", "CCMASImportBatch", "CCMASDiscipl
 const readOperations = new Set(["findUnique", "findUniqueOrThrow", "findFirst", "findFirstOrThrow", "findMany", "count", "aggregate", "groupBy"]);
 const allowedOperations = new Set([...readOperations, "create", "createMany", "createManyAndReturn", "update", "updateMany", "updateManyAndReturn", "upsert", "delete", "deleteMany"]);
 const metadata = ownership.models as Record<string, { relations: { name: string; type: string; list: boolean; required?: boolean }[] }>;
+// Models whose institutionId may still be empty (the academic ones are required since phase 2 step 4). Prisma
+// refuses a null filter on a required column, so `every` only adds that branch where it can match.
+const optionalOwner = new Set(elearningModels().filter((m) => m.fields.some((f) => f.name === "institutionId" && !f.isRequired)).map((m) => m.name));
 
 function assertSharedQuery(model: string, value: unknown): void {
   if (Array.isArray(value)) { value.forEach(item => assertSharedQuery(model, item)); return; }
@@ -46,7 +50,7 @@ function whereFor(model: string, value: unknown, institutionId: string, bindOwne
     if (relation.list) {
       const scoped: ObjectValue = { ...input };
       for (const quantifier of ["some", "none"]) if (input[quantifier]) scoped[quantifier] = whereFor(relation.type, input[quantifier], institutionId);
-      if (input.every) scoped.every = { OR: [{ institutionId: { not: institutionId } }, { institutionId: null }, whereFor(relation.type, input.every, institutionId)] };
+      if (input.every) scoped.every = { OR: [{ institutionId: { not: institutionId } }, ...(optionalOwner.has(relation.type) ? [{ institutionId: null }] : []), whereFor(relation.type, input.every, institutionId)] };
       where[relation.name] = scoped;
     } else {
       const scoped: ObjectValue = { ...input };

@@ -23,7 +23,7 @@ The daily cron jobs are listed in `vercel.json`: deliverer inventory, delivery s
 ## Changing the production schema
 
 1. Back up the database you are changing.
-2. Core: `npx prisma migrate deploy` against production, **before** deploying code that needs the new schema. E-Learning: apply `prisma/elearning/patches/20261223_per_school_keys.sql` first (without it, push stops at its "unique constraint will be added" warning), then `prisma db push` with the E-Learning schema, then apply `prisma/elearning/constraints.sql`, `patches/20261213_academic_ownership.sql` and `patches/20261223_per_school_keys.sql`, in that order. The patches are safe to apply twice. Don't pass `--accept-data-loss`.
+2. Core: `npx prisma migrate deploy` against production, **before** deploying code that needs the new schema. E-Learning: apply `prisma/elearning/patches/20261223_per_school_keys.sql` and `patches/20261224_academic_owner_required.sql` first (without them, push stops at its "unique constraint will be added" warning, or fails on the missing default function), then `prisma db push` with the E-Learning schema, then apply `prisma/elearning/constraints.sql`, `patches/20261213_academic_ownership.sql`, `patches/20261223_per_school_keys.sql` and `patches/20261224_academic_owner_required.sql`, in that order. The owner-required patch refuses, changing nothing, while any academic record has no school: see [Filling in each record's school](#filling-in-each-records-school). The patches are safe to apply twice. Don't pass `--accept-data-loss`.
 3. Deploy the code.
 
 Only the project owner does this. Never run `migrate dev`, `migrate reset`, `db push --force-reset` or any seed against a hosted database. Staging has its own databases: apply the same change there first, as a separate step.
@@ -68,9 +68,18 @@ Before you start, the environment needs the schema change from [Changing the pro
 6. **Apply.** Add `-- --apply` (optionally with `--only=<group>`). For a host that isn't on your machine, it asks you to type the host before it writes anything. It refuses while anything in the chosen groups is uncertain, and fills `institutionId` only where it's still empty. Keep the undo files it saves in `.local/ownership/`.
 7. **Check.** Preview again: "to fill" and "uncertain" should be 0 in every group. Only revision admin alerts may stay empty.
 
-**Undoing.** `npm run elearning:ownership -- --undo=.local/ownership/undo-<database>-<time>.json`, with the same database variables, empties `institutionId` again on exactly the records that apply filled, where they still hold that school. Records created since step 2 keep their school.
+8. **Make it required.** Once step 7 shows 0 for academic records, apply `prisma/elearning/patches/20261224_academic_owner_required.sql` and push, as in [Changing the production schema](#changing-the-production-schema). It refuses, changing nothing, while any academic record has no school. From then on the database refuses an academic record without one.
+9. **Open the school's workspace.** For each school whose E-Learning is in use (Covenant):
 
-Later releases make `institutionId` required. Each of those releases refuses to apply while any record is still unowned, so run step 7 again before each one.
+   ```bash
+   DATABASE_URL='<core url>' ELEARNING_DATABASE_URL='<e-learning url>' npm run elearning:ownership -- --ready=<institutionId>
+   ```
+
+   It refuses unless step 8 is done, no academic record lacks a school, and the school is approved and active. `--not-ready=<institutionId>` closes it again.
+
+**Undoing.** `npm run elearning:ownership -- --undo=.local/ownership/undo-<database>-<time>.json`, with the same database variables, empties `institutionId` again on exactly the records that apply filled, where they still hold that school. Records created since step 2 keep their school. After step 8, first apply `20261224_academic_owner_required.undo.sql` and roll the code back to before that release.
+
+A later release makes `institutionId` required on AI records and Buddy listings too, so run step 7 again before it.
 
 ## Environment variables
 
