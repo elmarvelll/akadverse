@@ -75,9 +75,13 @@ this first and carry on from **Next**.
 - Phase 2 step 12 (untested): `classroom/*` take the request's scope; LiveKit room is
   `<institutionId>:<classId>`; two-school test (30 files left).
 
+- Phase 2 step 13 (untested): `stuwart/*` and the messages route take the request's scope;
+  raw locks filter on the school; advisory locks allowed as is; revision and learning AI callers
+  use a transitional `studentScope` until steps 14–15; two-school test.
+
 ## In progress
 
-- Phase 2 step 13: Stewart chat.
+- Phase 2 step 14: revision questions.
 
 ## Next
 
@@ -106,6 +110,8 @@ this first and carry on from **Next**.
   keeps every Buddy listing write in that service.
 - **Unknown teaching event on the revision webhook → 404 `TEACHING_EVENT_NOT_FOUND`** (23 Dec).
   The receipt needs the event's school; without an event there's nothing to own it.
+- **Advisory locks may run on a school's client as is** (24 Dec). `SELECT pg_advisory_xact_lock(hashtext(?))`
+  reads no table, so the raw-SQL rule allows exactly that form.
 - **Queue workers claim jobs globally, then work per school** (24 Dec). The plan keeps queues
   global. Workers are listed in `queueFiles` with the only tables they may touch globally (a
   source test checks it); everything else runs on `systemAcademicDatabase(task.institutionId)`.

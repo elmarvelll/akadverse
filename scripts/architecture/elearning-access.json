@@ -22,7 +22,6 @@
     "src/app/api/e-learning/admin/learning/route.ts",
     "src/app/api/e-learning/admin/revision-generation/route.ts",
     "src/app/api/e-learning/revision/route.ts",
-    "src/app/api/e-learning/stewart/conversations/[id]/messages/route.ts",
     "src/features/e-learning/dapu/ai-ingestion/views/PageView.tsx",
     "src/features/e-learning/faculty/dashboard/views/PageView.tsx",
     "src/features/e-learning/hod/curriculum/[id]/views/PageView.tsx",
@@ -44,10 +43,6 @@
     "src/services/e-learning/revision-questions/worker.ts",
     "src/services/e-learning/revision-questions/workspace.ts",
     "src/services/e-learning/shared/offering-detail.ts",
-    "src/services/e-learning/stuwart/attachment-context.ts",
-    "src/services/e-learning/stuwart/attachment-store.ts",
-    "src/services/e-learning/stuwart/conversations.ts",
-    "src/services/e-learning/stuwart/explain.ts",
     "src/services/productivity-layer/academics.ts"
   ],
   "notYetScopedAtStart": [

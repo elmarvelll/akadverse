@@ -86,6 +86,8 @@ export function scopeAcademicDatabase(institutionId: string) {
 }
 
 export type AcademicDatabase = ReturnType<typeof scopeAcademicDatabase>;
+/** The client inside `db.$transaction(async (tx) => ...)` on a school's client. */
+export type AcademicTransaction = Omit<AcademicDatabase, "$connect" | "$disconnect" | "$on" | "$transaction" | "$extends">;
 
 /**
  * The school a signed-in user's academic records belong to, checked fresh: one Core query (the user, their

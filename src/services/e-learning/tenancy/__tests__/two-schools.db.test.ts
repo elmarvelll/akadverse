@@ -35,6 +35,8 @@ import { startClass, listStudentClassrooms } from "@/services/e-learning/classro
 import { getClassroomState } from "@/services/e-learning/classroom/state";
 import { askQuestion } from "@/services/e-learning/classroom/questions";
 import { createJoinToken } from "@/services/e-learning/classroom/token";
+import { ownedConversation, listConversations, deleteConversation } from "@/services/e-learning/stuwart/conversations";
+import { attachmentContext } from "@/services/e-learning/stuwart/attachment-context";
 import { assertMatricAvailable } from "@/services/e-learning/student-management/signup-academics.service";
 import { twoSchoolScenario } from "@tests/helpers/elearning-fixtures";
 import { removeTestData } from "@tests/helpers/institution-fixtures";
@@ -247,4 +249,23 @@ it("live classes, their state and join tokens stay in their own school", async (
   } finally {
     process.env.LIVEKIT_URL = saved.url; process.env.LIVEKIT_API_KEY = saved.key; process.env.LIVEKIT_API_SECRET = saved.secret;
   }
+});
+
+// Phase 2 step 13: Stewart chat.
+it("Stewart conversations and study context stay in their own school", async () => {
+  const { a, b } = world;
+  const scopeOf = (institutionId: string) => ({ institutionId, db: scopeAcademicDatabase(institutionId) });
+  const scopeA = scopeOf(a.institutionId), scopeB = scopeOf(b.institutionId);
+  const notFound = { status: 404 };
+  const conversationB = await scopeB.db.chatConversation.create({ data: {
+    userId: b.studentId, clientKey: `b-${world.tag}`, title: "B chat", courseId: b.course.id, offeringId: b.offering.id, courseCode: b.course.code, weekNumber: 1,
+  } });
+  assert.equal(conversationB.institutionId, b.institutionId);
+  assert.equal((await ownedConversation(scopeB, b.studentId, conversationB.id)).id, conversationB.id);
+  // Even with the right user ID, A's client can't see or delete B's conversation.
+  await assert.rejects(ownedConversation(scopeA, b.studentId, conversationB.id), notFound);
+  await assert.rejects(deleteConversation(scopeA, b.studentId, conversationB.id), notFound);
+  assert.deepEqual((await listConversations(scopeA, b.studentId, {})).conversations, []);
+  // B's course isn't a study context in A.
+  await assert.rejects(attachmentContext(scopeA, b.studentId, { courseId: b.course.id, weekNumber: 1 }), notFound);
 });

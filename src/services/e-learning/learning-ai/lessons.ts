@@ -7,6 +7,15 @@ import { learningAiFlags } from "@/services/e-learning/learning-ai/flags";
 import { prepareLearningPlan, json } from "@/services/e-learning/learning-ai/plans";
 import { allowedActions, developed, type LearningState, type Trigger, type Action } from "@/services/e-learning/learning-ai/policy";
 import { dirtySnapshot } from "@/services/e-learning/learning-ai/snapshot";
+import { academicScopeForUser } from "@/services/e-learning/tenancy/context";
+import { notFound } from "@/lib/service-error";
+// Transitional until its own phase 2 step: the student's verified school.
+async function studentScope(userId: string) {
+  const scope = await academicScopeForUser(userId);
+  if (!scope) throw notFound("That course isn't available to you.");
+  return scope;
+}
+
 export const problem = (code: string, message: string, status = 409): never => { throw new RevisionWebhookError(status, code, message); };
 export function requireLearning() { if (!learningAiFlags().AI_V2_ENABLED) problem("LEARNING_DISABLED", "Personalized learning is not enabled.", 503); }
 export const strings = (value: unknown): string[] => Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
@@ -14,7 +23,7 @@ export async function ownedRun(studentId: string, runId: string) {
   requireLearning();
   const run = await elearningDb.learningLessonRun.findFirst({ where: { id: runId, studentId }, include: { plan: { include: { version: true, concepts: { orderBy: { position: "asc" } } } } } });
   if (!run) return problem("RUN_UNAVAILABLE", "This lesson is unavailable.", 404);
-  const ctx = await attachmentContext(studentId, { courseId: run.courseId, weekNumber: run.week, documentId: run.materialId });
+  const ctx = await attachmentContext(await studentScope(studentId), studentId, { courseId: run.courseId, weekNumber: run.week, documentId: run.materialId });
   const material = await elearningDb.courseMaterial.findUniqueOrThrow({ where: { id: run.materialId } });
   if (ctx.workspace.offeringId !== run.offeringId || material.aiIngestStatus !== "INGESTED" || sourceFingerprint(material) !== run.plan.version.fingerprint || run.plan.status !== "READY") return problem("MATERIAL_CHANGED", "This material changed. Start a lesson for the current version.");
   return { run, ctx, material };
@@ -54,7 +63,7 @@ export async function lessonView(studentId: string, runId: string) {
 }
 export async function startLesson(studentId: string, input: Record<string, unknown>) {
   requireLearning();
-  const ctx = await attachmentContext(studentId, input);
+  const ctx = await attachmentContext(await studentScope(studentId), studentId, input);
   if (typeof input.documentId !== "string" || !ctx.week.documents.some(d => d.id === input.documentId)) return problem("MATERIAL_UNAVAILABLE", "Select an available material.", 404);
   if (!learningAiFlags().AI_INGEST_PIPELINE_ENABLED) return problem("PLANS_DISABLED", "Learning plan preparation is not enabled.", 503);
   const { plan } = await prepareLearningPlan(input.documentId);

@@ -31,7 +31,7 @@ export async function askClassroomStuwart(scope: AcademicScope, userId: string, 
   if (!lesson || !conversation) throw conflict("Your lecturer has not selected the current lesson yet. You can still watch and ask the lecturer a question.");
   if (body.lessonVersion !== lesson.version) throw conflict("The lecturer changed the lesson. Reload Stuart before sending.");
   const question = body.question.trim();
-  const claim = await reserveMessage(userId, conversation.id, body.requestId, question, { grounded: false, classroomId: sessionId, lessonVersion: lesson.version });
+  const claim = await reserveMessage(scope, userId, conversation.id, body.requestId, question, { grounded: false, classroomId: sessionId, lessonVersion: lesson.version });
   if (claim.cached) return { answer: claim.assistant.content, messageId: claim.assistant.id, sources: (claim.assistant.metadata as { sources?: unknown })?.sources ?? [] };
   try {
     const documentTitle = materials.find(m => m.id === lesson.documentId)?.title;
@@ -43,7 +43,7 @@ export async function askClassroomStuwart(scope: AcademicScope, userId: string, 
       const material = latest.materials.find(m => m.id === s.document_id);
       return material ? [{ title: material.title, document_id: material.id, source_type: "course_material" as const }] : [];
     });
-    const saved = await completeMessage(userId, conversation.id, body.requestId, claim.token, question, reply.text, { sources, classroomId: sessionId, lessonVersion: lesson.version });
+    const saved = await completeMessage(scope, userId, conversation.id, body.requestId, claim.token, question, reply.text, { sources, classroomId: sessionId, lessonVersion: lesson.version });
     return { answer: reply.text, messageId: saved.assistant.id, sources };
-  } catch (e) { await failMessage(userId, conversation.id, body.requestId, claim.token); throw e; }
+  } catch (e) { await failMessage(scope, userId, conversation.id, body.requestId, claim.token); throw e; }
 }

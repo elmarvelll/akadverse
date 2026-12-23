@@ -45,9 +45,9 @@ it("derives provider scope from the classroom, restores private history and dedu
   await ask(randomUUID(), { question: "Explain that again" }); assert.match(String(calls[1].question), /Previous conversation/);
   const other = await scenario.makeStudent("APPROVED"); assert.equal((await classroomHistory(school(), other, sessionId)).messages.length, 0);
   const c = (await classroomConversation(school(), scenario.studentId, sessionId)).conversation!;
-  await assert.rejects(ownedConversation(scenario.studentId, c.id), { status: 404 });
-  await assert.rejects(deleteConversation(scenario.studentId, c.id), { status: 404 });
-  assert.equal((await listConversations(scenario.studentId, {})).conversations.length, 0);
+  await assert.rejects(ownedConversation(school(), scenario.studentId, c.id), { status: 404 });
+  await assert.rejects(deleteConversation(school(), scenario.studentId, c.id), { status: 404 });
+  assert.equal((await listConversations(school(), scenario.studentId, {})).conversations.length, 0);
 });
 it("isolates lesson versions and rejects stale submissions and in-flight lesson changes", async () => {
   await select(); const first = (await classroomConversation(school(), scenario.studentId, sessionId)).conversation!;

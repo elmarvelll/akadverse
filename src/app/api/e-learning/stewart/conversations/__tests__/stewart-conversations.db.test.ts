@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { elearningDb } from "@/lib/database/elearning";
 import { courseScenario } from "@tests/helpers/elearning-fixtures";
+import { scopeAcademicDatabase } from "@/services/e-learning/tenancy/database";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { contextualQuestion } from "@/services/e-learning/stuwart/chat";
 import { conversationTitle } from "@/services/e-learning/stuwart/conversation-title";
@@ -15,6 +16,7 @@ let detail: typeof import("@/app/api/e-learning/stewart/conversations/[id]/route
 let messages: typeof import("@/app/api/e-learning/stewart/conversations/[id]/messages/route");
 let upload: typeof import("@/app/api/e-learning/stewart/attachments/route").POST;
 let scenario: Awaited<ReturnType<typeof courseScenario>>;
+const school = () => ({ institutionId: scenario.institutionId, db: scopeAcademicDatabase(scenario.institutionId) });
 const originalFetch = globalThis.fetch;
 let calls: { path: string; body: Record<string, unknown> }[];
 let fail = false;
@@ -164,13 +166,13 @@ it("generates the subject title once, without an extra AI request, and updates a
 it("rejects stale generation completions and stale lease release after another request takes over", async () => {
   const { reserveMessage, completeMessage, failMessage } = await import("@/services/e-learning/stuwart/conversations");
   const requestId = randomUUID(); const c = await created({ requestId });
-  const first = await reserveMessage(scenario.studentId, c.id, requestId, "pls explain intra group conflict", { grounded: false }); assert.equal(first.cached, false); if (first.cached) return;
+  const first = await reserveMessage(school(), scenario.studentId, c.id, requestId, "pls explain intra group conflict", { grounded: false }); assert.equal(first.cached, false); if (first.cached) return;
   await elearningDb.chatConversation.update({ where: { id: c.id }, data: { pendingUntil: new Date(Date.now() - 1) } });
-  const nextId = randomUUID(); const second = await reserveMessage(scenario.studentId, c.id, nextId, "A newer question", { grounded: false }); assert.equal(second.cached, false); if (second.cached) return;
-  await assert.rejects(completeMessage(scenario.studentId, c.id, requestId, first.token, "old", "Old answer", {}));
-  await failMessage(scenario.studentId, c.id, requestId, first.token);
+  const nextId = randomUUID(); const second = await reserveMessage(school(), scenario.studentId, c.id, nextId, "A newer question", { grounded: false }); assert.equal(second.cached, false); if (second.cached) return;
+  await assert.rejects(completeMessage(school(), scenario.studentId, c.id, requestId, first.token, "old", "Old answer", {}));
+  await failMessage(school(), scenario.studentId, c.id, requestId, first.token);
   assert.equal((await elearningDb.chatConversation.findUniqueOrThrow({ where: { id: c.id } })).pendingToken, second.token);
-  await completeMessage(scenario.studentId, c.id, nextId, second.token, "A newer question", "Current answer", {});
+  await completeMessage(school(), scenario.studentId, c.id, nextId, second.token, "A newer question", "Current answer", {});
   assert.equal(await elearningDb.chatMessage.count({ where: { conversationId: c.id, role: "ASSISTANT" } }), 1);
 });
 it("keeps expired references visible after refresh and metadata cleanup, instead of sending without them", async () => {
@@ -178,7 +180,7 @@ it("keeps expired references visible after refresh and metadata cleanup, instead
   const attachmentId = randomUUID();
   await elearningDb.stewartAttachment.create({ data: { userId: scenario.studentId, sessionId: row.sessionId, uploadKey: randomUUID(), attachmentId, filename: "old.txt", mimeType: "text/plain", sizeBytes: 3, status: "uploaded", expiresAt: new Date(Date.now() - 3 * 86400000) } });
   const { storeAttachment } = await import("@/services/e-learning/stuwart/attachment-store");
-  await storeAttachment(scenario.studentId, row.sessionId, new File(["Fresh supporting notes."], "fresh.txt", { type: "text/plain" }), c.id);
+  await storeAttachment(school(), scenario.studentId, row.sessionId, new File(["Fresh supporting notes."], "fresh.txt", { type: "text/plain" }), c.id);
   const response = await (await get(c.id)).json(); assert.ok(response.attachments.some((a: { attachment_id: string }) => a.attachment_id === attachmentId));
   assert.equal((await send(c.id, randomUUID(), "Explain", { attachment_ids: [attachmentId] })).status, 422); assert.equal(calls.length, 0);
 });

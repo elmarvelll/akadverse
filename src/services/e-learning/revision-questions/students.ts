@@ -9,12 +9,21 @@ import { hash, teachingPassed, type Evaluation, SCHEDULER_VERSION } from "@/serv
 import { scheduleRevisionReview } from "@/services/e-learning/revision-questions/scheduler";
 import { bankQuestionInclude, coveragePool, eligibleFromPool, eligibleBankQuestion, sourceFingerprint, workspaceEnabled } from "@/services/e-learning/revision-questions/eligibility";
 import { signalRevisionContext } from "@/services/e-learning/revision-questions/learning-context";
+import { academicScopeForUser } from "@/services/e-learning/tenancy/context";
+import { notFound } from "@/lib/service-error";
+// Transitional until its own phase 2 step: the student's verified school.
+async function studentScope(userId: string) {
+  const scope = await academicScopeForUser(userId);
+  if (!scope) throw notFound("That course isn't available to you.");
+  return scope;
+}
+
 const json = (value: unknown): Prisma.InputJsonValue => JSON.parse(JSON.stringify(value));
 const invalid = (message: string): never => { throw new RevisionWebhookError(400, "INVALID_LEARNING_REQUEST", message); };
 export function boundedText(value: unknown, name: string, max = 4000) { if (typeof value !== "string" || !value.trim() || value.length > max) return invalid(`Provide a valid ${name}.`); return value; }
 export async function currentStudent(id: string) { const user = await prisma.user.findUnique({ where: { id }, select: { role: true } }); if (user?.role !== "student") throw new RevisionWebhookError(403, "STUDENT_REQUIRED", "A current student account is required."); }
 async function studyContext(studentId: string, input: Record<string, unknown>) {
-  const context = await attachmentContext(studentId, input);
+  const context = await attachmentContext(await studentScope(studentId), studentId, input);
   const materialId = boundedText(input.documentId, "material identifier", 200);
   if (!context.week.documents.some(doc => doc.id === materialId)) throw new RevisionWebhookError(404, "MATERIAL_UNAVAILABLE", "This material is unavailable in your registered course.");
   return { ...context, materialId };
