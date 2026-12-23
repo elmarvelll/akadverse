@@ -3,6 +3,7 @@
 // Starting/ending a live class and listing the classes a user can see.
 
 import { elearningDb } from "@/lib/database/elearning";
+import { forbidden } from "@/lib/service-error";
 import { requireLecturer } from "@/services/e-learning/shared/course-materials/offering-access";
 import { getMySubjects } from "@/services/e-learning/courses/faculty-subjects.service";
 import { getRegisteredCourses } from "@/services/e-learning/courses/registered-courses.service";
@@ -14,7 +15,9 @@ import type { CurrentAcademicContext } from "@/services/e-learning/shared/academ
 const STALE_AFTER_MS = 12 * 60 * 60 * 1000;
 
 export async function startClass(facultyUserId: string, courseOfferingId: string) {
-  await requireLecturer(facultyUserId, courseOfferingId);
+  const scope = await academicScopeForUser(facultyUserId);
+  if (!scope) throw forbidden("You are not a member of a school.");
+  await requireLecturer(scope, facultyUserId, courseOfferingId);
 
   await elearningDb.classroomSession.updateMany({
     where: { courseOfferingId, status: "LIVE", startedAt: { lt: new Date(Date.now() - STALE_AFTER_MS) } },

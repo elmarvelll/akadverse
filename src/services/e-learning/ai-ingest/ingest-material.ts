@@ -1,4 +1,6 @@
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
+import { systemAcademicDatabase, type AcademicDatabase } from "@/services/e-learning/tenancy/database";
+import { schoolOfRow } from "@/services/e-learning/tenancy/system-lookups";
 import { notFound, ServiceError } from "@/lib/service-error";
 import { requireLecturer } from "@/services/e-learning/shared/course-materials/offering-access";
 import { aiIngestCallbackUrl, type AiIngestPayload } from "@/services/e-learning/ai-ingest/client";
@@ -6,8 +8,9 @@ import { eligibility, safeProcessingError } from "@/services/e-learning/ai-inges
 
 export const AI_INGEST_STALE_MS = 30 * 60 * 1000;
 
-export async function loadMaterialForIngestion(materialId: string) {
-  return elearningDb.courseMaterial.findUnique({
+// `db`: the material's school client (the worker gets it from the task's school).
+export async function loadMaterialForIngestion(db: Pick<AcademicDatabase, "courseMaterial">, materialId: string) {
+  return db.courseMaterial.findUnique({
     where: { id: materialId },
     include: { courseOffering: { include: { curriculumCourse: { include: { course: true, curriculum: { include: { academicSession: true, semester: true } } } } } } },
   });
@@ -41,8 +44,8 @@ export function buildIngestPayload(m: MaterialForIngestion, fileUrl: string): Ai
 
 
 // Compatibility entry point for backfill/manual actions: enqueue, never POST from a request.
-export async function sendMaterialForIngestion(materialId: string) {
-  return elearningDb.$transaction(async (tx) => {
+export async function sendMaterialForIngestion(scope: AcademicScope, materialId: string) {
+  return scope.db.$transaction(async (tx) => {
     const m = await tx.courseMaterial.findUnique({ where: { id: materialId } });
     if (!m) return null;
     const eligible = eligibility(m);
@@ -76,8 +79,11 @@ export function parseIngestCallback(raw: unknown): IngestCallback | null {
   return { document_id: b.document_id, status: b.status, chunk_count: b.chunk_count as number | undefined, error: b.error as string | undefined };
 }
 
+// The school comes from our own task row, never from the payload; an unknown document changes nothing.
 export async function recordIngestCallback(cb: IngestCallback): Promise<boolean> {
-  return elearningDb.$transaction(async (tx) => {
+  const institutionId = await schoolOfRow("aiIngestTask", cb.document_id);
+  if (!institutionId) return false;
+  return systemAcademicDatabase(institutionId, "AI ingestion callback").$transaction(async (tx) => {
     const task = await tx.aiIngestTask.findUnique({ where: { documentId: cb.document_id } });
     if (!task?.materialId || task.operation !== "INGEST") return false;
     // First terminal callback wins. No new attempts are allowed for a remotely submitted ID.
@@ -99,20 +105,20 @@ export async function recordIngestCallback(cb: IngestCallback): Promise<boolean>
   });
 }
 
-export async function retryMaterialIngestion(facultyUserId: string, materialId: string) {
-  const m = await elearningDb.courseMaterial.findUnique({ where: { id: materialId } });
+export async function retryMaterialIngestion(scope: AcademicScope, facultyUserId: string, materialId: string) {
+  const m = await scope.db.courseMaterial.findUnique({ where: { id: materialId } });
   if (!m) throw notFound("That material doesn't exist.");
-  await requireLecturer(facultyUserId, m.courseOfferingId);
+  await requireLecturer(scope, facultyUserId, m.courseOfferingId);
   if (m.aiIngestStatus !== null) throw new ServiceError(409, "This task requires administrator review before reprocessing.");
-  return sendMaterialForIngestion(m.id);
+  return sendMaterialForIngestion(scope, m.id);
 }
 
 // Persist cleanup BEFORE the original record can disappear. An active POST's lease is
 // retained so cleanup waits until the bounded local HTTP request has ended.
-export async function removeMaterialFromAi(material: { id: string; aiIngestStatus: string | null }) {
-  await elearningDb.$transaction(async (tx) => {
+export async function removeMaterialFromAi(scope: AcademicScope, material: { id: string; aiIngestStatus: string | null }) {
+  await scope.db.$transaction(async (tx) => {
     // Serialize against the worker's final pre-POST update before inspecting remote state.
-    await tx.$queryRaw`SELECT "id" FROM "AiIngestTask" WHERE "documentId" = ${material.id} FOR UPDATE`;
+    await tx.$queryRaw`SELECT "id" FROM "AiIngestTask" WHERE "documentId" = ${material.id} AND "institutionId" = ${scope.institutionId} FOR UPDATE`;
     const old = await tx.aiIngestTask.findUnique({ where: { documentId: material.id } });
     if (!old && (material.aiIngestStatus === null || material.aiIngestStatus === "UNSUPPORTED_FORMAT")) return;
     await tx.aiIngestTask.upsert({ where: { documentId: material.id },

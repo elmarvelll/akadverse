@@ -102,6 +102,11 @@ section.
   appointments, registration and result windows, and results read and write
   only the user's own school. Raw SQL on a school's database client runs only
   when it filters on that school. (Ysabel)
+- Course materials, document downloads and AI ingestion work within the
+  user's own school. New uploads are stored under the school's folder
+  (`<institutionId>/...`); existing files stay where they are. The ingestion
+  worker runs each task on its school's data and flags a task with no school
+  instead of running it. (Ysabel)
 - `.env.example` is grouped by feature with one short comment per group.
   (Ysabel)
 - Admin access is the `super_admin` role, re-checked in the database on every

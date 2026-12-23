@@ -3,7 +3,7 @@
 // Shared building blocks for course documents: the storage bucket name, storage-path slugging, loading an offering with
 // its session/semester, and the check that a faculty member is assigned to THAT offering.
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { forbidden, notFound } from "@/lib/service-error";
 
 export const BUCKET = () => process.env.SUPABASE_COURSE_MATERIALS_BUCKET || "Akadverdse documents";
@@ -11,8 +11,8 @@ export const BUCKET = () => process.env.SUPABASE_COURSE_MATERIALS_BUCKET || "Aka
 export const slug = (s: string) => s.replace(/[^\w-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "") || "x";
 
 // The offering plus what's needed to build its storage folder and week count.
-export async function loadOffering(courseOfferingId: string) {
-  const o = await elearningDb.courseOffering.findUnique({
+export async function loadOffering(scope: AcademicScope, courseOfferingId: string) {
+  const o = await scope.db.courseOffering.findUnique({
     where: { id: courseOfferingId },
     include: { curriculumCourse: { include: { course: true, curriculum: { include: { academicSession: true, semester: true, programme: true } } } } },
   });
@@ -21,8 +21,10 @@ export async function loadOffering(courseOfferingId: string) {
 }
 
 // The caller must be a lecturer or coordinator OF THIS offering.
-export async function requireLecturer(facultyUserId: string, courseOfferingId: string) {
-  const link = await elearningDb.courseOfferingLecturer.findUnique({ where: { courseOfferingId_facultyUserId: { courseOfferingId, facultyUserId } } });
+export async function requireLecturer(scope: AcademicScope, facultyUserId: string, courseOfferingId: string) {
+  const link = await scope.db.courseOfferingLecturer.findUnique({ where: { courseOfferingId_facultyUserId: { courseOfferingId, facultyUserId } } });
+  // Another school's offering (or none) is "not found", never "forbidden".
+  if (!link && !(await scope.db.courseOffering.count({ where: { id: courseOfferingId } }))) throw notFound("That course offering doesn't exist.");
   if (!link) throw forbidden("You're not assigned to this course.");
   return link;
 }

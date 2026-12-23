@@ -17,6 +17,7 @@ let state={},stack=[];function dfs(f){if(state[f]===1){cycles.push(stack.slice(s
 // no entries for files that are gone or no longer use the client. The starting list stays at its original 83 files.
 const access=JSON.parse(fs.readFileSync('scripts/architecture/elearning-access.json','utf8')),START_COUNT=83,atStart=new Set(access.notYetScopedAtStart);
 if(atStart.size!==START_COUNT)violations.push({from:'scripts/architecture/elearning-access.json',reason:`notYetScopedAtStart must keep its original ${START_COUNT} files`});
+for(const f of Object.keys(access.queueFiles??{}))if(!fs.existsSync(f))violations.push({from:f,reason:'listed in queueFiles but the file is gone: remove it from the list'});
 for(const f of access.notYetScoped){if(!atStart.has(f))violations.push({from:f,reason:'added to notYetScoped: the list may only shrink'});else if(!fs.existsSync(f))violations.push({from:f,reason:'listed in notYetScoped but the file is gone: remove it from the list'});else if(!/^import\s+\{[^}]*\}\s+from\s+"[^"]*lib\/database\/elearning"/m.test(fs.readFileSync(f,'utf8')))violations.push({from:f,reason:'no longer uses the unscoped E-Learning client: remove it from notYetScoped'})}
 const result={sourceFiles:files.length,importCount,clientRoots:clientRoots.length,violations,unresolved,cycles};
 fs.mkdirSync('.local/architecture',{recursive:true});

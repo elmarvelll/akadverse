@@ -1,0 +1,22 @@
+// src/services/e-learning/tenancy/system-lookups.ts
+//
+// Narrow lookups for webhooks and workers (phase 2 plan, section 5): the school that owns one row, found by its
+// ID. Only the school is returned; the caller then continues with systemAcademicDatabase(thatSchool), so the
+// school always comes from our own row, never from a payload.
+
+import { elearningDb } from "@/lib/database/elearning";
+
+const lookups = {
+  aiIngestTask: (documentId: string) => elearningDb.aiIngestTask.findUnique({ where: { documentId }, select: { institutionId: true } }),
+  courseMaterial: (id: string) => elearningDb.courseMaterial.findUnique({ where: { id }, select: { institutionId: true } }),
+  revisionTeachingEvent: (id: string) => elearningDb.revisionTeachingEvent.findUnique({ where: { id }, select: { institutionId: true } }),
+  revisionGenerationJob: (id: string) => elearningDb.revisionGenerationJob.findUnique({ where: { id }, select: { institutionId: true } }),
+};
+
+export type SystemLookup = keyof typeof lookups;
+
+/** The owning school of one row, or null when the row doesn't exist or has no school yet. */
+export async function schoolOfRow(kind: SystemLookup, id: string): Promise<string | null> {
+  if (!id || id.length > 200) return null;
+  return (await lookups[kind](id))?.institutionId ?? null;
+}

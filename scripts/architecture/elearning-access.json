@@ -1,5 +1,4 @@
 {
-  "_about": "Phase 2 (todo/phase-2-academic-separation.md section 9). Read by eslint.config.mjs and scripts/check-architecture.mjs. systemClientFiles may import systemAcademicDatabase: cron jobs, webhooks and the super admin replay routes (section 5). notYetScoped lists the files that still use the unscoped E-Learning client; it may only shrink (every entry must be in notYetScopedAtStart), and phase 2 step 17 deletes both.",
   "systemClientFiles": [
     "src/app/api/cron/ai-ingest/route.ts",
     "src/app/api/cron/learning-ai/route.ts",
@@ -11,8 +10,14 @@
     "src/services/auth/student-signup/verify-student-signup.ts",
     "src/services/auth/student-signup/start-student-signup.ts",
     "src/services/auth/staff-signup/create-staff-profile.ts",
-    "src/services/e-learning/student-management/signup-academics.service.ts"
+    "src/services/e-learning/student-management/signup-academics.service.ts",
+    "src/services/e-learning/ai-ingest/ingest-material.ts"
   ],
+  "queueFiles": {
+    "src/services/e-learning/ai-ingest/worker.ts": [
+      "aiIngestTask"
+    ]
+  },
   "notYetScoped": [
     "src/app/api/e-learning/admin/learning/route.ts",
     "src/app/api/e-learning/admin/revision-generation/route.ts",
@@ -24,8 +29,6 @@
     "src/features/e-learning/hod/dashboard/views/PageView.tsx",
     "src/features/e-learning/shared/layouts/views/Layout.tsx",
     "src/features/e-learning/student/dashboard/views/PageView.tsx",
-    "src/services/e-learning/ai-ingest/ingest-material.ts",
-    "src/services/e-learning/ai-ingest/worker.ts",
     "src/services/e-learning/classroom/access.ts",
     "src/services/e-learning/classroom/lesson.ts",
     "src/services/e-learning/classroom/polls.ts",
@@ -40,9 +43,6 @@
     "src/services/e-learning/learning-ai/revision.ts",
     "src/services/e-learning/learning-ai/snapshot.ts",
     "src/services/e-learning/learning-ai/worker.ts",
-    "src/services/e-learning/learning-materials/delete-material.ts",
-    "src/services/e-learning/learning-materials/list-materials.ts",
-    "src/services/e-learning/learning-materials/upload-material.ts",
     "src/services/e-learning/revision-questions/eligibility.ts",
     "src/services/e-learning/revision-questions/idempotency.ts",
     "src/services/e-learning/revision-questions/learning-context.ts",
@@ -50,8 +50,6 @@
     "src/services/e-learning/revision-questions/students.ts",
     "src/services/e-learning/revision-questions/worker.ts",
     "src/services/e-learning/revision-questions/workspace.ts",
-    "src/services/e-learning/shared/course-materials/offering-access.ts",
-    "src/services/e-learning/shared/course-materials/resolve-download.ts",
     "src/services/e-learning/shared/offering-detail.ts",
     "src/services/e-learning/stuwart/attachment-context.ts",
     "src/services/e-learning/stuwart/attachment-store.ts",
@@ -143,5 +141,6 @@
     "src/services/e-learning/stuwart/conversations.ts",
     "src/services/e-learning/stuwart/explain.ts",
     "src/services/productivity-layer/academics.ts"
-  ]
+  ],
+  "_about": "Phase 2 (todo/phase-2-academic-separation.md section 9). Read by eslint.config.mjs and scripts/check-architecture.mjs. systemClientFiles may import systemAcademicDatabase: cron jobs, webhooks and the super admin replay routes (section 5). notYetScoped lists the files that still use the unscoped E-Learning client; it may only shrink (every entry must be in notYetScopedAtStart), and phase 2 step 17 deletes both."
 }

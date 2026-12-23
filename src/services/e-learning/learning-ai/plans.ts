@@ -1,5 +1,6 @@
 import { elearningDb } from "@/lib/database/elearning";
 import type { Prisma, RevisionConceptAnalysisJob } from "@/generated/prisma-elearning";
+import type { AcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { sourceFingerprint, sourceSnapshot } from "@/services/e-learning/revision-questions/eligibility";
 import { validateAnalysis, type AnalysisResult } from "@/services/e-learning/revision-questions/analysis-contract";
 import { conceptKey } from "@/services/e-learning/revision-questions/policy";
@@ -81,7 +82,8 @@ export async function analyseLearningPlan(job: RevisionConceptAnalysisJob) {
 }
 
 /** Queue only; ingestion callback/reconciliation never performs analysis inline. */
-export async function queueIngestedLearningPlan(tx: Prisma.TransactionClient, materialId: string) {
+// `tx`: a transaction on the material's school client.
+export async function queueIngestedLearningPlan(tx: Pick<AcademicDatabase, "revisionConceptAnalysisJob">, materialId: string) {
   const flags = learningAiFlags();
   if (!flags.AI_V2_ENABLED || !flags.AI_INGEST_PIPELINE_ENABLED) return;
   await tx.revisionConceptAnalysisJob.upsert({ where: { materialId }, update: { materialId }, create: { materialId, learningV2: true } });

@@ -67,9 +67,14 @@ this first and carry on from **Next**.
   `shared/timeframes.ts` take the request's scope; raw SQL allowed on the scoped client only
   with `"institutionId" = ${school}`; two-school test (44 files left on the list).
 
+- Phase 2 step 11 (untested): materials, downloads, ingestion per school; uploads under
+  `<institutionId>/`; webhook takes the school from its own task row (`tenancy/system-lookups.ts`);
+  worker is a reviewed queue file (`queueFiles` in elearning-access.json, source test);
+  classroom uses a transitional `classroomScope` until step 12 (37 files left).
+
 ## In progress
 
-- Phase 2 step 11: materials, files and ingestion.
+- Phase 2 step 12: live classrooms.
 
 ## Next
 
@@ -98,6 +103,12 @@ this first and carry on from **Next**.
   keeps every Buddy listing write in that service.
 - **Unknown teaching event on the revision webhook → 404 `TEACHING_EVENT_NOT_FOUND`** (23 Dec).
   The receipt needs the event's school; without an event there's nothing to own it.
+- **Queue workers claim jobs globally, then work per school** (24 Dec). The plan keeps queues
+  global. Workers are listed in `queueFiles` with the only tables they may touch globally (a
+  source test checks it); everything else runs on `systemAcademicDatabase(task.institutionId)`.
+  A task with no school is set to ATTENTION with a message and logged, never run.
+- **Webhooks find the school with a narrow lookup** (24 Dec): `schoolOfRow()` in tenancy returns
+  only the owning school of one row by ID.
 - **Raw SQL on a school's client must contain `"institutionId" = ${thatSchool}`** (23 Dec).
   The scoped client checks the statement's text and values before running it; anything else
   is refused as before. It's a guard rail for the plan's "explicit institutionId in every

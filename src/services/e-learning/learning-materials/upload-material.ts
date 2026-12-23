@@ -9,7 +9,7 @@
 
 import { eligibility } from "@/services/e-learning/ai-ingest/policy";
 import { randomUUID } from "node:crypto";
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { badRequest, conflict, forbidden } from "@/lib/service-error";
 import { CANONICAL_MIME, MATERIAL_TYPES, MAX_MATERIAL_BYTES, MAX_MATERIAL_MB, checkFileMeta, extensionOf, safeFileName, weeksInSemester, type MaterialType } from "@/lib/course-materials/config";
 import { createSignedUploadUrl, getObjectSize, removeObject } from "@/lib/storage/supabase-storage";
@@ -42,25 +42,26 @@ function validate(meta: UploadMeta, totalWeeks: number) {
   return title;
 }
 
-export async function requestUpload(facultyUserId: string, meta: UploadMeta) {
-  await requireLecturer(facultyUserId, meta.courseOfferingId);
-  const o = await loadOffering(meta.courseOfferingId);
+export async function requestUpload(scope: AcademicScope, facultyUserId: string, meta: UploadMeta) {
+  await requireLecturer(scope, facultyUserId, meta.courseOfferingId);
+  const o = await loadOffering(scope, meta.courseOfferingId);
   const { curriculum } = o.curriculumCourse;
   validate(meta, weeksInSemester(curriculum.semester.startDate, curriculum.semester.endDate));
-  const folder = `${slug(curriculum.academicSession.name)}/${slug(curriculum.semester.name)}/${o.id}`;
+  // New uploads go under the school's own folder (phase 2); older objects stay where they are.
+  const folder = `${scope.institutionId}/${slug(curriculum.academicSession.name)}/${slug(curriculum.semester.name)}/${o.id}`;
   const path = `${folder}/${randomUUID()}-${safeFileName(meta.fileName)}`;
   const { uploadUrl } = await createSignedUploadUrl(BUCKET(), path);
   return { uploadUrl, path, maxBytes: MAX_MATERIAL_BYTES };
 }
 
-export async function confirmUpload(facultyUserId: string, meta: UploadMeta & { path: string }) {
-  await requireLecturer(facultyUserId, meta.courseOfferingId);
-  const o = await loadOffering(meta.courseOfferingId);
+export async function confirmUpload(scope: AcademicScope, facultyUserId: string, meta: UploadMeta & { path: string }) {
+  await requireLecturer(scope, facultyUserId, meta.courseOfferingId);
+  const o = await loadOffering(scope, meta.courseOfferingId);
   const { curriculum } = o.curriculumCourse;
   const title = validate(meta, weeksInSemester(curriculum.semester.startDate, curriculum.semester.endDate));
 
   // The object must be inside THIS offering's own folder — a path can't be pointed at someone else's file.
-  const folder = `${slug(curriculum.academicSession.name)}/${slug(curriculum.semester.name)}/${o.id}/`;
+  const folder = `${scope.institutionId}/${slug(curriculum.academicSession.name)}/${slug(curriculum.semester.name)}/${o.id}/`;
   if (!meta.path.startsWith(folder) || meta.path.includes("..")) throw forbidden("That file doesn't belong to this course.");
 
   const actual = await getObjectSize(BUCKET(), meta.path);
@@ -72,7 +73,7 @@ export async function confirmUpload(facultyUserId: string, meta: UploadMeta & { 
 
   const materialId = randomUUID();
   try {
-    return await elearningDb.courseMaterial.create({
+    return await scope.db.courseMaterial.create({
       data: {
         id: materialId,
         courseOfferingId: o.id,

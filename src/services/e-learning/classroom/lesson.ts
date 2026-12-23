@@ -1,6 +1,6 @@
 import { elearningDb } from "@/lib/database/elearning";
 import { badRequest, conflict } from "@/lib/service-error";
-import { requireTeacher, requireLiveStudentClassroom } from "@/services/e-learning/classroom/access";
+import { classroomScope, requireTeacher, requireLiveStudentClassroom } from "@/services/e-learning/classroom/access";
 import { loadOffering } from "@/services/e-learning/shared/course-materials/offering-access";
 import { weeksInSemester } from "@/lib/course-materials/config";
 
@@ -10,7 +10,7 @@ export function lessonView(c: { lessonTopic: string | null; lessonWeekNumber: nu
 }
 export async function lessonOptions(userId: string, sessionId: string) {
   const c = await requireTeacher({ id: userId, role: "faculty" }, sessionId);
-  const offering = await loadOffering(c.courseOfferingId);
+  const offering = await loadOffering(await classroomScope(userId), c.courseOfferingId);
   const semester = offering.curriculumCourse.curriculum.semester;
   const materials = await elearningDb.courseMaterial.findMany({ where: { courseOfferingId: c.courseOfferingId }, select: { id: true, title: true, startWeek: true, endWeek: true }, orderBy: { title: "asc" } });
   return { lesson: lessonView(c), totalWeeks: Math.min(366, Math.max(weeksInSemester(semester.startDate, semester.endDate), ...materials.map(m => m.endWeek))), materials };
@@ -28,7 +28,7 @@ export async function setLesson(userId: string, sessionId: string, input: { topi
 export async function studentLesson(userId: string, sessionId: string) {
   const classroom = await requireLiveStudentClassroom(userId, sessionId);
   const lesson = lessonView(classroom);
-  const offering = await loadOffering(classroom.courseOfferingId);
+  const offering = await loadOffering(await classroomScope(userId), classroom.courseOfferingId);
   const materials = lesson ? await elearningDb.courseMaterial.findMany({ where: { courseOfferingId: classroom.courseOfferingId, startWeek: { lte: lesson.week }, endWeek: { gte: lesson.week } }, select: { id: true, title: true } }) : [];
   return { classroom, lesson, offering, materials };
 }

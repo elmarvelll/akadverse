@@ -8,6 +8,7 @@ import { requireClassroomRole } from "@/services/e-learning/classroom/access";
 import { loadOffering } from "@/services/e-learning/shared/course-materials/offering-access";
 import StudentRoom from "@/features/e-learning/shared/components/classroom/StudentRoom";
 import { Ended } from "@/features/e-learning/shared/components/classroom/TeacherRoom";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 export default async function StudentClassroomRoomPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params;
@@ -16,6 +17,6 @@ export default async function StudentClassroomRoomPage({ params }: { params: Pro
   const backHref = "/student/e-learning/classroom";
   if (classroom.status !== "LIVE") return <Ended backHref={backHref} message="This class has ended." />;
 
-  const { course } = (await loadOffering(classroom.courseOfferingId)).curriculumCourse;
+  const { course } = (await loadOffering(await requireAcademicContext(), classroom.courseOfferingId)).curriculumCourse;
   return <StudentRoom sessionId={sessionId} courseLabel={`${course.code} · ${course.title}`} backHref={backHref} />;
 }

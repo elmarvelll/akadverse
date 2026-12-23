@@ -11,6 +11,14 @@ import { elearningDb } from "@/lib/database/elearning";
 import { forbidden, notFound } from "@/lib/service-error";
 import { assertStudentRegistered } from "@/services/e-learning/shared/course-materials/resolve-download";
 import { loadOffering, requireLecturer } from "@/services/e-learning/shared/course-materials/offering-access";
+import { academicScopeForUser } from "@/services/e-learning/tenancy/context";
+
+// Transitional until step 12: the user's verified school.
+export async function classroomScope(userId: string) {
+  const scope = await academicScopeForUser(userId);
+  if (!scope) throw forbidden("You are not a member of a school.");
+  return scope;
+}
 
 export type ClassroomParticipant = { id: string; role: string };
 export type ClassroomRole = "teacher" | "student";
@@ -26,11 +34,12 @@ export async function loadClassroom(sessionId: string) {
 export async function requireClassroomRole(user: ClassroomParticipant, sessionId: string) {
   const classroom = await loadClassroom(sessionId);
   if (user.role === "faculty") {
-    await requireLecturer(user.id, classroom.courseOfferingId);
+    await requireLecturer(await classroomScope(user.id), user.id, classroom.courseOfferingId);
     return { classroom, role: "teacher" as const };
   }
   if (user.role === "student") {
-    await assertStudentRegistered(user.id, await loadOffering(classroom.courseOfferingId));
+    const scope = await classroomScope(user.id);
+    await assertStudentRegistered(scope, user.id, await loadOffering(scope, classroom.courseOfferingId));
     return { classroom, role: "student" as const };
   }
   throw forbidden("Classroom is only available to students and faculty.");

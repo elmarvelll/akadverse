@@ -24,12 +24,19 @@ import { ensureResultRows, updateResultScores } from "@/services/e-learning/grad
 import { approveResultUpload } from "@/services/e-learning/grading/hod-approvals.service";
 import { getResultsByStudent } from "@/services/e-learning/grading/department-results.service";
 import { getTimeFrame } from "@/services/e-learning/shared/timeframes";
+import { installFakeProviders } from "@tests/helpers/fake-providers";
+import { requestUpload } from "@/services/e-learning/learning-materials/upload-material";
+import { listMaterials } from "@/services/e-learning/learning-materials/list-materials";
+import { deleteMaterial } from "@/services/e-learning/learning-materials/delete-material";
+import { resolveDownload } from "@/services/e-learning/shared/course-materials/resolve-download";
+import { recordIngestCallback } from "@/services/e-learning/ai-ingest/ingest-material";
+import { schoolOfRow } from "@/services/e-learning/tenancy/system-lookups";
 import { assertMatricAvailable } from "@/services/e-learning/student-management/signup-academics.service";
 import { twoSchoolScenario } from "@tests/helpers/elearning-fixtures";
 import { removeTestData } from "@tests/helpers/institution-fixtures";
 
 let world: Awaited<ReturnType<typeof twoSchoolScenario>>;
-before(async () => { world = await twoSchoolScenario(); });
+before(async () => { installFakeProviders(); world = await twoSchoolScenario(); });
 after(() => removeTestData(world.tag));
 
 it("saves the same course code, names, matric number and staff ID in two schools", async () => {
@@ -177,4 +184,33 @@ it("registrations, level advisers, time frames and results stay in their own sch
   assert.equal((await getResultsByStudent(scopeB, b.studentId)).length, 1);
   await assert.rejects(updateResultScores(scopeA, resultB.id, a.lecturerId, { test1: 1, test2: 1, exam: 1, fullCAOverride: null }), notFound);
   await assert.rejects(approveResultUpload(scopeA, hodA, b.course.id, a.ctx), notFound);
+});
+
+// Phase 2 step 11: materials, files and ingestion.
+it("course materials, downloads and AI ingestion stay in their own school", async () => {
+  const { a, b } = world;
+  const scopeOf = (institutionId: string) => ({ institutionId, db: scopeAcademicDatabase(institutionId) });
+  const scopeA = scopeOf(a.institutionId), scopeB = scopeOf(b.institutionId);
+  const notFound = { status: 404 };
+  const materialB = await scopeB.db.courseMaterial.create({ data: {
+    courseOfferingId: b.offering.id, uploadedByFacultyUserId: b.lecturerId, title: "B notes", type: "NOTES", startWeek: 1, endWeek: 1,
+    fileName: "notes.pdf", mimeType: "application/pdf", fileSize: 1000, storageBucket: "test", storagePath: `b-${world.tag}`,
+    aiIngestStatus: "PENDING", aiTask: { create: { documentId: `b-doc-${world.tag}` } },
+  } });
+
+  // Lists, downloads and deletes: B's material doesn't exist for A.
+  assert.deepEqual(await listMaterials(scopeA, b.offering.id), []);
+  await assert.rejects(resolveDownload(scopeA, { id: a.studentId, role: "student" }, materialB.id), notFound);
+  await assert.rejects(resolveDownload(scopeA, { id: a.lecturerId, role: "faculty" }, materialB.id), notFound);
+  await assert.rejects(deleteMaterial(scopeA, a.lecturerId, materialB.id), notFound);
+
+  // Uploads: never into B's offering from A, and new files go under the school's own folder.
+  const meta = { type: "NOTES", title: "Notes", startWeek: 1, endWeek: 1, fileName: "notes.pdf", size: 100, mimeType: "application/pdf" };
+  await assert.rejects(requestUpload(scopeA, a.lecturerId, { ...meta, courseOfferingId: b.offering.id }), notFound);
+  const signed = await requestUpload(scopeA, a.lecturerId, { ...meta, courseOfferingId: a.offering.id });
+  assert.ok(signed.path.startsWith(`${a.institutionId}/`), signed.path);
+
+  // AI ingestion callbacks take the school from our own task row; an unknown document changes nothing.
+  assert.equal(await schoolOfRow("aiIngestTask", `b-doc-${world.tag}`), b.institutionId);
+  assert.equal(await recordIngestCallback({ document_id: `unknown-${world.tag}`, status: "failed" }), false);
 });

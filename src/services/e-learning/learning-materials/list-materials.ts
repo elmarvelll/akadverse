@@ -2,8 +2,8 @@
 //
 // Documents of one offering in week order.
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 
-export async function listMaterials(courseOfferingId: string) {
-  return elearningDb.courseMaterial.findMany({ where: { courseOfferingId }, orderBy: [{ startWeek: "asc" }, { createdAt: "asc" }] });
+export async function listMaterials(scope: AcademicScope, courseOfferingId: string) {
+  return scope.db.courseMaterial.findMany({ where: { courseOfferingId }, orderBy: [{ startWeek: "asc" }, { createdAt: "asc" }] });
 }

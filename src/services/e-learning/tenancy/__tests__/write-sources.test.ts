@@ -67,3 +67,13 @@ it("Buddy listings are created only by the Buddy service, with the creator's sch
     assert.doesNotMatch(file.text, /buddyListings\s*:\s*\{\s*(create|createMany|connectOrCreate|upsert)\b/, `${file.path} creates a Buddy listing through a relation`);
   }
 });
+
+it("queue workers use the global client only for their own queue tables", () => {
+  const access = JSON.parse(readFileSync(join(root, "scripts/architecture/elearning-access.json"), "utf8")) as { queueFiles: Record<string, string[]> };
+  for (const [path, queues] of Object.entries(access.queueFiles)) {
+    const text = readFileSync(join(root, path), "utf8");
+    const used = [...text.matchAll(/\belearningDb\.(\$?\w+)/g)].map((m) => m[1]);
+    assert.ok(used.length > 0, `${path} is listed as a queue file but doesn't use the global client`);
+    for (const model of used) assert.ok(queues.includes(model), `${path} uses elearningDb.${model}; only ${queues.join(", ")} may be global there`);
+  }
+});
