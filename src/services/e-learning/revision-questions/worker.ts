@@ -72,14 +72,14 @@ async function refuseWithoutSchool(tx: ClaimTx, type: "generation" | "analysis",
   await tx.revisionAdminAlert.upsert({ where: { dedupeKey: `NO_SCHOOL:${id}` }, update: {}, create: { dedupeKey: `NO_SCHOOL:${id}`, category: "NO_SCHOOL", correlationId } });
 }
 export async function processConceptAnalysis(job: RevisionConceptAnalysisJob) {
-  const db = systemAcademicDatabase(job.institutionId, "revision analysis");
+  const scope = { institutionId: job.institutionId!, db: systemAcademicDatabase(job.institutionId, "revision analysis") }, db = scope.db;
   try {
     const { learningAiFlags } = await import("@/services/e-learning/learning-ai/flags");
     const flags = learningAiFlags();
     if (job.learningV2 && !(flags.AI_V2_ENABLED && flags.AI_INGEST_PIPELINE_ENABLED)) { await db.revisionConceptAnalysisJob.updateMany({ where: { id: job.id, claimToken: job.claimToken }, data: { status: "PENDING", claimToken: null, leaseUntil: null } }); return; }
     if (job.learningV2) {
       const { analyseLearningPlan } = await import("@/services/e-learning/learning-ai/plans");
-      await analyseLearningPlan(job); return;
+      await analyseLearningPlan(scope, job); return;
     }
     const material = await db.courseMaterial.findUniqueOrThrow({ where: { id: job.materialId }, include: { courseOffering: { include: { curriculumCourse: { include: { course: true, curriculum: true } } } } } });
     if (material.aiIngestStatus !== "INGESTED") throw new RevisionWebhookError(409, "MATERIAL_NOT_INGESTED", "Material ingestion is not complete.");
@@ -104,7 +104,7 @@ export async function processConceptAnalysis(job: RevisionConceptAnalysisJob) {
   }
 }
 export async function processRevisionGeneration(job: RevisionGenerationJob) {
-  const db = systemAcademicDatabase(job.institutionId, "revision generation");
+  const scope = { institutionId: job.institutionId!, db: systemAcademicDatabase(job.institutionId, "revision generation") }, db = scope.db;
   const flags = (await import("@/services/e-learning/learning-ai/flags")).learningAiFlags();
   if (job.learningV2 && !(flags.AI_V2_ENABLED && flags.REVISION_PIPELINE_ENABLED)) {
     await db.revisionGenerationJob.updateMany({ where: { id: job.id, claimToken: job.claimToken, submittedAt: null }, data: { status: "PENDING", claimToken: null, leaseUntil: null } }); return;
@@ -125,7 +125,7 @@ export async function processRevisionGeneration(job: RevisionGenerationJob) {
     submitted = true;
     const payload = { teaching_event_id: event.id, student_id: event.studentId, concept_id: context.concept_id, concept_description: context.concept_title, taught_summary: event.taughtSummary, subject: context.subject, curriculum: context.curriculum, level: context.level, topic: context.topic, language: context.language, max_questions: context._learningPlanId ? 1 : 3, question_types: ["mcq", "short_answer", "true_false"] };
     const result = context._learningPlanId
-      ? (await (await import("@/services/e-learning/learning-ai/client")).callAi("GENERATE_REVISION_QUESTIONS", payload, { requestId: job.id, studentId: event.studentId, courseId: context._learningCourseId })).body
+      ? (await (await import("@/services/e-learning/learning-ai/client")).callAi(scope, "GENERATE_REVISION_QUESTIONS", payload, { requestId: job.id, studentId: event.studentId, courseId: context._learningCourseId })).body
       : await learningRequest("/generate-revision-questions", payload, 120000);
     if (result?.teaching_event_id !== event.id || !Number.isInteger(result.generated_count) || result.generated_count < 0 || result.generated_count > 5 || typeof result.webhook_attempted !== "boolean" || !["processed", "accepted_async", "failed_permanent", "failed_transient", "not_attempted"].includes(result.webhook_status) || typeof result.needs_review !== "boolean" || !Array.isArray(result.webhook_results)) throw new RevisionWebhookError(502, "GENERATION_CONTRACT_INVALID", "Generation response failed validation.");
     const committed = await db.revisionWebhookIdempotency.findUnique({ where: { idempotencyKey: `teach_${event.id}` } });

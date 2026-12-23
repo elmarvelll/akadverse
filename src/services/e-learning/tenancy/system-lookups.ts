@@ -11,6 +11,8 @@ const lookups = {
   courseMaterial: (id: string) => elearningDb.courseMaterial.findUnique({ where: { id }, select: { institutionId: true } }),
   revisionTeachingEvent: (id: string) => elearningDb.revisionTeachingEvent.findUnique({ where: { id }, select: { institutionId: true } }),
   revisionReceipt: (idempotencyKey: string) => elearningDb.revisionWebhookIdempotency.findUnique({ where: { idempotencyKey }, select: { institutionId: true } }),
+  learningLessonRun: (id: string) => elearningDb.learningLessonRun.findUnique({ where: { id }, select: { institutionId: true } }),
+  revisionQuestion: (id: string) => elearningDb.revisionQuestion.findUnique({ where: { id }, select: { institutionId: true } }),
   revisionGenerationJob: (id: string) => elearningDb.revisionGenerationJob.findUnique({ where: { id }, select: { institutionId: true } }),
 };
 

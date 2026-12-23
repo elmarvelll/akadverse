@@ -1,4 +1,4 @@
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import type { Prisma, RevisionConceptAnalysisJob } from "@/generated/prisma-elearning";
 import type { AcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { sourceFingerprint, sourceSnapshot } from "@/services/e-learning/revision-questions/eligibility";
@@ -27,31 +27,31 @@ export function orderedConcepts(result: AnalysisResult, maxConcepts = 12) {
   for (const concept of plan.concepts) visit(concept.concept_id);
   return resultIds.map(id => byId.get(id)!);
 }
-export async function prepareLearningPlan(materialId: string) {
-  const material = await elearningDb.courseMaterial.findUniqueOrThrow({ where: { id: materialId } });
+export async function prepareLearningPlan(scope: AcademicScope, materialId: string) {
+  const material = await scope.db.courseMaterial.findUniqueOrThrow({ where: { id: materialId } });
   if (material.aiIngestStatus !== "INGESTED") throw new RevisionWebhookError(409, "MATERIAL_NOT_INGESTED", "Wait for this material to finish ingestion.");
-  const version = await elearningDb.learningMaterialVersion.upsert({
+  const version = await scope.db.learningMaterialVersion.upsert({
     where: { materialId_fingerprint: { materialId, fingerprint: sourceFingerprint(material) } }, update: { fingerprint: sourceFingerprint(material) },
     create: { materialId, offeringId: material.courseOfferingId, fingerprint: sourceFingerprint(material), source: json(sourceSnapshot(material)) },
   });
-  const found = await elearningDb.learningPlan.findUnique({ where: { materialVersionId: version.id } });
+  const found = await scope.db.learningPlan.findUnique({ where: { materialVersionId: version.id } });
   const plan = found?.status === "READY" ? found : undefined;
   if (!plan) {
-    const job = await elearningDb.revisionConceptAnalysisJob.upsert({ where: { materialId }, update: { materialId }, create: { materialId, learningV2: true } });
-    if (job.status === "COMPLETED") await elearningDb.revisionConceptAnalysisJob.updateMany({ where: { id: job.id, status: "COMPLETED" }, data: { status: "PENDING", learningV2: true, nextAttemptAt: new Date(), completedAt: null } });
-    if (job.status === "PENDING" && !job.learningV2) await elearningDb.revisionConceptAnalysisJob.updateMany({ where: { id: job.id, status: "PENDING", claimToken: null }, data: { learningV2: true } });
+    const job = await scope.db.revisionConceptAnalysisJob.upsert({ where: { materialId }, update: { materialId }, create: { materialId, learningV2: true } });
+    if (job.status === "COMPLETED") await scope.db.revisionConceptAnalysisJob.updateMany({ where: { id: job.id, status: "COMPLETED" }, data: { status: "PENDING", learningV2: true, nextAttemptAt: new Date(), completedAt: null } });
+    if (job.status === "PENDING" && !job.learningV2) await scope.db.revisionConceptAnalysisJob.updateMany({ where: { id: job.id, status: "PENDING", claimToken: null }, data: { learningV2: true } });
     if (job.status === "FAILED") throw new RevisionWebhookError(409, "PLAN_REQUIRES_REVIEW", "This material's learning plan needs review before study can start.");
   }
   return { version, plan };
 }
-export async function analyseLearningPlan(job: RevisionConceptAnalysisJob) {
-  const material = await elearningDb.courseMaterial.findUniqueOrThrow({ where: { id: job.materialId }, include: { courseOffering: { include: { curriculumCourse: { include: { course: true, curriculum: true } } } } } });
+export async function analyseLearningPlan(scope: AcademicScope, job: RevisionConceptAnalysisJob) {
+  const material = await scope.db.courseMaterial.findUniqueOrThrow({ where: { id: job.materialId }, include: { courseOffering: { include: { curriculumCourse: { include: { course: true, curriculum: true } } } } } });
   if (material.aiIngestStatus !== "INGESTED") throw new RevisionWebhookError(409, "MATERIAL_NOT_INGESTED", "Material is not ready.");
   const fingerprint = sourceFingerprint(material);
-  const immutableVersion = await elearningDb.learningMaterialVersion.upsert({ where: { materialId_fingerprint: { materialId: material.id, fingerprint } }, update: {}, create: { materialId: material.id, offeringId: material.courseOfferingId, fingerprint, source: json(sourceSnapshot(material)) } });
+  const immutableVersion = await scope.db.learningMaterialVersion.upsert({ where: { materialId_fingerprint: { materialId: material.id, fingerprint } }, update: {}, create: { materialId: material.id, offeringId: material.courseOfferingId, fingerprint, source: json(sourceSnapshot(material)) } });
   let raw: unknown;
   try {
-    const response = await callAi("ANALYSE_MATERIAL", { document_id: material.id, max_concepts: 12 }, { requestId: immutableVersion.id, courseId: material.courseOfferingId });
+    const response = await callAi(scope, "ANALYSE_MATERIAL", { document_id: material.id, max_concepts: 12 }, { requestId: immutableVersion.id, courseId: material.courseOfferingId });
     if (response.metadata.status === "degraded") throw new Error("SUSPECT_ANALYSIS");
     raw = response.body;
   } catch (error) {
@@ -59,7 +59,7 @@ export async function analyseLearningPlan(job: RevisionConceptAnalysisJob) {
     throw error;
   }
   const analysis = validateAnalysis(raw, material.id), ordered = orderedConcepts(analysis);
-  await elearningDb.$transaction(async tx => {
+  await scope.db.$transaction(async tx => {
     const current = await tx.courseMaterial.findUniqueOrThrow({ where: { id: material.id } });
     if (current.aiIngestStatus !== "INGESTED" || sourceFingerprint(current) !== fingerprint) throw new Error("MATERIAL_CHANGED");
     const fence = await tx.revisionConceptAnalysisJob.updateMany({ where: { id: job.id, claimToken: job.claimToken, status: "PROCESSING", leaseUntil: { gt: new Date() } }, data: { status: "COMPLETED", completedAt: new Date(), claimToken: null, leaseUntil: null, lastErrorCode: null } });

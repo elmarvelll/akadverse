@@ -87,9 +87,15 @@ this first and carry on from **Next**.
   (`20261224_revision_per_school.sql`). New `npm run elearning:revision-scope-keys` rehashes existing
   questions. Two-school test (19 files left).
 
+- Phase 2 step 15 (untested): `learning-ai/*` and the learning route take the scope; `callAi(scope, ...)`
+  saves each AI call log on the school's client. The lesson worker and snapshot refresh are queue
+  files (activities without a school are refused with NO_SCHOOL). The two super-admin routes keep
+  their read-only overviews across schools; a change finds the row's school first and runs there.
+  Transitional `studentScope` helpers are gone. Two-school test (8 files left).
+
 ## In progress
 
-- Phase 2 step 15: learning AI.
+- Phase 2 step 16: dashboards and layouts, productivity academics, Buddy, the remaining admin routes.
 
 ## Next
 
@@ -183,6 +189,9 @@ this first and carry on from **Next**.
   cards are hidden, not lost.
 - **The scoped client allows two more raw statements as is** (24 Dec): `hashtextextended(?, 0)`
   advisory locks (one value) and `SET LOCAL search_path` with no values (used by the vector search).
+- **Super-admin E-Learning tools see every school** (24 Dec): the learning and revision
+  overviews are platform operations, so their reads stay global (listed with the queue files).
+  Every change they make finds the row's school first and runs on that school's client.
 - **Revision jobs with no school are refused, not run** (24 Dec): status FAILED, code `NO_SCHOOL`,
   and an admin alert. Admin alerts stay global: they're for super admins.
 - **Elective courses and CCMAS-derived courses are matched within the DAPU's school only**

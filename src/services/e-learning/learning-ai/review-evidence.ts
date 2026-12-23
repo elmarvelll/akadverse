@@ -1,4 +1,3 @@
-import type { Prisma } from "@/generated/prisma-elearning";
 import type { AcademicTransaction } from "@/services/e-learning/tenancy/database";
 import { learningAiFlags } from "@/services/e-learning/learning-ai/flags";
 import { computeMastery, misconceptionCode, type Evidence } from "@/services/e-learning/learning-ai/policy";
@@ -21,6 +20,5 @@ export async function recordLearningRevision(tx: AcademicTransaction, studentId:
   const history = await tx.learningEvaluation.findMany({ where: { studentId, planId, conceptId }, select: { evidence: true }, orderBy: { createdAt: "desc" }, take: 100 });
   const status = computeMastery(history.reverse().map(r => r.evidence as unknown as Evidence), true);
   await tx.learningMastery.upsert({ where: { studentId_planId_conceptId: { studentId, planId, conceptId } }, create: { studentId, planId, conceptId, status }, update: { status } });
-  // Transitional until step 15 types dirtySnapshot for the scoped client; tx here is already the school's.
-  await dirtySnapshot(tx as unknown as Prisma.TransactionClient, studentId, coverage.offeringId);
+  await dirtySnapshot(tx, studentId, coverage.offeringId);
 }

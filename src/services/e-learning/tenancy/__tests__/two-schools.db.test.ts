@@ -40,6 +40,8 @@ import { attachmentContext } from "@/services/e-learning/stuwart/attachment-cont
 import { assertMatricAvailable } from "@/services/e-learning/student-management/signup-academics.service";
 import { dueRevisionCards, revealRevisionCard } from "@/services/e-learning/revision-questions/students";
 import { validateTeachingDelivery } from "@/services/e-learning/revision-questions/processing";
+import { preparedLearningSnapshot } from "@/services/e-learning/learning-ai/snapshot";
+import { learningCallStore } from "@/services/e-learning/learning-ai/metering";
 import { twoSchoolScenario } from "@tests/helpers/elearning-fixtures";
 import { removeTestData } from "@tests/helpers/institution-fixtures";
 
@@ -312,4 +314,27 @@ it("revision questions and cards stay in their own school, and the same question
   assert.equal(await schoolOfRow("revisionTeachingEvent", inB.event.id), b.institutionId);
   assert.equal(await schoolOfRow("revisionReceipt", `teach_unknown-${world.tag}`), null);
   await assert.rejects(validateTeachingDelivery(scopeA, { event_id: `e-${world.tag}`, teaching_event_id: inB.event.id, student_id: b.studentId, occurred_at: new Date().toISOString(), context: {}, taught_summary: "Taught.", questions: [] } as never), notFound);
+});
+
+// Phase 2 step 15: learning AI.
+it("learning snapshots and AI call logs stay in their own school", async () => {
+  const { a, b } = world;
+  const scopeOf = (institutionId: string) => ({ institutionId, db: scopeAcademicDatabase(institutionId) });
+  const scopeA = scopeOf(a.institutionId), scopeB = scopeOf(b.institutionId);
+  await scopeB.db.learningSnapshot.create({ data: {
+    studentId: b.studentId, offeringId: b.offering.id, snapshot: { schema_version: "1", concepts: [{ concept_id: "b-only" }] }, version: 1, preparedVersion: 1, preparedAt: new Date(),
+  } });
+  const fromB = await preparedLearningSnapshot(scopeB, b.studentId, b.offering.id);
+  assert.equal(fromB.stale, false);
+  // A's client finds no snapshot at all for B's student and offering.
+  const fromA = await preparedLearningSnapshot(scopeA, b.studentId, b.offering.id);
+  assert.equal(fromA.stale, true);
+  assert.deepEqual((fromA as unknown as { concepts: unknown[] }).concepts, []);
+
+  // Call logs are saved with the school whose client made the call.
+  const requestId = `call-${world.tag}`;
+  await learningCallStore(scopeA.db).claim({ requestId, operation: "NEXT_ACTION", requestHash: "a".repeat(64), studentId: a.studentId, courseId: a.course.id, status: "PENDING" });
+  assert.equal((await elearningDb.aiCallLog.findUniqueOrThrow({ where: { requestId } })).institutionId, a.institutionId);
+  assert.equal(await scopeB.db.aiCallLog.count({ where: { requestId } }), 0);
+  assert.equal(await schoolOfRow("learningLessonRun", `missing-${world.tag}`), null);
 });

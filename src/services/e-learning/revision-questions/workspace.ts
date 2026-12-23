@@ -112,7 +112,7 @@ export async function answerRevisionItem(scope: AcademicScope, studentId: string
     const payload = { concept_id: conceptId, concept_description: eligible.coverage.concept.description, question: q.stem + (q.type === "mcq" ? `\nOptions: ${JSON.stringify(q.options)}` : ""), expected_answer: expected, student_answer: answer, student_reasoning: reasoning, response_type: q.type === "mcq" ? "multiple_choice" : "text" };
     let raw: unknown;
     if (personalized && process.env.AI_V2_ENABLED === "true") {
-      const response = await (await import("@/services/e-learning/learning-ai/client")).callAi("EVALUATE_PRACTICE", payload, { requestId: item.id, studentId, courseId: eligible.course.id });
+      const response = await (await import("@/services/e-learning/learning-ai/client")).callAi(scope, "EVALUATE_PRACTICE", payload, { requestId: item.id, studentId, courseId: eligible.course.id });
       if (response.metadata.status === "degraded") throw new RevisionWebhookError(502, "REVISION_EVALUATION_REVIEW", "This evaluation needs review. Your answer was saved; no review was scheduled.");
       raw = response.body;
     } else raw = await learningRequest("/evaluate-practice", payload);

@@ -14,7 +14,7 @@ export async function explainStewart(scope: AcademicScope, userId: string, ctx: 
     const { flags, snapshot, prepared } = await stewartTiming("evidence", referenceId, async () => {
       const { learningAiFlags } = await import("@/services/e-learning/learning-ai/flags");
       const flags = learningAiFlags();
-      const snapshot = flags.AI_V2_ENABLED && flags.SNAPSHOT_ENABLED ? await (await import("@/services/e-learning/learning-ai/snapshot")).preparedLearningSnapshot(userId, workspace.offeringId!) : undefined;
+      const snapshot = flags.AI_V2_ENABLED && flags.SNAPSHOT_ENABLED ? await (await import("@/services/e-learning/learning-ai/snapshot")).preparedLearningSnapshot(scope, userId, workspace.offeringId!) : undefined;
       const prepared = snapshot ? null : await preparedRevisionContext(scope, userId);
       return { flags, snapshot, prepared };
     });
