@@ -7,12 +7,12 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
-import { requireAdmin } from "@/lib/marketplace-admin";
+import { requireSuperAdmin } from "@/lib/marketplace-admin";
 import { checkInShift } from "@/services/marketplace/vendor-delivery/handover/shift";
 
 export async function POST(request: NextRequest) {
   return runController(async () => {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
     return NextResponse.json(await checkInShift(admin.user.id, await readJsonBody(request)));
   });
 }

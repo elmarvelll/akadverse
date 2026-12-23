@@ -14,7 +14,7 @@ Phase 4 — satisfied; built together in the same pass.
 
 ## Update (2026-08-28, later): superseded by the full Admin Dashboard
 
-The remaining items below this line described gaps as of the original deliverer/delivery-coordinator pass. They're now closed — a full Admin Dashboard exists (user promotion, business verification/blocking, dispute resolution, order-event/fine oversight, business reports), documented in **[`docs/admin/`](../../admin/README.md)**. This phase file is kept for history rather than deleted, per the documentation's own decision-preservation rule; see [`docs/features/admin/todo/phase-01-admin-dashboard.md`](../../admin/todo/phase-01-admin-dashboard.md) for the current, accurate remainder.
+The remaining items below this line described gaps as of the original deliverer/delivery-coordinator pass. They're now closed — a full Admin Dashboard exists (business verification/blocking, dispute resolution, order-event/fine oversight, business reports), documented in **[`docs/admin/`](../../admin/README.md)**. This phase file is kept for history rather than deleted, per the documentation's own decision-preservation rule; see [`todo/admin-dashboard.md`](../../../../todo/admin-dashboard.md) for the current, accurate remainder.
 
 ~~- No order-dispute admin tooling (`Order.isDisputed`/etc. are still unused schema columns).~~ — now implemented, see [`docs/features/admin/systems/disputes.md`](../../admin/systems/disputes.md).
 ~~- No business moderation/admin oversight of Marketplace listings.~~ — now implemented, see [`docs/features/admin/systems/business-oversight.md`](../../admin/systems/business-oversight.md).

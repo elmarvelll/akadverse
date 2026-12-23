@@ -72,7 +72,7 @@ See [`delivery-system.md`](delivery-system.md) for the full first-failure/retry/
 ## Authentication / Authorization
 
 - Application: any signed-in user.
-- Approval/rejection/suspension: `requireAdmin`.
+- Approval/rejection/suspension: `requireSuperAdmin`.
 - Pickup/delivery actions: `requireApprovedDeliverer` (session must belong to a `Deliverer` row with `status = APPROVED`).
 
 ## Dependencies

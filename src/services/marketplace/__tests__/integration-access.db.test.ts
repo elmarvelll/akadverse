@@ -6,7 +6,7 @@ import { prisma } from "@/lib/database/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/auth";
 import { getActiveSession } from "@/lib/marketplace-session";
-import { requireAdmin } from "@/lib/marketplace-admin";
+import { requireSuperAdmin } from "@/lib/marketplace-admin";
 import { blockUser, unblockUser } from "@/services/marketplace/admin/block-user";
 import { makeUser } from "@tests/helpers/fixtures";
 import { installFakeProviders, resend } from "@tests/helpers/fake-providers";
@@ -30,7 +30,7 @@ describe("Marketplace integration access boundaries", () => {
     assert.equal((await getServerSession(authOptions))?.user.id, user.id);
   });
   it("blocks an existing Marketplace session immediately, preserves the core session, and restores access on unblock", async () => {
-    const user = await makeUser(), admin = await makeUser({ isAdmin: true });
+    const user = await makeUser(), admin = await makeUser({ superAdmin: true });
     signInAs(user); assert.equal((await getActiveSession())?.user.id, user.id);
     await blockUser(user.id, "Marketplace rule violation", admin.id);
     assert.equal((await listMarketplaceNotifications()).status, 403);
@@ -43,16 +43,19 @@ describe("Marketplace integration access boundaries", () => {
     await unblockUser(user.id, admin.id);
     assert.equal((await getActiveSession())?.user.id, user.id);
   });
-  it("rechecks admin grants rather than accepting a stale session flag", async () => {
-    const admin = await makeUser({ isAdmin: true }); signInAs(admin);
-    assert.equal((await requireAdmin()).user.id, admin.id);
-    await prisma.user.update({ where: { id: admin.id }, data: { isAdmin: false } });
-    await assert.rejects(requireAdmin(), status(403));
-    await prisma.user.update({ where: { id: admin.id }, data: { isAdmin: true, role: "faculty" } });
-    assert.equal((await requireAdmin()).user.id, admin.id, "AkadVerse admin access is independent of academic role");
+  it("rechecks the database role rather than accepting a stale session", async () => {
+    const admin = await makeUser({ superAdmin: true }); signInAs(admin);
+    assert.equal((await requireSuperAdmin()).user.id, admin.id);
+    await prisma.user.update({ where: { id: admin.id }, data: { role: "faculty" } });
+    await assert.rejects(requireSuperAdmin(), status(403));
+    // The legacy flag never grants access on its own.
+    await prisma.user.update({ where: { id: admin.id }, data: { isAdmin: true, role: "student" } });
+    await assert.rejects(requireSuperAdmin(), status(403));
+    await prisma.user.update({ where: { id: admin.id }, data: { role: "super_admin", disabledAt: new Date() } });
+    await assert.rejects(requireSuperAdmin(), status(403), "a disabled super admin has no access");
   });
   it("protects self/admin accounts from Marketplace blocking", async () => {
-    const admin = await makeUser({ isAdmin: true }), other = await makeUser({ isAdmin: true });
+    const admin = await makeUser({ superAdmin: true }), other = await makeUser({ superAdmin: true });
     await assert.rejects(blockUser(admin.id, "reason", admin.id), status(400));
     await assert.rejects(blockUser(other.id, "reason", admin.id), status(409));
   });

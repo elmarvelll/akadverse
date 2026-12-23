@@ -4,7 +4,7 @@
 // E-Learning portal), shared by every admin page regardless of domain. This is the "central point" an admin lands in
 // for oversight across the platform (see docs/features/admin/README.md). Layout-only, same convention as
 // every other admin layout in this app: it renders no data and enforces nothing itself — every domain's own API calls
-// are still gated server-side by requireAdmin() regardless of how this URL is reached.
+// are still gated server-side by requireSuperAdmin() regardless of how this URL is reached.
 
 import { cookies } from "next/headers";
 import AdminShell from "@/features/admin/components/AdminShell";

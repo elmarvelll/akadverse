@@ -76,6 +76,8 @@ Inventory derived from route files and exported methods; not a claim of complete
 | `/api/marketplace/admin/events` | GET | `src/app/api/marketplace/admin/events/route.ts` |
 | `/api/marketplace/admin/fines` | GET | `src/app/api/marketplace/admin/fines/route.ts` |
 | `/api/marketplace/admin/notifications` | GET | `src/app/api/marketplace/admin/notifications/route.ts` |
+| `/api/marketplace/admin/notifications/[id]/read` | POST | `src/app/api/marketplace/admin/notifications/[id]/read/route.ts` |
+| `/api/marketplace/admin/notifications/stream` | GET | `src/app/api/marketplace/admin/notifications/stream/route.ts` |
 | `/api/marketplace/admin/overview` | GET | `src/app/api/marketplace/admin/overview/route.ts` |
 | `/api/marketplace/admin/products/[productId]` | GET | `src/app/api/marketplace/admin/products/[productId]/route.ts` |
 | `/api/marketplace/admin/products` | GET | `src/app/api/marketplace/admin/products/route.ts` |
@@ -83,8 +85,7 @@ Inventory derived from route files and exported methods; not a claim of complete
 | `/api/marketplace/admin/reports` | GET | `src/app/api/marketplace/admin/reports/route.ts` |
 | `/api/marketplace/admin/settings` | GET, PUT | `src/app/api/marketplace/admin/settings/route.ts` |
 | `/api/marketplace/admin/users/[userId]/block` | POST | `src/app/api/marketplace/admin/users/[userId]/block/route.ts` |
-| `/api/marketplace/admin/users/[userId]/promote` | POST | `src/app/api/marketplace/admin/users/[userId]/promote/route.ts` |
-| `/api/marketplace/admin/users/[userId]/revoke-admin` | POST | `src/app/api/marketplace/admin/users/[userId]/revoke-admin/route.ts` |
+| `/api/marketplace/admin/users/[userId]/disable` | POST | `src/app/api/marketplace/admin/users/[userId]/disable/route.ts` |
 | `/api/marketplace/admin/users/[userId]` | GET | `src/app/api/marketplace/admin/users/[userId]/route.ts` |
 | `/api/marketplace/admin/users/[userId]/unblock` | POST | `src/app/api/marketplace/admin/users/[userId]/unblock/route.ts` |
 | `/api/marketplace/admin/users` | GET | `src/app/api/marketplace/admin/users/route.ts` |

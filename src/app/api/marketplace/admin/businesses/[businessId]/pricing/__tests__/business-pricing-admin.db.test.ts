@@ -10,7 +10,7 @@ after(() => prisma.$disconnect());
 describe("admin business delivery pricing", () => {
     it("requires admin access, validates fees, isolates businesses and records changes", async () => {
         const a = await businessCheckoutScenario(), b = await businessCheckoutScenario();
-        const admin = await makeUser({ isAdmin: true });
+        const admin = await makeUser({ superAdmin: true });
         const slot = await prisma.centralDeliverySlot.create({ data: { label: "Admin pricing test", windowStart: "17:00", windowEnd: "18:00" } });
         const context = { params: Promise.resolve({ businessId: a.business.id }) };
         const request = (fee: number) => new NextRequest("https://akadverse.test/api/pricing", { method: "PUT", body: JSON.stringify({ prices: [{ slotId: slot.id, fee, active: true }] }) });

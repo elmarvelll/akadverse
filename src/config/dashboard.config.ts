@@ -6,7 +6,23 @@ export const ROLE_HOME_PATHS: Record<Role, string> = {
   faculty: "/faculty/dashboard",
   hod: "/hod/e-learning",
   dapu: "/dapu/e-learning",
+  super_admin: "/super-admin/dashboard",
+  institution_admin: "/institution-admin",
 };
+
+// Admin roles sign in with a password only and have shorter sessions (src/auth.ts).
+export const ADMIN_ROLES: readonly Role[] = ["super_admin", "institution_admin"];
+export const ADMIN_SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+
+export function isAdminRole(role: unknown): boolean {
+  return typeof role === "string" && (ADMIN_ROLES as readonly string[]).includes(role);
+}
+
+// An admin session needs the sign-in time this release records, and expires 12 hours after it.
+// Sessions issued before (including old "super_admin" tokens from before 19 Dec 2026) must sign in again.
+export function adminSessionIsCurrent(authAt: unknown, now = Date.now()): boolean {
+  return typeof authAt === "number" && Number.isFinite(authAt) && authAt <= now && now - authAt < ADMIN_SESSION_MAX_AGE_MS;
+}
 
 export function dashboardForRole(role: unknown): string | undefined {
   if (typeof role !== "string" || !Object.prototype.hasOwnProperty.call(ROLE_HOME_PATHS, role)) {
@@ -25,15 +41,6 @@ export function workspaceRoleForPath(pathname: string): Role | undefined {
   return pathname.match(/^\/(student|faculty|hod|dapu)(?:\/|$)/)?.[1] as Role | undefined;
 }
 
-export const ADMIN_DASHBOARD_PATH = "/super-admin/dashboard";
-
-// A platform admin who belongs to no institution (e.g. admin@akadverse.org) is not a student or staff member, so they
-// only use the admin area. An admin who IS an institution member (a student who was also made admin) keeps their own
-// workspace. Navigation only: every admin API still rechecks the database flag with requireAdmin().
-export function isPlatformOnlyAdmin(token: { isAdmin?: unknown; institutionId?: unknown } | null | undefined): boolean {
-  return token?.isAdmin === true && !token.institutionId;
-}
-
 // Pages that belong to a member's workspace (role dashboards, E-Learning, Productivity, Marketplace).
 export function isMemberWorkspacePage(pathname: string): boolean {
   if (pathname.startsWith("/api/")) return false;
@@ -44,6 +51,11 @@ export function isMemberWorkspacePage(pathname: string): boolean {
 
 export function isAdminWorkspacePath(pathname: string): boolean {
   return pathname === "/super-admin" || pathname.startsWith("/super-admin/");
+}
+
+export function isInstitutionAdminPath(pathname: string): boolean {
+  return pathname === "/institution-admin" || pathname.startsWith("/institution-admin/")
+    || pathname === "/api/institution-admin" || pathname.startsWith("/api/institution-admin/");
 }
 
 export function isAdminApiPath(pathname: string): boolean {

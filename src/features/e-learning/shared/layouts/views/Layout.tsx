@@ -53,7 +53,7 @@ export default async function ElearningLayout({ children }: { children: React.Re
   const sidebarCollapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === "collapsed";
 
   return (
-    <Shell isAdmin={session.user.isAdmin === true} role={role} name={session.user.firstName || session.user.name} isLevelAdviser={isLevelAdviser} initialCollapsed={sidebarCollapsed}>
+    <Shell role={role} name={session.user.firstName || session.user.name} isLevelAdviser={isLevelAdviser} initialCollapsed={sidebarCollapsed}>
       {children}
     </Shell>
   );

@@ -35,10 +35,9 @@ approved institutions have a null key and are blocked from academic entry.
 ## Directory and institution management
 
 The Institutions tab is `/studashboard/admin/e-learning`. It reuses the admin
-shell, form styles and API/controller error convention. A **fresh database `User.isAdmin=true` flag** is required for every
-administrative page/API, independently of the student/faculty portal role. Student
-admins can manage institutions without changing roles; revoked admin flags are
-rejected even when an older session still claims admin access.
+shell, form styles and API/controller error convention. A **fresh database `role = super_admin` check** (`requireSuperAdmin()`) is required for every
+administrative page/API. Super admins are separate accounts with no institution;
+a disabled account is rejected even when an older session still claims admin access.
 
 Discovery downloads the published [Hipo dataset](https://github.com/Hipo/university-domains-list)
 over HTTPS on the server, coalesces requests and caches public data for 24 hours
@@ -152,8 +151,8 @@ passwords, academic data, Marketplace records or productivity records.
    the guarded application. Missing/unreviewed memberships fail closed. Unmigrated
    accounts can still log in globally but cannot open academic pages. Old pending
    OTP registrations without an institution ID must be restarted.
-7. Ensure the intended institution manager has the trusted stored `isAdmin=true`
-   flag. Their student/faculty portal role remains unchanged.
+7. Ensure the intended institution manager has a super admin account
+   (`npm run admin:create-super-admin`; see [Setup](../../../setup.md)).
 
 The additive database change can remain when rolling application code back. Do not
 roll back to an unguarded application after onboarding new tenants: first suspend
@@ -162,7 +161,7 @@ Do not drop tables containing memberships. Institutional records are not hard-de
 
 ## Onboard a new university
 
-1. Sign in as a platform admin (`isAdmin=true`), open Institutions → Discover Institutions,
+1. Sign in as a super admin, open Institutions → Discover Institutions,
    search and approve a directory result after reviewing its country/website/domain.
 2. Choose its default domain and configure independent role-specific overrides
    using Edit. Review them with the institution; a website domain is not proof of

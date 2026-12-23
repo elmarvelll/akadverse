@@ -2,7 +2,7 @@
 //
 // Admin Dashboard home — the Overview stat cards. Chrome (navbar + admin
 // tab menu) comes from ./layout.tsx; every admin API call is still gated
-// server-side by requireAdmin() regardless of how this URL is reached.
+// server-side by requireSuperAdmin() regardless of how this URL is reached.
 // See docs/features/marketplace/systems/admin-system.md.
 
 "use client";

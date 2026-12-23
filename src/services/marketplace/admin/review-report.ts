@@ -13,6 +13,8 @@ export async function reviewReport(reportId: string, adminUserId: string) {
   if (!report) throw notFound("Report not found.");
   if (report.status === "REVIEWED") return;
 
-  await prisma.businessReport.update({ where: { id: reportId }, data: { status: "REVIEWED", reviewedAt: new Date(), reviewedBy: adminUserId } });
-  await logAdminAction({ adminId: adminUserId, action: "REPORT_REVIEWED", targetType: "report", targetId: reportId, message: `Business ${report.businessId}` });
+  await prisma.$transaction(async (tx) => {
+    await tx.businessReport.update({ where: { id: reportId }, data: { status: "REVIEWED", reviewedAt: new Date(), reviewedBy: adminUserId } });
+    await logAdminAction(tx, { adminId: adminUserId, action: "REPORT_REVIEWED", targetType: "report", targetId: reportId, message: `Business ${report.businessId}` });
+  });
 }

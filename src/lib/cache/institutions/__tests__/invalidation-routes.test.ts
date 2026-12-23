@@ -6,7 +6,7 @@ const originalSecret = process.env.SIGNUP_CACHE_WEBHOOK_SECRET;
 mock.module("@/lib/cache/institutions/invalidation.server", { namedExports: { invalidateInstitutionSignupCache: () => { invalidations++; } } });
 mock.module("next-auth", { namedExports: { getServerSession: async () => signedIn ? { user: { id: "operator" } } : null } });
 mock.module("@/auth", { namedExports: { authOptions: {} } });
-mock.module("@/lib/database/prisma", { namedExports: { prisma: { user: { findUnique: async () => ({ isAdmin: admin }) } } } });
+mock.module("@/lib/database/prisma", { namedExports: { prisma: { user: { findUnique: async () => ({ role: admin ? "super_admin" : "student", disabledAt: null }) } } } });
 let webhook: typeof import("@/app/api/webhooks/signup-cache/route").POST;
 let manual: typeof import("@/app/api/admin/signup-cache/route").POST;
 before(async () => { ({ POST: webhook } = await import("@/app/api/webhooks/signup-cache/route")); ({ POST: manual } = await import("@/app/api/admin/signup-cache/route")); });

@@ -1,5 +1,7 @@
 # Decision: Admin access is a `User.isAdmin` flag, not the `super_admin` role
 
+> **Superseded** (2026-12-23): admin access is the `super_admin` role again, re-checked in the database, and the `User.isAdmin` flag is a legacy column due to be dropped. Members can no longer also be admins; an admin has a separate account with no institution. See [`../security/authorization.md`](../security/authorization.md) and phase 1 of `todo/roles-and-onboarding.md`. This record is kept for history.
+
 - **Date**: 2026-08-28.
 - **Context**: [`admin-access-level.md`](admin-access-level.md) recorded the earlier decision — the Admin Dashboard requires `role === "super_admin"`, reusing `requireAdmin()` exactly as it stood. That tied admin access to the platform's single-role model: one `Role` enum value per user, and it also implied a separate `/superadmindashboard` portal for that role.
 - **Problem**: The single-role model can't express "this student is also an admin" or "this faculty member is also an admin" — someone needing admin access had to actually become a `super_admin`, changing what portal they land on and displacing whatever role they actually held (student, faculty). The request was explicit: two independent things should be true of a user at once — their normal role, and whether they're an admin.

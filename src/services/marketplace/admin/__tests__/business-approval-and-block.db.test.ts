@@ -42,7 +42,7 @@ const quietly = async <T>(fn: () => Promise<T>) => {
 
 describe("business approval notification", () => {
   it("a Business: created pending, approved, notified with a link the owner can actually open", async () => {
-    const [owner, admin] = await Promise.all([makeUser(), makeUser({ isAdmin: true })]);
+    const [owner, admin] = await Promise.all([makeUser(), makeUser({ superAdmin: true })]);
     const business = await makeBusiness(owner.id, { approvalStatus: "PENDING_APPROVAL" });
     assert.equal((await getBusinessDetail(business.id, owner.id)).approvalStatus, "PENDING_APPROVAL");
 
@@ -55,7 +55,7 @@ describe("business approval notification", () => {
   });
 
   it("a School Vendor is linked to the vendor dashboard — the route whose API accepts it", async () => {
-    const [owner, admin] = await Promise.all([makeUser(), makeUser({ isAdmin: true })]);
+    const [owner, admin] = await Promise.all([makeUser(), makeUser({ superAdmin: true })]);
     const vendor = await makeBusiness(owner.id, { type: "SCHOOL_VENDOR", approvalStatus: "PENDING_APPROVAL" });
     await approveBusiness(vendor.id, admin.id);
 
@@ -71,14 +71,14 @@ describe("business approval notification", () => {
   });
 
   it("rejection uses the same type-aware destination", async () => {
-    const [owner, admin] = await Promise.all([makeUser(), makeUser({ isAdmin: true })]);
+    const [owner, admin] = await Promise.all([makeUser(), makeUser({ superAdmin: true })]);
     const vendor = await makeBusiness(owner.id, { type: "SCHOOL_VENDOR", approvalStatus: "PENDING_APPROVAL" });
     await rejectBusiness(vendor.id, "Incomplete details", admin.id);
     assert.equal((await notifications(owner.id, "BUSINESS_REJECTED"))[0].link, ownerDashboardPath(vendor));
   });
 
   it("approving twice (double click / retry) notifies once", async () => {
-    const [owner, admin] = await Promise.all([makeUser(), makeUser({ isAdmin: true })]);
+    const [owner, admin] = await Promise.all([makeUser(), makeUser({ superAdmin: true })]);
     const business = await makeBusiness(owner.id, { approvalStatus: "PENDING_APPROVAL" });
     await Promise.all([approveBusiness(business.id, admin.id), approveBusiness(business.id, admin.id)]);
     await approveBusiness(business.id, admin.id);
@@ -97,7 +97,7 @@ describe("business approval notification", () => {
 
 describe("admin blocks a business account", () => {
   it("updates the status and emails the owner once, with the reason and no internal details", async () => {
-    const [owner, admin] = await Promise.all([makeUser(), makeUser({ isAdmin: true, email: `internal-admin-${Date.now()}@example.test` })]);
+    const [owner, admin] = await Promise.all([makeUser(), makeUser({ superAdmin: true, email: `internal-admin-${Date.now()}@example.test` })]);
     const business = await makeBusiness(owner.id);
 
     const result = await blockBusiness(business.id, "Selling <prohibited> items", admin.id);
@@ -116,7 +116,7 @@ describe("admin blocks a business account", () => {
   });
 
   it("repeated/concurrent block requests send exactly one email", async () => {
-    const [owner, admin] = await Promise.all([makeUser(), makeUser({ isAdmin: true })]);
+    const [owner, admin] = await Promise.all([makeUser(), makeUser({ superAdmin: true })]);
     const business = await makeBusiness(owner.id);
     await Promise.all([blockBusiness(business.id, "Fraud reports", admin.id), blockBusiness(business.id, "Fraud reports", admin.id)]);
     await blockBusiness(business.id, "Fraud reports", admin.id);
@@ -126,7 +126,7 @@ describe("admin blocks a business account", () => {
   });
 
   it("an email-provider failure does not undo the block, and the email is retried later", async () => {
-    const [owner, admin] = await Promise.all([makeUser(), makeUser({ isAdmin: true })]);
+    const [owner, admin] = await Promise.all([makeUser(), makeUser({ superAdmin: true })]);
     const business = await makeBusiness(owner.id);
     resend.failNext(1);
     await quietly(() => blockBusiness(business.id, "Policy violation", admin.id));
@@ -142,7 +142,7 @@ describe("admin blocks a business account", () => {
   });
 
   it("a later re-block (after unblock) is a new event and emails again", async () => {
-    const [owner, admin] = await Promise.all([makeUser(), makeUser({ isAdmin: true })]);
+    const [owner, admin] = await Promise.all([makeUser(), makeUser({ superAdmin: true })]);
     const business = await makeBusiness(owner.id);
     await blockBusiness(business.id, "First", admin.id);
     await unblockBusiness(business.id, admin.id);
@@ -152,7 +152,7 @@ describe("admin blocks a business account", () => {
   });
 
   it("a block can't be bypassed through the backend: hidden from buyers, no cart adds, no checkout", async () => {
-    const [owner, admin, buyer] = await Promise.all([makeUser(), makeUser({ isAdmin: true }), makeUser()]);
+    const [owner, admin, buyer] = await Promise.all([makeUser(), makeUser({ superAdmin: true }), makeUser()]);
     const business = await makeBusiness(owner.id);
     const product = await makeProduct(business.id);
     const vendor = await makeBusiness(owner.id, { type: "SCHOOL_VENDOR" });

@@ -12,7 +12,7 @@ const tx = {
   learningSnapshot: { upsert: async () => {} },
 };
 mock.module("@/lib/database/elearning", { namedExports: { elearningDb: { $transaction: async (work: (value: typeof tx) => Promise<unknown>) => work(tx) } } });
-mock.module("@/lib/admin", { namedExports: { requireAdmin: async () => { if (!admin) throw new ServiceError(403, "Admin access required."); return { user: { id: "operator" } }; } } });
+mock.module("@/lib/admin", { namedExports: { requireSuperAdmin: async () => { if (!admin) throw new ServiceError(403, "Admin access required."); return { user: { id: "operator" } }; } } });
 let route: typeof import("@/app/api/e-learning/admin/learning/route");
 before(async () => { route = await import("@/app/api/e-learning/admin/learning/route"); });
 afterEach(() => { admin = false; busy = false; calls.length = 0; delete process.env.AI_V2_ENABLED; });

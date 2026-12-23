@@ -1,6 +1,6 @@
 # Decision: The Admin Dashboard requires `super_admin`, not `admin`
 
-> **Superseded** (2026-08-28, later): the *mechanism* here — role-based access — was replaced by an independent `User.isAdmin` flag. See [`admin-flag-replaces-role-check.md`](admin-flag-replaces-role-check.md) for the new decision and why this file is kept rather than deleted. The reasoning below (avoid a second, competing authorization scheme) still held and directly informed the replacement.
+> **Superseded** (2026-08-28, later): the *mechanism* here — role-based access — was replaced by an independent `User.isAdmin` flag. See [`admin-flag-replaces-role-check.md`](admin-flag-replaces-role-check.md) for the new decision and why this file is kept rather than deleted. The reasoning below (avoid a second, competing authorization scheme) still held and directly informed the replacement. On 2026-12-23 access moved back to the `super_admin` role; see [`../security/authorization.md`](../security/authorization.md).
 
 - **Date**: 2026-08-28.
 - **Context**: The `Role` enum has both `admin` and `super_admin`. `role: "admin"` already routes to `/admindashboard`, a "coming soon" placeholder, per `src/proxy.ts`. `requireAdmin()` (`src/lib/admin.ts`), which gates the pre-existing Marketplace admin pages (deliverer approval, delivery-coordinator assignment), had recently been narrowed from accepting either role to `super_admin` only.

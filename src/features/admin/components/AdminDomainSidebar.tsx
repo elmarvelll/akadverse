@@ -3,7 +3,7 @@
 // The admin area's central navigation — one entry per platform domain, so
 // this is the single overview point an admin lands in regardless of which
 // domain they need. Navigation only, same as every other admin nav in this
-// app: the real security boundary is requireAdmin() on each domain's own
+// app: the real security boundary is requireSuperAdmin() on each domain's own
 // API calls, not this menu.
 //
 // Styled to match the E-Learning sidebar (src/features/e-learning/shared/components/Sidebar.tsx): same rows, active

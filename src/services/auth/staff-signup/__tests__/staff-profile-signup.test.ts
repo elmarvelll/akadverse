@@ -84,7 +84,7 @@ for (const role of ["faculty", "hod", "dapu"] as const) {
     assert.equal(profile.departmentId, role === "dapu" ? undefined : "department-a");
     for (const other of ["faculty", "hod", "dapu"] as const) assert.equal(profiles[other].size, other === role ? 1 : 0);
     assert.equal(users.get(result.userId)!.role, "student", "Profile creation must not bypass role approval");
-    assert.equal(users.get(result.userId)!.isAdmin, false); assert.equal(memberships.get(result.userId), role);
+    assert.equal(users.get(result.userId)!.isAdmin ?? false, false); assert.ok(!["super_admin", "institution_admin"].includes(String(users.get(result.userId)!.role))); assert.equal(memberships.get(result.userId), role);
     assert.deepEqual(events, ["core-create", "membership-save", `profile-create:${role}`, "pending-delete"]);
   });
 }
@@ -164,6 +164,6 @@ it("creates Microsoft staff profiles with no password while retaining role appro
     assert.ok(profiles[role].has(result.userId));
     assert.equal(users.get(result.userId)!.password, "");
     assert.equal(users.get(result.userId)!.role, "student");
-    assert.equal(users.get(result.userId)!.isAdmin, false);
+    assert.equal(users.get(result.userId)!.isAdmin ?? false, false); assert.ok(!["super_admin", "institution_admin"].includes(String(users.get(result.userId)!.role)));
   }
 });

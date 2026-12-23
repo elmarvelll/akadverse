@@ -35,7 +35,7 @@ See [`todo/`](todo/) for the honest remainder — mainly: real Paystack refund c
 - **Buyer** — browses, purchases, tracks orders, confirms delivery via OTP.
 - **Seller / Business owner** — lists products, accepts/rejects/processes orders, drops off at the central point, pays late fines, receives payouts.
 - **Deliverer** — an approved applicant; picks up (OTP), delivers (OTP), reports failed attempts.
-- **Admin** (`super_admin` role) — approves/rejects/suspends deliverer applications; acts as the delivery coordinator assigning deliveries; and, via the full Admin Dashboard, promotes users, verifies/blocks businesses, resolves disputed orders, and reviews fines/reports. No separate "delivery coordinator" account type exists — see [`decisions/delivery-coordinator-is-admin.md`](decisions/delivery-coordinator-is-admin.md). Full admin documentation: **[`docs/admin/`](../admin/README.md)**.
+- **Admin** (`super_admin` role) — approves/rejects/suspends deliverer applications; acts as the delivery coordinator assigning deliveries; and, via the full Admin Dashboard, disables other super admins, verifies/blocks businesses, resolves disputed orders, and reviews fines/reports. No separate "delivery coordinator" account type exists — see [`decisions/delivery-coordinator-is-admin.md`](decisions/delivery-coordinator-is-admin.md). Full admin documentation: **[`docs/admin/`](../admin/README.md)**.
 - **System (Paystack, Cron)** — Paystack calls back via webhook for both order payments and late-fine payments; Vercel Cron calls the five `/api/cron/*` routes on schedule.
 
 ## Major Marketplace systems

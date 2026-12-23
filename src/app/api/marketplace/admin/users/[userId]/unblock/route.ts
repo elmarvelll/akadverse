@@ -3,13 +3,13 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";
-import { requireAdmin } from "@/lib/marketplace-admin";
+import { requireSuperAdmin } from "@/lib/marketplace-admin";
 import { unblockUser } from "@/services/marketplace/admin/block-user";
 
 export async function POST(_request: NextRequest, { params }: { params: Promise<{ userId: string }> }) {
   const { userId } = await params;
   return runController(async () => {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
     await unblockUser(userId, admin.user.id);
     return NextResponse.json({ message: "User unblocked." });
   });

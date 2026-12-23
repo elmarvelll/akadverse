@@ -82,7 +82,7 @@ describe("deliveries are on the deliverer's card from two hours before the slot"
     const booking = await prisma.vendorDeliveryBooking.findFirstOrThrow({ where: { paystackReference: res.reference } });
     const u = await makeUser();
     const d = await prisma.deliverer.create({ data: { userId: u.id, firstName: "Del", lastName: u.lastName, email: u.email, status: "APPROVED" } });
-    await setPlannedDeliverer({ bookingId: booking.id, delivererId: d.id }, (await makeUser({ isAdmin: true })).id);
+    await setPlannedDeliverer({ bookingId: booking.id, delivererId: d.id }, (await makeUser({ superAdmin: true })).id);
 
     const start = schoolTimeToInstant(new Date(`${s.date}T00:00:00.000Z`), "22:13");
     await assignDueDeliveries(new Date(start.getTime() - 3 * 60 * 60_000));

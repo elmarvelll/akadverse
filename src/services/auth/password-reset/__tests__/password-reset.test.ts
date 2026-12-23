@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import bcrypt from "bcryptjs";
 
 type Row = { id: string; email: string; userId: string | null; otpHash: string; otpExpiresAt: Date; otpAttempts: number; otpLastSentAt: Date; codesIssued: number; createdAt: Date };
-type User = { id: string; email: string; password: string };
+type User = { id: string; email: string; password: string; role?: string; failedLoginCount?: number; failedLoginWindowStart?: Date | null; lockedUntil?: Date | null; disabledAt?: Date | null };
 let rows: Row[] = [];
 let users: User[] = [];
 let nextId = 1;
@@ -15,6 +15,7 @@ const matches = (row: object, where: Record<string, unknown>) =>
   Object.entries(where).every(([key, want]) => {
     const have = (row as Record<string, unknown>)[key];
     if (want instanceof Date) return (have as Date).getTime() === want.getTime();
+    if (want && typeof want === "object" && Array.isArray((want as { in?: unknown[] }).in)) return (want as { in: unknown[] }).in.includes(have);
     if (want && typeof want === "object") {
       const { lt, gte } = want as { lt?: number; gte?: number }; // Dates compare as numbers
       return (lt === undefined || (have as number) < lt) && (gte === undefined || (have as number) >= gte);
@@ -91,6 +92,17 @@ it("emails a code and changes only that account's password, once", async () => {
   assert.ok(await bcrypt.compare("new password", users[0].password));
   assert.equal(users[1].password, "untouched");
   await assert.rejects(completePasswordReset({ resetId, code: sent[0].code, password: "third password" }), fails(404, /start again/));
+});
+
+it("a new password clears an admin sign-in lock, and never re-enables a disabled account", async () => {
+  const disabledAt = new Date();
+  Object.assign(users[0], { role: "super_admin", failedLoginCount: 3, failedLoginWindowStart: new Date(), lockedUntil: new Date(Date.now() + 600_000), disabledAt });
+  const { resetId } = await issue.startPasswordReset(EMAIL, send);
+  await completePasswordReset({ resetId, code: sent[0].code, password: "new password" });
+  assert.equal(users[0].failedLoginCount, 0);
+  assert.equal(users[0].failedLoginWindowStart, null);
+  assert.equal(users[0].lockedUntil, null);
+  assert.equal(users[0].disabledAt, disabledAt);
 });
 
 it("answers the same for an email with no account, and emails nobody", async () => {

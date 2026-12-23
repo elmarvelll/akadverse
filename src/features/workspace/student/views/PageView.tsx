@@ -20,7 +20,7 @@
 import React, { useEffect, useState, useTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { Zap, BookOpen, ShoppingBag, ShieldCheck, Loader2 } from "lucide-react";
+import { Zap, BookOpen, ShoppingBag, Loader2 } from "lucide-react";
 import DashboardNavbar from "@/features/workspace/shared/components/student/DashboardNavbar";
 
 const workspaces = [
@@ -54,22 +54,6 @@ const workspaces = [
     // studashboard/** — E-Learning is a separate academic domain, not a
     // Marketplace section (AGENTS.md §1/§45).
     path: "/student/e-learning",
-  },
-  {
-    id: 6,
-    title: "Admin",
-    description: "Platform oversight: institutions, email domains, users, business verification, disputes, orders, and reports.",
-    icon: ShieldCheck,
-    color: "text-red-500",
-    bgColor: "bg-red-50",
-    path: "/super-admin/dashboard",
-    // Every admin API call is still gated server-side by requireAdmin()
-    // (User.isAdmin, independent of role — see
-    // docs/features/admin/decisions/admin-flag-replaces-role-check.md) regardless
-    // of how this URL is reached — this flag only keeps the card from
-    // being shown to users who can't use it, it isn't itself a security
-    // boundary.
-    adminOnly: true,
   },
 ];
 
@@ -132,7 +116,6 @@ const Page = () => {
         {/* Workspace Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
           {workspaces
-            .filter((workspace) => !workspace.adminOnly || user?.isAdmin)
             .map((workspace) => {
             const Icon = workspace.icon;
             return (

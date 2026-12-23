@@ -13,6 +13,7 @@ import { badRequest, conflict, notFound, tooManyRequests } from "@/lib/service-e
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, SIGNUP_OTP_MAX_ATTEMPTS } from "@/services/auth/signup-otp/config";
 import { otpMatches } from "@/services/auth/signup-otp/otp";
 import { resetOtpScope } from "@/services/auth/password-reset/issue-reset-otp";
+import { CLEARED_LOGIN_FAILURES } from "@/services/auth/admin-login/lockout";
 
 const BCRYPT_ROUNDS = 10;
 
@@ -53,9 +54,12 @@ export async function completePasswordReset(input: CompletePasswordResetInput): 
   await prisma.$transaction(async (tx) => {
     const claimed = await tx.passwordReset.updateMany({ where: { id: row.id, otpHash: row.otpHash }, data: { otpHash: `used:${randomUUID()}` } });
     if (claimed.count !== 1) throw conflict("That code was just used. Try signing in with your new password.");
-    // Same account AND same address as when the code was sent.
-    const updated = await tx.user.updateMany({ where: { id: row.userId ?? "", email: row.email }, data: { password: passwordHash } });
+    // Same account AND same address as when the code was sent. A new password also clears an admin sign-in lock;
+    // it never re-enables a disabled account.
+    const updated = await tx.user.updateMany({ where: { id: row.userId ?? "", email: row.email }, data: { password: passwordHash, ...CLEARED_LOGIN_FAILURES } });
     if (updated.count !== 1) throw notFound("That reset has expired. Please start again.");
+    // An admin's sessions from before the reset end on their next read; they sign in again with the new password.
+    await tx.user.updateMany({ where: { id: row.userId ?? "", role: { in: ["super_admin", "institution_admin"] } }, data: { sessionsRevokedAt: new Date() } });
     await tx.passwordReset.delete({ where: { id: row.id } });
   });
 }

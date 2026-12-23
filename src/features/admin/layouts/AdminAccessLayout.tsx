@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/admin";
+import { requireSuperAdmin } from "@/lib/admin";
 import { ServiceError } from "@/lib/service-error";
 
 export default async function AdminAccessLayout({ children }: { children: React.ReactNode }) {
   try {
-    await requireAdmin();
+    await requireSuperAdmin();
   } catch (error) {
     if (!(error instanceof ServiceError)) throw error;
     if (error.status === 401) redirect("/login");

@@ -89,7 +89,7 @@ export async function flagOverdueConfirmations(now: Date = new Date()): Promise<
 async function notifyAdminsOfOverdue(): Promise<number> {
   const pending = await prisma.deliveryConfirmationOverdue.findMany({ where: { adminsNotifiedAt: null, resolvedAt: null }, orderBy: { flaggedAt: "asc" } });
   if (pending.length === 0) return 0;
-  const admins = await prisma.user.findMany({ where: { isAdmin: true }, select: { id: true } });
+  const admins = await prisma.user.findMany({ where: { role: "super_admin", disabledAt: null }, select: { id: true } });
   let notified = 0;
   for (const row of pending) {
     // Claim first: a concurrent run that loses the claim sends nothing.

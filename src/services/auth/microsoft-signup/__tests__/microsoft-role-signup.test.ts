@@ -107,7 +107,7 @@ for (const role of ["faculty", "hod", "dapu"] as const) it(`completes ${role} Mi
   const result = await verifyStaff("pending-a", "123456");
   const user = users.get(result.userId)!;
   assert.equal(user.email, identity(role).email); assert.equal(user.password, "");
-  assert.equal(user.role, "student"); assert.equal(user.isAdmin, false);
+  assert.equal(user.role, "student"); assert.equal(user.isAdmin ?? false, false);
   assert.equal(members.get(result.userId)!.requestedRole, role);
 });
 it("allows existing users of all roles to sign in with verified Microsoft email", async () => {
@@ -168,7 +168,7 @@ it("completes Microsoft student OTP signup without a password or admin grant", a
   const result = await verifyStudent("pending-a", "123456");
   const user = users.get(result.userId)!;
   assert.equal(user.email, identity("student").email); assert.equal(user.password, "");
-  assert.equal(user.role, "student"); assert.equal(user.isAdmin, false);
+  assert.equal(user.role, "student"); assert.equal(user.isAdmin ?? false, false);
 });
 it("rejects staff Microsoft pending signups carrying an unexpected password", async () => {
   await start("faculty", await createToken(identity("faculty")));

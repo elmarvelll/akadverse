@@ -1,18 +1,17 @@
 // src/app/admin/users/page.tsx
 //
-// Admin Users tab: search, view, and grant/revoke admin access. `isAdmin`
-// is independent of `role` — a student, faculty, HOD, or DAPU
-// account can independently also be an admin (see
-// docs/features/admin/decisions/admin-flag-replaces-role-check.md). The change
-// itself is entirely server-side (services/marketplace/admin/{promote-user-to-admin,revoke-admin}.ts)
-// — this page only ever sends a target user id, never a role/flag value.
+// Admin Users tab: search, view, and disable super admin accounts. New super admins
+// are created only by `npm run admin:create-super-admin`, never from this page.
+// Disabling is entirely server-side (src/services/admin/super-admins.ts): this page
+// only sends a target user id, and the server refuses self-disabling and disabling
+// the last active super admin.
 
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { isAxiosError } from "axios";
-import { AlertCircle, Loader2, Search, ShieldCheck, ShieldOff, UserRound } from "lucide-react";
+import { AlertCircle, Loader2, Search, ShieldOff, UserRound } from "lucide-react";
 import api from "@/lib/http/axios";
 import PaginationControls from "@/features/marketplace/admin/components/PaginationControls";
 
@@ -23,7 +22,7 @@ interface UserRow {
   email: string;
   role: string;
   blocked: boolean;
-  isAdmin: boolean;
+  disabled: boolean;
   createdAt: string;
 }
 
@@ -69,29 +68,15 @@ export default function AdminUsersPage() {
     await load(1, q);
   };
 
-  const grantAdmin = async (user: UserRow) => {
-    if (!window.confirm(`Grant admin access to ${user.firstName} ${user.lastName} (${user.email})?`)) return;
+  const disableAccount = async (user: UserRow) => {
+    if (!window.confirm(`Disable ${user.firstName} ${user.lastName} (${user.email})? They won't be able to sign in, and anyone signed in as them is signed out.`)) return;
     setBusyId(user.id);
     setActionError("");
     try {
-      await api.post(`/marketplace/admin/users/${user.id}/promote`);
+      await api.post(`/marketplace/admin/users/${user.id}/disable`);
       await load(page, q);
     } catch (err) {
-      setActionError((isAxiosError<{ error?: string }>(err) && err.response?.data?.error) || "Couldn't grant admin access.");
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const revokeAdmin = async (user: UserRow) => {
-    if (!window.confirm(`Remove admin access from ${user.firstName} ${user.lastName} (${user.email})?`)) return;
-    setBusyId(user.id);
-    setActionError("");
-    try {
-      await api.post(`/marketplace/admin/users/${user.id}/revoke-admin`);
-      await load(page, q);
-    } catch (err) {
-      setActionError((isAxiosError<{ error?: string }>(err) && err.response?.data?.error) || "Couldn't remove admin access.");
+      setActionError((isAxiosError<{ error?: string }>(err) && err.response?.data?.error) || "Couldn't disable this account. Try again.");
     } finally {
       setBusyId(null);
     }
@@ -152,7 +137,8 @@ export default function AdminUsersPage() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs text-gray-600">{user.role}</span>
                     {user.blocked && <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-red-50 text-red-600">Blocked</span>}
-                    {user.isAdmin && <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-blue-50 text-blue-600">Admin</span>}
+                    {user.role === "super_admin" && <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-blue-50 text-blue-600">Super admin</span>}
+                    {user.disabled && <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-gray-100 text-gray-700">Disabled</span>}
                     <Link
                       href={`/super-admin/marketplace/users/${user.id}`}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs font-semibold transition"
@@ -160,25 +146,15 @@ export default function AdminUsersPage() {
                       <UserRound size={13} />
                       View Profile
                     </Link>
-                    {user.isAdmin ? (
+                    {user.role === "super_admin" && !user.disabled && (
                       <button
                         type="button"
                         disabled={busyId === user.id}
-                        onClick={() => revokeAdmin(user)}
+                        onClick={() => disableAccount(user)}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold transition disabled:opacity-50"
                       >
                         <ShieldOff size={13} />
-                        Remove admin
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={busyId === user.id}
-                        onClick={() => grantAdmin(user)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition disabled:opacity-50"
-                      >
-                        <ShieldCheck size={13} />
-                        Grant admin
+                        Disable account
                       </button>
                     )}
                   </div>

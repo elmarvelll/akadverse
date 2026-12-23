@@ -43,7 +43,7 @@ after(async () => {
 });
 
 let adminId: string;
-const admin = async () => (adminId ??= (await makeUser({ isAdmin: true })).id);
+const admin = async () => (adminId ??= (await makeUser({ superAdmin: true })).id);
 const DAY = 24 * 60 * 60 * 1000;
 
 async function makeDeliverer({ bank = true } = {}) {

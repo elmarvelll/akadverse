@@ -50,7 +50,7 @@ Pagination; Events also accepts an optional `orderId` filter.
 
 ## Authentication / Authorization
 
-`requireAdmin()` on both routes.
+`requireSuperAdmin()` on both routes.
 
 ## Historical, not current-state-only
 

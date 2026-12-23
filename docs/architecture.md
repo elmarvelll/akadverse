@@ -52,10 +52,10 @@ Pages render feature views. API routes and Server Actions call services. Service
 
 ## Authentication and access
 
-- NextAuth v4 is configured in `src/auth.ts`: email and password, plus optional Google and Microsoft. Sessions are JWTs carrying the user's role, admin flag and institution.
+- NextAuth v4 is configured in `src/auth.ts`: email and password, plus optional Google and Microsoft. Sessions are JWTs carrying the user's role and institution. Each session read refreshes the role from the database and ends the session if the account is disabled or the session signed in at or before `User.sessionsRevokedAt`.
 - `src/proxy.ts` (Next 16's replacement for middleware) checks the token and routes by role before a page renders. It imports only the light JWT helpers, never Prisma.
-- The roles are `student`, `faculty`, `hod` and `dapu`. A Level Adviser is a faculty appointment, not a role.
-- Platform admin is the separate `User.isAdmin` flag, not a role. The proxy checks the token's flag; `requireAdmin()` and the admin layout re-check the database flag, so revoking it takes effect immediately.
+- The member roles are `student`, `faculty`, `hod` and `dapu`. A Level Adviser is a faculty appointment, not a role.
+- The admin roles are `super_admin` (the whole platform) and `institution_admin` (one institution). The proxy checks the token's role; `requireSuperAdmin()` and `requireInstitutionAdmin()` in `src/lib/admin.ts` re-check the database, so disabling an account takes effect immediately. Admin sessions last 12 hours.
 - Marketplace requires the student role. Business ownership comes from owning a `Business` row.
 - The old development login provider has been removed. The proxy and session callback reject any token it issued.
 

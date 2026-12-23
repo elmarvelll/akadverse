@@ -27,7 +27,21 @@ npm run dev                                   # http://localhost:3000
 
 `npm run setup:local` runs `db:local:up` and `db:local:setup` in one go.
 
-The database starts empty. To use the app you need an admin account to approve an institution, then you can sign up with an email on that institution's domain. See [Institutions](features/institutions.md).
+The database starts empty. To use the app you need a super admin account to approve an institution, then you can sign up with an email on that institution's domain. See [Institutions](features/institutions.md).
+
+### Creating a super admin
+
+Super admins can't sign up and can't be promoted in the app. Create one with:
+
+```bash
+npm run admin:create-super-admin -- --email ops@example.org --first Ada --last Obi
+```
+
+It asks for the password twice without showing it; it refuses a password typed as an argument. The account has no institution and signs in at `/login` with email and password only. It prints the database host; for a database that isn't on your machine, it asks you to type the host before writing anything.
+
+To undo "Disable account" on the Users page, run `npm run admin:enable-super-admin -- --email ops@example.org`.
+
+**Upgrading an older local database.** Before roles, platform admin was the `User.isAdmin` flag. After `npm run db:local:setup`, preview what changes with `npm run admin:convert-platform-admins`, then run it again with `-- --apply`. It turns each `isAdmin` account that has no institution into a `super_admin`. If any `isAdmin` account belongs to an institution, it lists them and changes nothing: create a separate super admin for that person first. Converted admins must sign in again.
 
 **Not using Docker?** Any local Postgres 16+ with pgvector works. Create the databases `akadverse` and `akadverse_elearning` (plus `akadverse_test` and `akadverse_test_elearning` for tests), and point the four database URLs at it.
 
@@ -47,7 +61,7 @@ If login or data looks wrong, check `.env.development.local` first: when it exis
 
 | | Local | Staging and production |
 |---|---|---|
-| Database | Postgres on `localhost:5433` | Hosted on Supabase. **Staging currently shares production's databases**, see [Deployment](deployment.md) |
+| Database | Postgres on `localhost:5433` | Hosted on Supabase. Staging and production each have their own databases |
 | Credentials | Test or development keys, in your `.env` | Live keys, set only in Vercel |
 
 If a value came from the production dashboard or from Vercel, it doesn't belong in your `.env`.

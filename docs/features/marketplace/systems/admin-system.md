@@ -7,11 +7,11 @@ The admin surface grew substantially past deliverer approval and delivery-coordi
 ## What's still true, unchanged
 
 - Every admin function is implemented as UI pages nested under `studashboard/admin/marketplace/` rather than the platform's separate `/admindashboard` (still a "coming soon" placeholder — see [`../decisions/delivery-coordinator-is-admin.md`](../decisions/delivery-coordinator-is-admin.md)).
-- Every underlying admin API call is gated server-side by `requireAdmin()` (`src/lib/admin.ts`) regardless of which URL an admin reaches it from.
+- Every underlying admin API call is gated server-side by `requireSuperAdmin()` (`src/lib/admin.ts`) regardless of which URL an admin reaches it from.
 
 ## What changed since this file was last accurate
 
-- **Authorization narrowed**: `requireAdmin()` now requires `role === "super_admin"` specifically — `role: "admin"` alone is no longer sufficient. See [`docs/features/admin/decisions/admin-access-level.md`](../../admin/decisions/admin-access-level.md).
+- **Authorization**: `requireSuperAdmin()` requires the database role `super_admin` and an account that isn't disabled. See [`docs/features/admin/security/authorization.md`](../../admin/security/authorization.md).
 - **Disputes are no longer unimplemented**: `Order.isDisputed` and its sibling columns are now read and written — a buyer can dispute their own order, and an admin can review/resolve it. See [`docs/features/admin/systems/disputes.md`](../../admin/systems/disputes.md).
 - **Business moderation now exists**: verification and blocking, both admin-only. See [`docs/features/admin/systems/business-oversight.md`](../../admin/systems/business-oversight.md).
 - **A reporting system now exists** (it didn't before at all): `BusinessReport`, a buyer-facing "Report business" action, and an admin review tab. See [`docs/features/admin/systems/reports.md`](../../admin/systems/reports.md).

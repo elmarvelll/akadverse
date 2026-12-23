@@ -1,7 +1,7 @@
 // src/app/admin/_components/AdminMainMenu.tsx
 //
 // The admin-only equivalent of a normal nav menu — every tab here is
-// server-side gated by requireAdmin() on its own API calls regardless of
+// server-side gated by requireSuperAdmin() on its own API calls regardless of
 // how the URL is reached; this menu is navigation only, never the
 // security boundary. See docs/features/marketplace/systems/admin-system.md.
 

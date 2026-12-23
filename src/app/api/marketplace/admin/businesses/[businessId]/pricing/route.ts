@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/marketplace-admin";
+import { requireSuperAdmin } from "@/lib/marketplace-admin";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
 import { prisma } from "@/lib/database/prisma";
 import { badRequest } from "@/lib/service-error";
@@ -12,7 +12,7 @@ type Context = {
 };
 export async function GET(_request: NextRequest, ctx: Context) {
     return runController(async () => {
-        await requireAdmin();
+        await requireSuperAdmin();
         const { businessId } = await ctx.params;
         const business = await prisma.business.findUnique({ where: { id: businessId } });
         if (business?.type !== "BUSINESS")
@@ -23,7 +23,7 @@ export async function GET(_request: NextRequest, ctx: Context) {
 }
 export async function PUT(request: NextRequest, ctx: Context) {
     return runController(async () => {
-        const admin = await requireAdmin();
+        const admin = await requireSuperAdmin();
         const { businessId } = await ctx.params;
         const body = await readJsonBody<{
             prices: {

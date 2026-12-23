@@ -9,9 +9,8 @@ mock.module("@/lib/cache/institutions/invalidation.server", { namedExports: { in
   cacheInvalidations.push(id);
 } } });
 let currentRole = "student";
-let currentIsAdmin = true;
 let currentUserExists = true;
-let session: { user: { id: string; role: string; isAdmin: boolean } } | null = { user: { id: "operator", role: "student", isAdmin: true } };
+const session: { user: { id: string; role: string } } | null = { user: { id: "operator", role: "student" } };
 const institutions = new Map<string, Record<string, unknown>>();
 let membership: Record<string, unknown> | null = null;
 let failDirectory = true;
@@ -21,7 +20,7 @@ const originalFetch = globalThis.fetch;
 mock.module("next-auth", { namedExports: { getServerSession: async () => session } });
 mock.module("@/auth", { namedExports: { authOptions: {} } });
 const db = {
-  user: { findUnique: async () => currentUserExists ? ({ role: currentRole, isAdmin: currentIsAdmin }) : null },
+  user: { findUnique: async () => currentUserExists ? ({ role: currentRole }) : null },
   institution: {
     findUnique: async ({ where }: { where: { id?: string; identityKey?: string } }) => where.id ? institutions.get(where.id) ?? null : [...institutions.values()].find(i => i.identityKey === where.identityKey) ?? null,
     create: async ({ data }: { data: Record<string, unknown> }) => { if ([...institutions.values()].some(i => i.identityKey === data.identityKey)) throw { code: "P2002" }; const row = { ...data, id: String(institutions.size + 1), isActive: true, elearningEnabled: false, roleDomains: [] }; institutions.set(row.id, row); return row; },
@@ -43,20 +42,8 @@ before(async () => {
   globalThis.fetch = async () => { fetches++; if (failDirectory) throw new DOMException("timed out", "TimeoutError"); return Response.json([university, { ...university, name: "Landmark University", domains: ["lmu.edu.ng"] }, { ...university, country: "Ghana", alpha_two_code: "GH" }]); };
 });
 
-it("allows student admins and requires the current database admin flag regardless of session role", async () => {
-  assert.equal(await admin.requireInstitutionAdmin(), "operator");
-  currentRole = "faculty";
-  assert.equal(await admin.requireInstitutionAdmin(), "operator");
-  currentIsAdmin = false;
-  await assert.rejects(admin.requireInstitutionAdmin(), /Admin access required/);
-  currentRole = "hod";
-  await assert.rejects(admin.requireInstitutionAdmin(), /Admin access required/);
-  currentIsAdmin = true; currentUserExists = false;
-  await assert.rejects(admin.requireInstitutionAdmin(), /Admin access required/);
-  currentUserExists = true;
-  session = null; await assert.rejects(admin.requireInstitutionAdmin(), /Not signed/);
-  currentRole = "student";
-  session = { user: { id: "operator", role: "student", isAdmin: true } };
+// The super admin check itself is tested in src/lib/__tests__/admin-permissions.test.ts.
+it("requires a same-origin request for admin mutations", async () => {
   assert.throws(() => admin.assertSameOrigin(new Request("https://akadverse.test/api/admin/institutions", { headers: { origin: "https://evil.test" } })));
   assert.throws(() => admin.assertSameOrigin(new Request("https://akadverse.test/api/admin/institutions")));
 });

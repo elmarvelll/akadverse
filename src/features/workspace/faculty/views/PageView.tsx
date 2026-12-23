@@ -18,7 +18,7 @@
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { BookOpen, Loader2, ShieldCheck } from "lucide-react";
+import { BookOpen, Loader2 } from "lucide-react";
 import DashboardNavbar from "@/features/workspace/shared/components/student/DashboardNavbar";
 
 // Reusing the student portal's navbar deliberately — it's just branding +
@@ -38,12 +38,6 @@ const workspaces = [
     // database — see prisma/elearning/schema.prisma), not a page under
     // facultydashboard/** — E-Learning is a separate academic domain.
     path: "/faculty/e-learning",
-    adminOnly: false,
-  },
-  {
-    id: 3, title: "Admin", description: "Manage institutions and platform operations.",
-    icon: ShieldCheck, color: "text-red-500", bgColor: "bg-red-50",
-    path: "/super-admin/dashboard", adminOnly: true,
   },
 ];
 
@@ -94,7 +88,7 @@ export default function FacultyDashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
-          {workspaces.filter(workspace => !workspace.adminOnly || user?.isAdmin).map((workspace) => {
+          {workspaces.map((workspace) => {
             const Icon = workspace.icon;
             return (
               <div

@@ -40,7 +40,6 @@ export async function verifyStaffSignup(pendingId: string, code: string) {
           email: pending.email,
           password: pending.passwordHash ?? "", // OAuth-only accounts cannot use password login.
           location: payload.location ?? undefined,
-          isAdmin: false,
           role: "student",
         },
       });

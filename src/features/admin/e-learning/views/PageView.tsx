@@ -1,8 +1,8 @@
-import { requireInstitutionAdmin } from "@/services/institutions/admin";
+import { requireSuperAdmin } from "@/lib/admin";
 import InstitutionsPanel from "@/features/institutions/institution-management/components/InstitutionsPanel";
 
 export default async function AdminELearningPage() {
-  await requireInstitutionAdmin();
+  await requireSuperAdmin();
   return <div>
     <h1 className="text-2xl font-bold text-gray-900">E-Learning</h1>
     <nav aria-label="E-Learning administration" className="my-6 border-b">

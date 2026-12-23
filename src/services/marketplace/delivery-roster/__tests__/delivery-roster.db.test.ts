@@ -59,7 +59,7 @@ afterEach(() => resetGlobalRoster());
 after(() => prisma.$disconnect());
 
 let adminId: string;
-const admin = async () => (adminId ??= (await makeUser({ isAdmin: true })).id);
+const admin = async () => (adminId ??= (await makeUser({ superAdmin: true })).id);
 
 async function makeDeliverer(status: "APPROVED" | "SUSPENDED" = "APPROVED") {
   const user = await makeUser();
@@ -212,7 +212,7 @@ describe("delivery limits (Vendor Market)", () => {
     assert.equal(await countReservedDeliveries("VENDOR", s.slot.id, date), 1);
     // Vendors no longer refund their own orders; an admin refunds every item.
     const order = await prisma.order.findFirstOrThrow({ where: { paystackReference: paid.reference }, include: { items: true } });
-    const admin = await makeUser({ isAdmin: true });
+    const admin = await makeUser({ superAdmin: true });
     for (const item of order.items) await refundVendorItem(order.id, item.id, "Out of rice", admin.id);
     assert.equal(await countReservedDeliveries("VENDOR", s.slot.id, date), 0, "a fully refunded order frees its place");
   });
@@ -577,7 +577,7 @@ describe("central (Marketplace) deliveries", () => {
     await Promise.all([1, 2].map(() => prisma.$transaction((tx) => notifyOverflowAssignments(tx, [orderId]), { timeout: 20000 })));
     await payVendor(checkouts[2]);
     assert.equal(await prisma.notification.count({ where: { orderId, type: "DELIVERY_OVERFLOW" } }), before);
-    const newAdmin = await makeUser({ isAdmin: true });
+    const newAdmin = await makeUser({ superAdmin: true });
     await assert.rejects(prisma.$transaction(async (tx) => { await notifyOverflowAssignments(tx, [orderId]); throw new Error("rollback"); }, { timeout: 20000 }), /rollback/);
     assert.equal(await prisma.notification.count({ where: { userId: newAdmin.id, orderId, type: "DELIVERY_OVERFLOW" } }), 0);
     await prisma.$transaction((tx) => notifyOverflowAssignments(tx, [orderId]), { timeout: 20000 });

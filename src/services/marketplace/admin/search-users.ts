@@ -13,7 +13,8 @@ export interface AdminUserRow {
   lastName: string;
   email: string;
   role: string;
-  isAdmin: boolean;
+  // A disabled account can't sign in (src/services/admin/super-admins.ts).
+  disabled: boolean;
   blocked: boolean;
   createdAt: string;
 }
@@ -37,7 +38,7 @@ export async function searchUsers(searchParams: URLSearchParams): Promise<PageRe
   const [users, total] = await Promise.all([
     prisma.user.findMany({
       where,
-      select: { id: true, firstName: true, lastName: true, email: true, role: true, isAdmin: true, createdAt: true, marketplaceAccount: { select: { blocked: true } } },
+      select: { id: true, firstName: true, lastName: true, email: true, role: true, disabledAt: true, createdAt: true, marketplaceAccount: { select: { blocked: true } } },
       orderBy: { createdAt: "desc" },
       skip: (pageParams.page - 1) * pageParams.pageSize,
       take: pageParams.pageSize,
@@ -46,7 +47,7 @@ export async function searchUsers(searchParams: URLSearchParams): Promise<PageRe
   ]);
 
   return toPageResult(
-    users.map(({ marketplaceAccount, ...u }) => ({ ...u, blocked: marketplaceAccount?.blocked ?? false, createdAt: u.createdAt.toISOString() })),
+    users.map(({ marketplaceAccount, disabledAt, ...u }) => ({ ...u, disabled: disabledAt !== null, blocked: marketplaceAccount?.blocked ?? false, createdAt: u.createdAt.toISOString() })),
     total,
     pageParams
   );

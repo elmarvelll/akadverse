@@ -50,7 +50,7 @@ after(() => prisma.$disconnect());
 
 const status = (n: number) => (e: unknown) => e instanceof ServiceError && e.status === n;
 let adminId: string;
-const admin = async () => (adminId ??= (await makeUser({ isAdmin: true })).id);
+const admin = async () => (adminId ??= (await makeUser({ superAdmin: true })).id);
 async function makeDeliverer() {
   const user = await makeUser();
   return prisma.deliverer.create({ data: { userId: user.id, firstName: "Del", lastName: user.lastName, email: user.email, status: "APPROVED" } });

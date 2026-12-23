@@ -19,6 +19,7 @@
 // is what the dispute-window sweep groups a run's orders by before releasing
 // the deliverer's pay.
 
+import type { Prisma } from "@prisma/client";
 import { lockRosterOperation } from "@/services/marketplace/delivery-roster/roster-capacity";
 import { prisma } from "@/lib/database/prisma";
 import { badRequest } from "@/lib/service-error";
@@ -30,7 +31,8 @@ import { READY_ITEM_WHERE } from "@/services/marketplace/delivery/shared/ready-i
 import { syncPlansToAssignment } from "@/services/marketplace/delivery-roster/delivery-plans";
 import { getMarketplaceSettings } from "@/services/marketplace/admin/shared/marketplace-settings";
 
-export async function assignDelivery(delivererId: string | undefined, orderItemIds: string[] | undefined, adminUserId: string) {
+// `audit` lets a caller save its admin audit record in the same transaction as the assignment.
+export async function assignDelivery(delivererId: string | undefined, orderItemIds: string[] | undefined, adminUserId: string, audit?: (tx: Prisma.TransactionClient) => Promise<void>) {
   const cleanDelivererId = delivererId?.trim();
   const itemIds = (orderItemIds ?? []).filter(Boolean);
   if (!cleanDelivererId || itemIds.length === 0) {
@@ -198,6 +200,7 @@ export async function assignDelivery(delivererId: string | undefined, orderItemI
       }
     }
 
+    if (audit) await audit(tx);
     return { delivery: created, handoffs: createdHandoffs };
   }, { maxWait: 10000, timeout: 20000 });
 

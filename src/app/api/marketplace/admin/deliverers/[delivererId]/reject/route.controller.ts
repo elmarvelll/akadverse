@@ -6,12 +6,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
 import { badRequest } from "@/lib/service-error";
-import { requireAdmin } from "@/lib/marketplace-admin";
+import { requireSuperAdmin } from "@/lib/marketplace-admin";
 import { rejectDelivererApplication } from "@/services/marketplace/deliverer/reject-deliverer-application";
 
 export async function rejectDeliverer(delivererId: string, request: NextRequest): Promise<NextResponse> {
   return runController(async () => {
-    await requireAdmin();
+    await requireSuperAdmin();
     const body = await readJsonBody<{ reason?: string }>(request);
     if (!body.reason?.trim()) throw badRequest("A reason is required.");
     await rejectDelivererApplication(delivererId, body.reason.trim());

@@ -22,6 +22,8 @@ enum Role {
   faculty
   hod
   dapu
+  super_admin
+  institution_admin
 }
 
 model User {
@@ -34,9 +36,18 @@ model User {
   email                     String                  @unique
   password                  String
   role                      Role                    @default(student)
-  // Platform administrator access, independent of the four academic roles.
-  // Checked against the current database flag by src/lib/admin.ts.
+  // Legacy: mirrors role = super_admin so an older release still works if this
+  // one is rolled back. Never read it for permission. Dropped in a later migration.
   isAdmin                   Boolean                 @default(false)
+  // Set when an account is disabled. It can't sign in and its sessions stop working.
+  disabledAt                DateTime?
+  // Admin sign-in lock-out: 5 wrong passwords in 15 minutes lock it for 15 minutes.
+  failedLoginCount          Int                     @default(0)
+  failedLoginWindowStart    DateTime?
+  lockedUntil               DateTime?
+  // Sessions that signed in at or before this time are refused (src/auth.ts). Set when the
+  // account is disabled and when an admin's password is reset. Never cleared, not even on enable.
+  sessionsRevokedAt         DateTime?
   location                  String?
   // Deliverer application's student-email verification (see
   // docs/marketplace/systems/vendor-delivery-system.md and
@@ -838,17 +849,24 @@ model BusinessReport {
 // (which already has its own OrderEvent history) — promoting a user,
 // verifying/blocking a business, reviewing a report. See
 // docs/marketplace/systems/admin-system.md.
+// Audit log for admin decisions: who, what, before, after, when, which institution.
+// Written in the same transaction as the change it describes.
 model AdminActionLog {
-  id         String   @id @default(uuid())
-  adminId    String
-  action     String
-  targetType String
-  targetId   String
-  message    String?  @db.Text
-  createdAt  DateTime @default(now())
+  id            String   @id @default(uuid())
+  adminId       String
+  actorRole     Role?
+  institutionId String?
+  action        String
+  targetType    String
+  targetId      String
+  message       String?  @db.Text
+  before        Json?
+  after         Json?
+  createdAt     DateTime @default(now())
 
   @@index([adminId])
   @@index([targetType, targetId])
+  @@index([institutionId, createdAt])
   @@index([createdAt])
 }
 

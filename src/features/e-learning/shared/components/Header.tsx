@@ -18,14 +18,12 @@ export default function Header({
   role,
   name,
   menuOpen = false,
-  isAdmin = false,
   onMenuToggle,
   onBrandClick,
 }: {
   role: ElearningRole;
   name: string;
   menuOpen?: boolean;
-  isAdmin?: boolean;
   onMenuToggle?: () => void;
   // Called when the AkadVerse logo is clicked (the shell uses it to close the mobile drawer, e.g. when you are already on the dashboard).
   onBrandClick?: () => void;
@@ -66,7 +64,6 @@ export default function Header({
           </span>
         </div>
         <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-          {isAdmin && <Link href="/super-admin/dashboard" className="text-sm font-medium text-blue-600 hover:text-blue-800">Admin</Link>}
           <span className="hidden md:inline text-sm text-gray-500">{name}</span>
           <button
             type="button"

@@ -24,16 +24,18 @@ export async function rejectVerificationRequest(businessId: string, reason: stri
   const pending = await prisma.businessVerificationRequest.findFirst({ where: { businessId, status: "PENDING" } });
   if (!pending) throw conflict("This business has no pending verification request.");
 
-  await prisma.businessVerificationRequest.update({
-    where: { id: pending.id },
-    data: { status: "REJECTED", reviewedAt: new Date(), reviewedBy: adminUserId, rejectionReason: reason.trim() },
-  });
-  await logAdminAction({
-    adminId: adminUserId,
-    action: "BUSINESS_VERIFICATION_REJECTED",
-    targetType: "business",
-    targetId: businessId,
-    message: reason.trim(),
+  await prisma.$transaction(async (tx) => {
+    await tx.businessVerificationRequest.update({
+      where: { id: pending.id },
+      data: { status: "REJECTED", reviewedAt: new Date(), reviewedBy: adminUserId, rejectionReason: reason.trim() },
+    });
+    await logAdminAction(tx, {
+      adminId: adminUserId,
+      action: "BUSINESS_VERIFICATION_REJECTED",
+      targetType: "business",
+      targetId: businessId,
+      message: reason.trim(),
+    });
   });
 
   if (business.user?.email) {

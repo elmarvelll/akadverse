@@ -86,9 +86,9 @@ See [`systems/order-system.md`](systems/order-system.md) for the full pipeline w
 ## 3. Components and how they communicate
 
 - **Frontend**: unchanged pattern — client components under `studashboard/marketplace/`, all backend calls through `src/lib/http/axios.ts`.
-- **Backend/API**: every new route still re-checks `getServerSession` (or, for admin/deliverer routes, the additional `requireAdmin`/`requireApprovedDeliverer` guard) and reuses `requireOwnedBusiness` wherever business ownership is the relevant scope.
+- **Backend/API**: every new route still re-checks `getServerSession` (or, for admin/deliverer routes, the additional `requireSuperAdmin`/`requireApprovedDeliverer` guard) and reuses `requireOwnedBusiness` wherever business ownership is the relevant scope.
 - **Database**: MySQL via Prisma — the schema grew substantially (see [`data/schema.md`](data/schema.md)) but the connection/client pattern (`src/lib/database/prisma.ts`) is unchanged.
-- **Authentication**: unchanged (NextAuth, JWT sessions). **Authorization** now includes two new gates: `src/lib/admin.ts#requireAdmin` (role-based) and `src/services/marketplace/deliverer/deliverer.service.ts#requireApprovedDeliverer` (Deliverer-row-based).
+- **Authentication**: unchanged (NextAuth, JWT sessions). **Authorization** now includes two new gates: `src/lib/admin.ts#requireSuperAdmin` (the `super_admin` role, re-checked in the database) and `src/services/marketplace/deliverer/deliverer.service.ts#requireApprovedDeliverer` (Deliverer-row-based).
 - **Order system**: now the full lifecycle — see [`systems/order-system.md`](systems/order-system.md).
 - **Delivery system**: real — `Delivery`/`DeliveryItem`/`Delivery_x_businesses`, driven by the delivery coordinator's assignment and the deliverer's own pickup/delivery actions. See [`systems/delivery-system.md`](systems/delivery-system.md), [`systems/deliverer-system.md`](systems/deliverer-system.md).
 - **Notification/email system**: real, via Resend — see [`systems/email-system.md`](systems/email-system.md). The in-app `NotificationDropdown` bell is still not wired to any of this (still renders empty).

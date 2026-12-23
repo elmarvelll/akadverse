@@ -4,7 +4,7 @@
 //  (not /admindashboard, which has no Marketplace
 // tooling yet — see docs/features/marketplace/decisions/delivery-coordinator-is-admin.md)
 // so it lives alongside the rest of the Marketplace UI; every API call
-// here is still gated server-side by src/lib/admin.ts#requireAdmin
+// here is still gated server-side by src/lib/admin.ts#requireSuperAdmin
 // regardless of how this URL is reached. Chrome (navbar + admin tab menu)
 // comes from ../layout.tsx. See docs/features/marketplace/systems/deliverer-system.md.
 

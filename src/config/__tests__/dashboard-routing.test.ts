@@ -4,12 +4,13 @@ import { getRedirectUrl, unstable_getResponseFromNextConfig } from "next/experim
 import { dashboardForRole, academicRoleForPath } from "@/config/dashboard.config";
 import { LEGACY_REDIRECTS } from "@/config/legacy-routes.config";
 
-it("resolves implemented academic roles without conflating platform administration", () => {
+it("sends each role to its own home, admins to their own areas", () => {
   assert.equal(dashboardForRole("student"), "/student/dashboard");
   assert.equal(dashboardForRole("faculty"), "/faculty/dashboard");
   assert.equal(dashboardForRole("hod"), "/hod/e-learning");
   assert.equal(dashboardForRole("dapu"), "/dapu/e-learning");
-  assert.equal(dashboardForRole("super_admin"), undefined);
+  assert.equal(dashboardForRole("super_admin"), "/super-admin/dashboard");
+  assert.equal(dashboardForRole("institution_admin"), "/institution-admin");
 });
 it("recognizes canonical and legacy role paths with segment boundaries", () => {
   assert.equal(academicRoleForPath("/student/e-learning/classroom/123"), "student");

@@ -5,13 +5,13 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
-import { requireAdmin } from "@/lib/marketplace-admin";
+import { requireSuperAdmin } from "@/lib/marketplace-admin";
 import { badRequest } from "@/lib/service-error";
 import { confirmSellerDropoff as confirmSellerDropoffAction } from "@/services/marketplace/delivery/confirm-seller-dropoff";
 
 export async function confirmSellerDropoff(request: NextRequest, orderId: string): Promise<NextResponse> {
   return runController(async () => {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
     const body = await readJsonBody<{ otp?: string }>(request);
     const otp = body.otp?.trim();
     if (!otp) throw badRequest("otp is required.");

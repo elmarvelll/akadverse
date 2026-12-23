@@ -168,13 +168,8 @@ export async function adminSubmitDeliveryCode(
     method: "ADMIN_FALLBACK",
     admin: { id: adminUserId, reason },
   });
-  await logAdminAction({
-    adminId: adminUserId,
-    action: result.outcome === "VERIFIED" ? "VENDOR_DELIVERY_CODE_ENTERED_BY_ADMIN" : "VENDOR_DELIVERY_CODE_ENTRY_REJECTED",
-    targetType: "VendorDeliveryBooking",
-    targetId: bookingId,
-    message: `For deliverer ${delivererId} (${result.outcome}${result.outcome === "VERIFIED" && result.late ? ", late" : ""}): ${reason}`,
-  });
+  // The audit record is written inside the confirmation's own transaction (confirmWithCode). A replayed submission
+  // changes nothing, so it adds no record.
   return { ...result, delivererId };
 }
 
@@ -247,6 +242,7 @@ async function confirmWithCode(entry: CodeEntry): Promise<SubmitOutcome> {
           for (const orderId of orderIds) {
             await recordOrderEvent(tx, { orderId, type: "BUYER_OTP_VERIFICATION_ATTEMPTED", ...actor, metadata: { success: false, locked, method } });
           }
+          if (admin) await logAdminAction(tx, { adminId: admin.id, action: "VENDOR_DELIVERY_CODE_ENTRY_REJECTED", targetType: "VendorDeliveryBooking", targetId: bookingId, message: `For deliverer ${delivererId} (REJECTED): ${admin.reason}` });
           return { outcome: "REJECTED", reason: locked ? "locked" : "mismatch", attemptsLeft: Math.max(0, MAX_DELIVERY_CODE_ATTEMPTS - after.failedAttempts) };
         }
         if (payoutAmount !== null) await attachToPayoutRun(tx, booking, delivererId, orderIds, now, payoutAmount);
@@ -264,6 +260,7 @@ async function confirmWithCode(entry: CodeEntry): Promise<SubmitOutcome> {
         await tx.deliveryCodeSubmission.create({ data: { ...base, outcome: "VERIFIED" } });
         await markCodeVerifiedIfDone(tx, bookingId, now);
         await resolveSettledOverdue(tx, bookingId, now);
+        if (admin) await logAdminAction(tx, { adminId: admin.id, action: "VENDOR_DELIVERY_CODE_ENTERED_BY_ADMIN", targetType: "VendorDeliveryBooking", targetId: bookingId, message: `For deliverer ${delivererId} (VERIFIED${late ? ", late" : ""}): ${admin.reason}` });
         return { outcome: "VERIFIED", deliveredItems: delivered, alreadyDelivered: delivered === 0, late };
       },
       { timeout: 15000 }

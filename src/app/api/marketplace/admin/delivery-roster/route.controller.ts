@@ -1,12 +1,12 @@
 // src/app/api/marketplace/admin/delivery-roster/route.controller.ts
 //
-// Controllers for Admin -> Delivery Roster. Every handler is admin-only (requireAdmin, checked against the live
-// User.isAdmin) and every value from the browser is re-validated by the services in
+// Controllers for Admin -> Delivery Roster. Every handler is admin-only (requireSuperAdmin, checked against the live
+// database role) and every value from the browser is re-validated by the services in
 // src/services/marketplace/delivery-roster/ — operation, slot, weekday, date, deliverer, limit.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
-import { requireAdmin } from "@/lib/marketplace-admin";
+import { requireSuperAdmin } from "@/lib/marketplace-admin";
 import { parseOperation } from "@/services/marketplace/delivery-roster/shared/roster-calendar";
 import { getRosterDate, getRosterWeek } from "@/services/marketplace/delivery-roster/roster-views";
 import { applyRosterChange, parseRosterChange, previewRosterChange } from "@/services/marketplace/delivery-roster/roster-changes";
@@ -15,7 +15,7 @@ import { setPlannedDeliverer } from "@/services/marketplace/delivery-roster/deli
 
 export async function getWeek(request: NextRequest): Promise<NextResponse> {
   return runController(async () => {
-    await requireAdmin();
+    await requireSuperAdmin();
     const roster = await getRosterWeek(parseOperation(request.nextUrl.searchParams.get("operation")));
     return NextResponse.json({ roster });
   });
@@ -23,7 +23,7 @@ export async function getWeek(request: NextRequest): Promise<NextResponse> {
 
 export async function getDate(request: NextRequest): Promise<NextResponse> {
   return runController(async () => {
-    await requireAdmin();
+    await requireSuperAdmin();
     const params = request.nextUrl.searchParams;
     const day = await getRosterDate(parseOperation(params.get("operation")), params.get("date"));
     return NextResponse.json({ day });
@@ -39,7 +39,7 @@ interface ChangeBody {
 
 export async function previewChange(request: NextRequest): Promise<NextResponse> {
   return runController(async () => {
-    await requireAdmin();
+    await requireSuperAdmin();
     const body = await readJsonBody<ChangeBody>(request);
     const impact = await previewRosterChange(parseOperation(body.operation), parseRosterChange(body.change ?? {}));
     return NextResponse.json({ impact });
@@ -48,7 +48,7 @@ export async function previewChange(request: NextRequest): Promise<NextResponse>
 
 export async function postChange(request: NextRequest): Promise<NextResponse> {
   return runController(async () => {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
     const body = await readJsonBody<ChangeBody>(request);
     const planResolution = body.planResolution === "replan" || body.planResolution === "keep" ? body.planResolution : undefined;
     const result = await applyRosterChange(parseOperation(body.operation), parseRosterChange(body.change ?? {}), admin.user.id, {
@@ -61,7 +61,7 @@ export async function postChange(request: NextRequest): Promise<NextResponse> {
 
 export async function getSlots(request: NextRequest): Promise<NextResponse> {
   return runController(async () => {
-    await requireAdmin();
+    await requireSuperAdmin();
     const slots = await listRosterSlots(parseOperation(request.nextUrl.searchParams.get("operation")), undefined, { includeInactive: true });
     return NextResponse.json({ slots });
   });
@@ -70,7 +70,7 @@ export async function getSlots(request: NextRequest): Promise<NextResponse> {
 // Central (Marketplace) slots only — Vendor timeframes stay managed on Admin -> Vendor Delivery.
 export async function postCentralSlot(request: NextRequest): Promise<NextResponse> {
   return runController(async () => {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
     const slot = await createCentralSlot(await readJsonBody(request), admin.user.id);
     return NextResponse.json({ slot }, { status: 201 });
   });
@@ -78,7 +78,7 @@ export async function postCentralSlot(request: NextRequest): Promise<NextRespons
 
 export async function patchCentralSlot(request: NextRequest, slotId: string): Promise<NextResponse> {
   return runController(async () => {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
     const slot = await updateCentralSlot(slotId, await readJsonBody(request), admin.user.id);
     return NextResponse.json({ slot });
   });
@@ -86,7 +86,7 @@ export async function patchCentralSlot(request: NextRequest, slotId: string): Pr
 
 export async function putPlan(request: NextRequest): Promise<NextResponse> {
   return runController(async () => {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
     const body = await readJsonBody<{ scheduledDeliveryId?: unknown; bookingId?: unknown; delivererId?: unknown }>(request);
     const plan = await setPlannedDeliverer(body, admin.user.id);
     return NextResponse.json({ plan });

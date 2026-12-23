@@ -14,7 +14,7 @@ Faculty/HOD selections are checked again during verification against current dep
 
 If E-Learning is disabled, signup still saves the Core account and requested membership but creates no academic profile, matching the existing availability behavior.
 
-Profile creation does not grant the requested staff role or `isAdmin`. The current Core account remains `student` while its membership records the requested staff role; academic access still rejects the role mismatch. Replacing that placeholder identity and implementing institution-admin approval remain separate TODOs.
+Profile creation does not grant the requested staff role or any admin role. The current Core account remains `student` while its membership records the requested staff role; academic access still rejects the role mismatch. Replacing that placeholder identity and implementing institution-admin approval remain separate TODOs.
 
 The two databases cannot be committed in one ordinary Prisma transaction. On failure, verification removes only the new attempt's academic profile, then its new Core user (whose membership cascades), and releases the OTP claim for retry. This also attempts cleanup if the academic write committed but its response was lost. If cleanup cannot finish, the OTP stays claimed and the API returns a support-required 503 rather than allowing unsafe duplicate retries. The same email cannot create another account through a repeat verification.
 

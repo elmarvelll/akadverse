@@ -1,22 +1,11 @@
 import { invalidateInstitutionSignupCache } from "@/lib/cache/institutions/invalidation.server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/auth";
 import { prisma } from "@/lib/database/prisma";
-import { badRequest, conflict, forbidden, notFound, unauthorized } from "@/lib/service-error";
+import { badRequest, conflict, forbidden, notFound } from "@/lib/service-error";
 import { directoryDataset, safeWebsite } from "@/services/institutions/directory";
 import { institutionRole, normalizeDomain } from "@/services/institutions/policy";
 
 // Approved institutions per page in the admin grid (matches the directory's DIRECTORY_PAGE_SIZE).
 export const INSTITUTIONS_PAGE_SIZE = 12;
-
-export async function requireInstitutionAdmin() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) throw unauthorized();
-  // Use the current platform-admin flag, independent of the account's portal role.
-  const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { isAdmin: true } });
-  if (!user?.isAdmin) throw forbidden("Admin access required.");
-  return session.user.id;
-}
 
 export function assertSameOrigin(request: Request) {
   const origin = request.headers.get("origin");

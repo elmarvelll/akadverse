@@ -29,13 +29,16 @@ export async function approveBusiness(businessId: string, adminUserId: string) {
   });
   if (!business) throw notFound("Business not found.");
 
-  const changed = await prisma.business.updateMany({
-    where: { id: businessId, approvalStatus: { not: "APPROVED" } },
-    data: { approvalStatus: "APPROVED", approvedAt: new Date(), approvedBy: adminUserId, rejectedAt: null, rejectionReason: null },
+  const approved = await prisma.$transaction(async (tx) => {
+    const changed = await tx.business.updateMany({
+      where: { id: businessId, approvalStatus: { not: "APPROVED" } },
+      data: { approvalStatus: "APPROVED", approvedAt: new Date(), approvedBy: adminUserId, rejectedAt: null, rejectionReason: null },
+    });
+    if (changed.count !== 1) return false;
+    await logAdminAction(tx, { adminId: adminUserId, action: "BUSINESS_APPROVED", targetType: "business", targetId: businessId, message: business.name });
+    return true;
   });
-  if (changed.count !== 1) return; // already approved — nothing new to announce
-
-  await logAdminAction({ adminId: adminUserId, action: "BUSINESS_APPROVED", targetType: "business", targetId: businessId, message: business.name });
+  if (!approved) return; // already approved — nothing new to announce
 
   const dashboardPath = ownerDashboardPath(business);
   if (business.user?.email) {

@@ -58,7 +58,7 @@ Search query, filter (`all`/`pending_verification`/`verified`/`blocked`), pagina
 
 ## Authentication / Authorization
 
-`requireAdmin()` on every route.
+`requireSuperAdmin()` on every route.
 
 ## State transitions
 
@@ -73,7 +73,7 @@ Search query, filter (`all`/`pending_verification`/`verified`/`blocked`), pagina
 
 - **Double-verify / double-block**: both `verify-business.ts` and `block-business.ts` check current state first and return early (no-op, no duplicate `AdminActionLog` entry) rather than erroring or re-writing timestamps — a double-click can't corrupt state.
 - **Blocking is never deletion**: blocking only sets flags on the `Business` row. Its products, orders, `OrderEvent` history, and fines are untouched and remain fully queryable — required explicitly by the spec and verified by inspection (no code path here calls `delete` on anything).
-- **What "blocked" actually prevents today**: only what's visible in the admin UI (the flag itself, shown in the Businesses tab). No buyer-facing or seller-facing route currently checks `Business.blocked` to refuse an action (e.g. a blocked business can still technically receive a new order) — this is a real, documented gap, not something this pass silently claims to enforce. See [`../todo/phase-01-admin-dashboard.md`](../todo/phase-01-admin-dashboard.md).
+- **What "blocked" actually prevents today**: only what's visible in the admin UI (the flag itself, shown in the Businesses tab). No buyer-facing or seller-facing route currently checks `Business.blocked` to refuse an action (e.g. a blocked business can still technically receive a new order) — this is a real, documented gap, not something this pass silently claims to enforce. See [`todo/admin-dashboard.md`](../../../../todo/admin-dashboard.md).
 
 ## Notifications
 

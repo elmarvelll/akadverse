@@ -152,7 +152,8 @@ it("authenticates existing accounts with passwords, without auto-creating users"
   assert.equal(result.body.url, origin + "/student/dashboard");
   const session = (await request("/api/auth/session")).body;
   assert.equal(session.user.id, "ordinary-student");
-  assert.equal(session.user.isAdmin, false);
+  assert.equal(session.user.role, "student");
+  assert.equal(session.user.isAdmin, undefined);
   assert.equal(session.user.password, undefined);
   assert.equal(rows("user").length, 1);
   assert.equal((await protectedProxy()).headers.get("x-middleware-next"), "1");
@@ -188,4 +189,21 @@ it("rejects already-issued passwordless test-user cookies", async () => {
   assert.equal((await protectedProxy("/api/productivity")).status, 401);
   assert.equal((await request("/api/auth/session")).body.user, undefined);
   assert.equal(rows("user").length, 0);
+});
+
+it("reports a database failure during sign-in differently from wrong details", async (t) => {
+  await createAccount();
+  const errorCode = (result: { body: { url?: string } }) => new URL(result.body.url!).searchParams.get("error");
+  const { credentialsErrorMessage } = await import("@/features/auth/shared/auth-error-message");
+  const wrong = await login({ email: "ordinary@example.test", password: "not the password" });
+  assert.equal(errorCode(wrong), "CredentialsSignin");
+  assert.equal(credentialsErrorMessage(errorCode(wrong)), "That email and password don't match.");
+  const missing = await login({ email: "nobody@example.test", password });
+  assert.equal(errorCode(missing), "CredentialsSignin", "an unknown email looks the same as a wrong password");
+  // memoryPrisma.user is a getter that builds a fresh client each time, so replace the getter.
+  t.mock.getter(memoryPrisma, "user", () => ({ findUnique: async () => { throw new Error("Can't reach database server"); } }));
+  const down = await login({ email: "ordinary@example.test", password });
+  assert.notEqual(errorCode(down), "CredentialsSignin");
+  assert.equal(credentialsErrorMessage(errorCode(down)), "Something went wrong on our side. Please try again in a moment.");
+  assert.equal((await request("/api/auth/session")).body.user, undefined, "no session was created");
 });

@@ -19,8 +19,8 @@ interface AdminUserDetail {
   firstName: string;
   lastName: string;
   email: string;
-  isAdmin: boolean;
   role: string;
+  disabledAt: string | null;
   blocked: boolean;
   blockedAt: string | null;
   blockedReason: string | null;
@@ -132,7 +132,8 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ use
             </span>
             <span className="text-xs text-gray-600">{user.role}</span>
                     {user.blocked && <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-red-50 text-red-600">Blocked</span>}
-            {user.isAdmin && <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-blue-50 text-blue-600">Admin</span>}
+            {user.role === "super_admin" && <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-blue-50 text-blue-600">Super admin</span>}
+            {user.disabledAt && <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-gray-100 text-gray-700">Disabled</span>}
             {user.delivererStatus && (
               <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-purple-50 text-purple-600">
                 Deliverer: {user.delivererStatus}

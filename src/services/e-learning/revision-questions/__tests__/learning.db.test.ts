@@ -6,6 +6,7 @@ import { createHash, createHmac, randomUUID } from "node:crypto";
 import { prisma } from "@/lib/database/prisma";
 import { elearningDb } from "@/lib/database/elearning";
 import { courseScenario } from "@tests/helpers/elearning-fixtures";
+import { makeUser } from "@tests/helpers/fixtures";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { teachingPassed, conceptKey, EMBEDDING_DIMENSIONS, normalizedVector } from "@/services/e-learning/revision-questions/policy";
 import { reserveRevisionDelivery } from "@/services/e-learning/revision-questions/idempotency";
@@ -247,10 +248,13 @@ it("replays the authenticated original delivery through the admin endpoint witho
   assert.equal(admin.maxDuration, 300);
   const request = () => new Request("https://app.test/api/e-learning/admin/revision-generation", { method: "POST", headers: { "content-type": "application/json", origin: "https://app.test" }, body: JSON.stringify({ action: "replay_delivery", confirmReplay: true, teachingEventId: event.id }) });
   signInAs({ id: f.studentId, email: "fixture@example.test" }); assert.equal((await admin.POST(request())).status, 403);
-  // requireAdmin trusts the database, not the session: a session that claims admin is still refused.
-  signInAs({ id: f.studentId, email: "fixture@example.test", isAdmin: true }); assert.equal((await admin.POST(request())).status, 403);
-  await prisma.user.update({ where: { id: f.studentId }, data: { isAdmin: true } });
-  const response = await admin.POST(request()); assert.equal(response.status, 200);
+  // requireSuperAdmin trusts the database, not the session: a session that claims admin is still refused.
+  signInAs({ id: f.studentId, email: "fixture@example.test", role: "super_admin" }); assert.equal((await admin.POST(request())).status, 403);
+  // A separate super admin account (no institution) replays it.
+  const superAdmin = await makeUser({ superAdmin: true });
+  let response: Response;
+  try { signInAs(superAdmin); response = await admin.POST(request()); } finally { await prisma.user.delete({ where: { id: superAdmin.id } }); }
+  assert.equal(response.status, 200);
   assert.deepEqual((await response.json()).result, JSON.parse(original));
   assert.equal(await elearningDb.revisionStudentCard.count({ where: { studentId: f.studentId } }), 1);
   assert.equal(await elearningDb.revisionQuestionProvenance.count({ where: { teachingEventId: event.id } }), 1);

@@ -2,13 +2,19 @@
 
 Source of truth: `prisma/schema.prisma`. Everything below was added or newly wired up in this pass — check that file for anything this drifts from.
 
-## `User.isAdmin` — new field (later addition)
+## `User` — admin roles and account fields
+
+Admin access is the `Role` enum's `super_admin` value (and `institution_admin` for one institution), added back by migration `20261223120000_admin_roles`. The same migration added:
 
 | Field | Type | Purpose |
 |---|---|---|
-| `isAdmin` | `Boolean @default(false)` | Marketplace admin access, independent of `role` |
+| `disabledAt` | `DateTime?` | Set when a super admin disables the account. A disabled account can't sign in |
+| `failedLoginCount` | `Int @default(0)` | Wrong passwords in the current window (admin roles only) |
+| `failedLoginWindowStart` | `DateTime?` | When the current 15-minute window started |
+| `lockedUntil` | `DateTime?` | Sign-in refused until then. A password reset clears it |
+| `sessionsRevokedAt` | `DateTime?` | From `20261223140000_sessions_revoked_at`. Sessions that signed in at or before it are refused. Set on disable and on an admin's password reset; never cleared |
 
-Added after the rest of this schema section, replacing `role === "super_admin"` as the admin-access check — see [`../decisions/admin-flag-replaces-role-check.md`](../decisions/admin-flag-replaces-role-check.md). Migration `20260828180000_user_is_admin_flag` includes a data backfill (`UPDATE User SET isAdmin = true WHERE role = 'super_admin'`) so the one pre-existing `super_admin`-role account in the dev database kept working access rather than being silently locked out. `role` itself is untouched by this change and keeps its existing four values (`student`/`faculty`/`admin`/`super_admin`) — `isAdmin` is a second, independent dimension, not a replacement for the role system.
+`User.isAdmin` (`Boolean @default(false)`, from `20260828180000_user_is_admin_flag`) was the admin check before roles. It is now a legacy column kept equal to "active `super_admin`" so an older release keeps working, and a later migration drops it. Never read it for permission. `npm run admin:convert-platform-admins` turns existing `isAdmin` accounts with no institution into `super_admin`.
 
 ## `Business` — new fields
 
@@ -51,16 +57,20 @@ The first draft of `list-reports.ts` treated `reporterId` as a bare string and m
 ```text
 AdminActionLog
 ├── id
-├── adminId     (User.id — the actor, from requireAdmin(), never client-supplied)
-├── action       String, e.g. "USER_PROMOTED_TO_ADMIN", "BUSINESS_VERIFIED",
+├── adminId     (User.id — the actor, from requireSuperAdmin(), never client-supplied;
+│                "command:admin:..." for records written by a command)
+├── actorRole     Role? (the actor's role when they acted)
+├── institutionId String? (the institution the change belongs to, if any)
+├── action       String, e.g. "SUPER_ADMIN_DISABLED", "SUPER_ADMIN_CREATED", "BUSINESS_VERIFIED",
 │                "BUSINESS_BLOCKED", "BUSINESS_UNBLOCKED", "REPORT_REVIEWED"
 ├── targetType   String, e.g. "user" | "business" | "report"
 ├── targetId
 ├── message      (Text?, human-readable context)
+├── before / after Json? (the changed values, where useful)
 └── createdAt
 ```
 
-`action` is a free-text string, not an enum — unlike `OrderEventType`, this log exists purely for human review, not for driving any business-logic branching, so a growing/changing vocabulary of action labels doesn't need a schema migration each time. Written by `src/services/marketplace/admin/shared/log-admin-action.ts`, called from every mutating admin action (promote, verify, block, unblock, review-report) — **not** from dispute resolution, which writes to `OrderEvent` instead (see below).
+`action` is a free-text string, not an enum — unlike `OrderEventType`, this log exists purely for human review, not for driving any business-logic branching, so a growing/changing vocabulary of action labels doesn't need a schema migration each time. Written by `recordAudit(tx, ...)` in `src/services/audit/record-audit.ts` (Marketplace actions go through `shared/log-admin-action.ts`, which calls it), always inside the same transaction as the change, from every mutating admin action (disable, verify, block, unblock, review-report, roster and delivery changes) — **not** from dispute resolution, which writes to `OrderEvent` instead (see below).
 
 ## `OrderEventType` — two new values
 

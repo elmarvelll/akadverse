@@ -41,7 +41,7 @@ POST /api/marketplace/admin/deliveries { delivererId, orderItemIds }
 
 ## Authentication / Authorization
 
-`src/lib/admin.ts#requireAdmin` — session role must be `admin`/`super_admin`.
+`src/lib/admin.ts#requireSuperAdmin` — the database role must be `super_admin` and the account not disabled.
 
 ## Components
 

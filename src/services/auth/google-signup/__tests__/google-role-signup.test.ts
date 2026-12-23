@@ -101,7 +101,7 @@ for (const role of ["faculty", "hod", "dapu"] as const) it(`completes ${role} Go
   const result = await verifyStaff("pending-a", "123456");
   const user = users.get(result.userId)!;
   assert.equal(user.email, identity(role).email); assert.equal(user.password, "");
-  assert.equal(user.role, "student"); assert.equal(user.isAdmin, false);
+  assert.equal(user.role, "student"); assert.equal(user.isAdmin ?? false, false);
   assert.equal(members.get(result.userId)!.requestedRole, role);
 });
 it("allows existing users of all roles to sign in with verified Google email", async () => {

@@ -5,12 +5,12 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";
-import { requireAdmin } from "@/lib/marketplace-admin";
+import { requireSuperAdmin } from "@/lib/marketplace-admin";
 import { listProductsForAdmin } from "@/services/marketplace/admin/list-products-for-admin";
 
 export async function listProducts(request: NextRequest): Promise<NextResponse> {
   return runController(async () => {
-    await requireAdmin();
+    await requireSuperAdmin();
     const result = await listProductsForAdmin(request.nextUrl.searchParams);
     return NextResponse.json(result);
   });

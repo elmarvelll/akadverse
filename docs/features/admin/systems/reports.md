@@ -56,7 +56,7 @@ Buyer: `businessId` + reason. Admin: `reportId`.
 
 ## Authentication / Authorization
 
-Buyer route: session required only (not owner-scoped — reporting is inherently about someone else's business). Admin routes: `requireAdmin()`.
+Buyer route: session required only (not owner-scoped — reporting is inherently about someone else's business). Admin routes: `requireSuperAdmin()`.
 
 ## State transitions
 

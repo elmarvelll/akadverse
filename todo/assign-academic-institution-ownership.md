@@ -9,6 +9,6 @@ Completed 2026-12-20 in the development/test academic database `yjtblojsawyrvulb
 - [x] Create the required academic workspace reference with `isReady: false`; preserve accounts and institution feature flags.
 - [x] Verify updated row counts and parent relationships inside the committed transaction.
 - [ ] Complete wider academic provisioning (sessions, semesters, courses and any other applicable records) with an explicit reviewed mapping. Catalog ownership alone does not make the workspace ready.
-- [ ] Verify full Faculty/HOD signup workflows as part of completing institutional provisioning; no accounts were created by this operation.
+- [ ] Verify the full Faculty signup workflow as part of completing institutional provisioning; no accounts were created by this operation. (There is no HOD sign-up to verify: `roles-and-onboarding.md` removes it, and DAPU appoints HODs. That plan also replaces the rest of this provisioning with repeating onboarding.)
 
 The record-by-record ownership receipt was removed in the Dec 2026 docs clean-up; it is in Git history under `documentation/changes/academic-catalog-ownership-2026-12-20.json`.

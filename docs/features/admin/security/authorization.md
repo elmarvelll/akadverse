@@ -1,48 +1,64 @@
 # Security: Admin Authorization
 
-## The gate: `requireAdmin()`
+## The gate: `requireSuperAdmin()`
 
-`src/lib/admin.ts` — every single admin route controller under `src/app/api/marketplace/admin/**` calls this as its first line, before touching any input:
+`src/lib/admin.ts` — every admin route controller under `src/app/api/marketplace/admin/**`, `/api/admin/**` and `/api/e-learning/admin/**` calls this first, before touching any input:
 
 ```ts
-export async function requireAdmin(): Promise<Session> {
+export async function requireSuperAdmin(): Promise<Session> {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) throw unauthorized();
-  if (!session.user.isAdmin) throw forbidden("Admin access required.");
+  const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { role: true, disabledAt: true } });
+  if (user?.role !== "super_admin" || user.disabledAt) throw forbidden("Admin access required.");
   return session;
 }
 ```
 
-No session → `ServiceError(401)`. Session exists but `isAdmin` is `false` → `ServiceError(403)`. Both are turned into the right HTTP response by `runController`/`serviceErrorResponse` (`src/lib/controller-helpers.ts`) — the same mechanism every other Marketplace controller uses, not a special case.
+No session → `ServiceError(401)`. A session whose account isn't an active `super_admin` **in the database** → `ServiceError(403)`, whatever the session claims. Both become the right HTTP response through `runController`/`serviceErrorResponse` (`src/lib/controller-helpers.ts`).
 
-**This is a server-side check on every request, not a client-side one.** The admin UI (`AdminMainMenu`, the tab pages) renders regardless of the viewer's admin status — reaching `/studashboard/admin/marketplace` without `isAdmin` shows working navigation and then every single page's data call gets a 403 and renders "Admin access required." The security boundary is `requireAdmin()`, verified again on literally every request; the UI is not trusted to enforce anything, and calling any admin endpoint directly (`curl`, Postman, a browser devtools fetch) with a non-admin or no session gets rejected identically to going through the UI. See [`../../marketplace/security/authentication-and-authorization.md`](../../marketplace/security/authentication-and-authorization.md) for how this fits the rest of the app's auth model (`src/proxy.ts` at the edge, `getServerSession()` again in every route handler).
+**This is a server-side check on every request.** The proxy (`src/proxy.ts`) also refuses admin paths unless the token's role is `super_admin`, and the admin layout (`src/features/admin/layouts/AdminAccessLayout.tsx`) calls `requireSuperAdmin()` before rendering, but neither replaces the check in each route. Calling an admin endpoint directly (`curl`, devtools) with a non-admin or no session is refused the same way.
 
-## Admin access is a flag, independent of `role`
+`requireInstitutionAdmin()` in the same file is the matching gate for the `institution_admin` role and `/institution-admin`.
 
-`User.isAdmin` — a plain boolean, orthogonal to the platform's `role` enum (`student`/`faculty`/`admin`/`super_admin`). A student account, a faculty account, or any other role can independently also be an admin. See [`../decisions/admin-flag-replaces-role-check.md`](../decisions/admin-flag-replaces-role-check.md) for why this replaced an earlier `role === "super_admin"`-only gate, and [`../decisions/admin-access-level.md`](../decisions/admin-access-level.md) for the (now-superseded, but still-relevant reasoning) original decision.
+## Admin access is the `super_admin` role
 
-The session carries `isAdmin` the same way it carries `role` — populated from the database in `src/auth.ts`'s `jwt` callback on sign-in, copied to `session.user.isAdmin` in the `session` callback, typed via `src/types/next-auth.d.ts`'s declaration merging. It is never something the client can set — the only two places that ever write `User.isAdmin` are `promote-user-to-admin.ts` and `revoke-admin.ts`, both themselves gated by `requireAdmin()`.
+- `super_admin` and `institution_admin` are values of the `Role` enum. Sign-up can never produce them, and no route accepts a role from the client.
+- New super admins are created only with `npm run admin:create-super-admin`, on the command line. There is no promote endpoint. Every admin command prints the database host, and for any database that isn't local it asks you to type the host before it writes anything (`scripts/admin/guard.ts`).
+- `User.isAdmin` is a legacy column, kept equal to "role is `super_admin` and not disabled" so an older release still works, until a later migration drops it. **Never read it for permission.**
+- On every session read, the `jwt` callback in `src/auth.ts` refreshes the role from the database and ends the session if the account is disabled or gone, or if the session signed in at or before `User.sessionsRevokedAt` (a session with no recorded sign-in time counts as before it).
 
-## Grant/revoke security specifically
+## Sign-in rules for admin roles
 
-Granting or removing a user's admin access is the most sensitive action in this surface. The concrete guarantees:
+- **Password only.** Google and Microsoft sign-in are refused for admin accounts (`/login?error=password_only`).
+- **12-hour sessions.** The token records when the admin signed in (`authAt`). After 12 hours both the proxy and the `jwt` callback treat the session as ended. Tokens without `authAt` (issued before this change) must sign in again.
+- **Lock-out.** 5 wrong passwords within 15 minutes lock an admin account for 15 minutes (`src/services/auth/admin-login/lockout.ts`). Each attempt is counted in the database **before** the password is compared, with one conditional update, so however many guesses arrive at once, no more than 5 are compared per 15-minute window. The sign-in page shows the same error as any wrong password, and an unknown email takes the same time, so the page doesn't reveal whether an account exists or is locked. A password reset clears the lock and ends the admin's existing sessions (`sessionsRevokedAt`). Member accounts aren't locked out for now.
 
-- The **actor** (who is granting/revoking) is resolved exclusively from `requireAdmin()`'s server-side session lookup — never from any request field.
-- The **target** (whose access is changing) is resolved exclusively from the URL path segment (`[userId]`) — never from the request body.
-- **No `isAdmin`/`role` value is ever accepted from the client at all.** `promote-user-to-admin.ts` hardcodes `isAdmin: true`; `revoke-admin.ts` hardcodes `isAdmin: false` — there is no generic "set this user's admin flag to X" endpoint anywhere in the admin surface.
-- Self-revocation is possible and deliberately not specially blocked: if an admin revokes their own access, `requireAdmin()` re-checking the flag on their very next request correctly locks them out, the same as it would for anyone else — see the comment in `revoke-admin.ts`.
-- Self-promotion is structurally impossible to abuse: only an existing admin can reach the promote endpoint at all (via `requireAdmin()`), so a non-admin submitting their own id gets 403 before the target lookup even runs.
-- Both actions are recorded in `AdminActionLog` (actor, action, target, message) — see [`../data/schema.md`](../data/schema.md).
+## Disabling a super admin
 
-## What's verified vs. what's a known gap
+`POST /api/marketplace/admin/users/[userId]/disable` → `disableSuperAdmin()` in `src/services/admin/super-admins.ts`.
 
-**Verified**: every admin route rejects an unauthenticated request (checked live — `curl` with no session cookie against `/api/marketplace/admin/overview` and the revoke-admin endpoint both returned `401 {"error":"Not authenticated."}`). Every admin controller was checked by grep to confirm it calls `requireAdmin()` — no admin route was found missing it. The one pre-existing `super_admin`-role account in the dev database was confirmed, by direct query, to have kept working admin access after the migration (`isAdmin: true`, backfilled from `role: 'super_admin'`).
+- The **actor** comes only from `requireSuperAdmin()`'s session; the **target** only from the URL. The route also checks the request comes from the same origin.
+- A disabled account can't sign in, and its current sessions end on their next request. Disabling also sets `sessionsRevokedAt`, which is never cleared, so those sessions stay ended after an enable.
+- Nobody can disable their own account (400) or the last active super admin (409). The transaction locks every active super admin row first, so two admins disabling each other at the same moment can't both succeed.
+- Super admins can't be blocked from the Users tab; they are disabled instead.
+- The change and its `SUPER_ADMIN_DISABLED` record in `AdminActionLog` are written in one transaction.
+- `npm run admin:enable-super-admin -- --email <email>` undoes it; the account then signs in again. It only enables a disabled super admin, writes a `SUPER_ADMIN_ENABLED` record in the same transaction, and has the same host check as the other commands.
 
-**Not verified (would need a running admin and non-admin test session)**: the specific 403-for-no-flag path, end-to-end through a real browser session. The code path is identical in shape to the 401 path already verified (same `requireAdmin()` function, same `runController` wrapper) — but this document says so honestly rather than claiming a test that wasn't actually run.
+## Audit log
+
+Every admin change writes its `AdminActionLog` record with `recordAudit(tx, ...)` (`src/services/audit/record-audit.ts`) inside the same transaction as the change, so neither can be saved without the other. Records include the actor's role and, where useful, `before` and `after`. The commands record their actor as `command:admin:create-super-admin` or `command:admin:convert-platform-admins`. See [`../data/schema.md`](../data/schema.md).
+
+## Tests
+
+- `src/lib/__tests__/admin-permissions.test.ts`: the gates trust the database role, not the session.
+- `src/__tests__/admin-token.test.ts` and `src/__tests__/proxy-access.test.ts`: role refresh, disabled accounts, the 12-hour limit, password-only sign-in and old tokens.
+- `src/__tests__/session-revocation.db.test.ts`: sessions from before a disable or an admin password reset stay refused, new sign-ins work, students are unaffected.
+- `src/services/auth/admin-login/__tests__/lockout.db.test.ts`: the lock-out, including 20 guesses at the same moment.
+- `src/services/admin/__tests__/super-admins.db.test.ts`: disabling, including two admins disabling each other at once.
+- `src/services/audit/__tests__/audit-atomicity.db.test.ts`: a failed audit write rolls the change back.
 
 ## Known gaps
 
 - **`Business.blocked` isn't enforced anywhere outside the admin UI itself** — no buyer-facing or seller-facing route currently checks it. See [`../systems/business-oversight.md`](../systems/business-oversight.md).
-- **No rate limiting** on any admin route — consistent with the rest of the Marketplace (see [`../../marketplace/security/gaps.md`](../../marketplace/security/gaps.md)), not a regression introduced here.
-- **`AdminActionLog`/`OrderEvent` (dispute events) are audit records, not alerts** — nothing currently notifies anyone when an admin action happens; they're only visible by looking.
-- **No UI safeguard against an admin revoking their own last-remaining access** — technically possible to lock yourself out if you're the only admin; would need direct database access to recover. Not currently warned against in the UI.
+- **Admin routes have no rate limiting** other than the sign-in lock-out.
+- **`AdminActionLog`/`OrderEvent` (dispute events) are audit records, not alerts** — nothing notifies anyone when an admin action happens.

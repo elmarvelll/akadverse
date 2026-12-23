@@ -244,7 +244,7 @@ describe("business checkout — amount/currency validation", () => {
   ] as const) {
     it(`${label}: never finalized, flagged for admin review`, async () => {
       const s = await businessCheckoutScenario({ price: 1500 });
-      const admin = await makeUser({ isAdmin: true });
+      const admin = await makeUser({ superAdmin: true });
       const init = await createOrdersForCheckout(s.buyer.id, "A");
       paystack.set(init.reference, txn);
       const result = await reconcileCheckoutPayment(init.reference, "verify");

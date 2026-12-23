@@ -6,7 +6,7 @@ Access rules, how secrets are handled, and known open issues.
 
 **Every request is checked on the server.** The proxy (`src/proxy.ts`) is the first gate: it checks the signed session token and routes by role. API routes and services then re-check identity, membership and ownership against the database. Navigation links, URL parameters and anything the browser sends grant nothing.
 
-**Roles.** `student`, `faculty`, `hod` and `dapu`. New accounts start as their sign-up role with `isAdmin: false`. A requested role or an email domain alone never grants a workspace; academic access needs an active, verified institution membership, re-checked on each request.
+**Roles.** Member roles are `student`, `faculty`, `hod` and `dapu`. Admin roles are `super_admin` and `institution_admin`. New accounts start as their sign-up role and can never sign up as an admin. A requested role or an email domain alone never grants a workspace; academic access needs an active, verified institution membership, re-checked on each request.
 
 **Academic data.**
 - Faculty see only the course offerings they are assigned to.
@@ -14,13 +14,20 @@ Access rules, how secrets are handled, and known open issues.
 - Students see course content only with an approved registration for that course.
 - Document downloads check the session, material, offering and user before issuing a 60-second private storage link. Local-storage links are HMAC-signed, expire, and can't escape the storage folder.
 
-**Platform admin.**
-- Admin is the `User.isAdmin` database flag, not a role, and any role can hold it. Email addresses and role names never grant it.
+**Super admin.**
+- Super admin is the `super_admin` role. Email addresses never grant it, and nothing in the app can give it: new super admins are created only with `npm run admin:create-super-admin` (see [Setup](setup.md)). The admin commands print the database host, and for any database that isn't local they ask you to type the host before writing anything.
 - The admin area is `/super-admin/dashboard`, with management pages under `/super-admin/`.
-- The proxy checks the token's flag for admin pages and for `/api/admin`, `/api/e-learning/admin` and `/api/marketplace/admin`. The admin layout and `requireAdmin()` re-check the **database** flag, so removing the flag takes effect immediately, even for an older session.
-- An admin who belongs to no institution lands in the admin area and can't open student workspaces. An admin who is also an institution member keeps their normal home and gets an Admin link.
-- Admin doesn't bypass academic role checks on student, faculty, HOD or DAPU pages.
-- There is no way to create the first admin from the app; it means setting the flag in the database. See `todo/separate-admin-app.md` for the planned replacement.
+- The proxy checks the token's role for admin pages and for `/api/admin`, `/api/e-learning/admin` and `/api/marketplace/admin`. The admin layout and `requireSuperAdmin()` re-check the role and `disabledAt` in the **database** on every request.
+- Super admins sign in with email and password only; Google and Microsoft are refused. An admin session lasts 12 hours from sign-in, then they sign in again.
+- 5 wrong passwords within 15 minutes lock an admin account for 15 minutes. Each attempt is counted in the database before the password is compared, so however many guesses arrive at once, no more than 5 are checked per 15 minutes. The sign-in page shows the same error as any wrong password, so it doesn't reveal whether the email exists or is locked. A password reset clears the lock and ends the admin's existing sessions.
+- A super admin can disable another super admin's account from the Users page. It can't sign in, and its current sessions end on their next request. Nobody can disable their own account or the last active super admin; the server checks both. `npm run admin:enable-super-admin` undoes a disable, with an audit record. Sessions from before the disable stay ended: the account signs in again.
+- **Ending sessions.** `User.sessionsRevokedAt` is set when an account is disabled and when an admin's password is reset, and is never cleared. On every session read, a session that signed in at or before that time is refused (one with no recorded sign-in time counts as before it). Signing in again works normally.
+- Admin roles can't open student, faculty, HOD or DAPU workspaces, and those roles can't open admin areas.
+- `User.isAdmin` is a legacy column kept in step with `super_admin` until a later migration drops it. Never read it for permission.
+
+**Institution admin.** The `institution_admin` role opens `/institution-admin`, checked by `requireInstitutionAdmin()` against the database. For now it is a placeholder page; what it can do comes in later phases of `todo/roles-and-onboarding.md`.
+
+**Admin audit log.** Every admin change is recorded in `AdminActionLog` in the same database transaction as the change, so a change is never saved without its record, or a record without its change.
 
 **Marketplace.** Students only. Business ownership comes from owning a `Business` row. Payment, OTP and authorization details: [Marketplace security](features/marketplace/security/authentication-and-authorization.md).
 
@@ -40,9 +47,7 @@ Access rules, how secrets are handled, and known open issues.
 
 The full report is in Git history: `git show e92eb02:documentation/security/gitleaks-incident-2026-12-13.md`, with the finding list in `gitleaks-findings-2026-12-13.json` beside it. Never paste scanner matches or browser data into issues or pull requests.
 
-**Staging shares the production databases.** Testing on staging changes real data. See [Deployment](deployment.md).
-
-**Admin model.** One flag grants every admin power, there's no audit log of admin actions, and admins share the student login and app. See `todo/separate-admin-app.md`.
+**Admin model.** A super admin has every admin power (there are no permission scopes yet), and admins use the same app and sign-in page as members. See `todo/separate-admin-app.md`.
 
 **Older academic services.** Not all of them use the institution-scoped database client yet; they rely on their own checks. See [Architecture](architecture.md#multi-institution-isolation).
 

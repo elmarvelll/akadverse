@@ -54,7 +54,7 @@ export default function AdminNotificationBell() {
   const esRef = useRef<EventSource | null>(null);
   // Idempotency key set — see NotificationProvider.tsx's identical guard
   // (this bell is a separate, self-contained mount of the same pattern)
-  // and src/app/api/marketplace/notifications/stream/route.ts's own
+  // and src/services/marketplace/notifications/notification-stream.ts's own
   // dedup comment for why the same notification id can otherwise arrive
   // twice (broadcaster + poll racing, or hydrate + SSE overlapping).
   const seenIdsRef = useRef<Set<string>>(new Set());
@@ -76,7 +76,7 @@ export default function AdminNotificationBell() {
       });
 
     if (!esRef.current) {
-      const es = new EventSource("/api/marketplace/notifications/stream");
+      const es = new EventSource("/api/marketplace/admin/notifications/stream");
       es.addEventListener("notification", (event) => {
         const notification = JSON.parse((event as MessageEvent).data) as AdminNotification & { scope: string };
         if (notification.scope !== "ADMIN") return;
@@ -99,7 +99,7 @@ export default function AdminNotificationBell() {
     if (!notification.read) {
       setNotifications((current) => current.map((n) => (n.id === notification.id ? { ...n, read: true } : n)));
       setUnreadCount((current) => Math.max(0, current - 1));
-      void api.post(`/marketplace/notifications/${notification.id}/read`).catch(() => {});
+      void api.post(`/marketplace/admin/notifications/${notification.id}/read`).catch(() => {});
     }
     if (notification.link) router.push(notification.link);
     setOpen(false);

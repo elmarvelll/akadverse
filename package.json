@@ -52,7 +52,10 @@
     "db:core:studio": "prisma studio --schema=prisma/schema.prisma --port 5555",
     "test:platform": "node scripts/run-tests.mjs all src/features/e-learning/shared/components src/app/api/e-learning/classroom src/services/productivity-layer/shared/analytics src/features/marketplace/shared src/lib/speech src/app/api/speech src/features/e-learning/shared/stuwart/components/__tests__/stewart-learning-response.test.ts",
     "test:platform:db": "node scripts/run-tests.mjs all src/services/e-learning/classroom src/app/api/e-learning/stewart/conversations src/features/e-learning/student",
-    "check:architecture": "node scripts/check-architecture.mjs"
+    "check:architecture": "node scripts/check-architecture.mjs",
+    "admin:create-super-admin": "tsx --env-file-if-exists=.env scripts/admin/create-super-admin.ts",
+    "admin:convert-platform-admins": "tsx --env-file-if-exists=.env scripts/admin/convert-platform-admins.ts",
+    "admin:enable-super-admin": "tsx --env-file-if-exists=.env scripts/admin/enable-super-admin.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.133.0",

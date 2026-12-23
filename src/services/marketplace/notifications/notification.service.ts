@@ -83,11 +83,11 @@ export async function createNotification(input: CreateNotificationInput): Promis
 }
 
 // Fan-out helper for admin-scope events (new business registration,
-// verification request, deliverer application) — every user with
-// isAdmin:true gets their own Notification row so each admin's own
+// verification request, deliverer application) — every active super
+// admin gets their own Notification row so each admin's own
 // read/unread state is independent.
 export async function notifyAdmins(input: Omit<CreateNotificationInput, "recipientId" | "scope">): Promise<void> {
-  const admins = await prisma.user.findMany({ where: { isAdmin: true }, select: { id: true } });
+  const admins = await prisma.user.findMany({ where: { role: "super_admin", disabledAt: null }, select: { id: true } });
   await Promise.all(admins.map((admin) => createNotification({ ...input, recipientId: admin.id, scope: "ADMIN" })));
 }
 
@@ -99,10 +99,10 @@ export async function listNotifications(userId: string, scope: NotificationScope
   return { notifications: notifications.map(toDto), unreadCount };
 }
 
-export async function markNotificationRead(userId: string, notificationId: string): Promise<void> {
+export async function markNotificationRead(userId: string, notificationId: string, scope?: NotificationScope): Promise<void> {
   // Scoped to userId too, not just the id — a user must never be able to
   // mark someone else's notification as read by guessing its id.
-  await prisma.notification.updateMany({ where: { id: notificationId, userId }, data: { read: true } });
+  await prisma.notification.updateMany({ where: { id: notificationId, userId, ...(scope ? { scope } : {}) }, data: { read: true } });
 }
 
 // Persist an idempotent in-app notification inside the caller's transaction.

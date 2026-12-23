@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Gives an authorized marketplace admin (`User.isAdmin`, same gate as every other admin feature — see [`../security/authorization.md`](../security/authorization.md)) the operational tooling to run the School Vendor delivery process: this is an admin dashboard *tab*, not a new global role (per the product spec's explicit "do not create a `VENDOR_MANAGER` role" instruction). See [`../../marketplace/systems/vendor-delivery-system.md`](../../marketplace/systems/vendor-delivery-system.md) for the full operational lifecycle this tab surfaces.
+Gives a super admin (the `super_admin` role, same gate as every other admin feature — see [`../security/authorization.md`](../security/authorization.md)) the operational tooling to run the School Vendor delivery process: this is an admin dashboard *tab*, not a new global role (per the product spec's explicit "do not create a `VENDOR_MANAGER` role" instruction). See [`../../marketplace/systems/vendor-delivery-system.md`](../../marketplace/systems/vendor-delivery-system.md) for the full operational lifecycle this tab surfaces.
 
 ## Location
 

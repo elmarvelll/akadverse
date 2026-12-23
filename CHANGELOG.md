@@ -29,11 +29,43 @@ section.
   Marketplace back links, E-Learning access and the admin institutions page.
   They run in CI on pull requests into `staging` and `main`. Signed-in tests
   use accounts you create yourself; see `docs/testing.md`. (Ysabel)
+- `super_admin` and `institution_admin` roles. Super admins are separate
+  accounts with no institution, created only with
+  `npm run admin:create-super-admin`; `npm run admin:convert-platform-admins`
+  converts existing admins (preview first, `--apply` to change). For a
+  database that isn't local, the admin commands show the host and ask you to
+  type it before writing anything. (Ysabel)
+- Admin sign-in rules: password only (no Google or Microsoft), 12-hour
+  sessions, and 5 wrong passwords in 15 minutes lock an admin account for 15
+  minutes. Each attempt is counted before the password is compared, so no
+  more than 5 are checked per 15 minutes however many arrive at once. A
+  password reset clears the lock. (Ysabel)
+- Super admins can disable another super admin's account from the Users page.
+  A disabled account can't sign in and its sessions end. Nobody can disable
+  themselves or the last active super admin.
+  `npm run admin:enable-super-admin` undoes it, with an audit record. (Ysabel)
+- `User.sessionsRevokedAt`: set when an account is disabled and when an
+  admin's password is reset, and never cleared. Sessions that signed in at or
+  before it are refused, so re-enabling an account never brings back an old
+  session. Signing in again works normally. (Ysabel)
+- A placeholder `/institution-admin` page for institution admins. (Ysabel)
+- Admin notification routes (`/api/marketplace/admin/notifications/stream`
+  and `.../[id]/read`), so the admin bell no longer calls student-only
+  routes. (Ysabel)
 
 ### Changed
 - `.env.example` is grouped by feature with one short comment per group.
   (Ysabel)
-- Platform-only admins (no institution) now go straight to the admin area.
+- Admin access is the `super_admin` role, re-checked in the database on every
+  request (`requireAdmin()` is now `requireSuperAdmin()`), instead of the
+  `User.isAdmin` flag, which is kept in step until a later migration drops it.
+  Super admins go straight to the admin area and can't open member
+  workspaces. Every admin must sign in again after this release; see
+  `docs/deployment.md`. (Ysabel)
+- Every admin audit record is written in the same transaction as the change
+  it describes, and records the actor's role and, where useful, before and
+  after. (Ysabel)
+- Moved the admin dashboard's open gaps to `todo/admin-dashboard.md`.
   (Ysabel)
 - Students whose institution doesn't have E-Learning see a message instead of
   being sent back to sign-up. (Ysabel)
@@ -55,6 +87,10 @@ section.
   `docs/testing.md`. (Ysabel)
 
 ### Fixed
+- Login: when sign-in fails because of a server or database error, the page
+  says "Something went wrong on our side. Please try again in a moment."
+  instead of saying the email and password don't match. Wrong details,
+  disabled and locked accounts still share one message. (Ysabel)
 - CI: the main-branch check no longer puts the branch name straight into a
   shell command, and Repository CI runs once per pull request instead of twice.
   The e2e job prepares the Marketplace schema and uploads its report. (Ysabel)
@@ -68,6 +104,9 @@ section.
   root again; both broke when the scripts moved into `dev/`. (Ysabel)
 
 ### Removed
+- "Grant admin" / "Remove admin" in the admin Users page, with their promote
+  and revoke-admin routes, and the Admin links in the student and faculty
+  dashboards, the Marketplace navbar and the E-Learning header. (Ysabel)
 - Finished one-time scripts: the E-Learning reset (`scripts/elearning-reset/`,
   `db:elearning:inventory`, `db:elearning:reset:plan`, `db:elearning:reset`,
   `test:elearning:reset`), the academic reset (`scripts/academic-reset/`) and

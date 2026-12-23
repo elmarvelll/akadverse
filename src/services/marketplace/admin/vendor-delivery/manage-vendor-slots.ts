@@ -44,19 +44,21 @@ function validate(input: Partial<VendorSlotInput>) {
 export async function createVendorSlot(input: VendorSlotInput, adminUserId: string) {
   if (!input.label?.trim()) throw badRequest("label is required.");
   validate(input);
-  const slot = await prisma.vendorDeliverySlot.create({
-    data: {
-      label: input.label.trim(),
-      windowStart: input.windowStart,
-      windowEnd: input.windowEnd,
-      bookingCutoffMins: input.bookingCutoffMins ?? MIN_ORDER_CUTOFF_MINS,
-      vendorPrepDeadlineMins: input.vendorPrepDeadlineMins ?? 30,
-      delivererCapacity: input.delivererCapacity ?? 1,
-      active: input.active ?? true,
-    },
+  return prisma.$transaction(async (tx) => {
+    const slot = await tx.vendorDeliverySlot.create({
+      data: {
+        label: input.label!.trim(),
+        windowStart: input.windowStart,
+        windowEnd: input.windowEnd,
+        bookingCutoffMins: input.bookingCutoffMins ?? MIN_ORDER_CUTOFF_MINS,
+        vendorPrepDeadlineMins: input.vendorPrepDeadlineMins ?? 30,
+        delivererCapacity: input.delivererCapacity ?? 1,
+        active: input.active ?? true,
+      },
+    });
+    await logAdminAction(tx, { adminId: adminUserId, action: "VENDOR_SLOT_CREATED", targetType: "vendor_delivery_slot", targetId: slot.id, message: slot.label });
+    return slot;
   });
-  await logAdminAction({ adminId: adminUserId, action: "VENDOR_SLOT_CREATED", targetType: "vendor_delivery_slot", targetId: slot.id, message: slot.label });
-  return slot;
 }
 
 export async function updateVendorSlot(slotId: string, input: Partial<VendorSlotInput>, adminUserId: string) {
@@ -64,24 +66,26 @@ export async function updateVendorSlot(slotId: string, input: Partial<VendorSlot
   if (!existing) throw notFound("Delivery slot not found.");
   validate(input);
 
-  const slot = await prisma.vendorDeliverySlot.update({
-    where: { id: slotId },
-    data: {
-      label: input.label?.trim() ?? existing.label,
-      windowStart: input.windowStart ?? existing.windowStart,
-      windowEnd: input.windowEnd ?? existing.windowEnd,
-      bookingCutoffMins: input.bookingCutoffMins ?? existing.bookingCutoffMins,
-      vendorPrepDeadlineMins: input.vendorPrepDeadlineMins ?? existing.vendorPrepDeadlineMins,
-      delivererCapacity: input.delivererCapacity ?? existing.delivererCapacity,
-      active: input.active ?? existing.active,
-    },
+  return prisma.$transaction(async (tx) => {
+    const slot = await tx.vendorDeliverySlot.update({
+      where: { id: slotId },
+      data: {
+        label: input.label?.trim() ?? existing.label,
+        windowStart: input.windowStart ?? existing.windowStart,
+        windowEnd: input.windowEnd ?? existing.windowEnd,
+        bookingCutoffMins: input.bookingCutoffMins ?? existing.bookingCutoffMins,
+        vendorPrepDeadlineMins: input.vendorPrepDeadlineMins ?? existing.vendorPrepDeadlineMins,
+        delivererCapacity: input.delivererCapacity ?? existing.delivererCapacity,
+        active: input.active ?? existing.active,
+      },
+    });
+    await logAdminAction(tx, {
+      adminId: adminUserId,
+      action: "VENDOR_SLOT_UPDATED",
+      targetType: "vendor_delivery_slot",
+      targetId: slot.id,
+      message: `capacity=${slot.delivererCapacity} active=${slot.active}`,
+    });
+    return slot;
   });
-  await logAdminAction({
-    adminId: adminUserId,
-    action: "VENDOR_SLOT_UPDATED",
-    targetType: "vendor_delivery_slot",
-    targetId: slot.id,
-    message: `capacity=${slot.delivererCapacity} active=${slot.active}`,
-  });
-  return slot;
 }

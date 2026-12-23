@@ -218,7 +218,7 @@ export async function runSlotBriefings(now: Date = new Date()): Promise<SlotBrie
     const title = `${dayLabel.format(date)} ${slot.label}: Vendor deliveries in 2 hours`;
     const message = adminMessage(summary);
     const link = `/super-admin/marketplace/delivery-operations?date=${summary.date}`;
-    const admins = await prisma.user.findMany({ where: { isAdmin: true }, select: { id: true } });
+    const admins = await prisma.user.findMany({ where: { role: "super_admin", disabledAt: null }, select: { id: true } });
     for (const admin of admins) {
       const sent = await sendOnce(slot.id, date, `admin:${admin.id}`, async () => {
         await createNotification({ recipientId: admin.id, scope: "ADMIN", type: "VENDOR_SLOT_BRIEFING", title, message, targetUrl: link });

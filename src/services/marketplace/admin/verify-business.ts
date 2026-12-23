@@ -29,8 +29,8 @@ export async function verifyBusiness(businessId: string, adminUserId: string) {
       where: { businessId, status: "PENDING" },
       data: { status: "APPROVED", reviewedAt: new Date(), reviewedBy: adminUserId },
     });
+    await logAdminAction(tx, { adminId: adminUserId, action: "BUSINESS_VERIFIED", targetType: "business", targetId: businessId, message: business.name });
   });
-  await logAdminAction({ adminId: adminUserId, action: "BUSINESS_VERIFIED", targetType: "business", targetId: businessId, message: business.name });
 
   if (business.user?.email) {
     void sendEmail({ to: business.user.email, ...businessVerificationApprovedEmail({ businessName: business.name }) });

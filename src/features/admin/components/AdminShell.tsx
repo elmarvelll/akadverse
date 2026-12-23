@@ -6,7 +6,7 @@
 //     "Sign out" on the right;
 //   - below `lg` the sidebar is an off-canvas drawer; from `lg` it is a sticky column that collapses to an icon rail
 //     (the choice is kept in a cookie, read by Layout.tsx so the first paint already matches).
-// Layout only: every admin page and API is still gated server-side by requireAdmin().
+// Layout only: every admin page and API is still gated server-side by requireSuperAdmin().
 //
 // Stacking order: header z-10, mobile backdrop z-20, mobile drawer z-30; from `lg` the sidebar is z-20.
 

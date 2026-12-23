@@ -8,7 +8,7 @@ A school is on AkadVerse once a platform admin approves it from the university d
 |---|---|
 | Admin UI | `/super-admin/e-learning`, which renders `src/features/institutions/institution-management/components/InstitutionsPanel.tsx` |
 | Server logic | `src/services/institutions` (`directory.ts` browses the directory, `admin.ts` approves and updates) |
-| Admin APIs | `/api/admin/institutions/*`, checked with `requireAdmin()` against the database flag |
+| Admin APIs | `/api/admin/institutions/*`, checked with `requireSuperAdmin()` against the database role |
 | Public sign-up APIs | `/api/signup/institutions`, `/api/signup/student/*`, `/api/signup/staff/*` |
 | Models (Core database) | `Institution`, `InstitutionRoleDomain`, `InstitutionMembership`, `PendingSignup` |
 | Tests | `__tests__` folders under `src/services/institutions/`, `src/services/e-learning/tenancy/`, `src/app/api/signup/institutions/` |
@@ -20,7 +20,7 @@ The directory comes from the public [university-domains-list](https://github.com
 - The Core institution, membership and domain records decide access. A requested role or an email domain on its own grants nothing.
 - Academic pages need a fresh, active, verified membership, checked on every request.
 - Each institution has an E-Learning switch. When it is off, its members can sign in but see a "not available" message in E-Learning.
-- Staff sign-up stores the account as `student` until staff approval exists. See `todo/institution-administrator-and-staff-approval.md`.
+- Staff sign-up stores the account as `student` until staff approval exists. See phase 5 of `todo/roles-and-onboarding.md`.
 
 ## Sign-up caching
 

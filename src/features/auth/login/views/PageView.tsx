@@ -20,7 +20,7 @@ import { PasswordInput } from "@/features/auth/shared/components/password-input"
 import { AuthHeading } from "@/features/auth/shared/components/AuthShell";
 import { Alert, Button, ContinueWith, Field, TextInput } from "@/features/auth/shared/components/ui";
 import { ArrowRightIcon, MailIcon } from "@/features/auth/shared/components/icons";
-import { authErrorMessage } from "@/features/auth/shared/auth-error-message";
+import { authErrorMessage, credentialsErrorMessage, SERVER_ERROR_MESSAGE } from "@/features/auth/shared/auth-error-message";
 import { MICROSOFT_PROVIDER_ID, providerNotSetUp, useSignInProviders } from "@/features/auth/shared/hooks/use-sign-in-providers";
 
 // `useSearchParams()` opts a page out of static prerendering unless it's wrapped in <Suspense>.
@@ -53,15 +53,23 @@ function LoginForm() {
     setStatus("loading");
     setError("");
 
-    const res = await signIn("credentials", {
-      email: email.trim().toLowerCase(),
-      password,
-      redirect: false,
-    });
+    let res: Awaited<ReturnType<typeof signIn>>;
+    try {
+      res = await signIn("credentials", {
+        email: email.trim().toLowerCase(),
+        password,
+        redirect: false,
+      });
+    } catch {
+      // The server failed before it could answer (for example a 500 page instead of JSON).
+      setError(SERVER_ERROR_MESSAGE);
+      setStatus("idle");
+      return;
+    }
 
     if (res?.error) {
-      // `authorize()` returned null (no matching user, wrong password, or an OAuth-only account with no password).
-      setError("That email and password don't match.");
+      // Wrong details, disabled and locked accounts share one message; a server failure gets its own.
+      setError(credentialsErrorMessage(res.error));
       setStatus("idle");
       return;
     }

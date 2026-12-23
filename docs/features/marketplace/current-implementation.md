@@ -2,7 +2,7 @@
 
 Status: existing implementation reorganized; no new product functionality.
 
-Roles: student customer, vendor/business owner, deliverer; independent isAdmin administration.
+Roles: student customer, vendor/business owner, deliverer; administration by the `super_admin` role.
 
 Workflow: Customers browse and checkout, sellers manage products/orders and physical handoffs, deliverers follow rosters and OTP confirmations, administrators manage approval/pricing/delivery. Vendor and business financial and delivery flows remain distinct.
 
@@ -109,6 +109,8 @@ Observed Prisma delegates in service queries (static, not exhaustive model relat
 - GET `/api/marketplace/admin/events` — `src/app/api/marketplace/admin/events/route.ts`
 - GET `/api/marketplace/admin/fines` — `src/app/api/marketplace/admin/fines/route.ts`
 - GET `/api/marketplace/admin/notifications` — `src/app/api/marketplace/admin/notifications/route.ts`
+- POST `/api/marketplace/admin/notifications/[id]/read` — `src/app/api/marketplace/admin/notifications/[id]/read/route.ts`
+- GET `/api/marketplace/admin/notifications/stream` — `src/app/api/marketplace/admin/notifications/stream/route.ts`
 - GET `/api/marketplace/admin/overview` — `src/app/api/marketplace/admin/overview/route.ts`
 - GET `/api/marketplace/admin/products/[productId]` — `src/app/api/marketplace/admin/products/[productId]/route.ts`
 - GET `/api/marketplace/admin/products` — `src/app/api/marketplace/admin/products/route.ts`
@@ -116,8 +118,7 @@ Observed Prisma delegates in service queries (static, not exhaustive model relat
 - GET `/api/marketplace/admin/reports` — `src/app/api/marketplace/admin/reports/route.ts`
 - GET, PUT `/api/marketplace/admin/settings` — `src/app/api/marketplace/admin/settings/route.ts`
 - POST `/api/marketplace/admin/users/[userId]/block` — `src/app/api/marketplace/admin/users/[userId]/block/route.ts`
-- POST `/api/marketplace/admin/users/[userId]/promote` — `src/app/api/marketplace/admin/users/[userId]/promote/route.ts`
-- POST `/api/marketplace/admin/users/[userId]/revoke-admin` — `src/app/api/marketplace/admin/users/[userId]/revoke-admin/route.ts`
+- POST `/api/marketplace/admin/users/[userId]/disable` — `src/app/api/marketplace/admin/users/[userId]/disable/route.ts`
 - GET `/api/marketplace/admin/users/[userId]` — `src/app/api/marketplace/admin/users/[userId]/route.ts`
 - POST `/api/marketplace/admin/users/[userId]/unblock` — `src/app/api/marketplace/admin/users/[userId]/unblock/route.ts`
 - GET `/api/marketplace/admin/users` — `src/app/api/marketplace/admin/users/route.ts`
@@ -330,12 +331,10 @@ Observed Prisma delegates in service queries (static, not exhaustive model relat
 - `src/services/marketplace/admin/list-order-events.ts`
 - `src/services/marketplace/admin/list-products-for-admin.ts`
 - `src/services/marketplace/admin/list-reports.ts`
-- `src/services/marketplace/admin/promote-user-to-admin.ts`
 - `src/services/marketplace/admin/reject-business.ts`
 - `src/services/marketplace/admin/reject-verification-request.ts`
 - `src/services/marketplace/admin/resolve-dispute.ts`
 - `src/services/marketplace/admin/review-report.ts`
-- `src/services/marketplace/admin/revoke-admin.ts`
 - `src/services/marketplace/admin/roster/manage-roster.ts`
 - `src/services/marketplace/admin/search-users.ts`
 - `src/services/marketplace/admin/shared/log-admin-action.ts`

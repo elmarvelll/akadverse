@@ -88,11 +88,11 @@ it("rechecks revoked membership, email verification, changed roles and suspended
     await prisma.institutionMembership.update({ where, data: { isActive: true, emailVerifiedAt: new Date(), requestedRole: "student" } });
   }
 });
-it("an admin flag cannot substitute for an academic role or grant another portal", async () => {
-  signInAs({ ...users.get("student")!, isAdmin: true });
+it("an admin role cannot substitute for an academic role or grant another portal", async () => {
+  signInAs({ ...users.get("student")!, role: "super_admin" });
   await assert.rejects(requireElearningRole(["dapu"]), rejects(403));
-  for (const role of ["admin", "super_admin"]) {
-    signInAs({ ...users.get("student")!, role, isAdmin: true });
+  for (const role of ["admin", "super_admin", "institution_admin"]) {
+    signInAs({ ...users.get("student")!, role });
     await assert.rejects(requireElearningSession(), rejects(403));
   }
 });

@@ -12,7 +12,7 @@ AkadVerse is deployed on Vercel, from the Vercel project `akadverse`. The Produc
 
 Previews are behind Vercel authentication, so only people with access to the Vercel team can open them.
 
-> **Staging uses the production databases.** Since 13 Dec 2026, staging's four database variables point at the same Core and E-Learning databases as production. Anything you create or change on staging changes real data. Email, payments, file storage, AI, LiveKit, cron and delivery-code secrets were deliberately left out of staging, so those features don't work there. A separate staging database is still to do.
+> **Staging has its own databases.** Staging's four database variables point at its own Core and E-Learning databases, separate from production's. Email, payments, file storage, AI, LiveKit, cron and delivery-code secrets were deliberately left out of staging, so those features don't work there.
 
 ## What a deploy runs
 
@@ -26,7 +26,21 @@ The daily cron jobs are listed in `vercel.json`: deliverer inventory, delivery s
 2. Core: `npx prisma migrate deploy` against production, **before** deploying code that needs the new schema. E-Learning: `prisma db push` with the E-Learning schema, then apply `prisma/elearning/constraints.sql`.
 3. Deploy the code.
 
-Only the project owner does this. Never run `migrate dev`, `migrate reset`, `db push --force-reset` or any seed against a hosted database. Remember that staging shares these databases.
+Only the project owner does this. Never run `migrate dev`, `migrate reset`, `db push --force-reset` or any seed against a hosted database. Staging has its own databases: apply the same change there first, as a separate step.
+
+## Releasing admin roles (`20261223120000_admin_roles`, `20261223140000_sessions_revoked_at`)
+
+Release to staging first and check it, then repeat the same steps for production. Each has its own databases, so every step runs against the environment you are releasing.
+
+1. Back up that environment's Core database.
+2. **Migrate:** `npx prisma migrate deploy` against that environment's Core database. Both migrations only add enum values and columns, so the current release keeps working.
+3. **Deploy** the code: the `staging` branch for staging, `main` for production. From now on admin access is the `super_admin` role, not `User.isAdmin`, and every admin must sign in again. Until step 4, nobody can open the admin area.
+4. **Create or convert super admins.** Run the commands with `DATABASE_URL` set to that environment's Core database for that one command (it takes precedence over `.env`). Each command prints the host, and for a database that isn't on your machine it asks you to type the host before it writes anything.
+   - Convert existing admins: `npm run admin:convert-platform-admins` to preview, then again with `-- --apply`. If it lists admins who belong to an institution, it changes nothing: create a separate super admin for each of them first, then remove `isAdmin` from their member account.
+   - Create new ones: `npm run admin:create-super-admin -- --email <email> --first <first name> --last <last name>`.
+5. Check that each super admin can sign in with their password. Converted accounts that only used Google or Microsoft have no password: they set one at `/forgot-password`.
+
+**Rolling back.** Rolling back an environment's code before its step 4 is safe. After step 4 the previous release can't read the `super_admin` and `institution_admin` roles, so those accounts can't sign in on it. Before rolling back, set each converted account's `role` back to the value in the `before` field of its `PLATFORM_ADMIN_CONVERTED` entry in `AdminActionLog`; their `isAdmin` flag is still set. Accounts made with `admin:create-super-admin` have no earlier role and stay unusable on the old release.
 
 ## Environment variables
 

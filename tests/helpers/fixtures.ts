@@ -8,10 +8,11 @@ import { prisma } from "@/lib/database/prisma";
 
 const uid = () => randomUUID().slice(0, 8);
 
-export async function makeUser(overrides: { isAdmin?: boolean; email?: string } = {}) {
+// superAdmin: role super_admin, with the legacy isAdmin mirror the app keeps in step.
+export async function makeUser(overrides: { superAdmin?: boolean; email?: string } = {}) {
   const id = uid();
   return prisma.user.create({
-    data: { firstName: "Test", lastName: id, email: overrides.email ?? `user-${id}@example.test`, password: "x", isAdmin: overrides.isAdmin ?? false },
+    data: { firstName: "Test", lastName: id, email: overrides.email ?? `user-${id}@example.test`, password: "x", ...(overrides.superAdmin ? { role: "super_admin" as const, isAdmin: true } : {}) },
   });
 }
 

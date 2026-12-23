@@ -53,6 +53,7 @@ export async function blockBusiness(businessId: string, reason: string, adminUse
       data: { blocked: true, blockedAt, blockedReason: trimmedReason, blockedBy: adminUserId },
     });
     if (changed.count !== 1) return undefined; // a concurrent request blocked it first
+    await logAdminAction(tx, { adminId: adminUserId, action: "BUSINESS_BLOCKED", targetType: "business", targetId: businessId, message: trimmedReason });
 
     if (!business.user?.email) return null;
     return enqueueEmail(
@@ -65,8 +66,6 @@ export async function blockBusiness(businessId: string, reason: string, adminUse
     );
   });
   if (emailId === undefined) return { blocked: false, emailId: null };
-
-  await logAdminAction({ adminId: adminUserId, action: "BUSINESS_BLOCKED", targetType: "business", targetId: businessId, message: trimmedReason });
 
   // Everything below is best-effort: the block is already committed.
   try {
