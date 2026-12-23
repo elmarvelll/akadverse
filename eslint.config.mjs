@@ -15,7 +15,10 @@ const unscopedPatterns = [{ regex: "^\\.{1,2}/(.*/)?(lib/database/elearning|gene
 const literal = (files) => files.map((file) => file.replace(/[[\]]/g, "\\$&"));
 const systemClient = { name: "@/services/e-learning/tenancy/database", importNames: ["systemAcademicDatabase", "scopeAcademicDatabase"],
   message: "Request code uses requireAcademicContext(). systemAcademicDatabase is only for the cron, webhook and replay files in scripts/architecture/elearning-access.json." };
-const elearningExempt = ["src/lib/database/**", "src/services/e-learning/tenancy/**", "src/**/__tests__/**", "src/**/*.test.ts", "src/**/*.test.tsx", ...literal(elearningAccess.notYetScoped)];
+const elearningExempt = ["src/lib/database/**", "src/services/e-learning/tenancy/**", "src/**/__tests__/**", "src/**/*.test.ts", "src/**/*.test.tsx", ...literal(elearningAccess.notYetScoped),
+  // Reviewed queue workers: claim jobs on the global client (only the queue tables listed for them, checked by
+  // write-sources.test.ts), then run each job on its school's client.
+  ...literal(Object.keys(elearningAccess.queueFiles))];
 
 const eslintConfig = defineConfig([
   ...nextVitals,
