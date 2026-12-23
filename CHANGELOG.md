@@ -107,6 +107,9 @@ section.
   (`<institutionId>/...`); existing files stay where they are. The ingestion
   worker runs each task on its school's data and flags a task with no school
   instead of running it. (Ysabel)
+- Live classes, their questions, polls, lessons and classroom Stuart work
+  within the user's own school; another school's class is "not found". The
+  LiveKit room name now starts with the school's ID. (Ysabel)
 - `.env.example` is grouped by feature with one short comment per group.
   (Ysabel)
 - Admin access is the `super_admin` role, re-checked in the database on every

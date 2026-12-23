@@ -11,13 +11,18 @@ import { AccessToken } from "livekit-server-sdk";
 import { ServiceError } from "@/lib/service-error";
 import { requireClassroomRole, type ClassroomParticipant } from "@/services/e-learning/classroom/access";
 import { resolveIdentity, fullName } from "@/services/e-learning/shared/identity";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 
-export async function createJoinToken(user: ClassroomParticipant, sessionId: string) {
+// The LiveKit room: the class ID with the school as a prefix, a second guard on top of the scoped lookup above
+// (phase 2 plan, section 6). Two schools can never share a room even if an ID were reused.
+export const classroomRoomName = (institutionId: string, sessionId: string) => `${institutionId}:${sessionId}`;
+
+export async function createJoinToken(scope: AcademicScope, user: ClassroomParticipant, sessionId: string) {
   const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;
   if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) {
     throw new ServiceError(503, "Live classes aren't set up on this server yet.");
   }
-  const { classroom, role } = await requireClassroomRole(user, sessionId);
+  const { classroom, role } = await requireClassroomRole(scope, user, sessionId);
   if (classroom.status !== "LIVE") throw new ServiceError(409, "This class has ended.");
 
   const isTeacher = role === "teacher";
@@ -27,7 +32,7 @@ export async function createJoinToken(user: ClassroomParticipant, sessionId: str
     ttl: "4h",
   });
   at.addGrant({
-    room: sessionId,
+    room: classroomRoomName(scope.institutionId, sessionId),
     roomJoin: true,
     canSubscribe: true,
     canPublish: isTeacher,

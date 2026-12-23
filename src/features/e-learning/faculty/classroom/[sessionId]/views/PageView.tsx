@@ -12,7 +12,7 @@ import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 export default async function FacultyClassroomRoomPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params;
   const session = await requireElearningRole(["faculty"]);
-  const { classroom } = await requireClassroomRole({ id: session.user.id, role: "faculty" }, sessionId);
+  const { classroom } = await requireClassroomRole(await requireAcademicContext(), { id: session.user.id, role: "faculty" }, sessionId);
   const backHref = "/faculty/e-learning/classroom";
   if (classroom.status !== "LIVE") return <Ended backHref={backHref} message="This class has ended." />;
 

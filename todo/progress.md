@@ -72,9 +72,12 @@ this first and carry on from **Next**.
   worker is a reviewed queue file (`queueFiles` in elearning-access.json, source test);
   classroom uses a transitional `classroomScope` until step 12 (37 files left).
 
+- Phase 2 step 12 (untested): `classroom/*` take the request's scope; LiveKit room is
+  `<institutionId>:<classId>`; two-school test (30 files left).
+
 ## In progress
 
-- Phase 2 step 12: live classrooms.
+- Phase 2 step 13: Stewart chat.
 
 ## Next
 

@@ -13,7 +13,7 @@ export default async function StudentClassroomPage() {
   await requireStudentProfile(session);
   const ctx = await getCurrentAcademicContext(await requireAcademicContext());
   if (!ctx?.session || !ctx.semester) return <p className="text-sm text-gray-800">Your academic information is not available yet.</p>;
-  const courses = await listStudentClassrooms(session.user.id, ctx);
+  const courses = await listStudentClassrooms(await requireAcademicContext(), session.user.id, ctx);
   // Live classes first, so the one you're probably here for is at the top.
   courses.sort((a, b) => Number(!!b.liveSessionId) - Number(!!a.liveSessionId) || a.code.localeCompare(b.code));
 

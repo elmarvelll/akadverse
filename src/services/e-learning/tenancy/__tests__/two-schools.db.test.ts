@@ -31,6 +31,10 @@ import { deleteMaterial } from "@/services/e-learning/learning-materials/delete-
 import { resolveDownload } from "@/services/e-learning/shared/course-materials/resolve-download";
 import { recordIngestCallback } from "@/services/e-learning/ai-ingest/ingest-material";
 import { schoolOfRow } from "@/services/e-learning/tenancy/system-lookups";
+import { startClass, listStudentClassrooms } from "@/services/e-learning/classroom/sessions";
+import { getClassroomState } from "@/services/e-learning/classroom/state";
+import { askQuestion } from "@/services/e-learning/classroom/questions";
+import { createJoinToken } from "@/services/e-learning/classroom/token";
 import { assertMatricAvailable } from "@/services/e-learning/student-management/signup-academics.service";
 import { twoSchoolScenario } from "@tests/helpers/elearning-fixtures";
 import { removeTestData } from "@tests/helpers/institution-fixtures";
@@ -213,4 +217,34 @@ it("course materials, downloads and AI ingestion stay in their own school", asyn
   // AI ingestion callbacks take the school from our own task row; an unknown document changes nothing.
   assert.equal(await schoolOfRow("aiIngestTask", `b-doc-${world.tag}`), b.institutionId);
   assert.equal(await recordIngestCallback({ document_id: `unknown-${world.tag}`, status: "failed" }), false);
+});
+
+// Phase 2 step 12: live classrooms.
+it("live classes, their state and join tokens stay in their own school", async () => {
+  const { a, b } = world;
+  const scopeOf = (institutionId: string) => ({ institutionId, db: scopeAcademicDatabase(institutionId) });
+  const scopeA = scopeOf(a.institutionId), scopeB = scopeOf(b.institutionId);
+  const notFound = { status: 404 };
+
+  await assert.rejects(startClass(scopeA, a.lecturerId, b.offering.id), notFound);
+  const classB = await startClass(scopeB, b.lecturerId, b.offering.id);
+  assert.equal(classB.institutionId, b.institutionId);
+
+  // A's users get "not found" for B's class, whatever they try.
+  await assert.rejects(getClassroomState(scopeA, { id: a.studentId, role: "student" }, classB.id), notFound);
+  await assert.rejects(getClassroomState(scopeA, { id: a.lecturerId, role: "faculty" }, classB.id), notFound);
+  await assert.rejects(askQuestion(scopeA, a.studentId, classB.id, "Hello?"), notFound);
+  assert.ok((await listStudentClassrooms(scopeA, a.studentId, a.ctx)).every((c) => c.liveSessionId !== classB.id));
+
+  // Tokens: none for another school's class, and the room name carries the school.
+  const saved = { url: process.env.LIVEKIT_URL, key: process.env.LIVEKIT_API_KEY, secret: process.env.LIVEKIT_API_SECRET };
+  process.env.LIVEKIT_URL = "wss://livekit.example.test"; process.env.LIVEKIT_API_KEY = "test-key"; process.env.LIVEKIT_API_SECRET = "test-secret-test-secret-test-secret";
+  try {
+    await assert.rejects(createJoinToken(scopeA, { id: a.lecturerId, role: "faculty" }, classB.id), notFound);
+    const { token } = await createJoinToken(scopeB, { id: b.lecturerId, role: "faculty" }, classB.id);
+    const grant = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()) as { video: { room: string } };
+    assert.equal(grant.video.room, `${b.institutionId}:${classB.id}`);
+  } finally {
+    process.env.LIVEKIT_URL = saved.url; process.env.LIVEKIT_API_KEY = saved.key; process.env.LIVEKIT_API_SECRET = saved.secret;
+  }
 });

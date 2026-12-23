@@ -14,7 +14,7 @@ export default async function FacultyClassroomPage() {
   const session = await requireElearningRole(["faculty"]);
   const ctx = await getCurrentAcademicContext(await requireAcademicContext());
   if (!ctx?.session || !ctx.semester) return <p className="text-sm text-gray-800">No current academic session/semester is set yet.</p>;
-  const subjects = await listTeacherClassrooms(session.user.id, ctx);
+  const subjects = await listTeacherClassrooms(await requireAcademicContext(), session.user.id, ctx);
 
   return (
     <div className="space-y-6">
