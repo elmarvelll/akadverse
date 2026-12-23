@@ -82,6 +82,12 @@ section.
   without it. Apply `prisma/elearning/patches/20261224_academic_owner_required.sql`
   before `db push` (see `docs/deployment.md`); it refuses while any record has
   no school. (Ysabel)
+- E-Learning code gets the user's school through `requireAcademicContext()`;
+  another school's record, a failed connect or a user from another school is
+  "not found" (404). AI records are part of each school's database client.
+  ESLint allows the unscoped client only in the files listed in
+  `scripts/architecture/elearning-access.json`, and that list can only shrink.
+  (Ysabel)
 - `.env.example` is grouped by feature with one short comment per group.
   (Ysabel)
 - Admin access is the `super_admin` role, re-checked in the database on every

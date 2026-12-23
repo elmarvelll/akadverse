@@ -41,10 +41,18 @@ owners. Mapped database names (`AcademicFaculty`, `Program`, `academicFacultyId`
 patch is transactional and rerunnable. Since owners became required, these keys
 check every academic row.
 
+Request code uses `requireAcademicContext()` (`src/services/e-learning/tenancy/context.ts`):
+one Core query and one E-Learning query, cached for the request, returning
+`{ userId, role, institutionId, db }` where `db` is the school's scoped client.
+Cron jobs, webhooks and the replay routes use `systemAcademicDatabase(institutionId)`
+with the school taken from the job or row; a job with no school is refused. ESLint
+allows that function, and the unscoped client, only in the files listed in
+`scripts/architecture/elearning-access.json`; its list of files not yet converted
+can only shrink (`npm run check:architecture`).
 `scopeAcademicDatabase(institutionId)` is an infrastructure factory for trusted
 migration/testing code, not an authorization API for a request body.
-`academicDatabaseForUser(userId, storedRole)` is the boundary for authenticated
-callers. It independently checks current role, verified active membership,
+`academicDatabaseForUser(userId, storedRole)` is the same boundary without the
+request cache. It independently checks current role, verified active membership,
 institution approval/status, and academic workspace readiness. The caller ID must
 come from the authenticated server session, never from submitted data. Resolve the
 client afresh for each request/job; do not cache membership-bearing clients across
@@ -55,8 +63,10 @@ aggregates, updates/deletes and bulk operations. It binds ownership on creates,
 scopes nested writes/connections/relation selections/counts and retains scope in
 Prisma callback and batch transactions. It uses immutable per-client scope with
 no shared mutable tenant state or result cache. Academic Core user references in
-writes must have verified active membership in the same institution. Raw SQL,
-unknown models, workspace administration and AI models/relations are rejected.
+writes must have verified active membership in the same institution. The 32 AI
+models are scoped the same way. Another school's record, a failed connect, a
+cross-school user reference or foreign key all give "not found" (404). Raw SQL,
+unknown models and workspace administration are rejected.
 CCMAS remains globally shared and read-only; reverse links cannot expose private
 academic programmes. Required to-one relationships rely on the SQL constraints;
 optional/inverse relations also filter unassigned records.

@@ -18,9 +18,8 @@ import { unauthorized, forbidden } from "@/lib/service-error";
 import { requireAcademicMembership } from "@/services/institutions/access";
 import { elearningDb } from "@/lib/database/elearning";
 
-// The four academic roles. Admin access is a separate permission.
-export const ELEARNING_ROLES = ["student", "faculty", "hod", "dapu"] as const;
-export type ElearningRole = (typeof ELEARNING_ROLES)[number];
+import { ELEARNING_ROLES, type ElearningRole } from "@/services/e-learning/shared/roles";
+export { ELEARNING_ROLES, type ElearningRole };
 
 export function isElearningRole(role: Role): role is ElearningRole {
   return (ELEARNING_ROLES as readonly string[]).includes(role);

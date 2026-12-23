@@ -1,6 +1,5 @@
 import ownership from "./ownership.json";
-import { forbidden } from "@/lib/service-error";
-import { elearningModels } from "@/lib/database/elearning-runtime";
+import { forbidden, notFound } from "@/lib/service-error";
 
 type ObjectValue = Record<string, unknown>;
 const record = (value: unknown): value is ObjectValue => !!value && typeof value === "object" && !Array.isArray(value) && !(value instanceof Date);
@@ -8,10 +7,11 @@ export const OWNED_MODELS = Object.keys(ownership.models);
 const sharedModels = new Set(["CCMASDocument", "CCMASImportBatch", "CCMASDiscipline", "CCMASProgramme", "CCMASCourse", "CCMASProgrammeCourse"]);
 const readOperations = new Set(["findUnique", "findUniqueOrThrow", "findFirst", "findFirstOrThrow", "findMany", "count", "aggregate", "groupBy"]);
 const allowedOperations = new Set([...readOperations, "create", "createMany", "createManyAndReturn", "update", "updateMany", "updateManyAndReturn", "upsert", "delete", "deleteMany"]);
-const metadata = ownership.models as Record<string, { relations: { name: string; type: string; list: boolean; required?: boolean }[] }>;
-// Models whose institutionId may still be empty (the academic ones are required since phase 2 step 4). Prisma
-// refuses a null filter on a required column, so `every` only adds that branch where it can match.
-const optionalOwner = new Set(elearningModels().filter((m) => m.fields.some((f) => f.name === "institutionId" && !f.isRequired)).map((m) => m.name));
+// The reviewed academic and AI models (scripts/backfills/generate-academic-ownership.mjs).
+const metadata = ownership.models as Record<string, { group: "academic" | "ai"; ownerRequired: boolean; relations: { name: string; type: string; list: boolean; required?: boolean }[] }>;
+// Models whose institutionId may still be empty (AI until phase 2 step 17). Prisma refuses a null filter on a
+// required column, so `every` only adds that branch where it can match.
+const optionalOwner = new Set(Object.entries(metadata).filter(([, meta]) => !meta.ownerRequired).map(([name]) => name));
 
 function assertSharedQuery(model: string, value: unknown): void {
   if (Array.isArray(value)) { value.forEach(item => assertSharedQuery(model, item)); return; }
@@ -24,8 +24,9 @@ function assertSharedQuery(model: string, value: unknown): void {
   }
 }
 
+// Naming another school is treated like asking for one of its records: not found.
 function assertOwner(value: unknown, institutionId: string) {
-  if (value !== undefined && value !== institutionId) throw forbidden("Academic institution ownership cannot be changed or supplied for another tenant.");
+  if (value !== undefined && value !== institutionId) throw notFound();
 }
 
 function mapValues(value: unknown, fn: (item: ObjectValue) => ObjectValue): unknown {
@@ -44,7 +45,7 @@ function whereFor(model: string, value: unknown, institutionId: string, bindOwne
     const input = where[relation.name];
     if (!record(input)) continue;
     if (!metadata[relation.type]) {
-      if (!sharedModels.has(relation.type)) throw forbidden("AI academic relations are not enabled for tenant access.");
+      if (!sharedModels.has(relation.type)) throw forbidden("This relation isn't available through the school's database client.");
       assertSharedQuery(relation.type, input); continue;
     }
     if (relation.list) {
@@ -71,7 +72,7 @@ function dataFor(model: string, value: ObjectValue, institutionId: string): Obje
     const nested = result[relation.name];
     if (!record(nested)) continue;
     if (!metadata[relation.type]) {
-      if (!sharedModels.has(relation.type)) throw forbidden("AI academic relations are not enabled for tenant access.");
+      if (!sharedModels.has(relation.type)) throw forbidden("This relation isn't available through the school's database client.");
       // Shared reference records can be linked but must never be mutated by tenants.
       if (Object.keys(nested).some(key => key !== "connect" && key !== "disconnect")) throw forbidden("Shared academic reference data is read-only.");
       continue;
@@ -109,12 +110,14 @@ function selectionFor(model: string, selection: unknown, institutionId: string):
     const input = result[relation.name];
     if (!input) continue;
     if (!metadata[relation.type]) {
-      if (!sharedModels.has(relation.type)) throw forbidden("AI academic relations are not enabled for tenant access.");
+      if (!sharedModels.has(relation.type)) throw forbidden("This relation isn't available through the school's database client.");
       assertSharedQuery(relation.type, input); continue;
     }
     const nested = record(input) ? { ...input } : {};
-    // Required to-one relations are protected by tenant-qualified FKs. Optional
-    // inverse relations also filter unassigned rows during the additive rollout.
+    // Required academic to-one relations are protected by tenant-qualified FKs; Prisma can't filter a required
+    // to-one include. Optional and list relations are filtered. Required to-one links that involve an AI model
+    // have no such key: the ownership guard gives a new AI record its parent's school, and the ownership
+    // command gives linked records one school, so they agree by construction.
     if (relation.list || !relation.required) nested.where = whereFor(relation.type, nested.where, institutionId);
     if (nested.include) nested.include = selectionFor(relation.type, nested.include, institutionId);
     if (nested.select) nested.select = selectionFor(relation.type, nested.select, institutionId);
@@ -125,7 +128,7 @@ function selectionFor(model: string, selection: unknown, institutionId: string):
     if (result._count === true) for (const relation of metadata[model]?.relations ?? []) if (relation.list && (metadata[relation.type] || sharedModels.has(relation.type))) counts[relation.name] = true;
     for (const relation of metadata[model]?.relations ?? []) if (counts[relation.name]) {
       if (!metadata[relation.type]) {
-        if (!sharedModels.has(relation.type)) throw forbidden("AI academic relations are not enabled for tenant access.");
+        if (!sharedModels.has(relation.type)) throw forbidden("This relation isn't available through the school's database client.");
         assertSharedQuery(relation.type, counts[relation.name]); continue;
       }
       const selectedCount = counts[relation.name];
@@ -144,7 +147,7 @@ export function scopeAcademicQuery(model: string | undefined, operation: string,
     assertSharedQuery(model, args);
     return record(args) ? args : {};
   }
-  // AI tables and workspace administration deliberately remain unavailable here.
+  // Workspace administration and unreviewed models remain unavailable here.
   if (!Object.hasOwn(metadata, model)) throw forbidden("This academic feature is not enabled for tenant access.");
   const result = record(args) ? { ...args } : {};
   if (!["create", "createMany", "createManyAndReturn"].includes(operation)) result.where = whereFor(model, result.where, institutionId);

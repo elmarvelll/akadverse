@@ -35,14 +35,18 @@ this first and carry on from **Next**.
   `20261224_academic_owner_required.sql` + undo), `--ready` / `--not-ready`, local dev
   database updated (preview showed 0 records, so nothing to fill).
 
+- Phase 2 step 5: `requireAcademicContext()`, `systemAcademicDatabase()`, 404 mapping, AI
+  models in the scoped client, reviewed-models generator, transaction test, lint rule with
+  `scripts/architecture/elearning-access.json` (83 files not yet scoped; may only shrink).
+
 ## In progress
 
-- Phase 2 step 5: foundation (`requireAcademicContext`, `systemAcademicDatabase`, not-found
-  mapping, AI models in the scoped client, transaction test, lint rule with shrinking list).
+- Phase 2 step 6: codes per school (five global-code lookups, drop global uniques,
+  two-school fixture with identical names).
 
 ## Next
 
-- Phase 2 steps 6–17, then phases 3–7, then the browser tests.
+- Phase 2 steps 7–17, then phases 3–7, then the browser tests.
 
 ## Decisions made for you
 
@@ -87,6 +91,20 @@ this first and carry on from **Next**.
   applies it again at the end (23 Dec). That keeps the academic fill tested and checks both
   patch files. Two tests that saved deliberately unowned academic rows now check the database
   refuses them instead, and a third school's rows stay invisible.
+- **`requireAcademicContext()` also requires E-Learning to be switched on for the school and its
+  workspace to be ready** (23 Dec). The first matches today's `requireElearningSession`; the
+  second is the plan's readiness gate. So Covenant's workspace must be opened (`--ready`)
+  before release 2 goes out, and new schools get theirs from phase 3's onboarding.
+- **Cross-school writes give 404, including a user from another school** (23 Dec). Prisma's
+  not-found, missing-relation and foreign-key errors inside a school's client become 404.
+  Unsupported operations (raw SQL, unknown models) stay 403: they're programming mistakes,
+  not another school's data.
+- **Required to-one links involving an AI model have no database key across schools** (23 Dec).
+  Prisma can't filter a required to-one include, so they rely on the guard (a new AI record
+  takes its parent's school) and the ownership command (linked records share one school).
+- **The temporary list lives in `scripts/architecture/elearning-access.json`** (23 Dec), read
+  by ESLint, with a frozen copy of the starting 83 files; `check:architecture` fails on a new
+  entry or a stale one.
 - **The old manifest backfill and its guides were deleted** (23 Dec), as you asked; the tests
   that only covered it went with it. `generate-academic-ownership.mjs` stays.
 

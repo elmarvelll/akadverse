@@ -18,8 +18,10 @@ it("scopes nested creation, connections, updates and filtered relation counts", 
   const nested = scopeAcademicQuery("Department", "update", { where: { id: "department" }, data: { courses: { updateMany: { where: { isActive: true }, data: { title: "Updated" } } } } }, "tenant-a");
   assert.match(JSON.stringify(nested), /tenant-a/);
 });
-it("fails closed for raw SQL, AI relations, unknown models and shared-reference mutations", () => {
-  for (const model of [undefined, "AiCallLog", "LearningPlan", "AcademicWorkspace", "Unknown"]) assert.throws(() => scopeAcademicQuery(model, "findMany", {}, "tenant-a"));
+it("fails closed for raw SQL, unknown models and shared-reference mutations, and scopes AI models", () => {
+  for (const model of [undefined, "AcademicWorkspace", "Unknown"]) assert.throws(() => scopeAcademicQuery(model, "findMany", {}, "tenant-a"));
+  // AI models are part of each school's client since phase 2 step 5.
+  for (const model of ["AiCallLog", "LearningPlan"]) assert.deepEqual(scopeAcademicQuery(model, "findMany", {}, "tenant-a").where, { institutionId: "tenant-a" });
   assert.throws(() => scopeAcademicQuery(undefined, "$queryRaw", [], "tenant-a"));
   assert.throws(() => scopeAcademicQuery("CCMASCourse", "create", { data: {} }, "tenant-a"));
   assert.doesNotThrow(() => scopeAcademicQuery("CCMASCourse", "findMany", {}, "tenant-a"));
