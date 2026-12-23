@@ -14,13 +14,14 @@ export default async function ResultsByCoursePage({ searchParams }: { searchPara
   const { courseId } = await searchParams;
   const session = await requireElearningRole(["hod"]);
   const hod = await requireHodProfile(session);
-  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
+  const scope = await requireAcademicContext(["hod"]);
+  const academicContext = await getCurrentAcademicContext(scope);
 
   if (!academicContext?.session || !academicContext.semester) {
     return <p className="text-sm text-gray-500">No current academic session/semester is set yet.</p>;
   }
 
-  const courses = await getDepartmentCourses(hod.departmentId);
+  const courses = await getDepartmentCourses(scope, hod.departmentId);
   const selectedCourseId = courseId ?? courses[0]?.id;
   const results = selectedCourseId
     ? await getResultsByCourse(selectedCourseId, academicContext.session.id, academicContext.semester.id)

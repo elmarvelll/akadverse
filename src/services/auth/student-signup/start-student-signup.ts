@@ -9,7 +9,7 @@
 
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/database/prisma";
-import { elearningDb } from "@/lib/database/elearning";
+import { systemAcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { badRequest, conflict } from "@/lib/service-error";
 import { isValidLocalPart } from "@/lib/account-domains";
 import { assertMatricAvailable, normalizeMatricNumber, resolveAcademicSelection } from "@/services/e-learning/student-management/signup-academics.service";
@@ -74,7 +74,7 @@ export async function startStudentSignup(input: StartStudentSignupInput, send: O
 
   // ---- academic details ---------------------------------------------------------------------------------------------
   const matricNumber = academicAvailable ? normalizeMatricNumber(input.matricNumber) : "";
-  const academic = academicAvailable ? await resolveAcademicSelection({
+  const academic = academicAvailable ? await resolveAcademicSelection(institution.id, {
     collegeId: input.collegeId, departmentId: input.departmentId, programmeId: input.programmeId, level: Number(input.level),
   }) : null;
 
@@ -84,7 +84,7 @@ export async function startStudentSignup(input: StartStudentSignupInput, send: O
   if (existing) {
     await assertMembershipNotElsewhere(existing.id, institution.id);
     if (existing.role !== STUDENT_ROLE) throw conflict("An account with that email already exists.");
-    if (await elearningDb.studentProfile.findUnique({ where: { userId: existing.id } })) throw conflict("You're already registered. Please sign in instead.");
+    if (await systemAcademicDatabase(institution.id, "sign-up").studentProfile.findUnique({ where: { userId: existing.id } })) throw conflict("You're already registered. Please sign in instead.");
     existingUserId = existing.id; // an older account with no student profile: the profile is attached to it, no second user
   }
   if (academicAvailable) await assertMatricAvailable(institution.id, matricNumber, existingUserId ?? undefined);

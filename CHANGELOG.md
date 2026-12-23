@@ -91,6 +91,10 @@ section.
 - Session names, college, department, programme and course codes, matric
   numbers and staff IDs are unique within a school, so two schools can use the
   same ones (`prisma/elearning/patches/20261224_per_school_codes.sql`). (Ysabel)
+- The academic calendar, timetables, curriculum, sign-up options, student and
+  staff sign-up, HOD course and lecturer lists and course rosters read and write
+  only the user's own school; each school has its own current session.
+  (Ysabel)
 - `.env.example` is grouped by feature with one short comment per group.
   (Ysabel)
 - Admin access is the `super_admin` role, re-checked in the database on every

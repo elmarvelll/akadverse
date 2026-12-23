@@ -6,23 +6,24 @@
 // and faculty ids the client sends are always re-checked against
 // `hod.departmentId`, never trusted directly.
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { resolveIdentities, fullName } from "@/services/e-learning/shared/identity";
 
-export async function getDepartmentCourses(departmentId: string) {
-  return elearningDb.course.findMany({ where: { departmentId }, orderBy: { code: "asc" } });
+// All within the HOD's school (phase 2 step 8).
+export async function getDepartmentCourses(scope: AcademicScope, departmentId: string) {
+  return scope.db.course.findMany({ where: { departmentId }, orderBy: { code: "asc" } });
 }
 
-export async function getDepartmentFaculty(departmentId: string) {
-  const profiles = await elearningDb.facultyProfile.findMany({ where: { departmentId } });
+export async function getDepartmentFaculty(scope: AcademicScope, departmentId: string) {
+  const profiles = await scope.db.facultyProfile.findMany({ where: { departmentId } });
   const identities = await resolveIdentities(profiles.map((p) => p.userId));
   return profiles.map((p) => ({ ...p, name: fullName(identities.get(p.userId)) }));
 }
 
 // Every lecturer assignment ever made in this department, across sessions/semesters (each offering
 // belongs to one session + semester, so assigning someone else next semester never erases the past).
-export async function getAssignmentHistory(departmentId: string) {
-  const rows = await elearningDb.courseOfferingLecturer.findMany({
+export async function getAssignmentHistory(scope: AcademicScope, departmentId: string) {
+  const rows = await scope.db.courseOfferingLecturer.findMany({
     where: { courseOffering: { curriculumCourse: { curriculum: { programme: { departmentId } } } } },
     include: { courseOffering: { include: { curriculumCourse: { include: { course: true, curriculum: { include: { academicSession: true, semester: true, programme: true } } } } } } },
     orderBy: { createdAt: "desc" },

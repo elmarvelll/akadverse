@@ -15,10 +15,10 @@ it("400-level onboarding validates and persists the level without inherited regi
  const department=await db.department.upsert({where:{institutionId_code:{institutionId,code:"EIENG"}},update:{},create:{code:"EIENG",name:"Electrical and Information Engineering",collegeId:college.id}});
  const programme=await db.programme.upsert({where:{institutionId_code:{institutionId,code:"EEE"}},update:{},create:{code:"EEE",name:"Electrical and Electronics Engineering",departmentId:department.id}});
  await currentSession();const selection={collegeId:college.id,departmentId:department.id,programmeId:programme.id,level:400};
- assert.ok((await getSignupOptions()).levels.some(l=>l.value===400));assert.equal((await resolveAcademicSelection(selection)).level,400);
- const tag=randomUUID();const p=await createStudentProfile(`signup-${tag}`,selection,`400-${tag.slice(0,8)}`);
+ assert.ok((await getSignupOptions(institutionId)).levels.some(l=>l.value===400));assert.equal((await resolveAcademicSelection(institutionId,selection)).level,400);
+ const tag=randomUUID();const p=await createStudentProfile(institutionId,`signup-${tag}`,selection,`400-${tag.slice(0,8)}`);
  assert.equal((await db.studentProfile.findUniqueOrThrow({where:{id:p.id}})).level,400);assert.equal(await db.courseRegistration.count({where:{studentUserId:p.userId}}),0);
- await assert.rejects(resolveAcademicSelection({...selection,level:500}),/level/);
+ await assert.rejects(resolveAcademicSelection(institutionId,{...selection,level:500}),/level/);
 });
 it("unassign checks HOD scope and stale confirmation while preserving lecturer and course roles",async()=>{
  const f=await courseScenario();const faculty=await db.facultyProfile.findUniqueOrThrow({where:{userId:f.lecturerId}});

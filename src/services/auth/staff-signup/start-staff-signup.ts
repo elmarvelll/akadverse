@@ -83,8 +83,8 @@ export async function startStaffSignup(input: StartStaffSignupInput, send: OtpSe
   // Faculty and HOD choose a College and Department (re-validated, never trusted). DAPU is university-wide.
   let departmentId: string | null = null;
   if (academicAvailable && (accountType === "faculty" || accountType === "hod")) {
-    departmentId = (await resolveDepartmentSelection({ collegeId: String(input.collegeId ?? ""), departmentId: String(input.departmentId ?? "") }, institution.id)).department.id;
-    await assertStaffProfileAvailable(accountType, departmentId);
+    departmentId = (await resolveDepartmentSelection(institution.id, { collegeId: String(input.collegeId ?? ""), departmentId: String(input.departmentId ?? "") })).department.id;
+    await assertStaffProfileAvailable(institution.id, accountType, departmentId);
   }
 
   if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) throw conflict("An account with that email already exists.");

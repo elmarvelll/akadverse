@@ -54,9 +54,13 @@ this first and carry on from **Next**.
   helpers and adviser state use the school's client; current session and semester per school;
   every page and action passes its request's context; 9 files off the list (74 left).
 
+- Phase 2 step 8 (untested): sign-up options, student and staff sign-up, the profile helpers,
+  HOD course and lecturer lists, assignment history and course rosters per school; sign-up
+  files use `systemAcademicDatabase` (66 files left on the list).
+
 ## In progress
 
-- Phase 2 step 8: sign-up writes and people.
+- Phase 2 step 9: courses and curriculum.
 
 ## Next
 
@@ -85,6 +89,10 @@ this first and carry on from **Next**.
   keeps every Buddy listing write in that service.
 - **Unknown teaching event on the revision webhook → 404 `TEACHING_EVENT_NOT_FOUND`** (23 Dec).
   The receipt needs the event's school; without an event there's nothing to own it.
+- **Sign-up uses the system client for the school it was given** (23 Dec). There is no
+  signed-in member yet, so `requireAcademicContext()` can't apply; the school comes from
+  `registrationInstitution` (approved, E-Learning on) and every read and write goes through
+  `systemAcademicDatabase(institution.id, "sign-up")`.
 - **Level Adviser state follows each lecturer's own school's current session** (23 Dec).
   Pulled forward from step 7: the global "current session" linked lecturers to another
   school's assignments and the foreign keys refused it.

@@ -6,13 +6,14 @@
 // just the current state.
 
 import { requireElearningRole, requireHodProfile } from "@/services/e-learning/shared/auth";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { getAssignmentHistory } from "@/services/e-learning/faculty-management/assignments.service";
 
 export default async function AssignmentHistoryPage() {
   const session = await requireElearningRole(["hod"]);
   const hod = await requireHodProfile(session);
 
-  const history = await getAssignmentHistory(hod.departmentId);
+  const history = await getAssignmentHistory(await requireAcademicContext(["hod"]), hod.departmentId);
 
   return (
     <div className="space-y-6">

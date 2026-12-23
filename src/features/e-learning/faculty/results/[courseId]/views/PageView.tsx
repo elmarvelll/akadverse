@@ -12,27 +12,27 @@ import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { assertAssignedToCourse } from "@/services/e-learning/courses/assigned-courses.service";
 import { getStudentsForCourse } from "@/services/e-learning/student-management/course-students.service";
 import { ensureResultRows, getResultsForCourse } from "@/services/e-learning/grading/faculty-results.service";
-import { elearningDb } from "@/lib/database/elearning";
 import { updateResultAction, submitResultsAction } from "@/features/e-learning/faculty/results/[courseId]/actions";
 import SubmitButton from "@/features/e-learning/shared/components/SubmitButton";
 
 export default async function FacultyResultsEntryPage({ params }: { params: Promise<{ courseId: string }> }) {
   const { courseId } = await params;
   const session = await requireElearningRole(["faculty"]);
-  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
+  const scope = await requireAcademicContext(["faculty"]);
+  const academicContext = await getCurrentAcademicContext(scope);
 
   if (!academicContext?.session || !academicContext.semester) {
     return <p className="text-sm text-gray-500">No current academic session/semester is set yet.</p>;
   }
 
-  const course = await elearningDb.course.findUnique({ where: { id: courseId } });
+  const course = await scope.db.course.findUnique({ where: { id: courseId } });
   if (!course) notFoundPage();
 
   await assertAssignedToCourse(session.user.id, courseId, academicContext.session.id, academicContext.semester.id);
   await ensureResultRows(courseId, academicContext.session.id, academicContext.semester.id, session.user.id);
 
   const [students, results] = await Promise.all([
-    getStudentsForCourse(courseId, academicContext.session.id, academicContext.semester.id),
+    getStudentsForCourse(scope, courseId, academicContext.session.id, academicContext.semester.id),
     getResultsForCourse(courseId, academicContext.session.id, academicContext.semester.id),
   ]);
   const resultByStudent = new Map(results.map((r) => [r.studentUserId, r]));

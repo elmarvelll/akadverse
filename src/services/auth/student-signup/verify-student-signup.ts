@@ -15,7 +15,7 @@
 
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/database/prisma";
-import { elearningDb } from "@/lib/database/elearning";
+import { systemAcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { badRequest, conflict } from "@/lib/service-error";
 import { registrationInstitution, assertMembershipNotElsewhere, saveVerifiedMembership } from "@/services/institutions/access";
 import { emailMatchesDomain } from "@/services/institutions/policy";
@@ -43,7 +43,7 @@ export async function verifyStudentSignup(pendingId: string, code: string) {
     let user = await prisma.user.findUnique({ where: { email: pending.email }, select: { id: true, role: true } });
     if (user) await assertMembershipNotElsewhere(user.id, institution.id);
     if (user && user.role !== STUDENT_ROLE) throw conflict("An account with that email already exists.");
-    if (academicAvailable && user && (await elearningDb.studentProfile.findUnique({ where: { userId: user.id } }))) {
+    if (academicAvailable && user && (await systemAcademicDatabase(institution.id, "sign-up").studentProfile.findUnique({ where: { userId: user.id } }))) {
       // Already fully registered (e.g. an earlier attempt finished): idempotent success, nothing more to write.
       await saveVerifiedMembership(user.id, institution.id, "student");
       await prisma.pendingSignup.deleteMany({ where: { id: pending.id } });
@@ -73,7 +73,7 @@ export async function verifyStudentSignup(pendingId: string, code: string) {
     }
 
     await saveVerifiedMembership(user.id, institution.id, "student");
-    if (academicAvailable) await createStudentProfile(user.id, selection, matricNumber);
+    if (academicAvailable) await createStudentProfile(institution.id, user.id, selection, matricNumber);
     await prisma.pendingSignup.deleteMany({ where: { id: pending.id } });
     return { email: pending.email, userId: user.id, created: !!createdUserId };
   } catch (err) {

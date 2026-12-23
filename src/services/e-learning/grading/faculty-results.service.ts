@@ -17,6 +17,7 @@ import { computeFullCA, computeTotalScore, gradeForScore } from "@/services/e-le
 import { getStudentsForCourse } from "@/services/e-learning/student-management/course-students.service";
 import { isTimeFrameOpen } from "@/services/e-learning/shared/timeframes";
 import { assertAssignedToCourse } from "@/services/e-learning/courses/assigned-courses.service";
+import { academicScopeForUser } from "@/services/e-learning/tenancy/context";
 
 // Ensures every currently-registered (APPROVED) student for this course has
 // a Result row to edit, creating empty DRAFT ones for anyone missing —
@@ -27,7 +28,10 @@ export async function ensureResultRows(
   semesterId: string,
   enteredByUserId: string
 ) {
-  const students = await getStudentsForCourse(courseId, academicSessionId, semesterId);
+  // Transitional until step 10: the lecturer's verified school.
+  const scope = await academicScopeForUser(enteredByUserId);
+  if (!scope) throw forbidden("You are not a member of a school.");
+  const students = await getStudentsForCourse(scope!, courseId, academicSessionId, semesterId);
   for (const student of students) {
     await elearningDb.result.upsert({
       where: {
