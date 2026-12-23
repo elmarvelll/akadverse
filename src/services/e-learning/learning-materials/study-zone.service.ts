@@ -86,7 +86,7 @@ export async function getStudyWorkspace(scope: AcademicScope, studentUserId: str
   if (!registered.offeringId) return { course, weeks: [] };
 
   // Course display names already came from registration; the workspace only needs materials and weeks.
-  const detail = await getOfferingDetail(registered.offeringId, { includeLecturerNames: false });
+  const detail = await getOfferingDetail(scope, registered.offeringId, { includeLecturerNames: false });
   const typeOrder = (t: string) => MATERIAL_TYPES.indexOf(t as (typeof MATERIAL_TYPES)[number]);
   const weeks = Array.from({ length: detail.totalWeeks }, (_, i): StudyWeek => {
     const weekNumber = i + 1;

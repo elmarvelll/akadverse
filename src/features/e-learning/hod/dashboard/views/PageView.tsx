@@ -8,7 +8,6 @@ import Link from "next/link";
 import { requireElearningRole } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
-import { elearningDb } from "@/lib/database/elearning";
 import { getPendingRegistrationApprovals } from "@/services/e-learning/course-registration/hod-approvals.service";
 import { getPendingResultApprovals } from "@/services/e-learning/grading/hod-approvals.service";
 
@@ -16,7 +15,7 @@ export default async function HodDashboardPage() {
   const session = await requireElearningRole(["hod"]);
   const [academicContext, profile] = await Promise.all([
     getCurrentAcademicContext(await requireAcademicContext()),
-    elearningDb.hodProfile.findUnique({ where: { userId: session.user.id }, include: { department: true } }),
+    (await requireAcademicContext()).db.hodProfile.findUnique({ where: { userId: session.user.id }, include: { department: true } }),
   ]);
 
   const [pendingRegistrations, pendingResults] = profile

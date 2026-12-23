@@ -20,6 +20,13 @@ function card(row: CardRow, userId: string) {
     ...(row.creatorId === userId ? { pendingCount: applications.filter(a => a.status === "PENDING").length } : {}),
     application: applications.find(a => a.userId === userId)?.status ?? null };
 }
+// Buddy is same school only (phase 2 decision 2): a user sees, opens and acts on listings of their own verified
+// school. Without a verified membership there is nothing to see; another school's listing is "not found".
+type MembershipReader = Pick<Prisma.TransactionClient, "institutionMembership">;
+export async function viewerSchool(db: MembershipReader, userId: string): Promise<string | null> {
+  const membership = await db.institutionMembership.findUnique({ where: { userId }, select: { institutionId: true, emailVerifiedAt: true } });
+  return membership?.emailVerifiedAt ? membership.institutionId : null;
+}
 export async function browseBuddy(userId: string, params: URLSearchParams) {
   const view = params.get("view") || "discover", search = (params.get("search") || "").trim().slice(0, 160);
   const page = Math.max(1, Math.min(10000, Number(params.get("page")) || 1));
@@ -31,12 +38,15 @@ export async function browseBuddy(userId: string, params: URLSearchParams) {
     : view === "group-applications" ? { kind: "GROUP", creatorId: { not: userId }, applications: { some: { userId } } }
     : view === "activity" ? { OR: [{ creatorId: userId }, { applications: { some: { userId } } }] }
     : { status: "OPEN", ...(view === "groups" ? { kind: "GROUP" } : view === "requests" ? { kind: "REQUEST" } : {}) };
-  const rows = await prisma.buddyListing.findMany({ where: { AND: [where, ...(search ? [{ OR: [{ title: { contains: search, mode: "insensitive" as const } }, { description: { contains: search, mode: "insensitive" as const } }] }] : [])] }, select: cardSelect, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * 24, take: 25 });
+  const school = await viewerSchool(prisma, userId);
+  if (!school) return { items: [], hasMore: false };
+  const rows = await prisma.buddyListing.findMany({ where: { AND: [{ institutionId: school }, where, ...(search ? [{ OR: [{ title: { contains: search, mode: "insensitive" as const } }, { description: { contains: search, mode: "insensitive" as const } }] }] : [])] }, select: cardSelect, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * 24, take: 25 });
   return { items: rows.slice(0, 24).map(row => card(row, userId)), hasMore: rows.length > 24 };
 }
 export async function buddyDetail(userId: string, id: string) {
   return prisma.$transaction(async tx => {
-    const row = await tx.buddyListing.findUnique({ where: { id }, select: cardSelect });
+    const school = await viewerSchool(tx, userId);
+    const row = school ? await tx.buddyListing.findFirst({ where: { id, institutionId: school }, select: cardSelect }) : null;
     if (!row) throw notFound("This listing is unavailable.");
     const own = row.creatorId === userId, accepted = row.applications.some(a => a.userId === userId && a.status === "ACCEPTED");
     const secret = own || accepted ? await tx.buddyListing.findUnique({ where: { id }, select: { privateDetails: true } }) : null;
@@ -61,9 +71,9 @@ export async function createBuddyInTransaction(tx: Prisma.TransactionClient, use
     try { maximum = capacity(o.maxMembers); } catch (e) { throw badRequest((e as Error).message); }
   }
   // A listing belongs to its creator's school, from their verified membership, never the request.
-  const membership = await tx.institutionMembership.findUnique({ where: { userId }, select: { institutionId: true, emailVerifiedAt: true } });
-  if (!membership?.emailVerifiedAt) throw forbidden("Only members of a school can post buddy listings.");
-  return tx.buddyListing.create({ data: { creatorId: userId, institutionId: membership.institutionId, kind: o.kind, title, description, privateDetails, maxMembers: maximum,
+  const school = await viewerSchool(tx, userId);
+  if (!school) throw forbidden("Only members of a school can post buddy listings.");
+  return tx.buddyListing.create({ data: { creatorId: userId, institutionId: school, kind: o.kind, title, description, privateDetails, maxMembers: maximum,
     status: maximum === 1 ? "FULL" : "OPEN",
     ...(o.kind === "GROUP" ? { applications: { create: { userId, status: "ACCEPTED" } } } : {}) }, select: { id: true } });
 }
@@ -79,7 +89,8 @@ export async function mutateBuddyInTransaction(tx: Prisma.TransactionClient, use
   // One lock domain for apply, approve, decline and close. Under READ COMMITTED
   // a waiter sees the preceding commit before checking capacity or matching.
   await tx.$queryRaw`SELECT "id" FROM "public"."BuddyListing" WHERE "id" = ${id} FOR UPDATE`;
-  const row = await tx.buddyListing.findUnique({ where: { id }, select: cardSelect });
+  const school = await viewerSchool(tx, userId);
+  const row = school ? await tx.buddyListing.findFirst({ where: { id, institutionId: school }, select: cardSelect }) : null;
   if (!row) throw notFound("This listing is unavailable.");
   if (action !== "apply" && row.creatorId !== userId) throw forbidden("Only the creator can manage this listing.");
   if (action === "close") { await tx.buddyListing.update({ where: { id }, data: { status: "CLOSED" } }); return { recipient: "", message: "Listing closed." }; }

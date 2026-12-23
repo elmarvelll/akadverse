@@ -26,7 +26,7 @@ export default async function MyLearningCoursePage({ params }: { params: Promise
   const course = (await getRegisteredCourses(await requireAcademicContext(), session.user.id, ctx)).find((c) => c.id === courseId);
   if (!course) notFound(); // not registered (or not approved): the page doesn't exist for this student
 
-  const d = course.offeringId ? await getOfferingDetail(course.offeringId) : null;
+  const d = course.offeringId ? await getOfferingDetail(await requireAcademicContext(), course.offeringId) : null;
   const weeks: WeekData[] = d
     ? Array.from({ length: d.totalWeeks }, (_, i) => {
         const week = i + 1;

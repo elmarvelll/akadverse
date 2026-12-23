@@ -97,3 +97,20 @@ it("gives a listing its creator's school, and refuses a creator with no school",
   await assert.rejects(group(outsider.id), /Only members of a school/);
   assert.equal(await prisma.buddyListing.count({ where: { creatorId: outsider.id } }), 0);
 });
+it("shows, opens and accepts applications only within the same school", async () => {
+  const owner = await student(), id = await group(owner);
+  // A verified student of another school, with the listing's ID in hand.
+  const other = await makeUser(); users.push(other.id);
+  const otherSchool = await createTestInstitution(tag, "buddy-other");
+  await prisma.institutionMembership.create({ data: { userId: other.id, institutionId: otherSchool.id, requestedRole: "student", emailVerifiedAt: new Date() } });
+  assert.ok((await browseBuddy(other.id, new URLSearchParams())).items.every((item) => item.id !== id));
+  await assert.rejects(buddyDetail(other.id, id), { status: 404 });
+  await assert.rejects(apply(other.id, id), { status: 404 });
+  assert.equal(await prisma.buddyApplication.count({ where: { listingId: id, userId: other.id } }), 0);
+  // No verified school: nothing to browse.
+  const outsider = await makeUser(); users.push(outsider.id);
+  assert.deepEqual(await browseBuddy(outsider.id, new URLSearchParams()), { items: [], hasMore: false });
+  // The same school still sees it.
+  const classmate = await student();
+  assert.ok((await browseBuddy(classmate, new URLSearchParams())).items.some((item) => item.id === id));
+});

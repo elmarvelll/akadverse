@@ -4,7 +4,6 @@ import CourseMeta from "@/features/e-learning/shared/components/CourseMeta";
 import { requireElearningRole, requireHodProfile } from "@/services/e-learning/shared/auth";
 import { getCurriculumForHod } from "@/services/e-learning/courses/curriculum-review.service";
 import { levelAdvisorChecklist } from "@/services/e-learning/shared/curriculum/level-advisor-checklist";
-import { elearningDb } from "@/lib/database/elearning";
 import { resolveIdentities, fullName } from "@/services/e-learning/shared/identity";
 import { ServiceError } from "@/lib/service-error";
 import { approveCurriculumAction, assignLevelAdvisorAction, returnCurriculumAction } from "@/features/e-learning/hod/curriculum/actions";
@@ -26,7 +25,7 @@ export default async function HodCurriculumPage({ params, searchParams }: { para
     return <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-800">{e.message}</div>;
   }
   const checklist = await levelAdvisorChecklist(await requireAcademicContext(), c.id);
-  const faculty = await elearningDb.facultyProfile.findMany({ where: { departmentId: hod.departmentId }, select: { userId: true } });
+  const faculty = await (await requireAcademicContext()).db.facultyProfile.findMany({ where: { departmentId: hod.departmentId }, select: { userId: true } });
   const names = await resolveIdentities([...faculty.map((f) => f.userId), ...checklist.flatMap((x) => (x.facultyUserId ? [x.facultyUserId] : []))]);
   const units = c.courses.reduce((n, x) => n + x.creditUnits, 0);
   const pending = c.status === "PENDING_HOD";

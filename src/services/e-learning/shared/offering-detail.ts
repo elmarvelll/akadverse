@@ -6,13 +6,13 @@
 // CurriculumCourse.ccmasProgrammeCourseId link — nothing is matched by name or invented).
 // Authorization is the CALLER's job (lecturer row / approved registration); this only assembles data.
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { notFound } from "@/lib/service-error";
 import { weeksInSemester } from "@/lib/course-materials/config";
 import { fullName, resolveIdentities } from "@/services/e-learning/shared/identity";
 
-export async function getOfferingDetail(offeringId: string, { includeLecturerNames = true }: { includeLecturerNames?: boolean } = {}) {
-  const o = await elearningDb.courseOffering.findUnique({
+export async function getOfferingDetail(scope: AcademicScope, offeringId: string, { includeLecturerNames = true }: { includeLecturerNames?: boolean } = {}) {
+  const o = await scope.db.courseOffering.findUnique({
     where: { id: offeringId },
     include: {
       lecturers: { orderBy: { createdAt: "asc" } },

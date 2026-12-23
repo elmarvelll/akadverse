@@ -12,7 +12,6 @@ import Link from "next/link";
 import { requireElearningRole } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
-import { elearningDb } from "@/lib/database/elearning";
 import { findRegistration } from "@/services/e-learning/course-registration/student-registration.service";
 import { getRegisteredCourses } from "@/services/e-learning/courses/registered-courses.service";
 
@@ -27,7 +26,7 @@ export default async function StudentDashboardPage() {
   const session = await requireElearningRole(["student"]);
   const [academicContext, profile] = await Promise.all([
     getCurrentAcademicContext(await requireAcademicContext()),
-    elearningDb.studentProfile.findUnique({
+    (await requireAcademicContext()).db.studentProfile.findUnique({
       where: { userId: session.user.id },
       include: { department: true, programme: true },
     }),

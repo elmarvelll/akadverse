@@ -14,6 +14,7 @@ section.
 
 ### Added
 
+- Buddy listings are visible only to students of the same school; dashboards, offering pages and the Productivity timetable show only your own school's records. (Ysabel)
 - Personalised lessons, learning snapshots and AI call logs are kept per school. (Ysabel)
 - Revision questions, cards and webhook deliveries are kept per school; `npm run elearning:revision-scope-keys` updates existing questions after release. (Ysabel)
 - CI: a weekly `npm audit` that also runs when `package.json` or

@@ -1,4 +1,3 @@
-import { elearningDb } from "@/lib/database/elearning";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { getRegisteredCourses } from "@/services/e-learning/courses/registered-courses.service";
 import { addDays, localNow, validDate, type OfficialClass } from "@/services/productivity-layer/shared/schedule/domain";
@@ -11,12 +10,13 @@ import { academicScopeForUser } from "@/services/e-learning/tenancy/context";
 
 async function loadTimetable(ownerId: string, includeLecturerNames = true) {
   try {
-  // The owner's own school's current session; none without a verified membership (step 16 converts the rest).
+  // The owner's own school, from their verified membership; no classes without one. Productivity isn't an
+  // E-Learning request (it also runs for assistant tool calls), so it can't use requireAcademicContext().
   const scope = await academicScopeForUser(ownerId);
   const context = scope ? await timed("academic.context", () => getCurrentAcademicContext(scope)) : null;
   const courses = context?.session && context.semester ? await timed("academic.registrations", () => getRegisteredCourses(scope!, ownerId, context, { includeLecturerNames })) : [];
   const sessionId = context?.session?.id, semesterId = context?.semester?.id;
-  const entries = courses.length && sessionId && semesterId ? await timed("academic.timetable", () => elearningDb.timetableEntry.findMany({ where: {
+  const entries = courses.length && sessionId && semesterId ? await timed("academic.timetable", () => scope!.db.timetableEntry.findMany({ where: {
     courseId: { in: courses.map(c => c.id) }, academicSessionId: sessionId, semesterId, isApproved: true,
   } })) : [];
   return { context, courses, entries };

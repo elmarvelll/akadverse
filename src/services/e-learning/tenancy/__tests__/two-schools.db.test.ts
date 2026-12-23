@@ -42,6 +42,7 @@ import { dueRevisionCards, revealRevisionCard } from "@/services/e-learning/revi
 import { validateTeachingDelivery } from "@/services/e-learning/revision-questions/processing";
 import { preparedLearningSnapshot } from "@/services/e-learning/learning-ai/snapshot";
 import { learningCallStore } from "@/services/e-learning/learning-ai/metering";
+import { getOfferingDetail } from "@/services/e-learning/shared/offering-detail";
 import { twoSchoolScenario } from "@tests/helpers/elearning-fixtures";
 import { removeTestData } from "@tests/helpers/institution-fixtures";
 
@@ -337,4 +338,13 @@ it("learning snapshots and AI call logs stay in their own school", async () => {
   assert.equal((await elearningDb.aiCallLog.findUniqueOrThrow({ where: { requestId } })).institutionId, a.institutionId);
   assert.equal(await scopeB.db.aiCallLog.count({ where: { requestId } }), 0);
   assert.equal(await schoolOfRow("learningLessonRun", `missing-${world.tag}`), null);
+});
+
+// Phase 2 step 16: pages that read directly (here, the shared offering detail).
+it("an offering's detail page is found only in its own school", async () => {
+  const { a, b } = world;
+  const scopeA = { institutionId: a.institutionId, db: scopeAcademicDatabase(a.institutionId) };
+  const scopeB = { institutionId: b.institutionId, db: scopeAcademicDatabase(b.institutionId) };
+  await assert.rejects(getOfferingDetail(scopeA, b.offering.id), { status: 404 });
+  assert.ok(await getOfferingDetail(scopeB, b.offering.id));
 });

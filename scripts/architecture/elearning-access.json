@@ -50,16 +50,7 @@
       "learningSnapshot"
     ]
   },
-  "notYetScoped": [
-    "src/features/e-learning/dapu/ai-ingestion/views/PageView.tsx",
-    "src/features/e-learning/faculty/dashboard/views/PageView.tsx",
-    "src/features/e-learning/hod/curriculum/[id]/views/PageView.tsx",
-    "src/features/e-learning/hod/dashboard/views/PageView.tsx",
-    "src/features/e-learning/shared/layouts/views/Layout.tsx",
-    "src/features/e-learning/student/dashboard/views/PageView.tsx",
-    "src/services/e-learning/shared/offering-detail.ts",
-    "src/services/productivity-layer/academics.ts"
-  ],
+  "notYetScoped": [],
   "notYetScopedAtStart": [
     "src/app/api/e-learning/admin/learning/route.ts",
     "src/app/api/e-learning/admin/revision-generation/route.ts",

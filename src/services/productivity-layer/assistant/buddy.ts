@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";
 import { badRequest, conflict, forbidden, notFound } from "@/lib/service-error";
 import type { ProductivityExecutionHooks } from "@/services/productivity-layer/operations";
-import { browseBuddy, buddyDetail, createBuddyInTransaction, mutateBuddyInTransaction, notifyBuddyMutation, buddyMutationMessage } from "@/services/productivity-layer/buddy-system/service";
+import { browseBuddy, buddyDetail, createBuddyInTransaction, mutateBuddyInTransaction, notifyBuddyMutation, buddyMutationMessage, viewerSchool } from "@/services/productivity-layer/buddy-system/service";
 import { json, lockOwner } from "@/services/productivity-layer/assistant/store";
 
 type Args = Record<string, unknown>;
@@ -24,9 +24,11 @@ export async function buddySnapshot(tx: Prisma.TransactionClient, userId: string
   const id = String(args.listing_id);
   // Match the Buddy UI's listing lock before fingerprinting capacity/application state.
   await tx.$queryRaw`SELECT "id" FROM "public"."BuddyListing" WHERE "id" = ${id} FOR UPDATE`;
-  const row = await tx.buddyListing.findUnique({ where: { id }, select: {
+  // Same school only, as in the Buddy UI.
+  const school = await viewerSchool(tx, userId);
+  const row = school ? await tx.buddyListing.findFirst({ where: { id, institutionId: school }, select: {
     id: true, creatorId: true, title: true, description: true, kind: true, status: true, maxMembers: true,
-  } });
+  } }) : null;
   if (!row) throw notFound("This buddy listing is unavailable.");
   if (name !== "apply_buddy" && row.creatorId !== userId) throw forbidden("Only the creator can manage this listing.");
   if (name === "apply_buddy" && row.creatorId === userId) throw conflict("You cannot apply to your own listing.");

@@ -21,7 +21,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ServiceError } from "@/lib/service-error";
 import { requireElearningSession, isElearningRole } from "@/services/e-learning/shared/auth";
-import { elearningDb } from "@/lib/database/elearning";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import Shell from "@/features/e-learning/shared/components/Shell";
 import { SIDEBAR_COOKIE } from "@/features/e-learning/shared/components/nav-config";
 
@@ -46,7 +46,8 @@ export default async function ElearningLayout({ children }: { children: React.Re
   const role = session.user.role;
   const isLevelAdviser =
     role === "faculty"
-      ? ((await elearningDb.facultyProfile.findUnique({ where: { userId: session.user.id } }))?.isLevelAdviser ?? false)
+      // Without a ready school workspace there is no adviser menu to show.
+      ? ((await (await requireAcademicContext(["faculty"]).catch(() => null))?.db.facultyProfile.findUnique({ where: { userId: session.user.id } }))?.isLevelAdviser ?? false)
       : false;
 
   // The desktop sidebar's collapsed/expanded choice, read here so the first paint already matches it (no flash).

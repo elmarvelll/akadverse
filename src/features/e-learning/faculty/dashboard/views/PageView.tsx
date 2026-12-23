@@ -9,7 +9,6 @@ import Link from "next/link";
 import { requireElearningRole } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
-import { elearningDb } from "@/lib/database/elearning";
 import { getAssignedCourses } from "@/services/e-learning/courses/assigned-courses.service";
 import { getFacultyTimetable } from "@/services/e-learning/academic-structure/faculty-timetable.service";
 
@@ -26,7 +25,7 @@ export default async function FacultyDashboardPage() {
   const session = await requireElearningRole(["faculty"]);
   const [academicContext, profile] = await Promise.all([
     getCurrentAcademicContext(await requireAcademicContext()),
-    elearningDb.facultyProfile.findUnique({ where: { userId: session.user.id }, include: { department: true } }),
+    (await requireAcademicContext()).db.facultyProfile.findUnique({ where: { userId: session.user.id }, include: { department: true } }),
   ]);
 
   const [courses, timetable] = await Promise.all([

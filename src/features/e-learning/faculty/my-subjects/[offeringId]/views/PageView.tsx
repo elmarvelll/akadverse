@@ -47,7 +47,7 @@ export default async function SubjectPage({ params, searchParams }: { params: Pr
     if (e instanceof ServiceError) notFound(); // don't reveal whether an offering exists
     throw e;
   }
-  const d = await getOfferingDetail(offeringId);
+  const d = await getOfferingDetail(await requireAcademicContext(), offeringId);
   const weeks = Array.from({ length: d.totalWeeks }, (_, i) => i + 1);
   const initialWeek = Number.isInteger(requestedWeek) && requestedWeek >= 1 && requestedWeek <= d.totalWeeks ? requestedWeek : 1;
   const documentsPerWeek = Object.fromEntries(weeks.map((w) => [w, d.materials.filter((m) => m.startWeek <= w && w <= m.endWeek).length]));

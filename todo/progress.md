@@ -93,9 +93,15 @@ this first and carry on from **Next**.
   their read-only overviews across schools; a change finds the row's school first and runs there.
   Transitional `studentScope` helpers are gone. Two-school test (8 files left).
 
+- Phase 2 step 16 (untested): the six pages and the layout that read directly now read through
+  `requireAcademicContext()`; `getOfferingDetail(scope, ...)`; the Productivity timetable reads the
+  owner's own school; Buddy browse, detail, apply/accept and the assistant's Buddy tools see only
+  the viewer's verified school (another school's listing is "not found"). `notYetScoped` is empty.
+
 ## In progress
 
-- Phase 2 step 16: dashboards and layouts, productivity academics, Buddy, the remaining admin routes.
+- Phase 2 step 17: required `institutionId` on AI models and Buddy listings, delete the temporary
+  lint lists, drop the duplicate FacultyProfile indexes.
 
 ## Next
 
@@ -189,6 +195,13 @@ this first and carry on from **Next**.
   cards are hidden, not lost.
 - **The scoped client allows two more raw statements as is** (24 Dec): `hashtextextended(?, 0)`
   advisory locks (one value) and `SET LOCAL search_path` with no values (used by the vector search).
+- **Pages keep their reads inline, on the request's school client** (24 Dec), rather than moving
+  them into new services: it's the same protection with fewer moving parts.
+- **`academicScopeForUser` stays, for Productivity only** (24 Dec). Productivity isn't an E-Learning
+  request (it also runs for assistant tool calls), so it reads the owner's verified school. Step 17
+  limits who may import it.
+- **Buddy users without a verified school see no listings** (24 Dec), and legacy listings with no
+  school are hidden until the ownership backfill gives them their creator's school.
 - **Super-admin E-Learning tools see every school** (24 Dec): the learning and revision
   overviews are platform operations, so their reads stay global (listed with the queue files).
   Every change they make finds the row's school first and runs on that school's client.
