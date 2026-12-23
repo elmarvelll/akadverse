@@ -13,7 +13,7 @@
 // reassignment as a fresh one.
 //
 // Business vs. Vendor readiness differ (spec §7-8; see
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md): a
+// docs/features/marketplace/decisions/vendor-independent-architecture.md): a
 // Business item is only ready once the seller has physically dropped it
 // off at the central coordinator point (sellerDroppedOffAt, OTP-confirmed)
 // — there is no such point for a vendor. A vendor item is ready as soon as

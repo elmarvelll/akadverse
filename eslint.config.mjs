@@ -7,6 +7,8 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     files: ["src/**/*.tsx"],
+    // Tests may fake a component with a native <select>; the rule is for shipped UI.
+    ignores: ["src/**/*.test.tsx"],
     rules: {
       "no-restricted-syntax": ["error", {
         selector: "JSXOpeningElement[name.name='select']",
@@ -21,12 +23,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // The standalone app has its own ESLint config; checkpoints are historical copies.
-    "schedule-manager/**",
+    // Checkpoints are historical copies.
     "checkpoints/**",
     ".local/**",
     ".local-development/**",
-    ".elearning-reset/**",
     "akadverse-productivity-ai/.venv/**",
     // Prisma-generated clients (src/generated is git-ignored and rebuilt by `prisma generate`) — not our code.
     "src/generated/**",

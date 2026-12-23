@@ -1,7 +1,7 @@
 // src/app/api/cron/delivery-retry/route.ts
 //
 // Returns failed-then-24h-elapsed items to the drop-off pool. Recommended
-// hourly (see documentation/features/marketplace/systems/cron-system.md). Thin route — see
+// hourly (see docs/features/marketplace/systems/cron-system.md). Thin route — see
 // src/services/marketplace/delivery/run-delivery-retry-sweep.ts.
 
 import { NextRequest, NextResponse } from "next/server";

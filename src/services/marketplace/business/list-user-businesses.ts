@@ -12,7 +12,7 @@ export async function listUserBusinesses(userId: string) {
     // type is included so the navbar dropdown can route each entry to the
     // correct dashboard — a School Vendor row must link to
     // vendor-dashboard/[id], never business/[id] (see
-    // documentation/features/marketplace/decisions/vendor-independent-architecture.md).
+    // docs/features/marketplace/decisions/vendor-independent-architecture.md).
     select: { id: true, name: true, industry: true, secure_url: true, approvalStatus: true, type: true },
     orderBy: { createdAt: "desc" },
   });

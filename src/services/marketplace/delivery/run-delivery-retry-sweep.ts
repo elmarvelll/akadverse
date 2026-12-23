@@ -2,7 +2,7 @@
 //
 // Runs from the delivery-retry cron (recommended hourly — not on the same
 // 5h/24h cadence as the other crons, since it's gating a customer-facing
-// SLA more directly — see documentation/features/marketplace/systems/cron-system.md).
+// SLA more directly — see docs/features/marketplace/systems/cron-system.md).
 // Returns items whose first delivery attempt failed and whose 24-hour
 // retryDeliveryAt has passed back to the drop-off pool. Called by
 // src/app/api/cron/delivery-retry/route.ts.

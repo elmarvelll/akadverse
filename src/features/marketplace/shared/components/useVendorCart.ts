@@ -3,7 +3,7 @@
 // The one place that talks to /api/marketplace/vendor-cart — the Vendor
 // cart counterpart of useCart.ts. Kept as its own hook (not a parameter on
 // useCart) since the two carts are deliberately separate experiences (see
-// documentation/features/marketplace/decisions/vendor-extends-business.md), even though both
+// docs/features/marketplace/decisions/vendor-extends-business.md), even though both
 // read from the same underlying CartItem table.
 
 "use client";

@@ -7,7 +7,7 @@
 // existing Business onboarding form's bank-details component
 // (../../business/_components/BankDetailsFields.tsx) since bank
 // verification is identical for both — see
-// documentation/features/marketplace/decisions/vendor-extends-business.md.
+// docs/features/marketplace/decisions/vendor-extends-business.md.
 
 "use client";
 

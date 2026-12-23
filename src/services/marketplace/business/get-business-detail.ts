@@ -17,7 +17,7 @@ async function loadOwnedBusinessWithStats(id: string, userId: string) {
     // type: "BUSINESS" — a School Vendor row must never be reachable
     // through the Business dashboard/API, even by a determined owner
     // typing the URL directly (not just hidden from the navbar link) —
-    // see documentation/features/marketplace/decisions/vendor-independent-architecture.md.
+    // see docs/features/marketplace/decisions/vendor-independent-architecture.md.
     // Not-found (not forbidden) matches this file's own existing
     // buyer-visibility convention elsewhere in the codebase.
     where: { id, userId, type: "BUSINESS" },
@@ -68,7 +68,7 @@ export async function getBusinessDetail(businessId: string, userId: string) {
     id: business.id,
     name: business.name,
     // "BUSINESS" | "SCHOOL_VENDOR" — see
-    // documentation/features/marketplace/decisions/vendor-extends-business.md. Lets any
+    // docs/features/marketplace/decisions/vendor-extends-business.md. Lets any
     // dashboard page (Products tab, etc) branch on vendor-ness without a
     // separate fetch.
     type: business.type,

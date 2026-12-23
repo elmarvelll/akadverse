@@ -5,7 +5,7 @@
 // issued) and is waiting for the coordinator to key it in. Modeled on
 // ../deliveries/page.tsx's loadState/forbidden/error pattern. Chrome
 // (navbar + admin tab menu) comes from ../layout.tsx. See
-// documentation/features/marketplace/systems/delivery-coordinator-system.md.
+// docs/features/marketplace/systems/delivery-coordinator-system.md.
 
 "use client";
 

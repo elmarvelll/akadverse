@@ -2,11 +2,11 @@
 //
 // Admin deliverer-application approval queue. Nested under
 //  (not /admindashboard, which has no Marketplace
-// tooling yet — see documentation/features/marketplace/decisions/delivery-coordinator-is-admin.md)
+// tooling yet — see docs/features/marketplace/decisions/delivery-coordinator-is-admin.md)
 // so it lives alongside the rest of the Marketplace UI; every API call
 // here is still gated server-side by src/lib/admin.ts#requireAdmin
 // regardless of how this URL is reached. Chrome (navbar + admin tab menu)
-// comes from ../layout.tsx. See documentation/features/marketplace/systems/deliverer-system.md.
+// comes from ../layout.tsx. See docs/features/marketplace/systems/deliverer-system.md.
 
 "use client";
 
@@ -43,7 +43,7 @@ export default function AdminDeliverersPage() {
 
   // Resolves the ranked, comma-separated slot ids stored on
   // Deliverer.preferredAvailability into "1st: X · 2nd: Y" — see
-  // documentation/features/marketplace/decisions/vendor-independent-architecture.md for why
+  // docs/features/marketplace/decisions/vendor-independent-architecture.md for why
   // the field is ranked, not an unordered set.
   const formatPreferences = (raw: string | null) => {
     if (!raw) return null;

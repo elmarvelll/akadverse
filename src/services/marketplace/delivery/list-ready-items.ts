@@ -21,7 +21,7 @@ export async function listReadyItems() {
       // assignment view, the deliverer) can see where to collect a School
       // Vendor item — the vendor's own address, since there is no central
       // drop-off for vendor pickups (see
-      // documentation/features/marketplace/decisions/vendor-independent-architecture.md).
+      // docs/features/marketplace/decisions/vendor-independent-architecture.md).
       // Meaningless/unused for a Business item, which still collects from
       // the central point (MarketplaceSettings.dropoffLocation).
       product: { select: { name: true, businessId: true, business: { select: { name: true, type: true, location: true } } } },

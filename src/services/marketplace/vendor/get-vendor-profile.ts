@@ -5,7 +5,7 @@
 // get-vendor-storefront.ts (public, no auth, only approved/non-sensitive
 // fields) and from Business's own get-business-detail.ts (Business-owned
 // fields like deliveryDays/industry that a vendor profile doesn't use) —
-// see documentation/features/marketplace/decisions/vendor-independent-architecture.md.
+// see docs/features/marketplace/decisions/vendor-independent-architecture.md.
 // Called by src/app/api/marketplace/vendor/[id]/profile/route.controller.ts.
 
 import { prisma } from "@/lib/database/prisma";

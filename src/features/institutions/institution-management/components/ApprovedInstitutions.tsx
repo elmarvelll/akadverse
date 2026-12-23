@@ -1,5 +1,5 @@
-import { INSTITUTIONS_PAGE_SIZE } from "../api";
 import type { InstitutionListing, ManagedInstitution } from "../types";
+import { InstitutionPager } from "./InstitutionPager";
 import { cardClass, primaryButtonClass, secondaryButtonClass } from "./styles";
 
 type Props = {
@@ -12,11 +12,14 @@ type Props = {
 };
 
 export function ApprovedInstitutions({ listing, page, busy, onPageChange, onEdit, onStatusChange }: Props) {
-  const pages = Math.max(1, Math.ceil(listing.filteredTotal / INSTITUTIONS_PAGE_SIZE));
   return (
     <div className="space-y-5">
-      {!listing.institutions.length && <p className={`${cardClass} text-sm text-gray-500`}>No institutions match your search.</p>}
-      <div className="grid gap-4 xl:grid-cols-2">
+      {!listing.institutions.length && (
+        <p className={`${cardClass} text-sm text-gray-500`}>
+          {listing.stats.total === 0 ? "No institutions approved yet. Open Discover institutions to add one." : "No institutions match your search."}
+        </p>
+      )}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {listing.institutions.map(institution => (
           <article key={institution.id} className={`${cardClass} flex flex-col gap-4`}>
             <div className="flex items-start justify-between gap-3">
@@ -43,13 +46,7 @@ export function ApprovedInstitutions({ listing, page, busy, onPageChange, onEdit
           </article>
         ))}
       </div>
-      <nav aria-label="Institution pages" className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-gray-500">{listing.filteredTotal} institutions · Page {page} of {Math.max(page, pages)}</p>
-        <div className="flex gap-2">
-          <button type="button" className={secondaryButtonClass} disabled={busy || page <= 1} onClick={() => onPageChange(page - 1)}>Previous</button>
-          <button type="button" className={secondaryButtonClass} disabled={busy || page >= pages} onClick={() => onPageChange(page + 1)}>Next</button>
-        </div>
-      </nav>
+      <InstitutionPager total={listing.filteredTotal} page={page} pageSize={listing.pageSize} busy={busy} label="Approved institution pages" onPageChange={onPageChange} />
     </div>
   );
 }

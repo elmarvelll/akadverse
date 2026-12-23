@@ -3,7 +3,7 @@
 // A vendor's self-service "temporarily unavailable" toggle — deliberately
 // separate from admin-only approvalStatus=SUSPENDED/blocked (see
 // prisma/schema.prisma's comment on Business.paused and
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md).
+// docs/features/marketplace/decisions/vendor-independent-architecture.md).
 // Owner+type-scoped via requireOwnedVendor. Called by
 // src/app/api/marketplace/vendor/[id]/pause/route.controller.ts.
 

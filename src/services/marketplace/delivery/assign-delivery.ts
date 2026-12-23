@@ -7,7 +7,7 @@
 // coordinator->deliverer pickup OTP the deliverer will later enter via
 // confirm-pickup.ts. Called by
 // src/app/api/marketplace/admin/deliveries/route.controller.ts. See
-// documentation/features/marketplace/systems/delivery-coordinator-system.md.
+// docs/features/marketplace/systems/delivery-coordinator-system.md.
 //
 // School Vendor items are different: there is no pickup code and no online
 // pickup step (the deliverer collects at the vendor, often without a
@@ -130,7 +130,7 @@ export async function assignDelivery(delivererId: string | undefined, orderItemI
       // handoff (from an earlier assignDelivery call, possibly to a
       // different deliverer) that pickup OTP must die here — an old
       // deliverer's code must never remain valid once the business's
-      // parcel has been reassigned. See documentation/features/marketplace/security/otp-security.md.
+      // parcel has been reassigned. See docs/features/marketplace/security/otp-security.md.
       // A School Vendor can be collected from by several deliverers in the same
       // slot, each with their own code: there, another deliverer's code dies
       // only once they hold nothing left to collect from this vendor (the

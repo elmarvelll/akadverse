@@ -4,7 +4,7 @@ import type { Prisma } from "@/generated/prisma-elearning";
 import { workspaceEnabled } from "@/services/e-learning/revision-questions/eligibility";
 export async function signalRevisionContext(tx: Prisma.TransactionClient, studentId: string) {
   if (!workspaceEnabled()) return;
-  await tx.revisionLearningContext.upsert({ where: { studentId }, create: { studentId }, update: { dirty: true, version: { increment: 1 }, nextAttemptAt: new Date() } });
+  await tx.revisionLearningContext.upsert({ where: { studentId }, create: { studentId, nextAttemptAt: new Date() }, update: { dirty: true, version: { increment: 1 }, nextAttemptAt: new Date() } });
 }
 export async function preparedRevisionContext(studentId: string) {
   if (!workspaceEnabled()) return null;

@@ -4,8 +4,8 @@
 // items in the same order can be delivered/failed/still-processing
 // independently. Called by
 // src/app/api/marketplace/orders/route.controller.ts. See
-// documentation/features/marketplace/data/order-data-flow.md and
-// documentation/features/marketplace/systems/order-history-system.md.
+// docs/features/marketplace/data/order-data-flow.md and
+// docs/features/marketplace/systems/order-history-system.md.
 
 import { prisma } from "@/lib/database/prisma";
 import { formatEstimatedDelivery } from "@/services/marketplace/delivery/estimated-delivery.service";
@@ -96,7 +96,7 @@ export async function listBuyerOrders(userId: string) {
         price: item.price,
         deliveryStatus: item.deliveryStatus,
         // Only ever surfaced while the item is out for delivery — see
-        // documentation/features/marketplace/security/otp-security.md.
+        // docs/features/marketplace/security/otp-security.md.
         deliveryOtp: item.deliveryStatus === "OUT_FOR_DELIVERY" ? item.deliveryOtp : null,
         rejectedAt: item.rejectedAt?.toISOString() ?? null,
         rejectionReason: item.rejectionReason,

@@ -49,7 +49,7 @@ export async function getPublicProductDetail(productId: string) {
   // Business's "estimated delivery" (delivery-day based, multi-day lead
   // time) has no meaning for a School Vendor — vendors deliver same-day
   // through one of the fixed VendorDeliverySlot windows, picked at
-  // checkout (see documentation/features/marketplace/decisions/vendor-extends-business.md).
+  // checkout (see docs/features/marketplace/decisions/vendor-extends-business.md).
   // Skip that calculation entirely for a vendor product rather than
   // calling a Business-only function against data (BusinessDeliveryDay)
   // a vendor never has.

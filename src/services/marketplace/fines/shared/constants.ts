@@ -4,6 +4,6 @@
 // placeholder flat amount (₦2,000) kept as a named constant specifically
 // so it's a one-line change once a real amount is decided, same
 // convention as SERVICE_FEE_RATE. See
-// documentation/features/marketplace/decisions/flat-zero-service-fee.md for the precedent.
+// docs/features/marketplace/decisions/flat-zero-service-fee.md for the precedent.
 
 export const LATE_DELIVERY_FINE_AMOUNT = 2000;

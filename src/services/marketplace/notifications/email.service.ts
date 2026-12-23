@@ -2,7 +2,7 @@
 //
 // Transactional email for the Marketplace, via Resend. Every Marketplace
 // notification email (new order, ready-for-pickup, delivery OTP, payout,
-// etc — see documentation/features/marketplace/systems/email-system.md) goes through
+// etc — see docs/features/marketplace/systems/email-system.md) goes through
 // sendEmail() below rather than calling the Resend SDK directly, so there's
 // one place that knows how to fail safely (a broken email send must never
 // take down the order/delivery/payout action it was triggered by) and one

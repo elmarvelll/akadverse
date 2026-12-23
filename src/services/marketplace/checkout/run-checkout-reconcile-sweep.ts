@@ -8,7 +8,7 @@
 //
 // Runs from /api/cron/checkout-reconcile and, opportunistically, in after()
 // following checkout requests — vercel.json can't hold more frequent crons on
-// the current plan (see documentation/AKADVERSE_IMPLEMENTATION_CHANGELOG.md, section I).
+// the current plan (see docs/features/marketplace/systems/payment-lifecycle.md).
 // Bounded per run (`limit`), each reference reconciled independently so one
 // provider error never blocks the rest. Safe to run concurrently: every state
 // change underneath is a conditional update.

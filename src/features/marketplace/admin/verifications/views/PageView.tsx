@@ -3,7 +3,7 @@
 // Businesses awaiting verification — reuses
 // src/services/marketplace/admin/list-businesses-for-admin.ts with
 // filter=pending_verification, and the same verify action the Businesses
-// tab uses. See documentation/features/marketplace/systems/admin-system.md.
+// tab uses. See docs/features/marketplace/systems/admin-system.md.
 
 "use client";
 

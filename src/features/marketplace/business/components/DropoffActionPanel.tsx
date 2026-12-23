@@ -6,7 +6,7 @@
 // open — so the next step can't be missed.
 //
 // It adds no new state or transition: the stage and action come from the
-// existing seller drop-off flow (documentation/features/marketplace/systems/central-dropoff-system.md):
+// existing seller drop-off flow (docs/features/marketplace/systems/central-dropoff-system.md):
 //   READY_FOR_PICKUP, no code yet   -> "Get drop-off code" (issues the OTP)
 //   READY_FOR_PICKUP, code issued   -> show the code to the Delivery
 //                                      Coordinator; re-issue if it expired

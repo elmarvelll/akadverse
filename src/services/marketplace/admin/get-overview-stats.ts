@@ -14,7 +14,7 @@ export async function getOverviewStats() {
     businessCount,
     // No Skill-ownership concept exists in the schema/UI yet (the "Skills
     // marketplace" is still mock data — see
-    // documentation/features/marketplace/systems/skills-marketplace-mock.md) — shown as
+    // docs/features/marketplace/systems/skills-marketplace-mock.md) — shown as
     // "Coming Soon" rather than a fabricated number, per spec.
     skillOwnersComingSoon: true,
   };

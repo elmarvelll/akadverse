@@ -1155,7 +1155,7 @@ model VendorDeliveryBooking {
 
 // One row per Paystack checkout reference — the internal "payment attempt"
 // that sits in front of the Order rows a checkout creates (see
-// docs/AKADVERSE_IMPLEMENTATION_CHANGELOG.md, section E). Orders created at
+// docs/features/marketplace/systems/payment-lifecycle.md). Orders created at
 // initialize stay `paymentStatus: "pending"` and are hidden from every
 // buyer/seller/admin order list until this row reaches PAID; the stock they
 // took at initialize is a *reservation* that expires at `expiresAt` and is
@@ -1234,8 +1234,8 @@ enum VendorBookingStatus {
 
 // Admin-configurable delivery window (spec: 5-6PM/6-7PM/7-8PM) — a real
 // row, not a hardcoded array, so admins can add/edit/retire slots and
-// reconfigure capacity without a code change. Seeded with the three
-// default windows (see prisma/seed-vendor-delivery-slots.ts); nothing in
+// reconfigure capacity without a code change. The three default windows
+// come from a migration (20260903185500_seed_vendor_delivery_slots); nothing in
 // application code should ever hardcode "3 slots" or MAX_DELIVERERS.
 model VendorDeliverySlot {
   id                      String                            @id @default(uuid())

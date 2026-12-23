@@ -2,7 +2,7 @@
 //
 // Step 1 of the Seller -> Delivery Coordinator handoff (the first of the
 // three chain-of-custody handoffs — see
-// documentation/features/marketplace/systems/delivery-coordinator-system.md). The seller
+// docs/features/marketplace/systems/delivery-coordinator-system.md). The seller
 // arrives at the central drop-off point with a READY_FOR_PICKUP order and
 // requests the handoff; this issues a one-time OTP that only the seller
 // sees. The seller reads/shows that code to the coordinator, who enters it

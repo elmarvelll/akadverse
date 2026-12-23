@@ -5,7 +5,7 @@
 // src/services/marketplace/business/get-featured-businesses.ts, kept as its
 // own function (not a parameterized shared one) since the two experiences
 // are deliberately separate — see
-// documentation/features/marketplace/decisions/vendor-extends-business.md. Called by
+// docs/features/marketplace/decisions/vendor-extends-business.md. Called by
 // src/app/api/marketplace/vendor/featured/route.controller.ts.
 
 import { prisma } from "@/lib/database/prisma";

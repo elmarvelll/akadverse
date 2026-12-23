@@ -8,7 +8,7 @@
 // side — pick one, assign; or "Assign as planned", which sends each selected
 // order to the deliverer the Delivery Roster planned for it (through the same
 // assign-delivery.ts). Chrome (navbar + admin tab menu) comes from
-// ../layout.tsx. See documentation/features/marketplace/systems/delivery-coordinator-system.md.
+// ../layout.tsx. See docs/features/marketplace/systems/delivery-coordinator-system.md.
 
 "use client";
 

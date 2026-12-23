@@ -28,7 +28,7 @@ export default function AdminOverviewPage() {
             <div
               key={domain.id}
               onClick={() => router.push(domain.href)}
-              className="relative overflow-hidden p-6 min-h-[170px] rounded-[20px] bg-white shadow-[0_2px_8px_rgba(16,24,40,0.07)] hover:shadow-[0_6px_14px_rgba(16,24,40,0.10)] transition-all cursor-pointer group"
+              className="relative overflow-hidden p-6 min-h-[170px] rounded-xl bg-white shadow-[0_2px_8px_rgba(16,24,40,0.07)] hover:shadow-[0_6px_14px_rgba(16,24,40,0.10)] transition-all cursor-pointer group"
             >
               <div className={`w-12 h-12 ${domain.bgColor} rounded-xl flex items-center justify-center mb-4`}>
                 <Icon size={24} className={domain.color} />

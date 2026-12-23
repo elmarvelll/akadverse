@@ -2,7 +2,7 @@
 //
 // A vendor's own "Set Product Deliveries Per Time Range" configuration —
 // see VendorTimeframeCapacity's schema comment and
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md for why
+// docs/features/marketplace/decisions/vendor-independent-architecture.md for why
 // this is completely independent of VendorDeliverySlot.delivererCapacity
 // (admin's deliverer-roster capacity). Owner-scoped via
 // requireOwnedBusiness, same pattern as

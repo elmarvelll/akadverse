@@ -3,7 +3,7 @@
 // The E-Learning system's own Prisma schema, backed by its own Postgres
 // database (ELEARNING_DATABASE_URL) — deliberately separate from
 // prisma/schema.prisma (the AkadVerse Core/Marketplace database). See
-// documentation/features/e-learning/ for the architecture write-up.
+// docs/features/e-learning/ for the architecture write-up.
 //
 // Generated with a custom `output` (below) so this produces its own
 // Prisma Client, distinct from `@prisma/client` (the Marketplace one) —
@@ -961,7 +961,7 @@ enum StudentRegistrationStatus {
 // A student's registration for one specific CourseOffering — preserves
 // history (offering → curriculum → session + semester) per spec §36/§37.
 // Runs alongside the legacy CourseRegistration until the workflow is moved
-// over (see documentation/features/e-learning/todo/roadmap.md).
+// over (see docs/features/e-learning/todo/roadmap.md).
 model StudentCourseRegistration {
   // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
   institutionId String?
@@ -1140,7 +1140,7 @@ enum CourseMaterialType {
 }
 
 // Where a material stands with the AI microservice that chunks/embeds it for Stewart
-// (documentation/features/e-learning/systems/ai-ingestion-contract.md). Null on CourseMaterial = never sent
+// (docs/features/e-learning/systems/ai-ingestion-contract.md). Null on CourseMaterial = never sent
 // (service not configured yet, or uploaded before ingestion existed).
 enum AiIngestStatus {
   PENDING

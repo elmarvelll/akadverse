@@ -11,4 +11,4 @@ Completed 2026-12-20 in the development/test academic database `yjtblojsawyrvulb
 - [ ] Complete wider academic provisioning (sessions, semesters, courses and any other applicable records) with an explicit reviewed mapping. Catalog ownership alone does not make the workspace ready.
 - [ ] Verify full Faculty/HOD signup workflows as part of completing institutional provisioning; no accounts were created by this operation.
 
-[Record-by-record ownership receipt](../documentation/changes/academic-catalog-ownership-2026-12-20.json).
+The record-by-record ownership receipt was removed in the Dec 2026 docs clean-up; it is in Git history under `documentation/changes/academic-catalog-ownership-2026-12-20.json`.

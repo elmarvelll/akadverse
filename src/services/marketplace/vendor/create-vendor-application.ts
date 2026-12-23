@@ -1,7 +1,7 @@
 // src/services/marketplace/vendor/create-vendor-application.ts
 //
 // Creates a School Vendor application — a Business row with
-// type = SCHOOL_VENDOR (see documentation/features/marketplace/decisions/vendor-extends-business.md).
+// type = SCHOOL_VENDOR (see docs/features/marketplace/decisions/vendor-extends-business.md).
 // Mirrors src/services/marketplace/business/create-business.ts closely: same
 // PENDING_APPROVAL start state, same admin-notification pattern. The one
 // deliberate difference is bank verification — the account holder name is

@@ -3,7 +3,7 @@
 // Shared shapes for the business dashboard's Orders tab
 // (src/features/marketplace/business/[id]/orders/views/PageView.tsx) and
 // GET /api/marketplace/businesses/[id]/orders — see
-// documentation/features/marketplace/systems/seller-order-system.md.
+// docs/features/marketplace/systems/seller-order-system.md.
 
 import type { SellerOrderSection } from "@/services/marketplace/order/seller-order-sections.service";
 

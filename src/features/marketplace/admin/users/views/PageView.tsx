@@ -3,7 +3,7 @@
 // Admin Users tab: search, view, and grant/revoke admin access. `isAdmin`
 // is independent of `role` — a student, faculty, HOD, or DAPU
 // account can independently also be an admin (see
-// documentation/features/admin/decisions/admin-flag-replaces-role-check.md). The change
+// docs/features/admin/decisions/admin-flag-replaces-role-check.md). The change
 // itself is entirely server-side (services/marketplace/admin/{promote-user-to-admin,revoke-admin}.ts)
 // — this page only ever sends a target user id, never a role/flag value.
 

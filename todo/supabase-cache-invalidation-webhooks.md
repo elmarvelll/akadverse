@@ -13,4 +13,4 @@ The application endpoint exists. External Supabase/deployment configuration is s
 
 In-app administrator approval/update already invalidates after commit. There is no fallback server TTL; a missed webhook requires retry or authenticated POST `/api/admin/signup-cache` from the application origin. Server invalidation does not push-clear a browser's 30-minute memory cache.
 
-[Full setup instructions](../documentation/architecture/signup-caching.md#direct-database-changes-deployment-setup).
+[Full setup instructions](../docs/features/institutions.md#sign-up-caching).

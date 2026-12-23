@@ -54,7 +54,7 @@ export async function listVendorOrders(businessId: string) {
     // scheduled delivery date), sorted in the database; id is the
     // deterministic tie-break for identical timestamps. Supersedes the
     // earlier oldest-first rule — see
-    // documentation/AKADVERSE_IMPLEMENTATION_CHANGELOG.md, section E.
+    // docs/features/marketplace/systems/payment-lifecycle.md.
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
 

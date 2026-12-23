@@ -3,7 +3,7 @@
 // Creates the real, payment-pending vendor Orders (+ their OrderItems) and
 // the one VendorDeliveryBooking that covers them — sibling to, and
 // deliberately never modifying, src/services/marketplace/checkout/create-orders-for-checkout.ts
-// (see documentation/features/marketplace/decisions/vendor-extends-business.md). Called by
+// (see docs/features/marketplace/decisions/vendor-extends-business.md). Called by
 // src/app/api/marketplace/vendor-checkout/initialize/route.controller.ts.
 //
 // Concurrency: runs at Postgres SERIALIZABLE isolation, not just wrapped in
@@ -24,7 +24,7 @@
 // VendorDeliverySlot.delivererCapacity — that's the admin-configured
 // deliverer-roster system (DelivererRosterAssignment), a completely
 // separate concern that must never gate a customer's booking. See
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md.
+// docs/features/marketplace/decisions/vendor-independent-architecture.md.
 //
 // Delivery roster limit: separately, the Vendor Market delivery roster
 // (services/marketplace/delivery-roster/) may cap how many DELIVERIES (one
@@ -113,7 +113,7 @@ export async function createVendorOrdersForCheckout(userId: string, params: { sl
         // customer bookings. Each vendor's OWN order-fulfillment capacity
         // for this slot (VendorTimeframeCapacity) is checked per-business
         // below, once we know which vendors are actually in this cart —
-        // see documentation/features/marketplace/decisions/vendor-independent-architecture.md.
+        // see docs/features/marketplace/decisions/vendor-independent-architecture.md.
 
         // Re-verify stock AND price for every line inside the transaction
         // — never trust the cart snapshot's price at booking time (spec:
@@ -125,7 +125,7 @@ export async function createVendorOrdersForCheckout(userId: string, params: { sl
         // connection is unavailable to every other concurrent request
         // (this was the dominant cost behind slow vendor-checkout calls
         // and the pool contention they caused elsewhere — see
-        // documentation/features/marketplace/decisions/notification-poll-connection-safety.md).
+        // docs/features/marketplace/decisions/notification-poll-connection-safety.md).
         // Decrements remain one `update` per item (each decrements a
         // different amount, and this is the actual write/lock point
         // Serializable isolation needs to see individually) — identical

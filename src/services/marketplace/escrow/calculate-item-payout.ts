@@ -4,7 +4,7 @@
 // minus the platform's service fee. Deliberately takes the already-loaded
 // price/quantity rather than re-fetching the product, so a caller can
 // never accidentally pass in a live (non-historical) price — see
-// documentation/features/marketplace/data/price-snapshots.md. Called by
+// docs/features/marketplace/data/price-snapshots.md. Called by
 // src/services/marketplace/payout/process-item-payout.ts.
 
 import { SERVICE_FEE_RATE } from "@/services/marketplace/checkout/shared/service-fee";

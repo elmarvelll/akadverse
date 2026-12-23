@@ -3,7 +3,7 @@
 // The admin-only equivalent of a normal nav menu — every tab here is
 // server-side gated by requireAdmin() on its own API calls regardless of
 // how the URL is reached; this menu is navigation only, never the
-// security boundary. See documentation/features/marketplace/systems/admin-system.md.
+// security boundary. See docs/features/marketplace/systems/admin-system.md.
 
 "use client";
 

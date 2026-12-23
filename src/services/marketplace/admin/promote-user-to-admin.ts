@@ -3,7 +3,7 @@
 // Grants an existing user admin access by setting `User.isAdmin = true` —
 // independent of their `role` (a student, faculty, HOD, or DAPU
 // account can independently also be an admin; see
-// documentation/features/admin/decisions/admin-flag-replaces-role-check.md). The requesting
+// docs/features/admin/decisions/admin-flag-replaces-role-check.md). The requesting
 // admin's identity comes from the server session (services/marketplace/admin/shared,
 // via requireAdmin() in the controller) — the target user id is the only
 // thing the client controls, and it's validated to actually exist before

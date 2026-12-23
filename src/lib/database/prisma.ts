@@ -69,7 +69,7 @@ export const prisma =
     // src/app/api/marketplace/notifications/stream/route.ts's poll) to
     // see how much of any slow request was pool contention versus the
     // query itself. Safe to remove once pool sizing is confirmed correct
-    // — see documentation/features/marketplace/decisions/notification-poll-connection-safety.md.
+    // — see docs/features/marketplace/decisions/notification-poll-connection-safety.md.
     process.env.DB_TIMING_DEBUG === "1" ? { log: [{ emit: "event", level: "query" }] } : undefined
   );
 

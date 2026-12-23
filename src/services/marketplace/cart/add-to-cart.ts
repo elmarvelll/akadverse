@@ -34,7 +34,7 @@ export async function addToCart(userId: string, input: AddToCartInput): Promise<
   if (!product || product.business.approvalStatus !== "APPROVED" || product.business.blocked) throw notFound("Product not found.");
   // A School Vendor's products go through the separate Vendor cart/checkout
   // (slot booking, shared delivery fee, flat service fee — see
-  // documentation/features/marketplace/decisions/vendor-extends-business.md), never this
+  // docs/features/marketplace/decisions/vendor-extends-business.md), never this
   // Business cart, even if a client somehow has the product id.
   if (product.business.type !== "BUSINESS") {
     throw badRequest("This item is only available through the Vendor cart.");

@@ -1,17 +1,26 @@
 import { useState } from "react";
 import { Dropdown } from "@/components/dropdown";
-import type { DiscoveredInstitution } from "../types";
+import type { DirectoryPage, DiscoveredInstitution } from "../types";
+import { InstitutionPager } from "./InstitutionPager";
 import { cardClass, primaryButtonClass } from "./styles";
 
-type Props = { results: DiscoveredInstitution[]; query: string; busy: boolean; onApprove: (institution: DiscoveredInstitution, domain: string) => void };
+type Props = {
+  directory: DirectoryPage;
+  query: string;
+  page: number;
+  busy: boolean;
+  onPageChange: (page: number) => void;
+  onApprove: (institution: DiscoveredInstitution, domain: string) => void;
+};
 
-export function InstitutionDiscovery({ results, query, busy, onApprove }: Props) {
+export function InstitutionDiscovery({ directory, query, page, busy, onPageChange, onApprove }: Props) {
+  const results = directory.results;
   const [domains, setDomains] = useState<Record<string, string>>({});
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-500">Directory inclusion does not establish accreditation. Approval enables account registration; academic onboarding is a separate step.</p>
-      {!results.length && <p className={`${cardClass} text-sm text-gray-500`}>{query.trim().length < 2 ? "Enter at least two characters to discover institutions." : "No matching institutions found."}</p>}
-      <div className="grid gap-4 xl:grid-cols-2">
+      {!results.length && <p className={`${cardClass} text-sm text-gray-500`}>{query.trim() ? "No matching institutions found." : "The university directory is empty."}</p>}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {results.map(institution => {
           const domain = domains[institution.key] ?? institution.domains[0] ?? "";
           return (
@@ -29,6 +38,7 @@ export function InstitutionDiscovery({ results, query, busy, onApprove }: Props)
           );
         })}
       </div>
+      <InstitutionPager total={directory.total} page={page} pageSize={directory.pageSize} busy={busy} label="Directory pages" onPageChange={onPageChange} />
     </div>
   );
 }

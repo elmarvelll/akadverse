@@ -17,10 +17,8 @@ export function useInstitutionManagement() {
   const [mutationError, setMutationError] = useState("");
   const [notice, setNotice] = useState("");
   const key = JSON.stringify([view, query.trim(), page, revision]);
-  const canFetch = view === "approved" || query.trim().length >= 2;
 
   useEffect(() => {
-    if (!canFetch) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
@@ -33,7 +31,7 @@ export function useInstitutionManagement() {
       }
     }, 350);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [canFetch, key, page, query, view]);
+  }, [key, page, query, view]);
 
   function clearMessages() { setMutationError(""); setNotice(""); }
   function changeView(next: InstitutionView) {
@@ -61,10 +59,10 @@ export function useInstitutionManagement() {
   const current = response?.key === key ? response : null;
   return {
     view, query, page, stats, busy, notice, mutationError,
-    loading: canFetch && !current,
-    requestError: canFetch ? current?.error : undefined,
+    loading: !current,
+    requestError: current?.error,
     listing: current?.data?.view === "approved" ? current.data.listing : null,
-    results: canFetch && current?.data?.view === "discover" ? current.data.results : [],
+    directory: current?.data?.view === "discover" ? current.data.directory : null,
     changeView, search, setPage, refresh, mutate, clearMessages,
   };
 }

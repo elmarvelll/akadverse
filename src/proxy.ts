@@ -33,7 +33,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
-import { dashboardForRole, academicRoleForPath, workspaceRoleForPath, isAdminWorkspacePath, isAdminApiPath } from "@/config/dashboard.config";
+import { dashboardForRole, academicRoleForPath, workspaceRoleForPath, isAdminWorkspacePath, isAdminApiPath, isPlatformOnlyAdmin, isMemberWorkspacePage, ADMIN_DASHBOARD_PATH } from "@/config/dashboard.config";
 
 // Page routes that must stay reachable without being signed in.
 const PUBLIC_PAGE_PATHS = ["/login", "/signup", "/forgot-password"];
@@ -100,6 +100,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       }
       return NextResponse.next();
     }
+  }
+
+  // A platform-only admin has no student/staff workspace: "/" and every workspace page go to the admin area instead.
+  if (token && homePath && isPlatformOnlyAdmin(token) && (pathname === "/" || isMemberWorkspacePage(pathname))) {
+    return NextResponse.redirect(new URL(ADMIN_DASHBOARD_PATH, request.url));
   }
 
   // Signed in and hitting "/": dispatch to the role's dashboard instead of

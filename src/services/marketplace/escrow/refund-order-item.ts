@@ -43,7 +43,7 @@ export async function refundOrderItem(
 
   // In the absence of a real refund-processor integration (Paystack
   // refunds require a separate, not-yet-scoped API call — see
-  // documentation/features/marketplace/todo/phase-05-escrow-and-payments.md), a refund is
+  // docs/features/marketplace/todo/phase-05-escrow-and-payments.md), a refund is
   // treated as completed immediately once initiated. This keeps the state
   // machine honest about *what's implemented* (REFUND_PENDING exists as a
   // real, reachable state) while not blocking the item on an integration

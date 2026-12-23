@@ -1,13 +1,13 @@
 // src/app/_components/MarketplaceFooter.tsx
 //
 // Footer link cycles through the deliverer application lifecycle — see
-// src/services/marketplace/deliverer/deliverer.service.ts and documentation/features/marketplace/systems/deliverer-system.md:
+// src/services/marketplace/deliverer/deliverer.service.ts and docs/features/marketplace/systems/deliverer-system.md:
 //   not applied  -> "Become a Deliverer"      -> /deliverer/apply
 //   pending      -> "Deliverer Application Pending" (no link)
 //   approved     -> "Delivery Dashboard"       -> /deliverer
 //   rejected     -> "Become a Deliverer" again (a rejected applicant isn't
 //                    permanently blocked from reapplying — see
-//                    documentation/features/marketplace/decisions/rejected-deliverer-can-reapply.md)
+//                    docs/features/marketplace/decisions/rejected-deliverer-can-reapply.md)
 //   suspended    -> "Deliverer Access Suspended" (no link)
 
 "use client";

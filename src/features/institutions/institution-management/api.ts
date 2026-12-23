@@ -1,8 +1,6 @@
 import { isAxiosError } from "axios";
 import api from "@/lib/http/axios";
-import type { DiscoveredInstitution, InstitutionListing, InstitutionUpdate, InstitutionView, UpdatedInstitution } from "./types";
-
-export const INSTITUTIONS_PAGE_SIZE = 25;
+import type { DirectoryPage, InstitutionListing, InstitutionUpdate, InstitutionView, UpdatedInstitution } from "./types";
 
 export function institutionError(error: unknown) {
   return isAxiosError<{ error?: string }>(error)
@@ -13,8 +11,8 @@ export function institutionError(error: unknown) {
 export async function fetchInstitutions(view: InstitutionView, query: string, page: number, signal: AbortSignal) {
   const options = { params: { q: query.trim(), page }, signal, timeout: 12000 };
   if (view === "discover") {
-    const { data } = await api.get<{ results: DiscoveredInstitution[] }>("/admin/institutions/search", options);
-    return { view, results: data.results } as const;
+    const { data } = await api.get<DirectoryPage>("/admin/institutions/search", options);
+    return { view, directory: data } as const;
   }
   const { data } = await api.get<InstitutionListing>("/admin/institutions", options);
   return { view, listing: data } as const;

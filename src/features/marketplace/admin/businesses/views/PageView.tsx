@@ -5,7 +5,7 @@
 // — see src/services/marketplace/admin/block-business.ts. Approve/reject is
 // the gate a business must clear before it's visible anywhere in the
 // marketplace — see src/services/marketplace/admin/{approve,reject}-business.ts.
-// See documentation/features/marketplace/systems/admin-system.md.
+// See docs/features/marketplace/systems/admin-system.md.
 
 "use client";
 
@@ -27,7 +27,7 @@ interface BusinessRow {
   blocked: boolean;
   deliveryRestricted: boolean;
   createdAt: string;
-  // School Vendor fields — see documentation/features/marketplace/decisions/vendor-extends-business.md.
+  // School Vendor fields — see docs/features/marketplace/decisions/vendor-extends-business.md.
   type: "BUSINESS" | "SCHOOL_VENDOR";
   vendorCategory: string | null;
   paused: boolean;

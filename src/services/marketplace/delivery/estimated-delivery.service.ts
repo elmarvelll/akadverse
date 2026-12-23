@@ -3,11 +3,11 @@
 // The single reusable "estimated delivery" calculation — every screen that
 // needs to show a delivery date/window (product profile, checkout page,
 // per-order-item display) calls this, so the logic never drifts between
-// them. See documentation/features/marketplace/data/delivery-days.md and
+// them. See docs/features/marketplace/data/delivery-days.md and
 // docs/marketplace/data/delivery-windows.md.
 //
 // Terminology: always "estimated," never "expected" — see
-// documentation/features/marketplace/decisions/estimated-not-expected-delivery.md.
+// docs/features/marketplace/decisions/estimated-not-expected-delivery.md.
 
 import { DayOfWeek } from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";

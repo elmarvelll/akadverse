@@ -3,7 +3,7 @@
 // The order history system: every meaningful thing that happens to an
 // order (or one of its items) gets recorded here, so "who did this and
 // when" is always answerable — see
-// documentation/features/marketplace/systems/order-history-system.md. Every action that
+// docs/features/marketplace/systems/order-history-system.md. Every action that
 // changes order/item state calls this as part of the same write, ideally
 // the same $transaction, rather than best-effort after the fact.
 

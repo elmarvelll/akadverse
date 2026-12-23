@@ -6,7 +6,7 @@
 // VendorSidebar. Deliberately its own route tree, not nested under
 // business/[id] — Vendor is a structurally independent feature (spec §1,
 // §14; see
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md), not a
+// docs/features/marketplace/decisions/vendor-independent-architecture.md), not a
 // conditional inside the Business dashboard. The public storefront lives
 // separately at studashboard/marketplace/vendor/[id] and is untouched.
 

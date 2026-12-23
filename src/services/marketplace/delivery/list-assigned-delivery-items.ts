@@ -19,7 +19,7 @@ export async function listAssignedDeliveryItems(delivererId: string) {
       // type/location so a deliverer collecting a School Vendor item sees
       // the vendor's own address as the pickup point — there is no
       // central drop-off for vendor pickups (see
-      // documentation/features/marketplace/decisions/vendor-independent-architecture.md). A
+      // docs/features/marketplace/decisions/vendor-independent-architecture.md). A
       // Business item's pickup point is still the central location
       // (unrelated to this field, sourced from MarketplaceSettings
       // elsewhere in the deliverer dashboard).

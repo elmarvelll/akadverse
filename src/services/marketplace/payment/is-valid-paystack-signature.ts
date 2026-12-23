@@ -3,7 +3,7 @@
 // Paystack webhook signature verification (HMAC-SHA512, constant-time
 // compare). Called by
 // src/app/api/webhooks/paystack/route.controller.ts. See
-// documentation/features/marketplace/security/payment-security.md.
+// docs/features/marketplace/security/payment-security.md.
 
 import { createHmac, timingSafeEqual } from "crypto";
 import { getPaystackSecretKey } from "@/lib/payments/paystack.client";

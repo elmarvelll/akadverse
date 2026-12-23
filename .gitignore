@@ -63,26 +63,24 @@ Thumbs.db
 .vercel
 .env*
 
-# local backups written by dev/scripts/cleanup-test-accounts.ts (contain emails / password hashes)
+# local backups written by scripts/cleanup-test-accounts.ts (contain emails / password hashes)
 .cleanup-backups/
 
 # Local PostgreSQL data, portable tools and private release backups
 .local-development/
 
 # Environment templates contain only placeholders / local-only values and MUST be committed
-# (the `.env*` rules above would otherwise ignore them). See dev/tools/local/.env.example.
+# (the `.env*` rules above would otherwise ignore them). See scripts/local/.env.example.
 !.env.example
 
 # Private branch archives, local diagnostics, and reset inventories
 .local/
-.elearning-reset/
 
 # Browser profiles contain cookies, login databases, and downloaded vendor bundles.
 **/browser-profile/
 **/browser-profile-*/
 # Private curriculum/reset inventories and database backups
 .local/ccmas/
-.elearning-reset/
 
 # Generated runtime union; public migrations still use prisma/schema.prisma.
 /prisma/marketplace-runtime/schema.prisma

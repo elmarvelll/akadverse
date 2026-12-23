@@ -4,7 +4,7 @@
 // Businesses tab (no filter / pending_approval), and the Verifications tab
 // (filter=pending_verification — businesses with a currently PENDING
 // BusinessVerificationRequest, not just "verified: false" — see
-// documentation/features/marketplace/systems/admin-system.md for the distinction). Called by
+// docs/features/marketplace/systems/admin-system.md for the distinction). Called by
 // src/app/api/marketplace/admin/businesses/route.controller.ts.
 
 import type { Prisma } from "@prisma/client";
@@ -23,7 +23,7 @@ export interface AdminBusinessRow {
   deliveryRestricted: boolean;
   createdAt: string;
   // School Vendor fields — null/false for an ordinary Business row. See
-  // documentation/features/marketplace/decisions/vendor-extends-business.md.
+  // docs/features/marketplace/decisions/vendor-extends-business.md.
   type: string;
   vendorCategory: string | null;
   paused: boolean;

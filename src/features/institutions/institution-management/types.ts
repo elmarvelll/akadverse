@@ -18,9 +18,11 @@ export type ManagedInstitution = {
 export type InstitutionListing = {
   institutions: ManagedInstitution[];
   filteredTotal: number;
+  pageSize: number;
   stats: InstitutionStats;
 };
 export type DiscoveredInstitution = DirectoryInstitution & { alreadyApproved: boolean };
+export type DirectoryPage = { results: DiscoveredInstitution[]; total: number; pageSize: number };
 export type InstitutionUpdate =
   | { action: "details"; name: string; defaultDomain: string; website: string | null }
   | { action: "domain"; role: InstitutionRole; customDomain: string | null }

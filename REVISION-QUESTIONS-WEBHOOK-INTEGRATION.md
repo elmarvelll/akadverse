@@ -10,7 +10,7 @@ The AI service generates up to five revision questions and sends them to AkadVer
 
 The shared bank reduces repeated questions. Students share question content; they never share review history, due dates, or FSRS state.
 
-This work includes the previously absent teaching tracker, question bank, semantic deduplication, scheduler, background jobs, recovery operations, and student practice/review panel. The original audit is in [revision-questions-audit.md](documentation/features/e-learning/revision-questions-audit.md); it describes the starting state, not the completed implementation.
+This work includes the previously absent teaching tracker, question bank, semantic deduplication, scheduler, background jobs, recovery operations, and student practice/review panel. The original audit is in [revision-questions-audit.md](docs/features/e-learning/revision-questions-audit.md); it describes the starting state, not the completed implementation.
 
 ## 2. Passing a teaching stage
 
@@ -243,10 +243,9 @@ npm run test:revision:webhook
 npm run test:revision:webhook:db
 npm run typecheck
 npm run build
-node dev/scripts/verify-revision-panel.cjs
 ```
 
-Database tests require disposable loopback databases and pgvector. Set `TEST_DATABASE_URL` and `TEST_ELEARNING_DATABASE_URL` explicitly when using alternate local ports. Tests replace external providers with fixtures. The opt-in `REVISION_LIVE_PROVIDER_TEST=true npm run test:revision:live` uses a real provider credential from ignored `.env.local` and only synthetic content/local fixture rows; it can incur provider usage.
+Database tests require disposable loopback databases and pgvector. Set `TEST_DATABASE_URL` and `TEST_ELEARNING_DATABASE_URL` explicitly when using alternate local ports. Tests replace external providers with fixtures. The opt-in live-provider check (`test:revision:live`) and the browser panel script were removed with `dev/` in December 2026; they are in Git history.
 
 Verification completed locally on 16 November 2026:
 
@@ -273,10 +272,10 @@ Additional operational limits: the student request limiter is process-local; con
 
 The task reattached on 16 November 2026 is identical to the original. Its implementation and previously authorized Supabase migrations are reused. The administrator synchronous original-delivery replay route now explicitly declares the webhook's 300-second hosting duration budget, and a new real-database endpoint test verifies admin authorization, exact response reuse, no provider calls and no duplicate cards/provenance. No additional database migration was required or rerun.
 
-Fresh targeted revalidation: **59 revision tests passed**, **8 browser checks passed**, TypeScript and focused ESLint passed. Read-only checks confirmed all 12 revision tables, pgvector 0.8.2, both local flags enabled and all required local configuration present. The external service's published OpenAPI contract still matches. The detailed implementation map, current environment checklist, deployment dependencies and recovery boundaries are in [the deployment report](documentation/features/e-learning/revision-questions-deployment-report.md).
+Fresh targeted revalidation: **59 revision tests passed**, **8 browser checks passed**, TypeScript and focused ESLint passed. Read-only checks confirmed all 12 revision tables, pgvector 0.8.2, both local flags enabled and all required local configuration present. The external service's published OpenAPI contract still matches. The detailed implementation map, current environment checklist, deployment dependencies and recovery boundaries are in [the deployment report](docs/features/e-learning/revision-questions-deployment-report.md).
 
 Final re-audit verification: **387/387 full-suite tests passed**, production build passed, and the 2,631-artifact credential/tracing audit and browser-artifact guard passed. These supersede the earlier 386-test baseline above. No new remote migration, generation dispatch or deployment was performed during this re-audit.
 
 ## 14. Standalone Revisions workspace upgrade
 
-The separately requested standalone feature now lives at `/e-learning/student/revisions` with Course and Random modes, shared existing cards, saved answers/evaluations and sessions, publication/provenance checks and prepared learning evidence. Four additive tables and backend-only RLS across all 16 revision tables were applied to Supabase; no existing learning rows were reset. Local `REVISION_WORKSPACE_ENABLED=true` activation is complete. External generation/signing contracts are unchanged. See [the workspace implementation/release guide](documentation/features/e-learning/revisions-workspace.md). This later upgrade used focused tests only, as requested; the older full-suite counts above remain historical.
+The separately requested standalone feature now lives at `/e-learning/student/revisions` with Course and Random modes, shared existing cards, saved answers/evaluations and sessions, publication/provenance checks and prepared learning evidence. Four additive tables and backend-only RLS across all 16 revision tables were applied to Supabase; no existing learning rows were reset. Local `REVISION_WORKSPACE_ENABLED=true` activation is complete. External generation/signing contracts are unchanged. See [the workspace implementation/release guide](docs/features/e-learning/revisions-workspace.md). This later upgrade used focused tests only, as requested; the older full-suite counts above remain historical.

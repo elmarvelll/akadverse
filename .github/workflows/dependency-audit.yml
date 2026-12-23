@@ -1,0 +1,46 @@
+name: Dependency audit
+
+on:
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+      - .github/workflows/dependency-audit.yml
+  push:
+    branches:
+      - main
+      - staging
+    paths:
+      - package.json
+      - package-lock.json
+  schedule:
+    # Mondays 06:00 UTC, on the default branch.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: npm audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      # Fails the check: high or critical issues in dependencies that ship with the app.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      # Report only: everything, including dev tools.
+      - name: Audit all dependencies
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: npm audit --audit-level=high

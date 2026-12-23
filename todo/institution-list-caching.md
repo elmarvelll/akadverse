@@ -1,8 +1,8 @@
 # Institution signup server caching
 
-Implemented on 2026-12-20. See [implementation and operations](../documentation/architecture/signup-caching.md).
+Implemented on 2026-12-20. See [implementation and operations](../docs/features/institutions.md#sign-up-caching).
 
-- [x] Measure request/database latency; audit saved under `documentation/audits/signup-performance-2026-12-20/`.
+- [x] Measure request/database latency; the audit was removed in the Dec 2026 docs clean-up and is in Git history under `documentation/audits/signup-performance-2026-12-20/`.
 - [x] Use the installed Next.js Data Cache with `unstable_cache` and no timed revalidation.
 - [x] Cache approved, active institution pages separately, with page in the key. Remove unused public `q` filtering.
 - [x] Keep HTTP responses `no-store`; server Data Cache is independent.

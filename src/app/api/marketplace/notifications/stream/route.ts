@@ -43,7 +43,7 @@ export const runtime = "nodejs";
 // and every open connection runs this query on its own timer regardless of
 // whether anything changed, so 5s was needlessly aggressive DB load for
 // what's meant to be a rare-case safety net, not the primary mechanism —
-// see documentation/features/marketplace/decisions/notification-poll-connection-safety.md.
+// see docs/features/marketplace/decisions/notification-poll-connection-safety.md.
 // Delivery semantics are unchanged: same eventual-delivery guarantee, same
 // dedup, just a longer worst-case delay for the fallback path specifically.
 const POLL_INTERVAL_MS = 20000;
@@ -120,7 +120,7 @@ export async function GET(request: NextRequest) {
       // the DB (e.g. queueing for a pooled connection under load) when the
       // next interval tick fires, that tick is skipped rather than piling
       // another concurrent query onto an already-contended pool — see
-      // documentation/features/marketplace/decisions/notification-poll-connection-safety.md.
+      // docs/features/marketplace/decisions/notification-poll-connection-safety.md.
       let polling = false;
 
       // Fallback path — see file header. Catches notifications created on

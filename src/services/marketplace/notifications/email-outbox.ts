@@ -44,7 +44,8 @@ export interface OutboxEmail {
 export async function enqueueEmail(email: OutboxEmail, db: Db = prisma): Promise<string | null> {
   try {
     const row = await db.emailDelivery.create({
-      data: { dedupeKey: email.dedupeKey, to: email.to, subject: email.subject, html: email.html, type: email.type },
+      // Due now by the app's clock, which deliverEmail compares against (a database default can land just after it).
+      data: { dedupeKey: email.dedupeKey, to: email.to, subject: email.subject, html: email.html, type: email.type, nextAttemptAt: new Date() },
       select: { id: true },
     });
     return row.id;

@@ -40,7 +40,7 @@ export async function requireOwnedBusiness(businessId: string): Promise<OwnedBus
 // second, un-gated path into vendor resources just because the generic
 // ownership check alone would pass (a determined vendor owner typing the
 // Business API URL directly, not just following a UI link) — see
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md. Not
+// docs/features/marketplace/decisions/vendor-independent-architecture.md. Not
 // used by requireOwnedBusiness itself, since Vendor's own service layer
 // legitimately calls that one too.
 export async function requireOwnedBusinessOnly(businessId: string): Promise<OwnedBusiness> {

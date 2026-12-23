@@ -15,7 +15,7 @@
 //   4. POST .../checkout/verify — the SAME endpoint the Business flow
 //      uses; confirmPaymentByReference.ts additively confirms a vendor
 //      booking when the reference has one (see
-//      documentation/features/marketplace/decisions/vendor-extends-business.md).
+//      docs/features/marketplace/decisions/vendor-extends-business.md).
 
 "use client";
 

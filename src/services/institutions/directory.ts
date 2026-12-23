@@ -53,8 +53,17 @@ export async function directoryDataset(): Promise<DirectoryInstitution[]> {
   return pending;
 }
 
-export async function searchDirectory(query: string, countryCode = "NG") {
+export const DIRECTORY_PAGE_SIZE = 12;
+
+// One page of a country's directory, A–Z. An empty query browses every institution; otherwise names containing it.
+export async function browseDirectory(query: string, page = 1, countryCode = "NG") {
   const q = query.trim();
-  if (q.length < 2 || q.length > 100 || /[\x00-\x1f]/.test(q) || !/^[A-Z]{2}$/.test(countryCode)) throw badRequest("Enter 2–100 characters and a valid country code.");
-  return (await directoryDataset()).filter(r => r.countryCode === countryCode && r.name.toLowerCase().includes(q.toLowerCase())).slice(0, 25);
+  if (q.length > 100 || /[\x00-\x1f]/.test(q) || !/^[A-Z]{2}$/.test(countryCode)) throw badRequest("Enter at most 100 characters and a valid country code.");
+  if (!Number.isSafeInteger(page) || page < 1 || page > 10000) throw badRequest("Invalid page.");
+  const needle = q.toLowerCase();
+  const matches = (await directoryDataset())
+    .filter(r => r.countryCode === countryCode && r.name.toLowerCase().includes(needle))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const start = (page - 1) * DIRECTORY_PAGE_SIZE;
+  return { results: matches.slice(start, start + DIRECTORY_PAGE_SIZE), total: matches.length, page, pageSize: DIRECTORY_PAGE_SIZE };
 }

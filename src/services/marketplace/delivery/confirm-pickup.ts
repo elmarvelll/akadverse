@@ -6,7 +6,7 @@
 // pickupOtp there); here the deliverer enters that OTP to confirm they've
 // actually received the batch. Called by
 // src/app/api/marketplace/deliverer/handoffs/[handoffId]/confirm-pickup/route.controller.ts.
-// See documentation/features/marketplace/security/otp-security.md.
+// See docs/features/marketplace/security/otp-security.md.
 //
 // Business handoffs only. A School Vendor (Vendor Market) delivery has no
 // pickup step: the deliverer collects at the vendor, often offline, and the

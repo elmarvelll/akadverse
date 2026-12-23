@@ -6,7 +6,7 @@
 // BusinessApprovalGate.tsx, but a vendor-owned component reading from the
 // vendor's own profile endpoint rather than sharing an instance with
 // Business — see
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md.
+// docs/features/marketplace/decisions/vendor-independent-architecture.md.
 
 "use client";
 

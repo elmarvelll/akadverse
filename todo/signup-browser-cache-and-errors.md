@@ -1,6 +1,6 @@
 # Signup browser cache and remaining form work
 
-Implemented caching on 2026-12-20. See [implementation and operations](../documentation/architecture/signup-caching.md).
+Implemented caching on 2026-12-20. See [implementation and operations](../docs/features/institutions.md#sign-up-caching).
 
 - [x] Fetch public institution configuration and all four role domains together; cache by institution ID for 30 minutes.
 - [x] Resolve role domains locally with default-domain fallback; role switching reuses configuration.

@@ -10,7 +10,7 @@
 // coordinator<->deliverer OTP entry) and every assigned Business delivery item
 // across its lifecycle. The deliverer never adds
 // items manually — everything shown here was assigned by an admin or the
-// roster. See documentation/features/marketplace/systems/deliverer-system.md.
+// roster. See docs/features/marketplace/systems/deliverer-system.md.
 
 "use client";
 
@@ -38,7 +38,7 @@ interface Handoff {
 // The deliverer's own admin-assigned roster (date + timeframe they're on
 // duty for), distinct from the per-order assignments below — see
 // src/services/marketplace/deliverer/list-my-roster.ts and
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md.
+// docs/features/marketplace/decisions/vendor-independent-architecture.md.
 interface RosterEntry {
   id: string;
   // Which delivery operation the shift is for (weekly roster or date-only).
@@ -62,7 +62,7 @@ interface DeliveryItemRow {
   businessType?: "BUSINESS" | "SCHOOL_VENDOR";
   // The vendor's own address to collect from — null/absent for a
   // Business item, which is collected from the central drop-off point
-  // instead (see documentation/features/marketplace/decisions/vendor-independent-architecture.md).
+  // instead (see docs/features/marketplace/decisions/vendor-independent-architecture.md).
   collectionLocation?: string | null;
   productName: string;
   orderId: string;

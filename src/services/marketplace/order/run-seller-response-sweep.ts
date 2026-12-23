@@ -1,7 +1,7 @@
 // src/services/marketplace/order/run-seller-response-sweep.ts
 //
 // Runs from the seller-response cron (every 5 hours — see
-// documentation/features/marketplace/systems/cron-system.md). Auto-rejects any order still
+// docs/features/marketplace/systems/cron-system.md). Auto-rejects any order still
 // PENDING_SELLER more than 24 hours after it was *created* — the deadline
 // is anchored to Order.createdAt, not "24 hours since this cron last ran."
 // Called by src/app/api/cron/seller-response/route.ts.

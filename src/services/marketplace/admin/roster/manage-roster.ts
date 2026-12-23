@@ -4,7 +4,7 @@
 // VendorDeliverySlot on which date, independent of any specific order.
 // Completely separate from VendorTimeframeCapacity (a vendor's own
 // order-fulfillment ceiling) — see
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md.
+// docs/features/marketplace/decisions/vendor-independent-architecture.md.
 // VendorDeliverySlot.delivererCapacity is the "positions available"
 // number this reads against; "filled" is a live count of this table.
 // Called by

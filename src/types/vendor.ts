@@ -3,7 +3,7 @@
 // Shared shapes for the School Vendor application form (footer "Become a
 // Vendor"), the /api/marketplace/vendor[...] routes, and the vendor
 // dashboard. A vendor is a Business row with type = SCHOOL_VENDOR (see
-// documentation/features/marketplace/decisions/vendor-extends-business.md) — this type
+// docs/features/marketplace/decisions/vendor-extends-business.md) — this type
 // mirrors BusinessFormValues in src/types/business.ts, adding only the
 // vendor-specific fields the spec requires, since the underlying create
 // action still writes a Business row.

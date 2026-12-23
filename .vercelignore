@@ -5,7 +5,6 @@
 checkpoints/
 
 .local/
-.elearning-reset/
 .cleanup-backups/
 .claude/
 .codex/
@@ -30,6 +29,9 @@ akadverse-productivity-ai/.pytest_cache/
 **/browser-check-profile/
 
 # TypeScript checks dev scripts during builds; keep their helper dependencies.
-dev/tools/
-dev/seed/
-documentation/
+scripts/local/
+docs/
+
+# End-to-end tests run in CI, never on Vercel.
+e2e/
+playwright.config.ts

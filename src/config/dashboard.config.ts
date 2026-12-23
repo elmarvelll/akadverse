@@ -27,6 +27,21 @@ export function workspaceRoleForPath(pathname: string): Role | undefined {
 
 export const ADMIN_DASHBOARD_PATH = "/super-admin/dashboard";
 
+// A platform admin who belongs to no institution (e.g. admin@akadverse.org) is not a student or staff member, so they
+// only use the admin area. An admin who IS an institution member (a student who was also made admin) keeps their own
+// workspace. Navigation only: every admin API still rechecks the database flag with requireAdmin().
+export function isPlatformOnlyAdmin(token: { isAdmin?: unknown; institutionId?: unknown } | null | undefined): boolean {
+  return token?.isAdmin === true && !token.institutionId;
+}
+
+// Pages that belong to a member's workspace (role dashboards, E-Learning, Productivity, Marketplace).
+export function isMemberWorkspacePage(pathname: string): boolean {
+  if (pathname.startsWith("/api/")) return false;
+  return workspaceRoleForPath(pathname) !== undefined
+    || academicRoleForPath(pathname) !== undefined
+    || pathname === "/marketplace" || pathname.startsWith("/marketplace/");
+}
+
 export function isAdminWorkspacePath(pathname: string): boolean {
   return pathname === "/super-admin" || pathname.startsWith("/super-admin/");
 }

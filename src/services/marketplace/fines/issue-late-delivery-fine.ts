@@ -4,7 +4,7 @@
 // access. Called from confirm-order-dropoff.ts when the seller drops off
 // after the 15-hour deadline, and (in future) from a deadline sweep for a
 // seller who never drops off at all. See
-// documentation/features/marketplace/decisions/seller-dropoff-deadline.md.
+// docs/features/marketplace/decisions/seller-dropoff-deadline.md.
 
 import { prisma } from "@/lib/database/prisma";
 import { recordOrderEvent } from "@/services/marketplace/order/record-order-event";

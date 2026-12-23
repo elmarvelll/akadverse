@@ -65,7 +65,7 @@ const workspaces = [
     path: "/super-admin/dashboard",
     // Every admin API call is still gated server-side by requireAdmin()
     // (User.isAdmin, independent of role — see
-    // documentation/features/admin/decisions/admin-flag-replaces-role-check.md) regardless
+    // docs/features/admin/decisions/admin-flag-replaces-role-check.md) regardless
     // of how this URL is reached — this flag only keeps the card from
     // being shown to users who can't use it, it isn't itself a security
     // boundary.

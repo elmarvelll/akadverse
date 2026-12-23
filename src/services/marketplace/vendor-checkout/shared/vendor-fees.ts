@@ -4,7 +4,7 @@
 // separate from src/services/marketplace/checkout/shared/service-fee.ts's
 // Business-only SERVICE_FEE_RATE (a percentage), since the vendor spec's
 // fee shape is flat-per-distinct-item, not percentage-of-gross (see
-// documentation/features/marketplace/decisions/vendor-extends-business.md). Used by both the
+// docs/features/marketplace/decisions/vendor-extends-business.md). Used by both the
 // checkout-summary preview and the authoritative booking transaction, so
 // the number shown to a buyer and the number actually charged can never
 // drift apart.
