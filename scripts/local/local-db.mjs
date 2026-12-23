@@ -56,6 +56,7 @@ prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elear
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261223_per_school_keys.sql"]);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_academic_owner_required.sql"]);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_per_school_codes.sql"]);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_revision_per_school.sql"]);
 
 console.log(`\n✔ Local databases ready. Add data through the app or Prisma Studio (npm run db:core:studio, npm run db:elearning:studio).\n`);
 

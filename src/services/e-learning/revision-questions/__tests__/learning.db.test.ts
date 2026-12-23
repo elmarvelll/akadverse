@@ -6,6 +6,8 @@ import { createHash, createHmac, randomUUID } from "node:crypto";
 import { prisma } from "@/lib/database/prisma";
 import { elearningDb } from "@/lib/database/elearning";
 import { courseScenario } from "@tests/helpers/elearning-fixtures";
+import { scopeAcademicDatabase } from "@/services/e-learning/tenancy/database";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { makeUser } from "@tests/helpers/fixtures";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { teachingPassed, conceptKey, EMBEDDING_DIMENSIONS, normalizedVector } from "@/services/e-learning/revision-questions/policy";
@@ -14,6 +16,8 @@ import type { RevisionProviders } from "@/services/e-learning/revision-questions
 let validateTeachingDelivery: typeof import("@/services/e-learning/revision-questions/processing").validateTeachingDelivery, prepareRevisionBatch: typeof import("@/services/e-learning/revision-questions/processing").prepareRevisionBatch, persistRevisionBatch: typeof import("@/services/e-learning/revision-questions/processing").persistRevisionBatch;
 import type { RevisionPayload } from "@/services/e-learning/revision-questions/contract";
 let academicContext: CurrentAcademicContext | null = null;
+// The school of the latest fixture; services are called on its scoped client, as the routes do.
+let school: AcademicScope;
 mock.module("@/services/e-learning/shared/academic-calendar", { namedExports: { getCurrentAcademicContext: async () => academicContext } });
 let alerts = 0, notifyFail = false;
 mock.module("@/services/marketplace/notifications/notification.service", { namedExports: { notifyAdmins: async () => { if (notifyFail) throw new Error("Notification service unavailable"); alerts++; } } });
@@ -58,6 +62,7 @@ afterEach(async () => {
 after(async () => { await elearningDb.$disconnect(); await prisma.$disconnect(); });
 async function fixture() {
   const scenario = await courseScenario({ institutionalIdentity: true }); academicContext = scenario.ctx;
+  school = { institutionId: scenario.institutionId, db: scopeAcademicDatabase(scenario.institutionId) };
   for (const id of [scenario.studentId]) { await prisma.user.update({ where: { id }, data: { firstName: "Revision", lastName: "Fixture", email: `${id}@example.test`, password: "unused" } }); userIds.push(id); }
   const material = await elearningDb.courseMaterial.create({ data: { courseOfferingId: scenario.offering.id, uploadedByFacultyUserId: scenario.lecturerId, title: "Quadratics", type: "NOTES", startWeek: 1, endWeek: 3, fileName: "notes.pdf", mimeType: "application/pdf", fileSize: 1234, storageBucket: "test", storagePath: randomUUID(), aiIngestStatus: "INGESTED" } }); materialIds.push(material.id);
   const meta = { subject: scenario.course.title, curriculum: `Test ${scenario.course.id}`, level: "100", title: "Discriminants", learningObjective: "Interpret the sign of a quadratic discriminant." };
@@ -73,12 +78,12 @@ async function eventFor(f: Awaited<ReturnType<typeof fixture>>, studentId = f.st
 }
 const providers = (decision: "duplicate" | "variant" | "different" | "invalid" = "different", score = 1): RevisionProviders => ({ embed: async texts => texts.map(() => vector(score)), judge: async pairs => new Map(pairs.map(p => [p.id, p.id.startsWith("valid:") ? "different" : decision])) });
 async function processBatch(payload: RevisionPayload, provider = providers()) {
-  const event = await validateTeachingDelivery(payload);
-  const prepared = await prepareRevisionBatch(payload, event, provider);
-  const reservation = await reserveRevisionDelivery(`teach_${event.id}`, "a".repeat(64), event.id, payload.event_id);
+  const event = await validateTeachingDelivery(school, payload);
+  const prepared = await prepareRevisionBatch(school, payload, event, provider);
+  const reservation = await reserveRevisionDelivery(school, `teach_${event.id}`, "a".repeat(64), event.id, payload.event_id);
   assert.equal(reservation.kind, "claimed");
   if (reservation.kind !== "claimed") throw Error();
-  return JSON.parse(await persistRevisionBatch(payload, event, reservation.claim, prepared));
+  return JSON.parse(await persistRevisionBatch(school, payload, event, reservation.claim, prepared));
 }
 it("requires all five approved pass conditions and never treats assisted or reviewed work as a pass", () => {
   assert.equal(teachingPassed({ ...valid, concept_id: "x" } as never), true);
@@ -96,15 +101,15 @@ it("persists a new global question, embedding and library-initialised student ca
 it("reuses exact global questions across students with independent cards and unchanged review history", async () => {
   const f = await fixture(), first = await processBatch((await eventFor(f)).payload);
   const cardId = first.results[0].student_card_id;
-  const reviewKey = randomUUID(); await students.reviewRevisionCard(f.studentId, { cardId, rating: 3, version: 0, requestId: reviewKey });
+  const reviewKey = randomUUID(); await students.reviewRevisionCard(school, f.studentId, { cardId, rating: 3, version: 0, requestId: reviewKey });
   const reviewed = await elearningDb.revisionStudentCard.findUniqueOrThrow({ where: { id: cardId } });
-  await students.reviewRevisionCard(f.studentId, { cardId, rating: 3, version: 0, requestId: reviewKey });
+  await students.reviewRevisionCard(school, f.studentId, { cardId, rating: 3, version: 0, requestId: reviewKey });
   const repeat = await processBatch((await eventFor(f)).payload); assert.equal(repeat.results[0].question_id, first.results[0].question_id); assert.equal(repeat.results[0].student_card_id, cardId);
   assert.deepEqual(await elearningDb.revisionStudentCard.findUniqueOrThrow({ where: { id: cardId } }), reviewed);
   assert.equal(await elearningDb.revisionReviewLog.count({ where: { studentCardId: cardId } }), 1);
   const otherId = await f.makeStudent("APPROVED"); await prisma.user.update({ where: { id: otherId }, data: { email: `${otherId}@example.test`, firstName: "Other", lastName: "Fixture", password: "unused" } }); userIds.push(otherId);
   const other = await processBatch((await eventFor(f, otherId)).payload); assert.equal(other.results[0].question_id, first.results[0].question_id); assert.notEqual(other.results[0].student_card_id, cardId);
-  await assert.rejects(students.reviewRevisionCard(otherId, { cardId, rating: 3, version: 1, requestId: randomUUID() }));
+  await assert.rejects(students.reviewRevisionCard(school, otherId, { cardId, rating: 3, version: 1, requestId: randomUUID() }));
 });
 for (const score of [0.85, 0.89, 0.92, 0.98]) it(`uses the LLM judge at similarity ${score} instead of rejecting solely by similarity`, async () => {
   const f = await fixture(), first = await processBatch((await eventFor(f)).payload), second = await eventFor(f);
@@ -128,19 +133,19 @@ it("rejects invalid content per question while preserving other results", async 
   const beforeAlerts = alerts; await worker.flushRevisionAlerts(); assert.equal(alerts, beforeAlerts + 1); await worker.flushRevisionAlerts(); assert.equal(alerts, beforeAlerts + 1);
 });
 it("never treats unavailable embeddings or judgment as proof of uniqueness", async () => {
-  const f = await fixture(), e = await eventFor(f), event = await validateTeachingDelivery(e.payload), provider = providers();
-  provider.embed = async () => { throw Error("offline"); }; await assert.rejects(prepareRevisionBatch(e.payload, event, provider));
-  const other = providers(); other.judge = async () => { throw Error("judge offline"); }; await assert.rejects(prepareRevisionBatch(e.payload, event, other));
+  const f = await fixture(), e = await eventFor(f), event = await validateTeachingDelivery(school, e.payload), provider = providers();
+  provider.embed = async () => { throw Error("offline"); }; await assert.rejects(prepareRevisionBatch(school, e.payload, event, provider));
+  const other = providers(); other.judge = async () => { throw Error("judge offline"); }; await assert.rejects(prepareRevisionBatch(school, e.payload, event, other));
   assert.equal(await elearningDb.revisionQuestion.count({ where: { conceptId: f.concept.id } }), 0);
 });
 it("fences cross-event candidate races and rejects forged student/context relationships", async () => {
-  const f = await fixture(), a = await eventFor(f), b = await eventFor(f), trusted = await validateTeachingDelivery(a.payload);
-  const prepared = await prepareRevisionBatch(a.payload, trusted, providers());
+  const f = await fixture(), a = await eventFor(f), b = await eventFor(f), trusted = await validateTeachingDelivery(school, a.payload);
+  const prepared = await prepareRevisionBatch(school, a.payload, trusted, providers());
   await processBatch(b.payload);
-  const reserved = await reserveRevisionDelivery(`teach_${a.event.id}`, "b".repeat(64), a.event.id, a.payload.event_id); assert.equal(reserved.kind, "claimed");
-  if (reserved.kind === "claimed") await assert.rejects(persistRevisionBatch(a.payload, trusted, reserved.claim, prepared));
-  await assert.rejects(validateTeachingDelivery({ ...a.payload, student_id: "forged-student" }));
-  await assert.rejects(validateTeachingDelivery({ ...a.payload, context: { ...a.payload.context, subject: "Unrelated subject" } }));
+  const reserved = await reserveRevisionDelivery(school, `teach_${a.event.id}`, "b".repeat(64), a.event.id, a.payload.event_id); assert.equal(reserved.kind, "claimed");
+  if (reserved.kind === "claimed") await assert.rejects(persistRevisionBatch(school, a.payload, trusted, reserved.claim, prepared));
+  await assert.rejects(validateTeachingDelivery(school, { ...a.payload, student_id: "forged-student" }));
+  await assert.rejects(validateTeachingDelivery(school, { ...a.payload, context: { ...a.payload.context, subject: "Unrelated subject" } }));
 });
 it("executes practice -> passed event -> queued generation -> signed synchronous webhook -> stored replay", async () => {
   const f = await fixture(); let originalBody = "", originalResponse = "";
@@ -155,10 +160,10 @@ it("executes practice -> passed event -> queued generation -> signed synchronous
     const response = await webhook.POST(signed(originalBody)); assert.equal(response.status, 200, await response.clone().text()); originalResponse = await response.text();
     return Response.json({ teaching_event_id: body.teaching_event_id, generated_count: 1, webhook_attempted: true, webhook_status: "processed", webhook_results: JSON.parse(originalResponse).results, needs_review: false });
   };
-  const requestId = randomUUID(), practice = await students.createPractice(f.studentId, { ...f.context, conceptId: f.concept.id, requestId });
-  const evaluated = await students.evaluatePractice(f.studentId, { ...f.context, attemptId: practice.attemptId, answer: "No real roots", reasoning: "The square root would not be real." });
+  const requestId = randomUUID(), practice = await students.createPractice(school, f.studentId, { ...f.context, conceptId: f.concept.id, requestId });
+  const evaluated = await students.evaluatePractice(school, f.studentId, { ...f.context, attemptId: practice.attemptId, answer: "No real roots", reasoning: "The square root would not be real." });
   assert.equal(evaluated.passed, true); assert.ok(evaluated.teachingEventId);
-  await students.evaluatePractice(f.studentId, { ...f.context, attemptId: practice.attemptId, answer: "No real roots", reasoning: "The square root would not be real." });
+  await students.evaluatePractice(school, f.studentId, { ...f.context, attemptId: practice.attemptId, answer: "No real roots", reasoning: "The square root would not be real." });
   assert.equal(await elearningDb.revisionTeachingEvent.count({ where: { practiceAttemptId: practice.attemptId } }), 1);
   const work = await worker.claimRevisionWork(); assert.equal(work?.type, "generation"); if (work?.type === "generation") await worker.processRevisionGeneration(work.job);
   assert.equal((await elearningDb.revisionGenerationJob.findUniqueOrThrow({ where: { teachingEventId: evaluated.teachingEventId } })).status, "COMPLETED");
@@ -177,16 +182,16 @@ it("reuses exact meaning hashes without calling unavailable embedding or judgmen
 });
 it("rolls back question, embedding, provenance and receipt completion when card persistence fails", async () => {
   const f = await fixture(), first = await processBatch((await eventFor(f)).payload), next = await eventFor(f); next.payload.questions = [question("Interpret a positive discriminant in a different example.")];
-  const event = await validateTeachingDelivery(next.payload), prepared = await prepareRevisionBatch(next.payload, event, providers("different", 0.2)); prepared.cards[0].id = first.results[0].student_card_id;
-  const reservation = await reserveRevisionDelivery(`teach_${event.id}`, "c".repeat(64), event.id, next.payload.event_id); assert.equal(reservation.kind, "claimed");
-  if (reservation.kind === "claimed") await assert.rejects(persistRevisionBatch(next.payload, event, reservation.claim, prepared));
+  const event = await validateTeachingDelivery(school, next.payload), prepared = await prepareRevisionBatch(school, next.payload, event, providers("different", 0.2)); prepared.cards[0].id = first.results[0].student_card_id;
+  const reservation = await reserveRevisionDelivery(school, `teach_${event.id}`, "c".repeat(64), event.id, next.payload.event_id); assert.equal(reservation.kind, "claimed");
+  if (reservation.kind === "claimed") await assert.rejects(persistRevisionBatch(school, next.payload, event, reservation.claim, prepared));
   assert.equal(await elearningDb.revisionQuestion.count({ where: { conceptId: f.concept.id } }), 1);
   assert.equal(await elearningDb.revisionQuestionProvenance.count({ where: { teachingEventId: event.id } }), 0);
   assert.equal((await elearningDb.revisionWebhookIdempotency.findUniqueOrThrow({ where: { idempotencyKey: `teach_${event.id}` } })).status, "PROCESSING");
 });
 it("queues material analysis and saves only server-verified concepts with academic context", async () => {
   const f = await fixture(); await elearningDb.revisionConcept.delete({ where: { id: f.concept.id } });
-  const prepared = await students.prepareConcepts(f.studentId, f.context); assert.equal(prepared.status, "PENDING");
+  const prepared = await students.prepareConcepts(school, f.studentId, f.context); assert.equal(prepared.status, "PENDING");
   globalThis.fetch = async (_url, init) => { assert.equal(JSON.parse(String(init?.body)).document_id, f.material.id); return Response.json({ document_id: f.material.id, chunks_analysed: 2, lesson_plan: { document_id: f.material.id, sections: [{ section_id: "section-1", title: "Quadratics", concept_ids: ["verified-concept"] }], concepts: [{ concept_id: "verified-concept", title: "Discriminants", description: "Understand a quadratic discriminant.", learning_objective: "Interpret real roots.", difficulty: "introductory", prerequisite_concept_ids: [], source_chunk_ids: ["chunk-1"] }], missing_prerequisites: [], notes: null } }); };
   const work = await worker.claimRevisionWork(); assert.equal(work?.type, "analysis"); if (work?.type === "analysis") await worker.processConceptAnalysis(work.job);
   const concepts = await elearningDb.revisionConcept.findMany({ where: { materialId: f.material.id } }); assert.equal(concepts.length, 1); assert.equal(concepts[0].externalId, "verified-concept"); assert.equal(concepts[0].subject, f.course.title);
@@ -238,11 +243,11 @@ it("enforces session, student role, record ownership and server-owned expected a
 });
 it("replays the authenticated original delivery through the admin endpoint without provider calls or duplicate cards", async () => {
   const f = await fixture(), e = await eventFor(f), raw = Buffer.from(JSON.stringify(e.payload));
-  const event = await validateTeachingDelivery(e.payload);
-  const prepared = await prepareRevisionBatch(e.payload, event, providers());
-  const reservation = await reserveRevisionDelivery(`teach_${event.id}`, createHash("sha256").update(raw).digest("hex"), event.id, e.payload.event_id, raw);
+  const event = await validateTeachingDelivery(school, e.payload);
+  const prepared = await prepareRevisionBatch(school, e.payload, event, providers());
+  const reservation = await reserveRevisionDelivery(school, `teach_${event.id}`, createHash("sha256").update(raw).digest("hex"), event.id, e.payload.event_id, raw);
   assert.equal(reservation.kind, "claimed"); if (reservation.kind !== "claimed") return;
-  const original = await persistRevisionBatch(e.payload, event, reservation.claim, prepared);
+  const original = await persistRevisionBatch(school, e.payload, event, reservation.claim, prepared);
   globalThis.fetch = async () => { throw Error("A completed replay must not call a provider"); };
   const admin = await import("@/app/api/e-learning/admin/revision-generation/route");
   assert.equal(admin.maxDuration, 300);
@@ -263,9 +268,9 @@ it("replays the authenticated original delivery through the admin endpoint witho
 it("serializes concurrent card reviews and preserves a single student-specific review history", async () => {
   const f = await fixture(), result = await processBatch((await eventFor(f)).payload), cardId = result.results[0].student_card_id;
   const requestId = randomUUID();
-  const results = await Promise.all([students.reviewRevisionCard(f.studentId, { cardId, rating: 3, version: 0, requestId }), students.reviewRevisionCard(f.studentId, { cardId, rating: 3, version: 0, requestId })]);
+  const results = await Promise.all([students.reviewRevisionCard(school, f.studentId, { cardId, rating: 3, version: 0, requestId }), students.reviewRevisionCard(school, f.studentId, { cardId, rating: 3, version: 0, requestId })]);
   assert.equal(results.filter(r => r.replay).length, 1); assert.equal(await elearningDb.revisionReviewLog.count({ where: { studentCardId: cardId } }), 1);
-  await assert.rejects(students.reviewRevisionCard(f.studentId, { cardId, rating: 3, version: 0, requestId: randomUUID() }));
+  await assert.rejects(students.reviewRevisionCard(school, f.studentId, { cardId, rating: 3, version: 0, requestId: randomUUID() }));
   assert.equal((await elearningDb.revisionStudentCard.findUniqueOrThrow({ where: { id: cardId } })).version, 1);
 });
 
@@ -286,7 +291,7 @@ async function workspaceFixture() {
   const f = await fixture(), event = await eventFor(f); const result = await processBatch(event.payload);
   const workspace = await import("@/services/e-learning/revision-questions/workspace");
   const access = await import("@/services/e-learning/revision-questions/eligibility");
-  const pool = await access.coveragePool(f.studentId);
+  const pool = await access.coveragePool(school, f.studentId);
   assert.equal(pool.courses.length, 1, "fixture registration resolves");
   assert.equal(pool.scopes.size, 3, "fixture coverage resolves");
   assert.ok(await elearningDb.revisionQuestionGovernance.findUnique({ where: { questionId: result.results[0].question_id } }), "fixture governance exists");
@@ -300,94 +305,94 @@ function mockEvaluation(conceptId: string, patch = {}) {
 }
 it("uses one card in Course and Random sessions, persists evaluated answers and reviews atomically", async () => {
   const { f, result, workspace } = await workspaceFixture();
-  const course = await workspace.startRevisionSession(f.studentId, { mode: "COURSE", offeringId: f.offering.id, requestId: randomUUID() });
-  const random = await workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() });
+  const course = await workspace.startRevisionSession(school, f.studentId, { mode: "COURSE", offeringId: f.offering.id, requestId: randomUUID() });
+  const random = await workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() });
   assert.ok(course.current); assert.ok(random.current); assert.equal(course.current.introduction, true);
   assert.equal("correctAnswer" in course.current, false); assert.equal(await elearningDb.revisionStudentCard.count({ where: { studentId: f.studentId } }), 1);
   mockEvaluation(f.concept.externalId);
-  const evaluated = await workspace.answerRevisionItem(f.studentId, { itemId: course.current.id, answer: "No real roots", reasoning: "Negative square root" });
+  const evaluated = await workspace.answerRevisionItem(school, f.studentId, { itemId: course.current.id, answer: "No real roots", reasoning: "Negative square root" });
   assert.equal(evaluated.current?.evaluation && (evaluated.current.evaluation as Record<string, unknown>).answer_correct, true);
   assert.ok(evaluated.current?.correctAnswer);
-  const key = randomUUID(); await workspace.rateRevisionItem(f.studentId, { itemId: course.current.id, rating: 3, requestId: key });
-  await workspace.rateRevisionItem(f.studentId, { itemId: course.current.id, rating: 3, requestId: key });
+  const key = randomUUID(); await workspace.rateRevisionItem(school, f.studentId, { itemId: course.current.id, rating: 3, requestId: key });
+  await workspace.rateRevisionItem(school, f.studentId, { itemId: course.current.id, rating: 3, requestId: key });
   assert.equal(await elearningDb.revisionReviewLog.count({ where: { studentId: f.studentId } }), 1);
   assert.equal((await elearningDb.revisionStudentCard.findUniqueOrThrow({ where: { id: result.results[0].student_card_id } })).version, 1);
-  const otherMode = await workspace.revisionSessionView(f.studentId, random.id); assert.equal(otherMode.current, null);
+  const otherMode = await workspace.revisionSessionView(school, f.studentId, random.id); assert.equal(otherMode.current, null);
   assert.equal((await elearningDb.revisionSessionItem.findUniqueOrThrow({ where: { id: random.current.id } })).status, "SKIPPED");
 });
 it("rejects unregistered courses and students without passed coverage even when the bank has questions", async () => {
   const { f, workspace } = await workspaceFixture(), secondId = await f.makeStudent("APPROVED");
-  await assert.rejects(workspace.startRevisionSession(f.studentId, { mode: "COURSE", offeringId: "other-course", requestId: randomUUID() }), /registered courses/);
-  await assert.rejects(workspace.startRevisionSession(secondId, { mode: "RANDOM", requestId: randomUUID() }), /No eligible/);
+  await assert.rejects(workspace.startRevisionSession(school, f.studentId, { mode: "COURSE", offeringId: "other-course", requestId: randomUUID() }), /registered courses/);
+  await assert.rejects(workspace.startRevisionSession(school, secondId, { mode: "RANDOM", requestId: randomUUID() }), /No eligible/);
   await elearningDb.courseRegistration.updateMany({ where: { studentUserId: f.studentId }, data: { status: "PENDING_HOD" } });
-  await assert.rejects(workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() }), /No eligible/);
+  await assert.rejects(workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() }), /No eligible/);
 });
 it("excludes suspended, retired, changed-source and inactive-concept questions without deleting old sessions", async () => {
   const { f, result, workspace } = await workspaceFixture(), qid = result.results[0].question_id;
-  const session = await workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() });
+  const session = await workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() });
   for (const status of ["SUSPENDED", "RETIRED"]) {
     await elearningDb.revisionQuestionGovernance.update({ where: { questionId: qid }, data: { publicationStatus: status } });
-    await assert.rejects(workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() }), /No eligible/);
+    await assert.rejects(workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() }), /No eligible/);
   }
-  assert.equal((await workspace.revisionSessionView(f.studentId, session.id)).current, null);
+  assert.equal((await workspace.revisionSessionView(school, f.studentId, session.id)).current, null);
   await elearningDb.revisionQuestionGovernance.update({ where: { questionId: qid }, data: { publicationStatus: "PUBLISHED" } });
   await elearningDb.courseMaterial.update({ where: { id: f.material.id }, data: { storagePath: randomUUID() } });
-  await assert.rejects(workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() }), /No eligible/);
+  await assert.rejects(workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() }), /No eligible/);
   assert.equal(await elearningDb.revisionSession.count({ where: { studentId: f.studentId } }), 1);
 });
 it("blocks reveal and legacy review after a student loses eligibility", async () => {
   const { f, result } = await workspaceFixture(), id = result.results[0].student_card_id;
   await elearningDb.courseRegistration.updateMany({ where: { studentUserId: f.studentId }, data: { status: "PENDING_HOD" } });
-  assert.deepEqual(await students.dueRevisionCards(f.studentId), []);
-  await assert.rejects(students.revealRevisionCard(f.studentId, id), /eligible/);
-  await assert.rejects(students.reviewRevisionCard(f.studentId, { cardId: id, version: 0, rating: 3, requestId: randomUUID() }), /eligible/);
+  assert.deepEqual(await students.dueRevisionCards(school, f.studentId), []);
+  await assert.rejects(students.revealRevisionCard(school, f.studentId, id), /eligible/);
+  await assert.rejects(students.reviewRevisionCard(school, f.studentId, { cardId: id, version: 0, rating: 3, requestId: randomUUID() }), /eligible/);
 });
 it("replays session creation and evaluations while rejecting changed input and cross-student access", async () => {
   const { f, workspace } = await workspaceFixture(), key = randomUUID();
-  const one = await workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: key });
-  const replay = await workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: key }); assert.equal(one.id, replay.id);
-  await assert.rejects(workspace.startRevisionSession(f.studentId, { mode: "COURSE", offeringId: f.offering.id, requestId: key }), /another session/);
-  await assert.rejects(workspace.revisionSessionView("another-student", one.id), /unavailable/);
-  await assert.rejects(workspace.rateRevisionItem(f.studentId, { itemId: one.current!.id, rating: 3, requestId: randomUUID() }), /Submit an answer/);
-  mockEvaluation(f.concept.externalId); await workspace.answerRevisionItem(f.studentId, { itemId: one.current!.id, answer: "No real roots" });
+  const one = await workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: key });
+  const replay = await workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: key }); assert.equal(one.id, replay.id);
+  await assert.rejects(workspace.startRevisionSession(school, f.studentId, { mode: "COURSE", offeringId: f.offering.id, requestId: key }), /another session/);
+  await assert.rejects(workspace.revisionSessionView(school, "another-student", one.id), /unavailable/);
+  await assert.rejects(workspace.rateRevisionItem(school, f.studentId, { itemId: one.current!.id, rating: 3, requestId: randomUUID() }), /Submit an answer/);
+  mockEvaluation(f.concept.externalId); await workspace.answerRevisionItem(school, f.studentId, { itemId: one.current!.id, answer: "No real roots" });
   globalThis.fetch = async () => { throw Error("Must not infer twice"); };
-  assert.ok((await workspace.answerRevisionItem(f.studentId, { itemId: one.current!.id, answer: "No real roots" })).current?.evaluation);
-  await assert.rejects(workspace.answerRevisionItem(f.studentId, { itemId: one.current!.id, answer: "Different answer" }), /already been evaluated/);
+  assert.ok((await workspace.answerRevisionItem(school, f.studentId, { itemId: one.current!.id, answer: "No real roots" })).current?.evaluation);
+  await assert.rejects(workspace.answerRevisionItem(school, f.studentId, { itemId: one.current!.id, answer: "Different answer" }), /already been evaluated/);
 });
 it("keeps answers recoverable after AI failure and never schedules a review before feedback", async () => {
   const { f, workspace } = await workspaceFixture();
-  const session = await workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() });
+  const session = await workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() });
   globalThis.fetch = async () => { throw Error("Provider unavailable"); };
-  await assert.rejects(workspace.answerRevisionItem(f.studentId, { itemId: session.current!.id, answer: "Saved answer" }));
-  const resumed = await workspace.revisionSessionView(f.studentId, session.id); assert.equal(resumed.current?.answer, "Saved answer"); assert.equal(resumed.current?.evaluation, null);
+  await assert.rejects(workspace.answerRevisionItem(school, f.studentId, { itemId: session.current!.id, answer: "Saved answer" }));
+  const resumed = await workspace.revisionSessionView(school, f.studentId, session.id); assert.equal(resumed.current?.answer, "Saved answer"); assert.equal(resumed.current?.evaluation, null);
   assert.equal(await elearningDb.revisionReviewLog.count({ where: { studentId: f.studentId } }), 0);
 });
 it("builds bounded learning evidence without granting mastery and recovers a missed context signal", async () => {
   const { f, workspace } = await workspaceFixture();
-  const session = await workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() }); mockEvaluation(f.concept.externalId, { answer_correct: false });
-  await workspace.answerRevisionItem(f.studentId, { itemId: session.current!.id, answer: "Wrong", reasoning: "My reasoning" });
-  await workspace.rateRevisionItem(f.studentId, { itemId: session.current!.id, rating: 1, requestId: randomUUID() });
+  const session = await workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() }); mockEvaluation(f.concept.externalId, { answer_correct: false });
+  await workspace.answerRevisionItem(school, f.studentId, { itemId: session.current!.id, answer: "Wrong", reasoning: "My reasoning" });
+  await workspace.rateRevisionItem(school, f.studentId, { itemId: session.current!.id, rating: 1, requestId: randomUUID() });
   const context = await import("@/services/e-learning/revision-questions/learning-context");
   await elearningDb.revisionLearningContext.delete({ where: { studentId: f.studentId } });
   assert.equal(await context.refreshRevisionContexts(), 1);
-  const prepared = await context.preparedRevisionContext(f.studentId); assert.ok(prepared);
+  const prepared = await context.preparedRevisionContext(school, f.studentId); assert.ok(prepared);
   const evidence = prepared.evidence as { concepts: { incorrect: number; difficultRecall: number; mastery: string }[] }; assert.equal(evidence.concepts[0].incorrect, 1); assert.equal(evidence.concepts[0].difficultRecall, 1); assert.equal(evidence.concepts[0].mastery, "not_assessed");
 });
 // A new context row must be due by the app's clock: here the app clock is an hour behind the database clock.
 it("a newly created learning context is due immediately by the app's clock, even when the database clock is ahead", async (t) => {
   const { f, workspace } = await workspaceFixture();
-  const session = await workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() }); mockEvaluation(f.concept.externalId);
-  await workspace.answerRevisionItem(f.studentId, { itemId: session.current!.id, answer: "No real roots" });
-  await workspace.rateRevisionItem(f.studentId, { itemId: session.current!.id, rating: 3, requestId: randomUUID() });
+  const session = await workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() }); mockEvaluation(f.concept.externalId);
+  await workspace.answerRevisionItem(school, f.studentId, { itemId: session.current!.id, answer: "No real roots" });
+  await workspace.rateRevisionItem(school, f.studentId, { itemId: session.current!.id, rating: 3, requestId: randomUUID() });
   const context = await import("@/services/e-learning/revision-questions/learning-context");
   await elearningDb.revisionLearningContext.delete({ where: { studentId: f.studentId } });
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() - 60 * 60 * 1000 });
   assert.equal(await context.refreshRevisionContexts(), 1);
-  assert.ok(await context.preparedRevisionContext(f.studentId));
+  assert.ok(await context.preparedRevisionContext(school, f.studentId));
 });
 it("enforces new-question introduction limits on existing unreviewed cards", async () => {
   const { f, workspace } = await workspaceFixture(); process.env.REVISION_NEW_QUESTION_LIMIT = "0";
-  try { await assert.rejects(workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() }), /No eligible/); }
+  try { await assert.rejects(workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() }), /No eligible/); }
   finally { delete process.env.REVISION_NEW_QUESTION_LIMIT; }
 });
 it("evaluates MCQ, true/false and text answers while keeping the recall rating independent", async () => {
@@ -396,13 +401,13 @@ it("evaluates MCQ, true/false and text answers while keeping the recall rating i
     { ...question("Which conclusion follows?"), client_ref: "mcq", type: "mcq", options: [{ key: "A", text: "No real roots" }, { key: "B", text: "Two real roots" }], correct_answer: "A" },
     { ...question("Does a negative discriminant imply no real roots?"), client_ref: "tf", type: "true_false", correct_answer: true },
   ];
-  await processBatch(e.payload); let view = await workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() });
+  await processBatch(e.payload); let view = await workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() });
   const formats = new Set<string>(); mockEvaluation(f.concept.externalId);
   while (view.current) {
     const item = view.current; formats.add(item.question.type);
-    if (item.question.type !== "short_answer") await assert.rejects(workspace.answerRevisionItem(f.studentId, { itemId: item.id, answer: "not-an-option" }), /available answers/);
-    await workspace.answerRevisionItem(f.studentId, { itemId: item.id, answer: item.question.type === "mcq" ? "A" : item.question.type === "true_false" ? "true" : "No real roots" });
-    view = await workspace.rateRevisionItem(f.studentId, { itemId: item.id, rating: 1, requestId: randomUUID() });
+    if (item.question.type !== "short_answer") await assert.rejects(workspace.answerRevisionItem(school, f.studentId, { itemId: item.id, answer: "not-an-option" }), /available answers/);
+    await workspace.answerRevisionItem(school, f.studentId, { itemId: item.id, answer: item.question.type === "mcq" ? "A" : item.question.type === "true_false" ? "true" : "No real roots" });
+    view = await workspace.rateRevisionItem(school, f.studentId, { itemId: item.id, rating: 1, requestId: randomUUID() });
   }
   assert.deepEqual([...formats].sort(), ["mcq", "short_answer", "true_false"]);
   assert.equal(await elearningDb.revisionReviewLog.count({ where: { studentId: f.studentId, rating: 1 } }), 3);
@@ -410,17 +415,17 @@ it("evaluates MCQ, true/false and text answers while keeping the recall rating i
 it("only labels consistent retrieval after independent success on three distinct questions", async () => {
   const { f, workspace } = await workspaceFixture(), e = await eventFor(f);
   e.payload.questions = [question("Explain condition A."), { ...question("Explain condition B."), client_ref: "q2" }]; await processBatch(e.payload);
-  let view = await workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() }); mockEvaluation(f.concept.externalId);
-  while (view.current) { const id = view.current.id; await workspace.answerRevisionItem(f.studentId, { itemId: id, answer: "Independent answer" }); view = await workspace.rateRevisionItem(f.studentId, { itemId: id, rating: 3, requestId: randomUUID() }); }
+  let view = await workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() }); mockEvaluation(f.concept.externalId);
+  while (view.current) { const id = view.current.id; await workspace.answerRevisionItem(school, f.studentId, { itemId: id, answer: "Independent answer" }); view = await workspace.rateRevisionItem(school, f.studentId, { itemId: id, rating: 3, requestId: randomUUID() }); }
   const context = await import("@/services/e-learning/revision-questions/learning-context"); await context.refreshRevisionContexts();
-  const value = await context.preparedRevisionContext(f.studentId); const evidence = value!.evidence as { concepts: { mastery: string; retrievalEvidence: string }[] };
+  const value = await context.preparedRevisionContext(school, f.studentId); const evidence = value!.evidence as { concepts: { mastery: string; retrievalEvidence: string }[] };
   assert.equal(evidence.concepts[0].retrievalEvidence, "consistent_retrieval"); assert.equal(evidence.concepts[0].mastery, "not_assessed"); assert.ok(!JSON.stringify(value).includes('"mastered"'));
 });
 it("supports all four FSRS ratings without allowing correctness to choose the grade", async () => {
   const { f, workspace } = await workspaceFixture(), e = await eventFor(f);
   e.payload.questions = [question("Recall one."), { ...question("Recall two."), client_ref: "q2" }, { ...question("Recall three."), client_ref: "q3" }]; await processBatch(e.payload);
-  mockEvaluation(f.concept.externalId, { answer_correct: false }); let view = await workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() });
-  for (const rating of [1, 2, 3, 4]) { assert.ok(view.current); const id = view.current.id; await workspace.answerRevisionItem(f.studentId, { itemId: id, answer: "Wrong answer" }); view = await workspace.rateRevisionItem(f.studentId, { itemId: id, rating, requestId: randomUUID() }); }
+  mockEvaluation(f.concept.externalId, { answer_correct: false }); let view = await workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() });
+  for (const rating of [1, 2, 3, 4]) { assert.ok(view.current); const id = view.current.id; await workspace.answerRevisionItem(school, f.studentId, { itemId: id, answer: "Wrong answer" }); view = await workspace.rateRevisionItem(school, f.studentId, { itemId: id, rating, requestId: randomUUID() }); }
   const reviews = await elearningDb.revisionReviewLog.findMany({ where: { studentId: f.studentId } }); assert.deepEqual(reviews.map(r => r.rating).sort(), [1, 2, 3, 4]);
 });
 it("mixes registered courses in Random mode and isolates the chosen Course mode", async () => {
@@ -434,22 +439,22 @@ it("mixes registered courses in Random mode and isolates the chosen Course mode"
   const meta = { subject: course.title, curriculum: f.concept.curriculum, level: "100", title: "Motion", learningObjective: "Describe motion" };
   const concept = await elearningDb.revisionConcept.create({ data: { materialId: material.id, externalId: "motion", ...meta, description: "Describe motion", conceptKey: conceptKey(meta), topic: "Motion" } });
   await processBatch((await eventFor({ ...f, course, offering, material, concept })).payload);
-  const random = await workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() });
+  const random = await workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() });
   const items = await elearningDb.revisionSessionItem.findMany({ where: { sessionId: random.id }, include: { coverageEvent: { include: { concept: true } } } }); assert.equal(new Set(items.map(i => i.coverageEvent.concept.materialId)).size, 2);
-  const only = await workspace.startRevisionSession(f.studentId, { mode: "COURSE", offeringId: f.offering.id, requestId: randomUUID() });
+  const only = await workspace.startRevisionSession(school, f.studentId, { mode: "COURSE", offeringId: f.offering.id, requestId: randomUUID() });
   const own = await elearningDb.revisionSessionItem.findMany({ where: { sessionId: only.id } }); assert.equal(own.length, 1); assert.equal(own[0].questionId, (await elearningDb.revisionQuestion.findFirstOrThrow({ where: { conceptId: f.concept.id } })).id);
 });
 it("prioritizes due reviews, excludes future reviews, and retains owned history after registration changes", async () => {
   const { f, workspace, result } = await workspaceFixture();
-  const current = await workspace.startRevisionSession(f.studentId, { mode: "COURSE", offeringId: f.offering.id, requestId: randomUUID() }); mockEvaluation(f.concept.externalId);
-  await workspace.answerRevisionItem(f.studentId, { itemId: current.current!.id, answer: "No real roots" }); await workspace.rateRevisionItem(f.studentId, { itemId: current.current!.id, rating: 3, requestId: randomUUID() });
-  await assert.rejects(workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() }), /No eligible/);
+  const current = await workspace.startRevisionSession(school, f.studentId, { mode: "COURSE", offeringId: f.offering.id, requestId: randomUUID() }); mockEvaluation(f.concept.externalId);
+  await workspace.answerRevisionItem(school, f.studentId, { itemId: current.current!.id, answer: "No real roots" }); await workspace.rateRevisionItem(school, f.studentId, { itemId: current.current!.id, rating: 3, requestId: randomUUID() });
+  await assert.rejects(workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() }), /No eligible/);
   const e = await eventFor(f); e.payload.questions = [question("A genuinely new question")]; await processBatch(e.payload);
   await elearningDb.revisionStudentCard.update({ where: { id: result.results[0].student_card_id }, data: { dueAt: new Date(0) } });
-  const next = await workspace.startRevisionSession(f.studentId, { mode: "COURSE", offeringId: f.offering.id, requestId: randomUUID() }); assert.equal(next.current?.introduction, false);
+  const next = await workspace.startRevisionSession(school, f.studentId, { mode: "COURSE", offeringId: f.offering.id, requestId: randomUUID() }); assert.equal(next.current?.introduction, false);
   await elearningDb.courseRegistration.updateMany({ where: { studentUserId: f.studentId }, data: { status: "PENDING_HOD" } });
-  assert.equal((await workspace.revisionSessionView(f.studentId, next.id)).current, null);
-  assert.equal((await workspace.revisionHome(f.studentId)).history.length, 1);
+  assert.equal((await workspace.revisionSessionView(school, f.studentId, next.id)).current, null);
+  assert.equal((await workspace.revisionHome(school, f.studentId)).history.length, 1);
 });
 async function failingInsert(table: "RevisionReviewLog" | "RevisionLearningContext", studentId: string, work: () => Promise<void>) {
   const name = `revision_test_${randomUUID().replaceAll("-", "")}`;
@@ -460,32 +465,32 @@ async function failingInsert(table: "RevisionReviewLog" | "RevisionLearningConte
   } finally { await elearningDb.$executeRawUnsafe(`DROP FUNCTION IF EXISTS "${name}"()`); }
 }
 it("rolls back the card and session item when review-history persistence fails", async () => {
-  const { f, workspace, result } = await workspaceFixture(); const session = await workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() }); mockEvaluation(f.concept.externalId);
-  await workspace.answerRevisionItem(f.studentId, { itemId: session.current!.id, answer: "No real roots" });
-  await failingInsert("RevisionReviewLog", f.studentId, async () => { await assert.rejects(workspace.rateRevisionItem(f.studentId, { itemId: session.current!.id, rating: 3, requestId: randomUUID() })); });
+  const { f, workspace, result } = await workspaceFixture(); const session = await workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() }); mockEvaluation(f.concept.externalId);
+  await workspace.answerRevisionItem(school, f.studentId, { itemId: session.current!.id, answer: "No real roots" });
+  await failingInsert("RevisionReviewLog", f.studentId, async () => { await assert.rejects(workspace.rateRevisionItem(school, f.studentId, { itemId: session.current!.id, rating: 3, requestId: randomUUID() })); });
   assert.equal((await elearningDb.revisionStudentCard.findUniqueOrThrow({ where: { id: result.results[0].student_card_id } })).version, 0);
   assert.equal((await elearningDb.revisionSessionItem.findUniqueOrThrow({ where: { id: session.current!.id } })).status, "EVALUATED");
 });
 it("keeps a completed review successful when learning-context storage fails and recovers later", async () => {
-  const { f, workspace } = await workspaceFixture(); const session = await workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() }); mockEvaluation(f.concept.externalId);
-  await workspace.answerRevisionItem(f.studentId, { itemId: session.current!.id, answer: "No real roots" });
-  await failingInsert("RevisionLearningContext", f.studentId, async () => { const result = await workspace.rateRevisionItem(f.studentId, { itemId: session.current!.id, rating: 3, requestId: randomUUID() }); assert.equal(result.status, "COMPLETED"); });
+  const { f, workspace } = await workspaceFixture(); const session = await workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() }); mockEvaluation(f.concept.externalId);
+  await workspace.answerRevisionItem(school, f.studentId, { itemId: session.current!.id, answer: "No real roots" });
+  await failingInsert("RevisionLearningContext", f.studentId, async () => { const result = await workspace.rateRevisionItem(school, f.studentId, { itemId: session.current!.id, rating: 3, requestId: randomUUID() }); assert.equal(result.status, "COMPLETED"); });
   assert.equal(await elearningDb.revisionReviewLog.count({ where: { studentId: f.studentId } }), 1);
-  const context = await import("@/services/e-learning/revision-questions/learning-context"); assert.equal(await context.refreshRevisionContexts(), 1); assert.ok(await context.preparedRevisionContext(f.studentId));
+  const context = await import("@/services/e-learning/revision-questions/learning-context"); assert.equal(await context.refreshRevisionContexts(), 1); assert.ok(await context.preparedRevisionContext(school, f.studentId));
 });
 it("does not infer consistent retrieval from repeated success on only one question", async () => {
   const { f, workspace, result } = await workspaceFixture(); mockEvaluation(f.concept.externalId);
   for (let i = 0; i < 3; i++) {
     await elearningDb.revisionStudentCard.update({ where: { id: result.results[0].student_card_id }, data: { dueAt: new Date(0) } });
-    const session = await workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() });
-    await workspace.answerRevisionItem(f.studentId, { itemId: session.current!.id, answer: "No real roots" }); await workspace.rateRevisionItem(f.studentId, { itemId: session.current!.id, rating: 3, requestId: randomUUID() });
+    const session = await workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() });
+    await workspace.answerRevisionItem(school, f.studentId, { itemId: session.current!.id, answer: "No real roots" }); await workspace.rateRevisionItem(school, f.studentId, { itemId: session.current!.id, rating: 3, requestId: randomUUID() });
   }
   const context = await import("@/services/e-learning/revision-questions/learning-context"); await context.refreshRevisionContexts();
-  const evidence = (await context.preparedRevisionContext(f.studentId))!.evidence as { concepts: { independentCorrect: number; mastery: string }[] };
+  const evidence = (await context.preparedRevisionContext(school, f.studentId))!.evidence as { concepts: { independentCorrect: number; mastery: string }[] };
   assert.equal(evidence.concepts[0].independentCorrect, 3); assert.equal(evidence.concepts[0].mastery, "not_assessed");
 });
 it("blocks direct database readers with RLS while the server owner retains access", async () => {
-  const { f, workspace } = await workspaceFixture(); await workspace.startRevisionSession(f.studentId, { mode: "RANDOM", requestId: randomUUID() });
+  const { f, workspace } = await workspaceFixture(); await workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() });
   const role = `revision_reader_${randomUUID().replaceAll("-", "")}`;
   await elearningDb.$executeRawUnsafe(`CREATE ROLE "${role}" NOLOGIN`);
   try {
@@ -510,7 +515,7 @@ it("preserves completed exact webhook replay after provenance changes while stop
   await elearningDb.courseMaterial.update({ where: { id: f.material.id }, data: { storagePath: randomUUID() } });
   globalThis.fetch = async () => { throw Error("Completed replay cannot call providers"); };
   const response = await webhook.POST(signed(raw.toString())); assert.equal(response.status, 200); assert.deepEqual(await response.json(), result);
-  const access = await import("@/services/e-learning/revision-questions/eligibility"); await assert.rejects(access.eligibleBankQuestion(f.studentId, result.results[0].question_id), /eligible/);
+  const access = await import("@/services/e-learning/revision-questions/eligibility"); await assert.rejects(access.eligibleBankQuestion(school, f.studentId, result.results[0].question_id), /eligible/);
 });
 it("does not reuse a suspended canonical question or reset its existing card on a new callback", async () => {
   const { f, result } = await workspaceFixture();

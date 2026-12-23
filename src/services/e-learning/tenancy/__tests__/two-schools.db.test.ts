@@ -38,6 +38,8 @@ import { createJoinToken } from "@/services/e-learning/classroom/token";
 import { ownedConversation, listConversations, deleteConversation } from "@/services/e-learning/stuwart/conversations";
 import { attachmentContext } from "@/services/e-learning/stuwart/attachment-context";
 import { assertMatricAvailable } from "@/services/e-learning/student-management/signup-academics.service";
+import { dueRevisionCards, revealRevisionCard } from "@/services/e-learning/revision-questions/students";
+import { validateTeachingDelivery } from "@/services/e-learning/revision-questions/processing";
 import { twoSchoolScenario } from "@tests/helpers/elearning-fixtures";
 import { removeTestData } from "@tests/helpers/institution-fixtures";
 
@@ -268,4 +270,46 @@ it("Stewart conversations and study context stay in their own school", async () 
   assert.deepEqual((await listConversations(scopeA, b.studentId, {})).conversations, []);
   // B's course isn't a study context in A.
   await assert.rejects(attachmentContext(scopeA, b.studentId, { courseId: b.course.id, weekNumber: 1 }), notFound);
+});
+
+// Phase 2 step 14: revision questions.
+it("revision questions and cards stay in their own school, and the same question can exist in both", async () => {
+  const { a, b } = world;
+  const scopeOf = (institutionId: string) => ({ institutionId, db: scopeAcademicDatabase(institutionId) });
+  const scopeA = scopeOf(a.institutionId), scopeB = scopeOf(b.institutionId);
+  const notFound = { status: 404 };
+  const seed = async (school: typeof a, scope: typeof scopeA) => {
+    const material = await scope.db.courseMaterial.create({ data: {
+      courseOfferingId: school.offering.id, uploadedByFacultyUserId: school.lecturerId, title: "Revision notes", type: "NOTES", startWeek: 1, endWeek: 1,
+      fileName: "notes.pdf", mimeType: "application/pdf", fileSize: 1000, storageBucket: "test", storagePath: `rev-${school.institutionId}-${world.tag}`, aiIngestStatus: "INGESTED",
+    } });
+    // Same names in both schools, so the concept and question keys are identical too.
+    const concept = await scope.db.revisionConcept.create({ data: {
+      materialId: material.id, externalId: `rev-${world.tag}`, title: "Discriminants", description: "Same concept.", learningObjective: "Recall it.",
+      conceptKey: `rev-key-${world.tag}`, subject: world.names, curriculum: world.names, level: "100", topic: "Revision notes",
+    } });
+    const question = await scope.db.revisionQuestion.create({ data: {
+      conceptId: concept.id, scopeKey: `rev-scope-${world.tag}`, canonicalHash: `rev-hash-${world.tag}`, canonicalText: "same question", type: "short_answer",
+      stem: "Same question?", options: [], correctAnswer: "Yes", explanation: "Because.", difficulty: 0.5, bloomLevel: "remember", tags: [],
+      subject: world.names, curriculum: world.names, level: "100", topic: "Revision notes", language: "en", conceptTitle: "Discriminants", learningObjective: "Recall it.",
+    } });
+    const card = await scope.db.revisionStudentCard.create({ data: { studentId: school.studentId, questionId: question.id, schedulerVersion: "test", state: {}, dueAt: new Date(Date.now() - 60000) } });
+    const attempt = await scope.db.revisionPracticeAttempt.create({ data: { studentId: school.studentId, conceptId: concept.id, requestKey: `rev-${school.institutionId}-${world.tag}`, requestHash: "fixture", question: {} } });
+    const event = await scope.db.revisionTeachingEvent.create({ data: { studentId: school.studentId, conceptId: concept.id, practiceAttemptId: attempt.id, context: {}, taughtSummary: "Taught." } });
+    return { question, card, event };
+  };
+  const inA = await seed(a, scopeA), inB = await seed(b, scopeB);
+  assert.equal(inA.question.institutionId, a.institutionId);
+  assert.equal(inB.question.institutionId, b.institutionId);
+  assert.equal(inA.question.canonicalHash, inB.question.canonicalHash);
+
+  // B's card is invisible from A, even with B's student ID.
+  await assert.rejects(revealRevisionCard(scopeA, b.studentId, inB.card.id), notFound);
+  assert.deepEqual(await dueRevisionCards(scopeA, b.studentId), []);
+  assert.deepEqual((await dueRevisionCards(scopeB, b.studentId)).map((c) => c.id), [inB.card.id]);
+
+  // Webhook deliveries take the school from our own teaching event, so B's event can't be validated on A's client.
+  assert.equal(await schoolOfRow("revisionTeachingEvent", inB.event.id), b.institutionId);
+  assert.equal(await schoolOfRow("revisionReceipt", `teach_unknown-${world.tag}`), null);
+  await assert.rejects(validateTeachingDelivery(scopeA, { event_id: `e-${world.tag}`, teaching_event_id: inB.event.id, student_id: b.studentId, occurred_at: new Date().toISOString(), context: {}, taught_summary: "Taught.", questions: [] } as never), notFound);
 });

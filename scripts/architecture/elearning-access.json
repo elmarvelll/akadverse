@@ -11,17 +11,28 @@
     "src/services/auth/student-signup/start-student-signup.ts",
     "src/services/auth/staff-signup/create-staff-profile.ts",
     "src/services/e-learning/student-management/signup-academics.service.ts",
-    "src/services/e-learning/ai-ingest/ingest-material.ts"
+    "src/services/e-learning/ai-ingest/ingest-material.ts",
+    "src/services/e-learning/revision-questions/handler.ts",
+    "src/services/e-learning/revision-questions/worker.ts",
+    "src/services/e-learning/revision-questions/learning-context.ts",
+    "scripts/backfills/revision-scope-keys.ts"
   ],
   "queueFiles": {
     "src/services/e-learning/ai-ingest/worker.ts": [
       "aiIngestTask"
+    ],
+    "src/services/e-learning/revision-questions/worker.ts": [
+      "$transaction",
+      "revisionAdminAlert"
+    ],
+    "src/services/e-learning/revision-questions/learning-context.ts": [
+      "$queryRaw",
+      "revisionLearningContext"
     ]
   },
   "notYetScoped": [
     "src/app/api/e-learning/admin/learning/route.ts",
     "src/app/api/e-learning/admin/revision-generation/route.ts",
-    "src/app/api/e-learning/revision/route.ts",
     "src/features/e-learning/dapu/ai-ingestion/views/PageView.tsx",
     "src/features/e-learning/faculty/dashboard/views/PageView.tsx",
     "src/features/e-learning/hod/curriculum/[id]/views/PageView.tsx",
@@ -35,13 +46,8 @@
     "src/services/e-learning/learning-ai/revision.ts",
     "src/services/e-learning/learning-ai/snapshot.ts",
     "src/services/e-learning/learning-ai/worker.ts",
-    "src/services/e-learning/revision-questions/eligibility.ts",
-    "src/services/e-learning/revision-questions/idempotency.ts",
     "src/services/e-learning/revision-questions/learning-context.ts",
-    "src/services/e-learning/revision-questions/processing.ts",
-    "src/services/e-learning/revision-questions/students.ts",
     "src/services/e-learning/revision-questions/worker.ts",
-    "src/services/e-learning/revision-questions/workspace.ts",
     "src/services/e-learning/shared/offering-detail.ts",
     "src/services/productivity-layer/academics.ts"
   ],

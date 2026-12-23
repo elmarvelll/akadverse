@@ -79,9 +79,17 @@ this first and carry on from **Next**.
   raw locks filter on the school; advisory locks allowed as is; revision and learning AI callers
   use a transitional `studentScope` until steps 14–15; two-school test.
 
+- Phase 2 step 14 (untested): `revision-questions/*` and the revision route take the scope. The webhook
+  takes the school from our own teaching event (or, for a replay, our stored receipt), never the payload.
+  The revision worker and the context sweep are queue files: they claim across schools, then run each
+  job on its school's client, and refuse a job with no school (NO_SCHOOL, plus an admin alert). The
+  school is now part of `scopeKey`; the global `[scopeKey, canonicalHash]` key is dropped
+  (`20261224_revision_per_school.sql`). New `npm run elearning:revision-scope-keys` rehashes existing
+  questions. Two-school test (19 files left).
+
 ## In progress
 
-- Phase 2 step 14: revision questions.
+- Phase 2 step 15: learning AI.
 
 ## Next
 
@@ -168,6 +176,15 @@ this first and carry on from **Next**.
 - **Revision questions keep their global `[scopeKey, canonicalHash]` key until step 14** (23 Dec).
   Step 14 puts the school into `scopeKey` (the leak fix), which makes that key per school by
   itself; dropping it now would break the webhook's exact-duplicate lookup for no gain.
+- **Existing revision questions are rehashed by a script, not a patch** (24 Dec). The key is a
+  hash worked out in code, so `npm run elearning:revision-scope-keys` recomputes it per school. It
+  only changes a row whose stored key is exactly the old key from its own columns, and lists any
+  other row for a person to check. Run it right after the step 14 release: until then, existing
+  cards are hidden, not lost.
+- **The scoped client allows two more raw statements as is** (24 Dec): `hashtextextended(?, 0)`
+  advisory locks (one value) and `SET LOCAL search_path` with no values (used by the vector search).
+- **Revision jobs with no school are refused, not run** (24 Dec): status FAILED, code `NO_SCHOOL`,
+  and an admin alert. Admin alerts stay global: they're for super admins.
 - **Elective courses and CCMAS-derived courses are matched within the DAPU's school only**
   (23 Dec): an elective ID from another school counts as one that doesn't exist.
 - **Services not yet converted that are handed a user ID use `academicScopeForUser(userId)`**

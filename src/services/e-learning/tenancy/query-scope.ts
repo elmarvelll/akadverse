@@ -178,9 +178,11 @@ export function assertRawScoped(args: unknown, institutionId: string) {
     strings = args.strings;
     values = args.values;
   }
-  // A transaction-scoped advisory lock reads no table, so it may run as is.
+  // Statements that read no table may run as is: a transaction-scoped advisory lock on one key, and setting the
+  // transaction's search path (for the vector extension).
   const text = strings.map((part) => (typeof part === "string" ? part : "")).join("?");
-  if (values.length === 1 && /^\s*SELECT\s+pg_advisory_xact_lock\(hashtext\(\?\)\)(::text)?\s*$/i.test(text)) return;
+  if (values.length === 1 && /^\s*SELECT\s+pg_advisory_xact_lock\((hashtext\(\?\)|hashtextextended\(\?,\s*0\))\)(::text)?\s*$/i.test(text)) return;
+  if (values.length === 0 && /^\s*SET\s+LOCAL\s+search_path\s*=\s*[\w\s,]+$/i.test(text)) return;
   const filtered = values.some((value, i) => value === institutionId && typeof strings[i] === "string" && /"institutionId"\s*=\s*$/.test(strings[i] as string));
   if (!filtered) throw forbidden("Raw or unsupported academic database access is not allowed.");
 }

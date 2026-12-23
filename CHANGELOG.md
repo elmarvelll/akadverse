@@ -13,6 +13,8 @@ section.
 ## Unreleased
 
 ### Added
+
+- Revision questions, cards and webhook deliveries are kept per school; `npm run elearning:revision-scope-keys` updates existing questions after release. (Ysabel)
 - CI: a weekly `npm audit` that also runs when `package.json` or
   `package-lock.json` changes, and the Productivity AI service's Python tests
   (`pytest` on Python 3.13). (Ysabel)

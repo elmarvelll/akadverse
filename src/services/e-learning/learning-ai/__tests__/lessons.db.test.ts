@@ -5,8 +5,11 @@ import { randomUUID } from "node:crypto";
 import { elearningDb } from "@/lib/database/elearning";
 import { prisma } from "@/lib/database/prisma";
 import { courseScenario } from "@tests/helpers/elearning-fixtures";
+import { scopeAcademicDatabase } from "@/services/e-learning/tenancy/database";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 let ctx: CurrentAcademicContext | null = null;
+let school: AcademicScope;
 mock.module("@/services/e-learning/shared/academic-calendar", { namedExports: { getCurrentAcademicContext: async () => ctx } });
 mock.module("@/services/marketplace/notifications/notification.service", { namedExports: { notifyAdmins: async () => {} } });
 let lessons: typeof import("@/services/e-learning/learning-ai/lessons"), worker: typeof import("@/services/e-learning/learning-ai/worker"), revisionWorker: typeof import("@/services/e-learning/revision-questions/worker"), snapshots: typeof import("@/services/e-learning/learning-ai/snapshot"), revision: typeof import("@/services/e-learning/learning-ai/revision");
@@ -61,6 +64,7 @@ afterEach(async () => {
 after(async () => { await elearningDb.$disconnect(); await prisma.$disconnect(); });
 async function fixture() {
   const scenario = await courseScenario(); ctx = scenario.ctx;
+  school = { institutionId: scenario.institutionId, db: scopeAcademicDatabase(scenario.institutionId) };
   students.push(scenario.studentId); offerings.push(scenario.offering.id);
   await prisma.user.create({ data: { id: scenario.studentId, firstName: "Learning", lastName: "Fixture", email: `${scenario.studentId}@example.test`, password: "unused",
     // A verified member of the scenario's school, like every real student.
@@ -201,13 +205,13 @@ test("revision delivery reuses the existing bank/card and Course/Random reviews 
   globalThis.fetch = async (url, init) => {
     if (new URL(String(url)).pathname !== "/generate-revision-questions") return previousFetch(url, init);
     const body = JSON.parse(String(init?.body)); assert.equal(body.concept_id, event.conceptId); assert.equal(body.max_questions, 1);
-    const trusted = await processing.validateTeachingDelivery(payload);
-    const claim = await idempotency.reserveRevisionDelivery(`teach_${event.id}`, "a".repeat(64), event.id, payload.event_id);
+    const trusted = await processing.validateTeachingDelivery(school, payload);
+    const claim = await idempotency.reserveRevisionDelivery(school, `teach_${event.id}`, "a".repeat(64), event.id, payload.event_id);
     assert.equal(claim.kind, "claimed"); if (claim.kind !== "claimed") throw new Error("Unexpected replay");
-    const prepared = await processing.prepareRevisionBatch(payload, trusted, {
+    const prepared = await processing.prepareRevisionBatch(school, payload, trusted, {
       embed: async texts => texts.map(() => [1, ...Array(1535).fill(0)]), judge: async pairs => new Map(pairs.map(pair => [pair.id, "different" as const])),
     });
-    const response = JSON.parse(await processing.persistRevisionBatch(payload, trusted, claim.claim, prepared));
+    const response = JSON.parse(await processing.persistRevisionBatch(school, payload, trusted, claim.claim, prepared));
     return Response.json({ teaching_event_id: event.id, generated_count: 1, webhook_attempted: true, webhook_status: "processed", needs_review: false, webhook_results: response.results });
   };
   const claimed = await revisionWorker.claimRevisionWork(); assert.equal(claimed?.type, "generation");
@@ -223,9 +227,9 @@ test("revision delivery reuses the existing bank/card and Course/Random reviews 
     const item = await elearningDb.revisionSessionItem.create({ data: { sessionId: session.id, position: 0, questionId: card.questionId, coverageEventId: event.id, cardId: card.id, cardVersion: card.version, introduction: false } });
     mode = correct ? "ok" : "wrong";
     const workspaceService = await import("@/services/e-learning/revision-questions/workspace");
-    await workspaceService.answerRevisionItem(f.studentId, { itemId: item.id, answer: "Student answer", reasoning: "Student reasoning" });
+    await workspaceService.answerRevisionItem(school, f.studentId, { itemId: item.id, answer: "Student answer", reasoning: "Student reasoning" });
     assert.equal(lastConcept, event.conceptId);
-    await studentsService.reviewRevisionCard(f.studentId, { cardId: card.id, requestId: randomUUID(), rating, version: card.version, sessionItemId: item.id });
+    await studentsService.reviewRevisionCard(school, f.studentId, { cardId: card.id, requestId: randomUUID(), rating, version: card.version, sessionItemId: item.id });
     const mastery = await elearningDb.learningMastery.findFirstOrThrow({ where: { studentId: f.studentId, conceptId: event.conceptId } });
     assert.equal(mastery.status, correct ? "STRONG" : "NEEDS_REINFORCEMENT");
     assert.equal(await elearningDb.revisionStudentCard.count({ where: { studentId: f.studentId, questionId: card.questionId } }), 1);

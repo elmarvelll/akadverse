@@ -1,11 +1,12 @@
 import type { Prisma } from "@/generated/prisma-elearning";
+import type { AcademicTransaction } from "@/services/e-learning/tenancy/database";
 import { learningAiFlags } from "@/services/e-learning/learning-ai/flags";
 import { computeMastery, misconceptionCode, type Evidence } from "@/services/e-learning/learning-ai/policy";
 import { json } from "@/services/e-learning/learning-ai/plans";
 import { dirtySnapshot } from "@/services/e-learning/learning-ai/snapshot";
 import { isObject } from "@/services/e-learning/learning-ai/capabilities";
 /** Evaluated revision results affect mastery; a student's FSRS self-rating never does. */
-export async function recordLearningRevision(tx: Prisma.TransactionClient, studentId: string, reviewLogId: string, itemId: string) {
+export async function recordLearningRevision(tx: AcademicTransaction, studentId: string, reviewLogId: string, itemId: string) {
   if (!learningAiFlags().AI_V2_ENABLED) return;
   const item = await tx.revisionSessionItem.findFirst({ where: { id: itemId, session: { studentId } }, include: { coverageEvent: true } });
   const context = item?.coverageEvent.context;
@@ -20,5 +21,6 @@ export async function recordLearningRevision(tx: Prisma.TransactionClient, stude
   const history = await tx.learningEvaluation.findMany({ where: { studentId, planId, conceptId }, select: { evidence: true }, orderBy: { createdAt: "desc" }, take: 100 });
   const status = computeMastery(history.reverse().map(r => r.evidence as unknown as Evidence), true);
   await tx.learningMastery.upsert({ where: { studentId_planId_conceptId: { studentId, planId, conceptId } }, create: { studentId, planId, conceptId, status }, update: { status } });
-  await dirtySnapshot(tx, studentId, coverage.offeringId);
+  // Transitional until step 15 types dirtySnapshot for the scoped client; tx here is already the school's.
+  await dirtySnapshot(tx as unknown as Prisma.TransactionClient, studentId, coverage.offeringId);
 }

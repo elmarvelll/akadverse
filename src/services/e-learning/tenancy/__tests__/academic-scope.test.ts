@@ -36,7 +36,10 @@ it("allows raw SQL only when it filters on the same school", () => {
   assert.throws(() => assertRawScoped(tagged`SELECT "id" FROM "Course" WHERE "title" = ${"tenant-a"}`, "tenant-a"));
   assert.throws(() => assertRawScoped(tagged`SELECT * FROM "Course"`, "tenant-a"));
   assert.throws(() => assertRawScoped("SELECT 1", "tenant-a"));
-  // An advisory lock reads no table.
+  // An advisory lock and the vector search path read no table.
+  assert.doesNotThrow(() => assertRawScoped(tagged`SELECT pg_advisory_xact_lock(hashtextextended(${"k"}, 0))::text`, "tenant-a"));
+  assert.doesNotThrow(() => assertRawScoped(tagged`SET LOCAL search_path = public, extensions`, "tenant-a"));
+  assert.throws(() => assertRawScoped(tagged`SET LOCAL search_path = public; DELETE FROM "Course"`, "tenant-a"));
   assert.doesNotThrow(() => assertRawScoped(tagged`SELECT pg_advisory_xact_lock(hashtext(${"session-1"}))::text`, "tenant-a"));
   assert.throws(() => assertRawScoped(tagged`SELECT pg_advisory_xact_lock(hashtext(${"s"})), * FROM "Course"`, "tenant-a"));
 });

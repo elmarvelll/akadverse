@@ -1682,7 +1682,6 @@ model RevisionQuestion {
   governance        RevisionQuestionGovernance?
   sessionItems      RevisionSessionItem[]
 
-  @@unique([scopeKey, canonicalHash])
   @@unique([institutionId, scopeKey, canonicalHash])
   @@index([scopeKey])
   @@index([institutionId])
