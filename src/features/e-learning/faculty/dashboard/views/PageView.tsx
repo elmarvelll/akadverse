@@ -30,7 +30,7 @@ export default async function FacultyDashboardPage() {
   ]);
 
   const [courses, timetable] = await Promise.all([
-    getAssignedCourses(session.user.id, academicContext),
+    getAssignedCourses(await requireAcademicContext(), session.user.id, academicContext),
     getFacultyTimetable(await requireAcademicContext(), session.user.id, academicContext),
   ]);
 

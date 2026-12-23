@@ -2,13 +2,13 @@
 //
 // DAPU Review Saved Courses: every non-archived structure (optionally filtered) with per-level and overall totals.
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import type { CurriculumStatus } from "@/generated/prisma-elearning";
 
 // Review Course: every non-archived structure (optionally filtered), complete with ALL its
 // courses, per-level subtotals and overall totals. Curriculum is the source of truth.
-export async function listStructuresForReview(filter: { departmentId?: string; programmeId?: string; academicSessionId?: string; semesterId?: string; status?: CurriculumStatus } = {}) {
-  const list = await elearningDb.curriculum.findMany({
+export async function listStructuresForReview(scope: AcademicScope, filter: { departmentId?: string; programmeId?: string; academicSessionId?: string; semesterId?: string; status?: CurriculumStatus } = {}) {
+  const list = await scope.db.curriculum.findMany({
     where: {
       status: filter.status ?? { notIn: ["ARCHIVED", "DRAFT"] },
       ...(filter.academicSessionId ? { academicSessionId: filter.academicSessionId } : {}),

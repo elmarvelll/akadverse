@@ -26,7 +26,7 @@ export default async function TimetableReviewPage() {
 
   const [pending, courses] = await Promise.all([
     listPendingTimetableEntries(await requireAcademicContext(), academicContext.session.id, academicContext.semester.id),
-    listCourses(),
+    listCourses(await requireAcademicContext()),
   ]);
 
   return (

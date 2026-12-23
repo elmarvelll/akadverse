@@ -36,7 +36,7 @@ export default async function CourseStructurePage({ searchParams }: { searchPara
   let contextError: string | null = null;
   if (complete) {
     try {
-      view = await getStructureView({ collegeId: initial.collegeId, departmentId: initial.departmentId, programmeId: initial.programmeId, level: Number(initial.level), academicSessionId: initial.sessionId, semesterId: initial.semesterId });
+      view = await getStructureView(await requireAcademicContext(), { collegeId: initial.collegeId, departmentId: initial.departmentId, programmeId: initial.programmeId, level: Number(initial.level), academicSessionId: initial.sessionId, semesterId: initial.semesterId });
     } catch (e) {
       if (!(e instanceof ServiceError)) throw e;
       contextError = e.message;
@@ -44,7 +44,7 @@ export default async function CourseStructurePage({ searchParams }: { searchPara
   }
 
   const ccmasProgrammes = view && !view.programme.ccmasProgrammeId ? await listCcmasProgrammes(await requireAcademicContext()) : [];
-  const electives = view ? await listElectiveCandidates() : [];
+  const electives = view ? await listElectiveCandidates(await requireAcademicContext()) : [];
   const context = { college: initial.collegeId, department: initial.departmentId, programme: initial.programmeId, level: initial.level, session: initial.sessionId, semester: initial.semesterId };
   const hidden = Object.entries(context).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />);
   const status = view?.curriculum?.status;

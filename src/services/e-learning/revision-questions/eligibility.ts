@@ -15,7 +15,7 @@ export const sourceFingerprint = (m: Parameters<typeof sourceSnapshot>[0]) => ha
 export async function revisionCourses(studentId: string) {
   const scope = await academicScopeForUser(studentId);
   const ctx = scope && await getCurrentAcademicContext(scope);
-  return ctx?.session && ctx.semester ? getRegisteredCourses(studentId, ctx, { includeLecturerNames: false }) : [];
+  return ctx?.session && ctx.semester ? getRegisteredCourses(scope!, studentId, ctx, { includeLecturerNames: false }) : [];
 }
 export async function coveragePool(studentId: string, offeringId?: string) {
   const courses = await revisionCourses(studentId);

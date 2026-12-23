@@ -58,9 +58,14 @@ this first and carry on from **Next**.
   HOD course and lecturer lists, assignment history and course rosters per school; sign-up
   files use `systemAcademicDatabase` (66 files left on the list).
 
+- Phase 2 step 9 (untested): `courses/*` and `courses/curriculum/*` take the request's scope;
+  callers in later steps' files (classroom, grading, Stewart, revision, Productivity) use
+  `academicScopeForUser` until their own step; two-school test for courses and curriculum
+  (53 files left on the list).
+
 ## In progress
 
-- Phase 2 step 9: courses and curriculum.
+- Phase 2 step 10: registration, level advisers, results.
 
 ## Next
 
@@ -89,6 +94,9 @@ this first and carry on from **Next**.
   keeps every Buddy listing write in that service.
 - **Unknown teaching event on the revision webhook → 404 `TEACHING_EVENT_NOT_FOUND`** (23 Dec).
   The receipt needs the event's school; without an event there's nothing to own it.
+- **A lecturer check on another school's course or offering gives 404, not 403** (23 Dec).
+  The plan's tests say "never 403" for cross-school access. When the assignment is missing,
+  one extra count tells "not in your school" (404) from "not assigned" (403).
 - **Sign-up uses the system client for the school it was given** (23 Dec). There is no
   signed-in member yet, so `requireAcademicContext()` can't apply; the school comes from
   `registrationInstitution` (approved, E-Learning on) and every read and write goes through

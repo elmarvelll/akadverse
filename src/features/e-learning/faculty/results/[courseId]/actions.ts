@@ -28,7 +28,7 @@ export async function updateResultAction(formData: FormData) {
   const session = await requireElearningRole(["faculty"]);
   const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
   if (!academicContext?.session || !academicContext.semester) throw badRequest("No current academic session/semester is set.");
-  await assertAssignedToCourse(session.user.id, courseId, academicContext.session.id, academicContext.semester.id);
+  await assertAssignedToCourse(await requireAcademicContext(), session.user.id, courseId, academicContext.session.id, academicContext.semester.id);
 
   const resultId = String(formData.get("resultId") ?? "");
   await updateResultScores(resultId, session.user.id, {
@@ -46,7 +46,7 @@ export async function submitResultsAction(formData: FormData) {
   const session = await requireElearningRole(["faculty"]);
   const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
   if (!academicContext?.session || !academicContext.semester) throw badRequest("No current academic session/semester is set.");
-  await assertAssignedToCourse(session.user.id, courseId, academicContext.session.id, academicContext.semester.id);
+  await assertAssignedToCourse(await requireAcademicContext(), session.user.id, courseId, academicContext.session.id, academicContext.semester.id);
 
   await submitCourseResults(courseId, academicContext.session.id, academicContext.semester.id);
 

@@ -15,8 +15,9 @@ import { getStudyCourses } from "@/services/e-learning/learning-materials/study-
 export default async function StudyZonePage() {
   const session = await requireElearningRole(["student"]);
   await requireStudentProfile(session);
-  const ctx = await getCurrentAcademicContext(await requireAcademicContext());
-  const courses = ctx?.session && ctx.semester ? await getStudyCourses(session.user.id, ctx) : null;
+  const scope = await requireAcademicContext(["student"]);
+  const ctx = await getCurrentAcademicContext(scope);
+  const courses = ctx?.session && ctx.semester ? await getStudyCourses(scope, session.user.id, ctx) : null;
 
   return (
     <div className={`space-y-6 ${styles.study}`} >

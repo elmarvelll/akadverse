@@ -95,6 +95,9 @@ section.
   staff sign-up, HOD course and lecturer lists and course rosters read and write
   only the user's own school; each school has its own current session.
   (Ysabel)
+- Courses, course structures, HOD review and lecturer assignment, offerings and
+  registered courses read and write only the user's own school; another
+  school's course or offering is "not found". (Ysabel)
 - `.env.example` is grouped by feature with one short comment per group.
   (Ysabel)
 - Admin access is the `super_admin` role, re-checked in the database on every

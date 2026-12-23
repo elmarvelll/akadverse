@@ -3,7 +3,7 @@
 // DAPU: "Save Courses" — stores the complete selection for one level of a structure in one transaction, and reopens
 // a PUBLISHED structure (back to the HOD, affected registrations cleared) when the change is real.
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { badRequest, conflict } from "@/lib/service-error";
 import { notifyUsers } from "@/services/e-learning/shared/identity";
 import type { CurriculumCourseType } from "@/generated/prisma-elearning";
@@ -14,22 +14,21 @@ import { resolveContext, currentCurriculum, EDITABLE, courseTypeFromLetter, type
 // time after (never a duplicate), replacing that level's courses with exactly what was
 // selected. Nothing is sent to the HOD or to students. Only SAVED/RETURNED structures
 // can be changed; saving a RETURNED one makes it SAVED again, ready to re-publish.
-// `institutionId`: the DAPU's school, from their verified membership (requireAcademicSchool).
-// New CCMAS-derived courses get it; everything else takes its school from its parents.
+// Everything is read and written in the DAPU's school (`scope`).
 export async function saveCourseSelection(
+  scope: AcademicScope,
   dapuUserId: string,
-  institutionId: string,
   ctx: StructureContext,
   sel: { ccmasCourseIds: string[]; electiveCourseIds: string[] }
 ) {
-  const resolved = await resolveContext(ctx);
+  const resolved = await resolveContext(scope, ctx);
   const ccmasIds = [...new Set(sel.ccmasCourseIds)];
   const electiveIds = [...new Set(sel.electiveCourseIds)];
 
   // Validate everything against the database before writing.
   if (ccmasIds.length && !resolved.programme.ccmasProgrammeId) throw badRequest("Link this programme to a CCMAS programme first.");
   const ccmasRows = ccmasIds.length
-    ? await elearningDb.cCMASProgrammeCourse.findMany({
+    ? await scope.db.cCMASProgrammeCourse.findMany({
         where: { id: { in: ccmasIds }, programmeId: resolved.programme.ccmasProgrammeId!, level: ctx.level },
         include: { course: { select: { code: true } } },
       })
@@ -37,24 +36,24 @@ export async function saveCourseSelection(
   if (ccmasRows.length !== ccmasIds.length) throw badRequest("One or more selected courses aren't part of this programme's CCMAS list at this level.");
 
   // Only this school's courses: an ID from another school counts as one that doesn't exist.
-  const electives = electiveIds.length ? await elearningDb.course.findMany({ where: { id: { in: electiveIds }, isActive: true, institutionId } }) : [];
+  const electives = electiveIds.length ? await scope.db.course.findMany({ where: { id: { in: electiveIds }, isActive: true } }) : [];
   if (electives.length !== electiveIds.length) throw badRequest("One or more selected elective courses don't exist.");
   if (electives.length) {
-    const asCcmas = await elearningDb.cCMASCourse.findFirst({ where: { code: { in: electives.map((e) => e.code) } }, select: { code: true } });
+    const asCcmas = await scope.db.cCMASCourse.findFirst({ where: { code: { in: electives.map((e) => e.code) } }, select: { code: true } });
     if (asCcmas) throw badRequest(`${asCcmas.code} is a CCMAS course — select it from the CCMAS list, not as an elective.`);
   }
   if (ccmasRows.length + electives.length === 0) {
-    const any = await currentCurriculum(resolved.programme.id, resolved.session.id, resolved.semester.id);
+    const any = await currentCurriculum(scope.db, resolved.programme.id, resolved.session.id, resolved.semester.id);
     if (!any) throw badRequest("Select at least one course before saving.");
   }
 
   // Changing a PUBLISHED structure sends it back to the HOD, so there must be a HOD to re-approve it.
-  const before = await currentCurriculum(resolved.programme.id, resolved.session.id, resolved.semester.id);
-  const hodForReopen = before?.status === "PUBLISHED" ? await elearningDb.hodProfile.findUnique({ where: { departmentId: resolved.programme.departmentId } }) : null;
+  const before = await currentCurriculum(scope.db, resolved.programme.id, resolved.session.id, resolved.semester.id);
+  const hodForReopen = before?.status === "PUBLISHED" ? await scope.db.hodProfile.findUnique({ where: { departmentId: resolved.programme.departmentId } }) : null;
   if (before?.status === "PUBLISHED" && !hodForReopen) throw badRequest("This programme's department has no HOD to re-approve the change.");
 
-  const result = await elearningDb.$transaction(async (tx) => {
-    const existing = await currentCurriculum(resolved.programme.id, resolved.session.id, resolved.semester.id, tx);
+  const result = await scope.db.$transaction(async (tx) => {
+    const existing = await currentCurriculum(tx, resolved.programme.id, resolved.session.id, resolved.semester.id);
     if (existing && !EDITABLE.includes(existing.status)) {
       throw conflict(`This course structure is ${existing.status.replaceAll("_", " ").toLowerCase()} and can't be changed.`);
     }
@@ -74,11 +73,11 @@ export async function saveCourseSelection(
 
     // Reuse operational Courses by code (one query); create only the missing CCMAS-derived ones.
     const codes = ccmasRows.map((r) => r.course.code);
-    const have = new Map((await tx.course.findMany({ where: { code: { in: codes }, institutionId } })).map((c) => [c.code, c]));
+    const have = new Map((await tx.course.findMany({ where: { code: { in: codes } } })).map((c) => [c.code, c]));
     const desired = new Map<string, { courseId: string; creditUnits: number; courseType: CurriculumCourseType; source: "CCMAS" | "UNIVERSITY"; ccmasProgrammeCourseId: string | null }>();
     for (const row of ccmasRows) {
       let course = have.get(row.course.code);
-      if (!course) course = await tx.course.create({ data: { institutionId, code: row.course.code, title: row.titleAsListed, creditUnits: row.creditUnits, description: row.description } });
+      if (!course) course = await tx.course.create({ data: { code: row.course.code, title: row.titleAsListed, creditUnits: row.creditUnits, description: row.description } });
       desired.set(course.id, { courseId: course.id, creditUnits: row.creditUnits, courseType: courseTypeFromLetter(row.statusLetter), source: "CCMAS", ccmasProgrammeCourseId: row.id });
     }
     for (const e of electives) desired.set(e.id, { courseId: e.id, creditUnits: e.creditUnits, courseType: "ELECTIVE", source: "UNIVERSITY", ccmasProgrammeCourseId: null });

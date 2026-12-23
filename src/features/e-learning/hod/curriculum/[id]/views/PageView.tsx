@@ -20,7 +20,7 @@ export default async function HodCurriculumPage({ params, searchParams }: { para
   const q = await searchParams;
   let c;
   try {
-    c = await getCurriculumForHod(hod, id);
+    c = await getCurriculumForHod(await requireAcademicContext(["hod"]), hod, id);
   } catch (e) {
     if (!(e instanceof ServiceError)) throw e;
     return <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-800">{e.message}</div>;

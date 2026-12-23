@@ -28,7 +28,7 @@ export default async function FacultyResultsEntryPage({ params }: { params: Prom
   const course = await scope.db.course.findUnique({ where: { id: courseId } });
   if (!course) notFoundPage();
 
-  await assertAssignedToCourse(session.user.id, courseId, academicContext.session.id, academicContext.semester.id);
+  await assertAssignedToCourse(scope, session.user.id, courseId, academicContext.session.id, academicContext.semester.id);
   await ensureResultRows(courseId, academicContext.session.id, academicContext.semester.id, session.user.id);
 
   const [students, results] = await Promise.all([

@@ -18,7 +18,7 @@ export default async function MyLearningPage() {
   if (!academicContext?.session || !academicContext.semester) {
     return <EmptyState message="Your academic information is not available yet." />;
   }
-  const courses = await getRegisteredCourses(session.user.id, academicContext);
+  const courses = await getRegisteredCourses(await requireAcademicContext(), session.user.id, academicContext);
 
   return (
     <div className="space-y-6">

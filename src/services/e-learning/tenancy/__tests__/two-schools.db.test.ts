@@ -9,7 +9,14 @@ import assert from "node:assert/strict";
 import { elearningDb } from "@/lib/database/elearning";
 import { scopeAcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { createSession } from "@/services/e-learning/academic-structure/academic-calendar.service";
-import { createCourse } from "@/services/e-learning/courses/course-structure.service";
+import { createCourse, listCourses } from "@/services/e-learning/courses/course-structure.service";
+import { assertAssignedToCourse } from "@/services/e-learning/courses/assigned-courses.service";
+import { requireMySubject } from "@/services/e-learning/courses/faculty-subjects.service";
+import { getRegisteredCourses } from "@/services/e-learning/courses/registered-courses.service";
+import { getCurriculumForHod, hodApproveCurriculum } from "@/services/e-learning/courses/curriculum-review.service";
+import { assignLecturer, listAssignableCourses } from "@/services/e-learning/courses/hod-offerings.service";
+import { listStructuresForReview } from "@/services/e-learning/courses/curriculum/list-structures-for-review";
+import { publishStructuresToHods } from "@/services/e-learning/courses/curriculum/publish-structures";
 import { assertMatricAvailable } from "@/services/e-learning/student-management/signup-academics.service";
 import { twoSchoolScenario } from "@tests/helpers/elearning-fixtures";
 import { removeTestData } from "@tests/helpers/institution-fixtures";
@@ -52,12 +59,12 @@ it("creating a session or course checks only the same school for a duplicate", a
 
   // B adds a course with A's code: a new course in B, not A's.
   const code = `NEW ${names}`;
-  const first = await createCourse({ institutionId: a.institutionId, code, title: "New", creditUnits: 2 });
-  const second = await createCourse({ institutionId: b.institutionId, code, title: "New", creditUnits: 2 });
+  const first = await createCourse(scope(a.institutionId), { code, title: "New", creditUnits: 2 });
+  const second = await createCourse(scope(b.institutionId), { code, title: "New", creditUnits: 2 });
   assert.equal(first.created, true);
   assert.equal(second.created, true);
   assert.equal(second.course.institutionId, b.institutionId);
-  assert.equal((await createCourse({ institutionId: a.institutionId, code, title: "New", creditUnits: 2 })).course.id, first.course.id);
+  assert.equal((await createCourse(scope(a.institutionId), { code, title: "New", creditUnits: 2 })).course.id, first.course.id);
 });
 
 it("a matric number is taken only within its own school", async () => {
@@ -84,4 +91,41 @@ it("making a session or semester current in one school leaves the other school's
   // Another school's session can't be made current from A.
   await assert.rejects(setCurrentSession(scopeA, b.ctx.session!.id), { status: 404 });
   await assert.rejects(setCurrentSemester(scopeA, b.ctx.semester!.id), { status: 404 });
+});
+
+// Phase 2 step 9: courses and curriculum.
+it("courses and curriculum stay in their own school, and another school's IDs are not found", async () => {
+  const { a, b } = world;
+  const scopeA = { institutionId: a.institutionId, db: scopeAcademicDatabase(a.institutionId) };
+  const scopeB = { institutionId: b.institutionId, db: scopeAcademicDatabase(b.institutionId) };
+  const notFound = { status: 404 };
+
+  // Same course code in both schools; each list shows only its own.
+  const ids = (await listCourses(scopeA)).map((c) => c.id);
+  assert.ok(ids.includes(a.course.id));
+  assert.ok(!ids.includes(b.course.id));
+
+  // Registrations: B's student has none through A, one through B.
+  assert.deepEqual(await getRegisteredCourses(scopeA, b.studentId, b.ctx), []);
+  assert.equal((await getRegisteredCourses(scopeB, b.studentId, b.ctx)).length, 1);
+
+  // Lecturer checks: B's course and offering are "not found" from A, never "forbidden".
+  await assert.rejects(assertAssignedToCourse(scopeA, b.lecturerId, b.course.id, b.ctx.session!.id, b.ctx.semester!.id), notFound);
+  await assert.rejects(requireMySubject(scopeA, b.lecturerId, b.offering.id), notFound);
+  await assertAssignedToCourse(scopeB, b.lecturerId, b.course.id, b.ctx.session!.id, b.ctx.semester!.id);
+
+  // HOD in A: B's curriculum and curriculum course are not found; A's own lists hold none of B's.
+  const departmentA = (await elearningDb.facultyProfile.findUniqueOrThrow({ where: { userId: a.lecturerId } })).departmentId;
+  const hodA = await elearningDb.hodProfile.create({ data: { userId: `hod-a-${world.tag}`, departmentId: departmentA } });
+  const placementB = await elearningDb.curriculumCourse.findUniqueOrThrow({ where: { id: b.offering.curriculumCourseId } });
+  await assert.rejects(getCurriculumForHod(scopeA, hodA, placementB.curriculumId), notFound);
+  await assert.rejects(hodApproveCurriculum(scopeA, hodA, placementB.curriculumId), notFound);
+  await assert.rejects(assignLecturer(scopeA, hodA, placementB.id, a.otherLecturerId), notFound);
+  const assignable = await listAssignableCourses(scopeA, hodA, {});
+  assert.ok(assignable.courses.every((c) => c.curriculumCourseId !== placementB.id));
+  assert.ok(assignable.sessions.every((s) => s.id !== b.ctx.session!.id));
+
+  // DAPU in A: B's structures are neither listed nor publishable.
+  assert.ok((await listStructuresForReview(scopeA)).every((c) => c.id !== placementB.curriculumId));
+  await assert.rejects(publishStructuresToHods(scopeA, [placementB.curriculumId]), notFound);
 });

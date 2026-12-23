@@ -17,10 +17,11 @@ export default async function StudyWorkspacePage({ params }: { params: Promise<{
   const { courseId } = await params;
   const session = await requireElearningRole(["student"]);
   await requireStudentProfile(session);
-  const ctx = await getCurrentAcademicContext(await requireAcademicContext());
+  const scope = await requireAcademicContext(["student"]);
+  const ctx = await getCurrentAcademicContext(scope);
   if (!ctx?.session || !ctx.semester) notFound();
 
-  const data = await getStudyWorkspace(session.user.id, ctx, courseId);
+  const data = await getStudyWorkspace(scope, session.user.id, ctx, courseId);
   if (!data) notFound();
   const { course, weeks } = data;
 

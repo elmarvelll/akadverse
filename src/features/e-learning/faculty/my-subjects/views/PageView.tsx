@@ -13,7 +13,7 @@ export default async function MySubjectsPage() {
   const session = await requireElearningRole(["faculty"]);
   const ctx = await getCurrentAcademicContext(await requireAcademicContext());
   if (!ctx?.session || !ctx.semester) return <p className="text-sm text-gray-800">No current academic session/semester is set yet.</p>;
-  const subjects = await getMySubjects(session.user.id, ctx);
+  const subjects = await getMySubjects(await requireAcademicContext(), session.user.id, ctx);
 
   return (
     <div className="space-y-6">

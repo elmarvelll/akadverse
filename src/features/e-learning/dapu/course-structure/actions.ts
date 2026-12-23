@@ -45,11 +45,10 @@ export async function saveCoursesAction(fd: FormData) {
   const session = await requireElearningRole(["dapu"]);
   await requireDapuProfile(session);
   const userId = session.user.id;
-  const institutionId = await requireAcademicSchool(session);
   let id: string;
   let message = "Courses saved. Review them, then publish to the HOD when ready.";
   try {
-    const r = await saveCourseSelection(userId, institutionId, contextFrom(fd), {
+    const r = await saveCourseSelection(await requireAcademicContext(["dapu"]), userId, contextFrom(fd), {
       ccmasCourseIds: fd.getAll("ccmasCourseId").map(String),
       electiveCourseIds: fd.getAll("electiveCourseId").map(String),
     });

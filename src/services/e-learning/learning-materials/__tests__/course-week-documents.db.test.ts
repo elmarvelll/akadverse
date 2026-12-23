@@ -12,6 +12,7 @@ import { resolveDownload } from "@/services/e-learning/shared/course-materials/r
 import { getStudyWorkspace, type StudyWeek } from "@/services/e-learning/learning-materials/study-zone.service";
 import { documentOptionLabels, initialWeek, resolveSelection } from "@/features/e-learning/student/study-zone/components/study-selection";
 import { ServiceError } from "@/lib/service-error";
+import { scopeAcademicDatabase } from "@/services/e-learning/tenancy/database";
 
 before(() => installFakeProviders());
 beforeEach(() => storage.reset());
@@ -29,7 +30,7 @@ async function upload(s: Scenario, overrides: Partial<UploadMeta> & { bytes?: nu
   assert.ok(put.ok, "browser PUT to the signed URL");
   return confirmUpload(lecturer, { ...meta, path: signed.path });
 }
-const week = async (s: Scenario, n: number, studentId = s.studentId) => (await getStudyWorkspace(studentId, s.ctx, s.course.id))!.weeks.find((w) => w.weekNumber === n)!;
+const week = async (s: Scenario, n: number, studentId = s.studentId) => (await getStudyWorkspace({ institutionId: s.institutionId, db: scopeAcademicDatabase(s.institutionId) }, studentId, s.ctx, s.course.id))!.weeks.find((w) => w.weekNumber === n)!;
 
 describe("several documents in the same course week", () => {
   it("the database has no rule limiting a week to one document", async () => {
@@ -89,7 +90,7 @@ describe("several documents in the same course week", () => {
     const unregistered = await s.makeStudent(null);
     for (const studentId of [pending, unregistered]) {
       await assert.rejects(resolveDownload({ id: studentId, role: "student" }, doc.id), status(403));
-      assert.equal(await getStudyWorkspace(studentId, s.ctx, s.course.id), null, "the workspace doesn't exist for them");
+      assert.equal(await getStudyWorkspace({ institutionId: s.institutionId, db: scopeAcademicDatabase(s.institutionId) }, studentId, s.ctx, s.course.id), null, "the workspace doesn't exist for them");
     }
     await assert.rejects(resolveDownload({ id: s.otherLecturerId, role: "faculty" }, doc.id), status(403));
     await assert.rejects(resolveDownload({ id: s.studentId, role: "student" }, "no-such-document"), status(404));

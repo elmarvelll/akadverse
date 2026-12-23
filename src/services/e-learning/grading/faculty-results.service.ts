@@ -65,7 +65,9 @@ export async function updateResultScores(
 
   // Authorize the stored result, not only the separately submitted courseId.
   // Otherwise an assigned course can be paired with another course's resultId.
-  await assertAssignedToCourse(facultyUserId, result.courseId, result.academicSessionId, result.semesterId);
+  const scope = await academicScopeForUser(facultyUserId);
+  if (!scope) throw forbidden("You are not a member of a school.");
+  await assertAssignedToCourse(scope, facultyUserId, result.courseId, result.academicSessionId, result.semesterId);
 
   const fullCA = computeFullCA(input.test1, input.test2, input.fullCAOverride);
   const totalScore = computeTotalScore(fullCA, input.exam);

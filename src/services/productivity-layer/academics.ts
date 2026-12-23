@@ -14,7 +14,7 @@ async function loadTimetable(ownerId: string, includeLecturerNames = true) {
   // The owner's own school's current session; none without a verified membership (step 16 converts the rest).
   const scope = await academicScopeForUser(ownerId);
   const context = scope ? await timed("academic.context", () => getCurrentAcademicContext(scope)) : null;
-  const courses = context?.session && context.semester ? await timed("academic.registrations", () => getRegisteredCourses(ownerId, context, { includeLecturerNames })) : [];
+  const courses = context?.session && context.semester ? await timed("academic.registrations", () => getRegisteredCourses(scope!, ownerId, context, { includeLecturerNames })) : [];
   const sessionId = context?.session?.id, semesterId = context?.semester?.id;
   const entries = courses.length && sessionId && semesterId ? await timed("academic.timetable", () => elearningDb.timetableEntry.findMany({ where: {
     courseId: { in: courses.map(c => c.id) }, academicSessionId: sessionId, semesterId, isApproved: true,

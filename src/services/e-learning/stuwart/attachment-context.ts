@@ -10,7 +10,7 @@ export async function attachmentContext(userId: string, body: { courseId?: unkno
   if (typeof body.courseId !== "string") throw badRequest("Select a course first.");
   const scope = await academicScopeForUser(userId);
   const ctx = scope && await getCurrentAcademicContext(scope);
-  const workspace = ctx?.session && ctx.semester ? await getStudyWorkspace(userId, ctx, body.courseId, { includeLecturerNames: false }) : null;
+  const workspace = ctx?.session && ctx.semester ? await getStudyWorkspace(scope!, userId, ctx, body.courseId, { includeLecturerNames: false }) : null;
   if (!workspace?.offeringId) throw notFound("That course isn't available to you.");
   const week = workspace.weeks.find((w) => w.weekNumber === Number(body.weekNumber));
   if (!week) throw badRequest("Select an available academic week.");

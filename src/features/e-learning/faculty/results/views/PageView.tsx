@@ -17,7 +17,7 @@ export default async function FacultyResultsPage() {
     return <p className="text-sm text-gray-500">No current academic session/semester is set yet.</p>;
   }
 
-  const courses = await getAssignedCourses(session.user.id, academicContext);
+  const courses = await getAssignedCourses(await requireAcademicContext(), session.user.id, academicContext);
 
   return (
     <div className="space-y-6">

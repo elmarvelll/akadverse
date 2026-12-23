@@ -72,7 +72,7 @@ it("only assigned faculty can edit results, and HOD publication is department-sc
   await ensureResultRows(f.course.id, f.ctx.session!.id, f.ctx.semester!.id, f.lecturerId);
   const result = await db.result.findFirstOrThrow({ where: { studentUserId: f.studentId, courseId: f.course.id } });
   const scores = { test1: 15, test2: 15, exam: 50, fullCAOverride: null };
-  await assert.rejects(assertAssignedToCourse(f.otherLecturerId, f.course.id, f.ctx.session!.id, f.ctx.semester!.id), forbidden);
+  await assert.rejects(assertAssignedToCourse(schoolOf(f.institutionId), f.otherLecturerId, f.course.id, f.ctx.session!.id, f.ctx.semester!.id), forbidden);
   await assert.rejects(updateResultScores(result.id, f.otherLecturerId, scores), forbidden);
   await updateResultScores(result.id, f.lecturerId, scores);
   assert.equal((await db.result.findUniqueOrThrow({ where: { id: result.id } })).totalScore, 80);

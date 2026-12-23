@@ -37,7 +37,7 @@ export default async function ReviewSavedCoursesPage({ searchParams }: { searchP
   const [tree, sessions] = await Promise.all([getAcademicTree(await requireAcademicContext()), listSessions(await requireAcademicContext())]);
   const departments = tree.flatMap((c) => c.departments.map((d) => ({ ...d, college: c.code })));
   const programmes = departments.flatMap((d) => d.programmes.map((p) => ({ ...p, departmentId: d.id })));
-  const structures = await listStructuresForReview({ departmentId: q.department || undefined, programmeId: q.programme || undefined, academicSessionId: q.session || undefined, semesterId: q.semester || undefined });
+  const structures = await listStructuresForReview(await requireAcademicContext(), { departmentId: q.department || undefined, programmeId: q.programme || undefined, academicSessionId: q.session || undefined, semesterId: q.semester || undefined });
   const shown = q.curriculum ? structures.filter((s) => s.id === q.curriculum) : structures;
   const saved = structures.filter((s) => s.status === "SAVED");
 

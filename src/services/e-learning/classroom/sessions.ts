@@ -7,6 +7,7 @@ import { requireLecturer } from "@/services/e-learning/shared/course-materials/o
 import { getMySubjects } from "@/services/e-learning/courses/faculty-subjects.service";
 import { getRegisteredCourses } from "@/services/e-learning/courses/registered-courses.service";
 import { requireTeacher } from "@/services/e-learning/classroom/access";
+import { academicScopeForUser } from "@/services/e-learning/tenancy/context";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 
 // A class left LIVE (lecturer closed the tab) shouldn't block the offering forever.
@@ -43,7 +44,10 @@ export async function endClass(facultyUserId: string, sessionId: string) {
 }
 
 export async function listTeacherClassrooms(facultyUserId: string, ctx: CurrentAcademicContext | null) {
-  const subjects = await getMySubjects(facultyUserId, ctx);
+  // Transitional until step 12: the lecturer's verified school.
+  const scope = await academicScopeForUser(facultyUserId);
+  if (!scope) return [];
+  const subjects = await getMySubjects(scope, facultyUserId, ctx);
   const live = await elearningDb.classroomSession.findMany({
     where: { status: "LIVE", courseOfferingId: { in: subjects.map((s) => s.offeringId) } },
   });
@@ -52,7 +56,9 @@ export async function listTeacherClassrooms(facultyUserId: string, ctx: CurrentA
 }
 
 export async function listStudentClassrooms(studentUserId: string, ctx: CurrentAcademicContext) {
-  const courses = (await getRegisteredCourses(studentUserId, ctx)).filter((c) => c.offeringId);
+  const scope = await academicScopeForUser(studentUserId);
+  if (!scope) return [];
+  const courses = (await getRegisteredCourses(scope, studentUserId, ctx)).filter((c) => c.offeringId);
   const live = await elearningDb.classroomSession.findMany({
     where: { status: "LIVE", courseOfferingId: { in: courses.map((c) => c.offeringId!) } },
   });

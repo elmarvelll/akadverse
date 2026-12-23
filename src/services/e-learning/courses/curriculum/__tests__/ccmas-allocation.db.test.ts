@@ -32,13 +32,13 @@ it("preserves programme/level/semester allocation and table units while exposing
   const otherLevel = await makeRow("CPE 101", 100, 3);
   const semester = await db.semester.create({ data: { academicSessionId: f.ctx.session!.id, sequence: 2, name: "Second", startDate: new Date("2027-01-01"), endDate: new Date("2027-06-01") } });
   const context = { collegeId: programme.department.collegeId, departmentId: programme.departmentId, programmeId: programme.id, level: 300, academicSessionId: f.ctx.session!.id, semesterId: semester.id };
-  const view = await getStructureView(context);
+  const view = await getStructureView(school, context);
   assert.deepEqual(view.ccmasCourses.map(c => c.id), [row.id]);
   assert.equal(view.ccmasCourses[0].creditUnits, 2);
   assert.ok(view.ccmasCourses[0].sourceWarnings.some(w => w.includes("units differ")));
-  await assert.rejects(saveCourseSelection("test-dapu", f.institutionId, context, { ccmasCourseIds: [otherLevel.id], electiveCourseIds: [] }), /aren't part/);
-  const saved = await saveCourseSelection("test-dapu", f.institutionId, context, { ccmasCourseIds: [row.id], electiveCourseIds: [] });
-  await saveCourseSelection("test-dapu", f.institutionId, context, { ccmasCourseIds: [row.id], electiveCourseIds: [] });
+  await assert.rejects(saveCourseSelection(school, "test-dapu", context, { ccmasCourseIds: [otherLevel.id], electiveCourseIds: [] }), /aren't part/);
+  const saved = await saveCourseSelection(school, "test-dapu", context, { ccmasCourseIds: [row.id], electiveCourseIds: [] });
+  await saveCourseSelection(school, "test-dapu", context, { ccmasCourseIds: [row.id], electiveCourseIds: [] });
   const curriculum = await db.curriculum.findUniqueOrThrow({ where: { id: saved.curriculumId }, include: { courses: true } });
   assert.equal(curriculum.semesterId, semester.id);
   assert.equal(curriculum.programmeId, programme.id);
@@ -47,6 +47,6 @@ it("preserves programme/level/semester allocation and table units while exposing
   assert.equal(curriculum.courses[0].creditUnits, 2);
   assert.equal((await db.curriculum.findUniqueOrThrow({ where: { id: placement.curriculumId } })).status, "PUBLISHED");
   assert.equal((await db.programme.findUniqueOrThrow({ where: { id: programme.id } })).departmentId, programme.departmentId);
-  await assert.rejects(getStructureView({ ...context, departmentId: "unrelated-department" }), /don't match/);
-  await assert.rejects(getStructureView({ ...context, academicSessionId: "unrelated-session" }), /doesn't belong/);
+  await assert.rejects(getStructureView(school, { ...context, departmentId: "unrelated-department" }), /don't match/);
+  await assert.rejects(getStructureView(school, { ...context, academicSessionId: "unrelated-session" }), /doesn't belong/);
 });

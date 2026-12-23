@@ -16,7 +16,7 @@ const DAY_ORDER = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATU
 export async function getFacultyTimetable(scope: AcademicScope, facultyUserId: string, academicContext: CurrentAcademicContext | null) {
   if (!academicContext?.session || !academicContext.semester) return [];
 
-  const courses = await getAssignedCourses(facultyUserId, academicContext);
+  const courses = await getAssignedCourses(scope, facultyUserId, academicContext);
   if (courses.length === 0) return [];
 
   const entries = await scope.db.timetableEntry.findMany({

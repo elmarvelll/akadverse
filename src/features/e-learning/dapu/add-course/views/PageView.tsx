@@ -16,7 +16,7 @@ const input = "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-whi
 export default async function AddCoursePage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   await requireElearningRole(["dapu"]).then(requireDapuProfile);
   const q = await searchParams;
-  const [tree, courses] = await Promise.all([getAcademicTree(await requireAcademicContext()), listCourses()]);
+  const [tree, courses] = await Promise.all([getAcademicTree(await requireAcademicContext()), listCourses(await requireAcademicContext())]);
   const departments = tree.flatMap((c) => c.departments.map((d) => ({ id: d.id, name: d.name, college: c.code })));
 
   return (

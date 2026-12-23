@@ -3,13 +3,13 @@
 // A lecturer's "My Subjects": every CourseOffering they're assigned to (lecturer or coordinator) in the
 // current session/semester, straight from CourseOfferingLecturer — what the HOD's Assign Lecturers writes.
 
-import { elearningDb } from "@/lib/database/elearning";
-import { forbidden } from "@/lib/service-error";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
+import { forbidden, notFound } from "@/lib/service-error";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 
-export async function getMySubjects(facultyUserId: string, ctx: CurrentAcademicContext | null) {
+export async function getMySubjects(scope: AcademicScope, facultyUserId: string, ctx: CurrentAcademicContext | null) {
   if (!ctx?.session || !ctx.semester) return [];
-  const rows = await elearningDb.courseOfferingLecturer.findMany({
+  const rows = await scope.db.courseOfferingLecturer.findMany({
     where: { facultyUserId, courseOffering: { curriculumCourse: { curriculum: { academicSessionId: ctx.session.id, semesterId: ctx.semester.id } } } },
     include: { courseOffering: { include: { _count: { select: { materials: true } }, curriculumCourse: { include: { course: true, curriculum: { include: { programme: true } } } } } } },
   });
@@ -31,8 +31,9 @@ export async function getMySubjects(facultyUserId: string, ctx: CurrentAcademicC
 }
 
 // Throws unless this faculty member is assigned to the offering; returns their role.
-export async function requireMySubject(facultyUserId: string, offeringId: string) {
-  const row = await elearningDb.courseOfferingLecturer.findUnique({ where: { courseOfferingId_facultyUserId: { courseOfferingId: offeringId, facultyUserId } } });
+export async function requireMySubject(scope: AcademicScope, facultyUserId: string, offeringId: string) {
+  const row = await scope.db.courseOfferingLecturer.findUnique({ where: { courseOfferingId_facultyUserId: { courseOfferingId: offeringId, facultyUserId } } });
+  if (!row && !(await scope.db.courseOffering.count({ where: { id: offeringId } }))) throw notFound("Course not found.");
   if (!row) throw forbidden("You're not assigned to this course.");
   return row.role;
 }

@@ -23,7 +23,7 @@ export default async function MyLearningCoursePage({ params }: { params: Promise
   const ctx = await getCurrentAcademicContext(await requireAcademicContext());
   if (!ctx?.session || !ctx.semester) notFound();
 
-  const course = (await getRegisteredCourses(session.user.id, ctx)).find((c) => c.id === courseId);
+  const course = (await getRegisteredCourses(await requireAcademicContext(), session.user.id, ctx)).find((c) => c.id === courseId);
   if (!course) notFound(); // not registered (or not approved): the page doesn't exist for this student
 
   const d = course.offeringId ? await getOfferingDetail(course.offeringId) : null;

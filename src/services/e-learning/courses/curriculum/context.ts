@@ -19,7 +19,8 @@
 // read here — it never creates a curriculum by itself (spec §58). Every id from
 // the client is re-validated against the database; nothing is trusted.
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
+import type { AcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { badRequest } from "@/lib/service-error";
 import type { CurriculumCourseType, CurriculumStatus } from "@/generated/prisma-elearning";
 
@@ -34,13 +35,13 @@ export interface StructureContext {
 
 // The chain College -> Department -> Programme and Session -> Semester must be
 // a real chain in the database, not just five independently valid ids.
-export async function resolveContext(ctx: StructureContext) {
+export async function resolveContext(scope: AcademicScope, ctx: StructureContext) {
   if (!Number.isInteger(ctx.level) || ctx.level < 100 || ctx.level > 600 || ctx.level % 100 !== 0) {
     throw badRequest("Level must be 100, 200, 300, 400, 500 or 600.");
   }
   const [programme, semester] = await Promise.all([
-    elearningDb.programme.findUnique({ where: { id: ctx.programmeId }, include: { department: true, ccmasProgramme: { include: { discipline: { include: { document: true } } } } } }),
-    elearningDb.semester.findUnique({ where: { id: ctx.semesterId }, include: { academicSession: true } }),
+    scope.db.programme.findUnique({ where: { id: ctx.programmeId }, include: { department: true, ccmasProgramme: { include: { discipline: { include: { document: true } } } } } }),
+    scope.db.semester.findUnique({ where: { id: ctx.semesterId }, include: { academicSession: true } }),
   ]);
   if (!programme || programme.departmentId !== ctx.departmentId || programme.department.collegeId !== ctx.collegeId) {
     throw badRequest("The college, department and programme don't match.");
@@ -56,9 +57,10 @@ export async function resolveContext(ctx: StructureContext) {
 // PUBLISHED is editable too, but a real change to it is a "reopen": the structure goes back to the HOD
 // for re-approval and the affected students' registrations are cleared (see saveCourseSelection).
 export const EDITABLE: CurriculumStatus[] = ["SAVED", "RETURNED", "PUBLISHED"];
-export type Db = Pick<typeof elearningDb, "curriculum">;
+export type Db = Pick<AcademicDatabase, "curriculum">;
 
-export async function currentCurriculum(programmeId: string, academicSessionId: string, semesterId: string, db: Db = elearningDb) {
+// `db`: the school's client, or a transaction on it.
+export async function currentCurriculum(db: Db, programmeId: string, academicSessionId: string, semesterId: string) {
   return db.curriculum.findFirst({
     where: { programmeId, academicSessionId, semesterId, status: { not: "ARCHIVED" } },
     orderBy: { version: "desc" },
