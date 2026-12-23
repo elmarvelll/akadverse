@@ -18,14 +18,6 @@ After reviewing the dry-run, local apply adds these flags:
 
 The script checks current configured email domains, academic profiles, and existing memberships. It refuses mismatched or inactive memberships, profiles owned by another institution, missing identities, duplicate IDs, and changes detected before writing. It never creates institutions, modifies passwords, rewrites domains, transfers memberships, or changes `elearningEnabled`. Repeating an approved backfill is idempotent.
 
-## Academic ownership backfill
+## Academic ownership
 
-Prepare the existing reviewed academic graph manifest with its explicit `institutionId`.
-
-```sh
-node --import tsx scripts/backfills/backfill-academic-ownership.ts --institution-id=<same-institution-id-as-manifest> --manifest=/path/to/reviewed-academic-records.json
-```
-
-Local apply additionally requires `--apply --confirm-ownership-review`. The CLI ID must exactly match the manifest. Existing graph validation and verified-membership checks remain mandatory. This operation does not enable E-Learning.
-
-The old workspace column is unnecessary because the selected ID identifies the institution directly; `elearningEnabled` separately controls runtime feature availability.
+The reviewed manifest backfill was replaced by `npm run elearning:ownership`, which works out the school of every academic, AI and Buddy record from the records' links and their users' memberships, writes nothing in an uncertain group, and saves an undo file. See [Filling in each record's school](../../../deployment.md#filling-in-each-records-school). It doesn't enable E-Learning: a workspace it creates with `--workspace` starts as not ready, and `elearningEnabled` separately controls whether the feature is available.

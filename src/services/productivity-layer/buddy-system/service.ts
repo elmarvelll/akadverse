@@ -60,7 +60,10 @@ export async function createBuddyInTransaction(tx: Prisma.TransactionClient, use
     const url = inviteUrl(privateDetails); if (!url) throw badRequest("Use a valid HTTPS WhatsApp or Telegram invitation link."); privateDetails = url;
     try { maximum = capacity(o.maxMembers); } catch (e) { throw badRequest((e as Error).message); }
   }
-  return tx.buddyListing.create({ data: { creatorId: userId, kind: o.kind, title, description, privateDetails, maxMembers: maximum,
+  // A listing belongs to its creator's school, from their verified membership, never the request.
+  const membership = await tx.institutionMembership.findUnique({ where: { userId }, select: { institutionId: true, emailVerifiedAt: true } });
+  if (!membership?.emailVerifiedAt) throw forbidden("Only members of a school can post buddy listings.");
+  return tx.buddyListing.create({ data: { creatorId: userId, institutionId: membership.institutionId, kind: o.kind, title, description, privateDetails, maxMembers: maximum,
     status: maximum === 1 ? "FULL" : "OPEN",
     ...(o.kind === "GROUP" ? { applications: { create: { userId, status: "ACCEPTED" } } } : {}) }, select: { id: true } });
 }

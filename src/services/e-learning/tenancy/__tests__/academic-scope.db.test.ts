@@ -1,10 +1,9 @@
 import "@tests/helpers/env";
 import { after, before, it } from "node:test";
 import assert from "node:assert/strict";
-import { elearningDb } from "@/lib/database/elearning";
+import { elearningBaseClient, elearningDb } from "@/lib/database/elearning";
 import { prisma } from "@/lib/database/prisma";
 import { scopeAcademicDatabase, academicDatabaseForUser } from "@/services/e-learning/tenancy/database";
-import { backfillAcademicOwnership, parseOwnershipManifest } from "../../../../../scripts/backfills/services/e-learning/backfill.service";
 import { createTestInstitution, removeTestData, testDomain, testTag } from "@tests/helpers/institution-fixtures";
 
 const tag = testTag(), aId = `academic-a-${tag}`, bId = `academic-b-${tag}`;
@@ -59,7 +58,8 @@ it("cannot expose AI data or reverse private relations through shared reference 
   assert.ok(Array.isArray(await a.cCMASDocument.findMany()));
 });
 it("keeps unassigned legacy rows invisible and never uses mutable process-global tenant state", async () => {
-  const unowned = await elearningDb.course.create({ data: { code: `UNOWNED ${tag}`, title: "Pending ownership review", creditUnits: 1 } });
+  // A row saved before every write set a school (the plain client has no ownership guard).
+  const unowned = await elearningBaseClient.course.create({ data: { code: `UNOWNED ${tag}`, title: "Pending ownership review", creditUnits: 1 } });
   assert.equal(await a.course.findUnique({ where: { id: unowned.id } }), null);
   const pairs = await Promise.all(Array.from({ length: 8 }, async (_, i) => (i % 2 ? a : b).course.findMany()));
   pairs.forEach((rows, i) => assert.ok(rows.every(row => row.institutionId === (i % 2 ? aId : bId))));
@@ -74,20 +74,6 @@ it("requires current verified membership and explicit workspace readiness before
   await assert.rejects(academicDatabaseForUser(user.id, "dapu"));
   await prisma.institution.update({ where: { id: aId }, data: { isActive: true } });
   await elearningDb.academicWorkspace.update({ where: { institutionId: aId }, data: { isReady: false } });
-});
-it("backfills a complete reviewed academic graph idempotently, preserves data and refuses incomplete/cross-owner manifests", async () => {
-  const college = await elearningDb.college.create({ data: { name: `Legacy ${tag}`, code: `LEGACY-${tag}`, departments: { create: [{ name: `Legacy ${tag}`, code: `LEGACYD-${tag}` }] } }, include: { departments: true } });
-  const department = college.departments[0];
-  const manifest = parseOwnershipManifest({ institutionId: aId, records: { College: [{ id: college.id }], Department: [{ id: department.id }] } });
-  const incomplete = parseOwnershipManifest({ institutionId: aId, records: { College: [{ id: college.id }] } });
-  await assert.rejects(backfillAcademicOwnership(incomplete), /dependent records/);
-  const plan = await backfillAcademicOwnership(manifest); assert.equal(plan.reviewedRecords, 2);
-  assert.equal((await elearningDb.college.findUniqueOrThrow({ where: { id: college.id } })).institutionId, null);
-  await backfillAcademicOwnership(manifest, true); await backfillAcademicOwnership(manifest, true);
-  const stored = await a.college.findUniqueOrThrow({ where: { id: college.id }, include: { departments: true } });
-  assert.equal(stored.name, college.name); assert.equal(stored.departments[0].institutionId, aId);
-  await assert.rejects(backfillAcademicOwnership({ ...manifest, institutionId: bId }, true), /another institution/);
-  assert.equal((await elearningDb.academicWorkspace.findUniqueOrThrow({ where: { institutionId: aId } })).isReady, false);
 });
 
 it("rejects unverified foreign Core identities in profile writes even without cross-database foreign keys", async () => {

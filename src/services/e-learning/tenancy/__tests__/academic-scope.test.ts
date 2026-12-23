@@ -2,7 +2,6 @@ import "@tests/helpers/env";
 import { it } from "node:test";
 import assert from "node:assert/strict";
 import { scopeAcademicQuery } from "@/services/e-learning/tenancy/query-scope";
-import { parseOwnershipManifest } from "../../../../../scripts/backfills/services/e-learning/backfill.service";
 
 it("binds authoritative ownership outside OR/NOT clauses and refuses explicit tenant overrides", () => {
   const query = scopeAcademicQuery("Course", "findMany", { where: { OR: [{ id: "foreign" }, {}], NOT: { id: "missing" } } }, "tenant-a");
@@ -25,9 +24,4 @@ it("fails closed for raw SQL, AI relations, unknown models and shared-reference 
   assert.throws(() => scopeAcademicQuery("CCMASCourse", "create", { data: {} }, "tenant-a"));
   assert.doesNotThrow(() => scopeAcademicQuery("CCMASCourse", "findMany", {}, "tenant-a"));
   assert.throws(() => scopeAcademicQuery("CCMASProgramme", "findMany", { include: { linkedProgrammes: true } }, "tenant-a"));
-});
-it("validates explicit graph manifests including composite primary keys", () => {
-  assert.deepEqual(parseOwnershipManifest({ institutionId: "a", records: { Course: [{ id: "c" }] } }).records.Course, [{ id: "c" }]);
-  assert.doesNotThrow(() => parseOwnershipManifest({ institutionId: "a", records: { ClassroomQuestionVote: [{ questionId: "q", studentUserId: "s" }] } }));
-  for (const value of [null, {}, { institutionId: "a", records: {} }, { institutionId: "a", records: { Course: [{ id: "x" }, { id: "x" }] } }, { institutionId: "a", records: { Course: [{ id: "x", institutionId: "b" }] } }, { institutionId: "a", records: { AiCallLog: [{ id: "x" }] } }]) assert.throws(() => parseOwnershipManifest(value));
 });

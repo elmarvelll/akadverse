@@ -5,7 +5,7 @@
 // any database client loads.
 
 import { readFileSync } from "node:fs";
-import type { Group } from "./ownership-model";
+import type { Group } from "@/services/e-learning/tenancy/ownership-model";
 
 export interface UndoEntry { model: string; institutionId: string; keys: string[][] }
 export interface UndoFile {

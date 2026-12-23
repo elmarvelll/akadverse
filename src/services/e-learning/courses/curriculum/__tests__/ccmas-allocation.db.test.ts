@@ -34,9 +34,9 @@ it("preserves programme/level/semester allocation and table units while exposing
   assert.deepEqual(view.ccmasCourses.map(c => c.id), [row.id]);
   assert.equal(view.ccmasCourses[0].creditUnits, 2);
   assert.ok(view.ccmasCourses[0].sourceWarnings.some(w => w.includes("units differ")));
-  await assert.rejects(saveCourseSelection("test-dapu", context, { ccmasCourseIds: [otherLevel.id], electiveCourseIds: [] }), /aren't part/);
-  const saved = await saveCourseSelection("test-dapu", context, { ccmasCourseIds: [row.id], electiveCourseIds: [] });
-  await saveCourseSelection("test-dapu", context, { ccmasCourseIds: [row.id], electiveCourseIds: [] });
+  await assert.rejects(saveCourseSelection("test-dapu", f.institutionId, context, { ccmasCourseIds: [otherLevel.id], electiveCourseIds: [] }), /aren't part/);
+  const saved = await saveCourseSelection("test-dapu", f.institutionId, context, { ccmasCourseIds: [row.id], electiveCourseIds: [] });
+  await saveCourseSelection("test-dapu", f.institutionId, context, { ccmasCourseIds: [row.id], electiveCourseIds: [] });
   const curriculum = await db.curriculum.findUniqueOrThrow({ where: { id: saved.curriculumId }, include: { courses: true } });
   assert.equal(curriculum.semesterId, semester.id);
   assert.equal(curriculum.programmeId, programme.id);

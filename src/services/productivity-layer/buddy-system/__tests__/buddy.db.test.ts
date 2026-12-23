@@ -3,14 +3,23 @@ import { after, it } from "node:test";
 import assert from "node:assert/strict";
 import { prisma } from "@/lib/database/prisma";
 import { makeUser } from "@tests/helpers/fixtures";
+import { createTestInstitution, removeTestData, testTag } from "@tests/helpers/institution-fixtures";
 import { browseBuddy, buddyDetail, createBuddy, mutateBuddy } from "@/services/productivity-layer/buddy-system/service";
 const users: string[] = [];
 const url = "https://chat.whatsapp.com/Abc123456789";
-async function student() { const user = await makeUser(); users.push(user.id); return user.id; }
+// Listings belong to the creator's school, so every student here is a verified member of one.
+const tag = testTag();
+let school: Promise<{ id: string }> | undefined;
+async function student() {
+  const user = await makeUser(); users.push(user.id);
+  school ??= createTestInstitution(tag, "buddy");
+  await prisma.institutionMembership.create({ data: { userId: user.id, institutionId: (await school).id, requestedRole: "student", emailVerifiedAt: new Date() } });
+  return user.id;
+}
 async function group(owner: string, maxMembers: number | null = 3) { return (await createBuddy(owner, { kind: "GROUP", title: "Calculus circle", description: "Prepare for MTH exams", privateDetails: url, maxMembers })).id; }
 const apply = (user: string, id: string, contactDetails?: string) => mutateBuddy(user, { id, action: "apply", contactDetails });
 const approve = (user: string, id: string, applicationId: string) => mutateBuddy(user, { id, action: "accept", applicationId });
-after(async () => { try { await prisma.user.deleteMany({ where: { id: { in: users } } }); } finally { await prisma.$disconnect(); } });
+after(async () => { try { await prisma.user.deleteMany({ where: { id: { in: users } } }); await removeTestData(tag); } finally { await prisma.$disconnect(); } });
 it("atomically creates creator membership, counts creator, searches safely and separates My Groups", async () => {
   const owner = await student(), outsider = await student(), id = await group(owner);
   const detail = await buddyDetail(owner, id); assert.equal(detail.memberCount, 1); assert.equal(detail.applications[0].status, "ACCEPTED"); assert.equal(detail.privateDetails, url);
@@ -80,4 +89,11 @@ it("matches exactly one buddy under concurrent acceptance and protects both cont
   assert.ok((await browseBuddy(owner, new URLSearchParams({ view: "created-requests" }))).items.some(r => r.id === id));
   assert.ok((await browseBuddy(a, new URLSearchParams({ view: "applied-requests" }))).items.some(r => r.id === id));
   await assert.rejects(apply(await student(), id, "c@private.test"));
+});
+it("gives a listing its creator's school, and refuses a creator with no school", async () => {
+  const owner = await student(), id = await group(owner);
+  assert.equal((await prisma.buddyListing.findUniqueOrThrow({ where: { id } })).institutionId, (await school!).id);
+  const outsider = await makeUser(); users.push(outsider.id);
+  await assert.rejects(group(outsider.id), /Only members of a school/);
+  assert.equal(await prisma.buddyListing.count({ where: { creatorId: outsider.id } }), 0);
 });

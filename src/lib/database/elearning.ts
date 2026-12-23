@@ -11,6 +11,8 @@
 // the Marketplace client. Mixing the two up would silently point E-Learning
 // queries at the wrong database's generated types.
 //
+// The generated library is loaded in elearning-runtime.ts, for this reason:
+//
 // WHY IT'S LOADED WITH A NATIVE require INSTEAD OF A STATIC import: the
 // Marketplace client lives in node_modules, so Next treats it as a server
 // external (`@prisma/client` is on Next's built-in serverExternalPackages
@@ -34,15 +36,12 @@
 // reloads reuse one client/connection pool instead of leaking a new one on
 // every save.
 
-import { createRequire } from "node:module";
-import path from "node:path";
 import { elearningRuntimeUrl } from "@/lib/database/elearning-url";
+import { elearningRuntime } from "@/lib/database/elearning-runtime";
 import type * as ElearningClient from "@/generated/prisma-elearning";
+import { ownershipGuard } from "@/services/e-learning/tenancy/ownership-guard";
 
-const requireFromProjectRoot = createRequire(path.join(process.cwd(), "package.json"));
-const { PrismaClient } = requireFromProjectRoot(
-  /* turbopackIgnore: true */ "./src/generated/prisma-elearning",
-) as typeof ElearningClient;
+const { PrismaClient } = elearningRuntime;
 
 const globalForElearningPrisma = globalThis as unknown as {
   elearningPrisma: ElearningClient.PrismaClient | undefined;
@@ -59,11 +58,31 @@ if (cachedClient && !reuseClient) {
   void cachedClient.$disconnect().catch(() => {});
 }
 
-export const elearningDb = reuseClient
+/**
+ * The plain client, with no ownership guard. Only src/services/e-learning/tenancy builds on it,
+ * so it can add the school scope before the guard (extensions run in the order they're added).
+ */
+export const elearningBaseClient = reuseClient
   ? cachedClient
   : new PrismaClient({ datasourceUrl: databaseUrl });
 
+/** Verified memberships only: the school a user's records belong to. */
+export async function verifiedMemberships(userIds: string[]) {
+  const { prisma } = await import("@/lib/database/prisma");
+  const rows = await prisma.institutionMembership.findMany({ where: { userId: { in: userIds }, emailVerifiedAt: { not: null } }, select: { userId: true, institutionId: true } });
+  return new Map(rows.map((row) => [row.userId, row.institutionId]));
+}
+
+/**
+ * Every write through this client gives each new academic or AI record its school, and refuses
+ * one that would cross schools or have none (ownership-guard.ts). Same type as the plain client:
+ * the guard only changes what a write does, not its API.
+ */
+export const elearningDb = elearningBaseClient.$extends(
+  ownershipGuard(elearningBaseClient, verifiedMemberships),
+) as unknown as ElearningClient.PrismaClient;
+
 if (process.env.NODE_ENV !== "production") {
-  globalForElearningPrisma.elearningPrisma = elearningDb;
+  globalForElearningPrisma.elearningPrisma = elearningBaseClient;
   globalForElearningPrisma.elearningPrismaUrl = databaseUrl;
 }

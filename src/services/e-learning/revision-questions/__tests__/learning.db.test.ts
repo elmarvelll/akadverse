@@ -426,7 +426,7 @@ it("supports all four FSRS ratings without allowing correctness to choose the gr
 it("mixes registered courses in Random mode and isolates the chosen Course mode", async () => {
   const { f, workspace } = await workspaceFixture();
   const placement = await elearningDb.courseOffering.findUniqueOrThrow({ where: { id: f.offering.id }, include: { curriculumCourse: true } });
-  const course = await elearningDb.course.create({ data: { code: `PHY-${randomUUID().slice(0, 8)}`, title: "Physics", creditUnits: 3 } });
+  const course = await elearningDb.course.create({ data: { institutionId: f.institutionId, code: `PHY-${randomUUID().slice(0, 8)}`, title: "Physics", creditUnits: 3 } });
   const cc = await elearningDb.curriculumCourse.create({ data: { curriculumId: placement.curriculumCourse.curriculumId, courseId: course.id, level: 100, creditUnits: 3 } });
   const offering = await elearningDb.courseOffering.create({ data: { curriculumCourseId: cc.id } });
   const registration = await elearningDb.courseRegistration.findFirstOrThrow({ where: { studentUserId: f.studentId } }); await elearningDb.courseRegistrationItem.create({ data: { courseRegistrationId: registration.id, courseId: course.id } });

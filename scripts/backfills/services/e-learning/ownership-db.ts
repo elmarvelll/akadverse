@@ -13,7 +13,7 @@ import path from "node:path";
 import type { Prisma as ElearningPrisma } from "@/generated/prisma-elearning";
 import { elearningDb } from "@/lib/database/elearning";
 import { prisma } from "@/lib/database/prisma";
-import { buildElearningModels, quote, type Group, type ModelSpec } from "./ownership-model";
+import { buildElearningModels, quote, type Group, type ModelSpec } from "@/services/e-learning/tenancy/ownership-model";
 import { blockingGroups, planOwnership, type BuddyRow, type Fill, type OwnershipPlan, type Row, type Snapshot } from "./ownership-plan";
 import type { UndoFile } from "./ownership-undo-file";
 
@@ -188,4 +188,18 @@ export async function undoOwnership(file: UndoFile, options: OwnershipOptions = 
     ? await prisma.$transaction((core) => run(core, `"BuddyListing"`), TX)
     : await elearningDb.$transaction((tx: ElearningTx) => run(tx, specs.map((s) => quote(s.table)).join(", ")), TX);
   return { planned, cleared };
+}
+
+/**
+ * Creates a school's AcademicWorkspace, not ready, so its academic records can be given an owner (the owner
+ * foreign key needs it). Core must hold the school, approved and active. Running it again changes nothing.
+ */
+export async function createWorkspace(institutionId: string) {
+  const school = await prisma.institution.findUnique({ where: { id: institutionId }, select: { isApproved: true, isActive: true } });
+  if (!school) throw new Error(`There's no institution ${institutionId} in the Core database. Check the ID and try again.`);
+  if (!school.isApproved || !school.isActive) throw new Error(`Institution ${institutionId} must be approved and active before it gets an E-Learning workspace.`);
+  const existing = await elearningDb.academicWorkspace.findUnique({ where: { institutionId }, select: { institutionId: true } });
+  if (existing) return { created: false };
+  await elearningDb.academicWorkspace.create({ data: { institutionId } });
+  return { created: true };
 }

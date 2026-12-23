@@ -1,15 +1,19 @@
 import "@tests/helpers/env";
-import { after, it } from "node:test";
+import { after, before, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID, createHash } from "node:crypto";
 import { elearningDb } from "@/lib/database/elearning";
 import { reserveRevisionDelivery, commitRevisionDelivery, releaseRevisionClaim, renewRevisionClaim, type RevisionClaim } from "@/services/e-learning/revision-questions/idempotency";
 import { RevisionWebhookError } from "@/services/e-learning/revision-questions/errors";
 import type { RevisionResponse } from "@/services/e-learning/revision-questions/contract";
+import { teachingEventScenario } from "@tests/helpers/elearning-fixtures";
 const keys: string[] = [], sessions: string[] = [];
-function identity() { const teaching = `revision-test-${randomUUID()}`, key = `teach_${teaching}`; keys.push(key); return { teaching, key, event: randomUUID(), hash: createHash("sha256").update(randomUUID()).digest("hex") }; }
+// Each receipt belongs to a real teaching event, whose school it takes.
+let scenario: Awaited<ReturnType<typeof teachingEventScenario>>;
+before(async () => { scenario = await teachingEventScenario(); });
+async function identity() { const teaching = (await scenario.newEvent()).id, key = `teach_${teaching}`; keys.push(key); return { teaching, key, event: randomUUID(), hash: createHash("sha256").update(randomUUID()).digest("hex") }; }
 const response = (teaching: string): RevisionResponse => ({ teaching_event_id: teaching, status: "processed", results: [{ client_ref: "q1", question_id: "fixture-question", student_card_id: "fixture-card", outcome: "created" }] });
-async function claimFor(value = identity()) { const reservation = await reserveRevisionDelivery(value.key, value.hash, value.teaching, value.event); assert.equal(reservation.kind, "claimed"); return { ...value, claim: (reservation as { kind: "claimed"; claim: RevisionClaim }).claim }; }
+async function claimFor(given?: Awaited<ReturnType<typeof identity>>) { const value = given ?? await identity(); const reservation = await reserveRevisionDelivery(value.key, value.hash, value.teaching, value.event); assert.equal(reservation.kind, "claimed"); return { ...value, claim: (reservation as { kind: "claimed"; claim: RevisionClaim }).claim }; }
 after(async () => { await elearningDb.revisionWebhookIdempotency.deleteMany({ where: { idempotencyKey: { in: keys } } }); if (sessions.length) await elearningDb.academicSession.deleteMany({ where: { id: { in: sessions } } }); await elearningDb.$disconnect(); });
 it("reserves a key atomically and returns PROCESSING rather than running an identical delivery twice", async () => {
   const value = await claimFor(); const second = await reserveRevisionDelivery(value.key, value.hash, value.teaching, value.event);
@@ -23,13 +27,13 @@ it("returns byte-for-byte stored response text after completion and rejects a ch
   await assert.rejects(reserveRevisionDelivery(value.key, "a".repeat(64), value.teaching, value.event), e => e instanceof RevisionWebhookError && e.status === 409);
 });
 it("allows only one winner under simultaneous identical reservations", async () => {
-  const value = identity();
+  const value = await identity();
   const results = await Promise.all(Array.from({ length: 10 }, () => reserveRevisionDelivery(value.key, value.hash, value.teaching, value.event)));
   assert.equal(results.filter(row => row.kind === "claimed").length, 1);
   assert.equal(results.filter(row => row.kind === "processing").length, 9);
 });
 it("rejects one of two simultaneous conflicting bodies without creating a second receipt", async () => {
-  const value = identity();
+  const value = await identity();
   const results = await Promise.allSettled([reserveRevisionDelivery(value.key, value.hash, value.teaching, value.event), reserveRevisionDelivery(value.key, "b".repeat(64), value.teaching, value.event)]);
   assert.equal(results.filter(row => row.status === "fulfilled").length, 1);
   assert.equal(results.filter(row => row.status === "rejected").length, 1);
@@ -49,7 +53,7 @@ it("recovers an abandoned lease and fences the old worker before any persistence
 });
 it("rolls back persistence together with receipt completion when the final transaction fails", async () => {
   const value = await claimFor(), id = randomUUID(); sessions.push(id);
-  await assert.rejects(commitRevisionDelivery(value.claim, async tx => { await tx.academicSession.create({ data: { id, name: `revision-fixture-${id}` } }); throw new Error("Simulated final persistence failure"); }));
+  await assert.rejects(commitRevisionDelivery(value.claim, async tx => { await tx.academicSession.create({ data: { id, institutionId: scenario.institutionId, name: `revision-fixture-${id}` } }); throw new Error("Simulated final persistence failure"); }));
   assert.equal(await elearningDb.academicSession.findUnique({ where: { id } }), null);
   const row = await elearningDb.revisionWebhookIdempotency.findUniqueOrThrow({ where: { id: value.claim.id } }); assert.equal(row.status, "PROCESSING"); assert.equal(row.responsePayload, null);
   await releaseRevisionClaim(value.claim, "PERSISTENCE_FAILED");
@@ -64,4 +68,13 @@ it("commits one final persistence transaction under simultaneous old-worker fina
   const value = await claimFor(); let callbacks = 0;
   const results = await Promise.allSettled([1, 2].map(() => commitRevisionDelivery(value.claim, async () => { callbacks++; return response(value.teaching); })));
   assert.equal(results.filter(row => row.status === "fulfilled").length, 1); assert.equal(callbacks, 1);
+});
+it("refuses a delivery for a teaching event that doesn't exist, without storing a receipt", async () => {
+  const teaching = `missing-${randomUUID()}`, key = `teach_${teaching}`; keys.push(key);
+  await assert.rejects(reserveRevisionDelivery(key, createHash("sha256").update(teaching).digest("hex"), teaching, randomUUID()), e => e instanceof RevisionWebhookError && e.status === 404);
+  assert.equal(await elearningDb.revisionWebhookIdempotency.count({ where: { idempotencyKey: key } }), 0);
+});
+it("gives each receipt its teaching event's school", async () => {
+  const value = await claimFor();
+  assert.equal((await elearningDb.revisionWebhookIdempotency.findUniqueOrThrow({ where: { id: value.claim.id } })).institutionId, scenario.institutionId);
 });

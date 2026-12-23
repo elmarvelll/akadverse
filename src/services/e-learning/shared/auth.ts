@@ -58,6 +58,12 @@ export async function requireElearningRole(allowed: readonly ElearningRole[]): P
 // department/level value the client sent.
 // ---------------------------------------------------------------------------
 
+// The signed-in user's school, from their verified, active membership in the database. Records
+// with no parent to take a school from (a session, a course outside any department) get this.
+export async function requireAcademicSchool(session: Session): Promise<string> {
+  return (await requireAcademicMembership(session.user.id, session.user.role)).institutionId;
+}
+
 export async function requireStudentProfile(session: Session) {
   await requireAcademicMembership(session.user.id, session.user.role);
   const profile = await elearningDb.studentProfile.findUnique({ where: { userId: session.user.id } });

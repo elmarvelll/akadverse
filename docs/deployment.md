@@ -42,6 +42,36 @@ Release to staging first and check it, then repeat the same steps for production
 
 **Rolling back.** Rolling back an environment's code before its step 4 is safe. After step 4 the previous release can't read the `super_admin` and `institution_admin` roles, so those accounts can't sign in on it. Before rolling back, set each converted account's `role` back to the value in the `before` field of its `PLATFORM_ADMIN_CONVERTED` entry in `AdminActionLog`; their `isAdmin` flag is still set. Accounts made with `admin:create-super-admin` have no earlier role and stay unusable on the old release.
 
+## Filling in each record's school
+
+Every academic, AI and Buddy record is getting an `institutionId`, the school it belongs to. New records already get one when they're saved. Older records are filled in with `npm run elearning:ownership`, which works each record's school out from its links to other records and its users' school memberships, and never guesses. Release to staging first and check it, then repeat for production.
+
+Before you start, the environment needs the schema change from [Changing the production schema](#changing-the-production-schema): Core migration `20261223160000_buddy_listing_institution`, and the E-Learning per-school patch, push and patches.
+
+1. **Back up** that environment's Core and E-Learning databases.
+2. **Deploy** the code. From now on new records get their school when they're saved. A new record whose parent has no school yet stays empty too, and the command fills both in.
+3. **Preview.** Run the command with both database variables set to that environment for that one command; they take precedence over `.env`:
+
+   ```bash
+   DATABASE_URL='<core url>' ELEARNING_DATABASE_URL='<e-learning url>' npm run elearning:ownership
+   ```
+
+   It prints both hosts first, then for each group (academic, AI, Buddy) how many records already have a school, how many it will fill and with which school, and the uncertain groups. The preview writes nothing to either database. The full list is saved in `.local/ownership/preview-<time>.json` on your machine.
+4. **Create missing workspaces.** An uncertain group whose reason is "the school has no AcademicWorkspace" needs one first. For each school, using its Core institution ID from the preview:
+
+   ```bash
+   DATABASE_URL='<core url>' ELEARNING_DATABASE_URL='<e-learning url>' npm run elearning:ownership -- --workspace=<institutionId>
+   ```
+
+   The school must be approved and active in Core. The workspace starts as not ready, so the school's E-Learning stays closed until its onboarding is complete. Running it again changes nothing.
+5. **Resolve the other uncertain groups.** Each one lists its reasons, the schools with evidence, and record IDs. Nothing in an uncertain group is written. Fix the records the list points at (for example, a student whose membership is missing), then preview again. Use `--only=academic`, `--only=ai` or `--only=buddy` to look at one group.
+6. **Apply.** Add `-- --apply` (optionally with `--only=<group>`). For a host that isn't on your machine, it asks you to type the host before it writes anything. It refuses while anything in the chosen groups is uncertain, and fills `institutionId` only where it's still empty. Keep the undo files it saves in `.local/ownership/`.
+7. **Check.** Preview again: "to fill" and "uncertain" should be 0 in every group. Only revision admin alerts may stay empty.
+
+**Undoing.** `npm run elearning:ownership -- --undo=.local/ownership/undo-<database>-<time>.json`, with the same database variables, empties `institutionId` again on exactly the records that apply filled, where they still hold that school. Records created since step 2 keep their school.
+
+Later releases make `institutionId` required. Each of those releases refuses to apply while any record is still unowned, so run step 7 again before each one.
+
 ## Environment variables
 
 Vercel holds the deployed app's variables. A change applies only to **new** deployments, so redeploy after changing one. `NEXT_PUBLIC_*` variables are built into browser code; never put a secret in one.

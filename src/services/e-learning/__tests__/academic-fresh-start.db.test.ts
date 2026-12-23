@@ -4,12 +4,14 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { elearningDb as db } from "@/lib/database/elearning";
-import { courseScenario } from "@tests/helpers/elearning-fixtures";
+import { courseScenario, fixtureSchool } from "@tests/helpers/elearning-fixtures";
 import { getSignupOptions, resolveAcademicSelection, createStudentProfile } from "@/services/e-learning/student-management/signup-academics.service";
 import { assignOrChangeLevelAdvisor, unassignLevelAdvisor } from "@/services/e-learning/level-advisory/appointments.service";
-async function currentSession(){return await db.academicSession.findFirst({where:{isCurrent:true}}) ?? db.academicSession.create({data:{name:`Current-${randomUUID()}`,isCurrent:true}});}
+// The current session of one school (the fixture school unless given).
+async function currentSession(institutionId?: string){const school=institutionId ?? (await fixtureSchool()).id;return await db.academicSession.findFirst({where:{isCurrent:true,institutionId:school}}) ?? db.academicSession.create({data:{institutionId:school,name:`Current-${randomUUID()}`,isCurrent:true}});}
 it("400-level onboarding validates and persists the level without inherited registrations",async()=>{
- const college=await db.college.upsert({where:{code:"CoE"},update:{},create:{code:"CoE",name:"College of Engineering"}});
+ const institutionId=(await fixtureSchool()).id;
+ const college=await db.college.upsert({where:{code:"CoE"},update:{},create:{institutionId,code:"CoE",name:"College of Engineering"}});
  const department=await db.department.upsert({where:{code:"EIENG"},update:{},create:{code:"EIENG",name:"Electrical and Information Engineering",collegeId:college.id}});
  const programme=await db.programme.upsert({where:{code:"EEE"},update:{},create:{code:"EEE",name:"Electrical and Electronics Engineering",departmentId:department.id}});
  await currentSession();const selection={collegeId:college.id,departmentId:department.id,programmeId:programme.id,level:400};
@@ -20,7 +22,7 @@ it("400-level onboarding validates and persists the level without inherited regi
 });
 it("unassign checks HOD scope and stale confirmation while preserving lecturer and course roles",async()=>{
  const f=await courseScenario();const faculty=await db.facultyProfile.findUniqueOrThrow({where:{userId:f.lecturerId}});
- const programme=(await db.studentProfile.findUniqueOrThrow({where:{userId:f.studentId}})).programmeId!;const session=await currentSession();
+ const programme=(await db.studentProfile.findUniqueOrThrow({where:{userId:f.studentId}})).programmeId!;const session=await currentSession(f.institutionId);
  const hod=await db.hodProfile.create({data:{userId:`hod-${randomUUID()}`,departmentId:faculty.departmentId}});
  const core=new PrismaClient();
  try {

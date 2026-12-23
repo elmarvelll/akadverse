@@ -62,7 +62,9 @@ after(async () => { await elearningDb.$disconnect(); await prisma.$disconnect();
 async function fixture() {
   const scenario = await courseScenario(); ctx = scenario.ctx;
   students.push(scenario.studentId); offerings.push(scenario.offering.id);
-  await prisma.user.create({ data: { id: scenario.studentId, firstName: "Learning", lastName: "Fixture", email: `${scenario.studentId}@example.test`, password: "unused" } });
+  await prisma.user.create({ data: { id: scenario.studentId, firstName: "Learning", lastName: "Fixture", email: `${scenario.studentId}@example.test`, password: "unused",
+    // A verified member of the scenario's school, like every real student.
+    institutionMembership: { create: { institutionId: scenario.institutionId, requestedRole: "student", emailVerifiedAt: new Date() } } } });
   const material = await elearningDb.courseMaterial.create({ data: { courseOfferingId: scenario.offering.id, uploadedByFacultyUserId: scenario.lecturerId, title: "Foundations", type: "NOTES", startWeek: 1, endWeek: 3, fileName: "notes.pdf", mimeType: "application/pdf", fileSize: 1234, storageBucket: "test", storagePath: randomUUID(), aiIngestStatus: "INGESTED" } });
   materials.push(material.id); docId = material.id; mode = "ok"; decisionAction = "RECAP"; signals = []; fetches.length = 0;
   Object.assign(process.env, { AI_V2_ENABLED: "true", AI_INGEST_PIPELINE_ENABLED: "true", HINTS_ENABLED: "true", SNAPSHOT_ENABLED: "true", REVISION_PIPELINE_ENABLED: "true", ORCHESTRATOR_MODE: "active", CONCEPT_EXPLAINER_API_URL: "https://learning.example.test", AI_SERVICE_API_KEY: "test-service-key" });

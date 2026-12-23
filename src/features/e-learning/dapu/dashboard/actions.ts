@@ -6,15 +6,16 @@
 // creating sessions and semesters and choosing the current ones.
 
 import { revalidatePath } from "next/cache";
-import { requireElearningRole, requireDapuProfile } from "@/services/e-learning/shared/auth";
+import { requireElearningRole, requireDapuProfile, requireAcademicSchool } from "@/services/e-learning/shared/auth";
 import { createSession, setCurrentSession, createSemester, setCurrentSemester } from "@/services/e-learning/academic-structure/academic-calendar.service";
 import { badRequest } from "@/lib/service-error";
 
 export async function createSessionAction(formData: FormData) {
-  await requireElearningRole(["dapu"]).then(requireDapuProfile);
+  const session = await requireElearningRole(["dapu"]);
+  await requireDapuProfile(session);
 
   const name = String(formData.get("name") ?? "");
-  await createSession(name);
+  await createSession(await requireAcademicSchool(session), name);
   revalidatePath("/dapu/e-learning");
 }
 

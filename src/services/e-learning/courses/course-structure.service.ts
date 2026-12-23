@@ -40,6 +40,8 @@ export async function createCourse(params: {
   // Optional: shared courses belong to no single department.
   departmentId?: string | null;
   description?: string | null;
+  // The DAPU's school, from their verified membership (requireAcademicSchool).
+  institutionId: string;
 }) {
   const code = params.code.trim().replace(/\s+/g, " ").toUpperCase();
   const title = params.title.trim();
@@ -61,7 +63,7 @@ export async function createCourse(params: {
   }
 
   const course = await elearningDb.course.create({
-    data: { code, title, creditUnits: params.creditUnits, departmentId: params.departmentId || null, description: params.description?.trim() || null },
+    data: { institutionId: params.institutionId, code, title, creditUnits: params.creditUnits, departmentId: params.departmentId || null, description: params.description?.trim() || null },
   });
   return { course, created: true as const };
 }

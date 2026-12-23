@@ -342,4 +342,4 @@ Observed Prisma delegates in service queries (static, not exhaustive model relat
 
 ## Maintenance tooling
 
-`scripts/backfills/services/e-learning/backfill.service.ts` is an explicitly invoked ownership migration helper, consumed only by developer scripts/tests. Production source does not import it.
+`npm run elearning:ownership` (`scripts/backfills/academic-ownership.ts`) fills in each record's school: preview by default, `--apply` to write, `--undo` to reverse. See [Deployment](../../deployment.md#filling-in-each-records-school). Production source does not import it.

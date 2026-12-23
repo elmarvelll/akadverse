@@ -27,19 +27,58 @@ this first and carry on from **Next**.
 - Phase 0, phase 1 (committed and pushed earlier).
 - Phase 2 step 1: per-school keys patch, AI `institutionId` columns, `BuddyListing.institutionId`.
 - Phase 2 step 2: `npm run elearning:ownership` (preview, `--apply`, `--only`, `--undo`).
+- Phase 2 step 3: every academic and AI write sets `institutionId` (ownership guard on the
+  E-Learning client), Buddy listings take the creator's school, check tests, `--workspace`,
+  the staging guide in `docs/deployment.md`, old manifest backfill deleted.
 
 ## In progress
 
-- Phase 2 step 3: every write sets `institutionId`.
+- Phase 2 step 4: make `institutionId` required for academic models, `isReady` only when
+  nothing is unowned.
 
 ## Next
 
-- Phase 2 steps 4–17, then phases 3–7, then the browser tests.
+- Phase 2 steps 5–17, then phases 3–7, then the browser tests.
 
 ## Decisions made for you
 
 (Each one: what, why, date.)
 
+- **The school is set in one place, a Prisma extension on the E-Learning client** (23 Dec).
+  Every create, upsert and nested create takes its school from its parents, the record it
+  hangs off, and the verified memberships of the users it names. Callers only pass a school
+  where a record has no parent (a session, a college, a course), and they read it from the
+  verified membership (`requireAcademicSchool`). Why: one place to get right instead of ~150
+  call sites; a new write can't forget it.
+- **Two schools in one write → 404 "Not found"; none → refused (500)** (23 Dec). 404 like any
+  cross-school access, so it doesn't reveal the other school's records. Only revision admin
+  alerts may stay empty (decision 3 in the phase 2 plan).
+- **Users without a verified email give no evidence** (23 Dec). Same rule as access: an
+  unverified membership can't place records in a school.
+- **A child of an older record that has no school yet stays empty too** (23 Dec), because the
+  `(institutionId, parentId)` foreign key would refuse a school on the child. The ownership
+  command fills both in, and step 4 makes the column required, which ends this.
+- **Core isn't wrapped** (23 Dec). Only `BuddyListing` needs a school there; the Buddy service
+  sets it from the creator's verified membership and refuses non-members. A source test
+  keeps every Buddy listing write in that service.
+- **Unknown teaching event on the revision webhook → 404 `TEACHING_EVENT_NOT_FOUND`** (23 Dec).
+  The receipt needs the event's school; without an event there's nothing to own it.
+- **Level Adviser state follows each lecturer's own school's current session** (23 Dec).
+  Pulled forward from step 7: the global "current session" linked lecturers to another
+  school's assignments and the foreign keys refused it.
+- **`--workspace=<institutionId>` on the ownership command** (23 Dec). Nothing else creates an
+  AcademicWorkspace yet; it requires an approved, active Core school and starts not ready.
+  Phase 3's admin onboarding will create it for new schools.
+- **The old manifest backfill and its guides were deleted** (23 Dec), as you asked; the tests
+  that only covered it went with it. `generate-academic-ownership.mjs` stays.
+
 ## Problems
 
-(None yet.)
+- `learning-ai/plans.ts` logs a course offering's ID in `AiCallLog.courseId`. The ownership
+  map accepts either a course or an offering there, so it gets the right school. Not changed:
+  renaming the stored value would break replay of existing requests (REQUEST_ID_CONFLICT).
+- `setCurrentSession` / `setCurrentSemester` still clear `isCurrent` in every school and take
+  any ID. Planned for step 7 (current session per school). Adviser state is already per school,
+  so it stays correct meanwhile.
+- Rows left in the local test database by older test runs had no school; the guard refused
+  them. Fixed by rebuilding it with `npm run test:db:setup` (the test database only).

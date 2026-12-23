@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { elearningDb } from "@/lib/database/elearning";
 import type { Prisma } from "@/generated/prisma-elearning";
 import { RevisionWebhookError } from "@/services/e-learning/revision-questions/errors";
+import { MissingSchoolError } from "@/services/e-learning/tenancy/ownership-guard";
 import type { RevisionResponse } from "@/services/e-learning/revision-questions/contract";
 export const REVISION_LEASE_MS = 180000;
 export interface RevisionClaim { id: string; token: string; key: string; bodyHash: string; teachingEventId: string; attempts: number }
@@ -9,13 +10,20 @@ export type Reservation = { kind: "claimed"; claim: RevisionClaim } | { kind: "r
 export async function reserveRevisionDelivery(key: string, bodyHash: string, teachingEventId: string, eventId: string, raw?: Uint8Array): Promise<Reservation> {
   if (key !== `teach_${teachingEventId}` || teachingEventId.length > 200 || !/^[a-f0-9]{64}$/.test(bodyHash)) throw new RevisionWebhookError(400, "INVALID_IDEMPOTENCY_KEY", "Invalid delivery identity.");
   const token = randomUUID(), now = new Date(), leaseExpiresAt = new Date(+now + REVISION_LEASE_MS);
+  // The receipt takes its teaching event's school, so an unknown event can't get one. A stored
+  // receipt still replays, even if its event has since gone.
+  let unknownEvent = false;
   try {
     const row = await elearningDb.revisionWebhookIdempotency.create({ data: { idempotencyKey: key, teachingEventId, eventId, bodyHash, requestBody: raw ? new Uint8Array(raw) : undefined, claimToken: token, leaseExpiresAt } });
     return { kind: "claimed", claim: { id: row.id, token, key, bodyHash, teachingEventId, attempts: 1 } };
-  } catch (error) { if (!error || typeof error !== "object" || !("code" in error) || error.code !== "P2002") throw error; }
+  } catch (error) {
+    if (error instanceof MissingSchoolError) unknownEvent = true;
+    else if (!error || typeof error !== "object" || !("code" in error) || error.code !== "P2002") throw error;
+  }
   // Unique insertion decides the winner; this lookup never reserves a new key.
   for (let attempt = 0; attempt < 3; attempt++) {
     const row = await elearningDb.revisionWebhookIdempotency.findUnique({ where: { idempotencyKey: key } });
+    if (!row && unknownEvent) throw new RevisionWebhookError(404, "TEACHING_EVENT_NOT_FOUND", "This teaching event doesn't exist.");
     if (!row) throw new RevisionWebhookError(503, "RECEIPT_UNAVAILABLE", "The delivery receipt is temporarily unavailable.", 5);
     if (row.bodyHash !== bodyHash) throw new RevisionWebhookError(409, "IDEMPOTENCY_CONFLICT", "This teaching event already has a submission with different body bytes.");
     if (row.status === "COMPLETED") {

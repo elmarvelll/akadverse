@@ -1,16 +1,17 @@
 // `npm run elearning:ownership` against the test databases (phase 2 step 2): preview, apply, rerun,
 // refusal, one group at a time, and undo. Two synthetic schools; the snapshot is kept to this file's
-// own records, because other test files leave unowned rows behind.
+// own records, because other test files leave unowned rows behind. Records are made with the plain
+// client (no ownership guard), as they were saved before every write set a school.
 import "@tests/helpers/env";
 import { after, before, it } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { elearningDb } from "@/lib/database/elearning";
+import { elearningBaseClient as elearningDb } from "@/lib/database/elearning";
 import { prisma } from "@/lib/database/prisma";
 import { createTestInstitution, removeTestData, testDomain, testTag } from "@tests/helpers/institution-fixtures";
-import { applyOwnership, OwnershipRefused, previewOwnership, undoOwnership, type Include } from "../services/e-learning/ownership-db";
+import { applyOwnership, createWorkspace, OwnershipRefused, previewOwnership, undoOwnership, type Include } from "../services/e-learning/ownership-db";
 import { readUndoFile } from "../services/e-learning/ownership-undo-file";
 
 const tag = testTag();
@@ -136,4 +137,17 @@ it("undo empties exactly the rows apply filled", async () => {
   for (const id of [courseA, profileA, sessionA, profileB, callLog]) assert.equal(await owner(id), null, id);
   assert.equal((await prisma.buddyListing.findUniqueOrThrow({ where: { id: listing } })).institutionId, null);
   assert.throws(() => readUndoFile(`${files[0].f}.pending`), /never committed/);
+});
+
+it("creates a workspace only for an approved, active school, and a rerun changes nothing", async () => {
+  const pending = await createTestInstitution(tag, "owner-pending", { isApproved: false });
+  await assert.rejects(createWorkspace(pending.id), /approved and active/);
+  await assert.rejects(createWorkspace(`missing-${tag}`), /no institution/);
+  assert.equal(await elearningDb.academicWorkspace.count({ where: { institutionId: pending.id } }), 0);
+  const fresh = await createTestInstitution(tag, "owner-fresh");
+  assert.deepEqual(await createWorkspace(fresh.id), { created: true });
+  assert.deepEqual(await createWorkspace(fresh.id), { created: false });
+  const saved = await elearningDb.academicWorkspace.findUniqueOrThrow({ where: { institutionId: fresh.id } });
+  assert.equal(saved.isReady, false);
+  await elearningDb.academicWorkspace.delete({ where: { institutionId: fresh.id } });
 });

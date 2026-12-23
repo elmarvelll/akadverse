@@ -1,4 +1,5 @@
-import { elearningDb } from "@/lib/database/elearning";
+import { elearningBaseClient, elearningDb, verifiedMemberships } from "@/lib/database/elearning";
+import { ownershipGuard } from "./ownership-guard";
 import { prisma } from "@/lib/database/prisma";
 import { forbidden } from "@/lib/service-error";
 import ownership from "./ownership.json";
@@ -31,7 +32,9 @@ function identityReferences(model: string, value: unknown): string[] {
 // and isolated fixtures without mutable process-wide tenant state.
 export function scopeAcademicDatabase(institutionId: string) {
   if (!institutionId || institutionId.length > 100) throw forbidden("An academic institution is required.");
-  return elearningDb.$extends({
+  // The scope runs first and sets the school; the ownership guard then checks the records a
+  // write points at agree with it (extensions run in the order they're added).
+  return elearningBaseClient.$extends({
     name: "academic-institution-scope",
     query: {
       async $allOperations({ model, operation, args, query }) {
@@ -44,7 +47,7 @@ export function scopeAcademicDatabase(institutionId: string) {
         return query(scoped as typeof args);
       },
     },
-  });
+  }).$extends(ownershipGuard(elearningBaseClient, verifiedMemberships));
 }
 
 export async function academicDatabaseForUser(userId: string, actualRole: string) {

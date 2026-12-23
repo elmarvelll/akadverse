@@ -65,8 +65,16 @@ section.
   `institutionId` where it is empty and saves an undo file (`--undo`).
   Preview by default; for a database that isn't local it asks you to type the
   host before writing. (Ysabel)
+- `npm run elearning:ownership -- --workspace=<institutionId>` creates an
+  approved school's E-Learning workspace (not ready). (Ysabel)
 
 ### Changed
+- Every new academic and AI record gets its school when it's saved, taken from
+  the records it links to or the verified membership of the users it names;
+  a save whose links point at two schools, or at none, is refused. Buddy
+  listings take their creator's school, and only school members can post one.
+  A lecturer's Level Adviser role follows their own school's current session.
+  (Ysabel)
 - `.env.example` is grouped by feature with one short comment per group.
   (Ysabel)
 - Admin access is the `super_admin` role, re-checked in the database on every
@@ -117,6 +125,9 @@ section.
   root again; both broke when the scripts moved into `dev/`. (Ysabel)
 
 ### Removed
+- The manifest-based academic ownership backfill
+  (`scripts/backfills/backfill-academic-ownership.ts`), replaced by
+  `npm run elearning:ownership`. (Ysabel)
 - "Grant admin" / "Remove admin" in the admin Users page, with their promote
   and revoke-admin routes, and the Admin links in the student and faculty
   dashboards, the Marketplace navbar and the E-Learning header. (Ysabel)

@@ -3,7 +3,7 @@
 import "@tests/helpers/env";
 import { after, before, it } from "node:test";
 import assert from "node:assert/strict";
-import { elearningDb } from "@/lib/database/elearning";
+import { elearningBaseClient, elearningDb } from "@/lib/database/elearning";
 import { prisma } from "@/lib/database/prisma";
 import { createTestInstitution, removeTestData, testDomain, testTag } from "@tests/helpers/institution-fixtures";
 
@@ -25,8 +25,9 @@ it("allows one current session per school, and one in each of two schools", asyn
   await assert.rejects(elearningDb.academicSession.create({ data: { institutionId: aId, name: `A2 ${tag}`, isCurrent: true } }), isUniqueViolation);
   await elearningDb.academicSession.create({ data: { institutionId: bId, name: `B1 ${tag}`, isCurrent: true } });
   // Rows with no school yet (Covenant's, until ownership is filled in) are not limited by the index.
-  await elearningDb.academicSession.create({ data: { name: `U1 ${tag}`, isCurrent: true } });
-  await elearningDb.academicSession.create({ data: { name: `U2 ${tag}`, isCurrent: true } });
+  // (Saved before every write set a school, so made with the plain client.)
+  await elearningBaseClient.academicSession.create({ data: { name: `U1 ${tag}`, isCurrent: true } });
+  await elearningBaseClient.academicSession.create({ data: { name: `U2 ${tag}`, isCurrent: true } });
   assert.equal(await elearningDb.academicSession.count({ where: { name: { contains: tag }, isCurrent: true } }), 4);
 });
 

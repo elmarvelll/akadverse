@@ -125,7 +125,9 @@ export async function persistRevisionBatch(payload: RevisionPayload, event: Trus
     if (newQuestions.length) {
       await tx.revisionQuestion.createMany({ data: newQuestions });
       if (usesGovernance(event)) await tx.revisionQuestionGovernance.createMany({ data: newQuestions.map(q => ({ questionId: q.id!, publicationStatus: "PUBLISHED", sourceFingerprint: sourceFingerprint(event.concept.material), sourceSnapshot: json(sourceSnapshot(event.concept.material)) })) });
-      await tx.$executeRaw`INSERT INTO "RevisionQuestionEmbedding" ("questionId", "model", "version", "dimensions", "vector") SELECT x."questionId", ${EMBEDDING_MODEL}, ${EMBEDDING_VERSION}, ${EMBEDDING_DIMENSIONS}, x."vector"::vector FROM jsonb_to_recordset(${JSON.stringify(embeddings)}::jsonb) AS x("questionId" text, "vector" text)`;
+      // Each embedding takes its question's school (raw SQL bypasses the ownership guard).
+      const inserted = await tx.$executeRaw`INSERT INTO "RevisionQuestionEmbedding" ("institutionId", "questionId", "model", "version", "dimensions", "vector") SELECT q."institutionId", x."questionId", ${EMBEDDING_MODEL}, ${EMBEDDING_VERSION}, ${EMBEDDING_DIMENSIONS}, x."vector"::vector FROM jsonb_to_recordset(${JSON.stringify(embeddings)}::jsonb) AS x("questionId" text, "vector" text) JOIN "RevisionQuestion" q ON q."id" = x."questionId"`;
+      if (inserted !== embeddings.length) throw new Error("Every new revision question needs its embedding.");
     }
     let resolvedIds = ids.filter((id): id is string => !!id);
     if (usesGovernance(event) && resolvedIds.length) {

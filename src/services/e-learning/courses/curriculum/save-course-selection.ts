@@ -14,8 +14,11 @@ import { resolveContext, currentCurriculum, EDITABLE, courseTypeFromLetter, type
 // time after (never a duplicate), replacing that level's courses with exactly what was
 // selected. Nothing is sent to the HOD or to students. Only SAVED/RETURNED structures
 // can be changed; saving a RETURNED one makes it SAVED again, ready to re-publish.
+// `institutionId`: the DAPU's school, from their verified membership (requireAcademicSchool).
+// New CCMAS-derived courses get it; everything else takes its school from its parents.
 export async function saveCourseSelection(
   dapuUserId: string,
+  institutionId: string,
   ctx: StructureContext,
   sel: { ccmasCourseIds: string[]; electiveCourseIds: string[] }
 ) {
@@ -74,7 +77,7 @@ export async function saveCourseSelection(
     const desired = new Map<string, { courseId: string; creditUnits: number; courseType: CurriculumCourseType; source: "CCMAS" | "UNIVERSITY"; ccmasProgrammeCourseId: string | null }>();
     for (const row of ccmasRows) {
       let course = have.get(row.course.code);
-      if (!course) course = await tx.course.create({ data: { code: row.course.code, title: row.titleAsListed, creditUnits: row.creditUnits, description: row.description } });
+      if (!course) course = await tx.course.create({ data: { institutionId, code: row.course.code, title: row.titleAsListed, creditUnits: row.creditUnits, description: row.description } });
       desired.set(course.id, { courseId: course.id, creditUnits: row.creditUnits, courseType: courseTypeFromLetter(row.statusLetter), source: "CCMAS", ccmasProgrammeCourseId: row.id });
     }
     for (const e of electives) desired.set(e.id, { courseId: e.id, creditUnits: e.creditUnits, courseType: "ELECTIVE", source: "UNIVERSITY", ccmasProgrammeCourseId: null });

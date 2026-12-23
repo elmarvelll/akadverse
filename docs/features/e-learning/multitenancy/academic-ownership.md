@@ -72,43 +72,15 @@ services must be migrated before any workspace is enabled.
    by `node scripts/backfills/generate-academic-ownership.mjs`. The generator only updates
    the reviewed model allowlist/relationship metadata; it never touches databases.
    SQL changes still require a separately reviewed patch.
-3. Prepare a private reviewed manifest, using complete logical primary keys:
-
-   ```json
-   {
-     "institutionId": "<approved-core-institution-id>",
-     "records": {
-       "College": [{ "id": "<reviewed-college-id>" }],
-       "Department": [{ "id": "<reviewed-department-id>" }],
-       "ClassroomQuestionVote": [
-         { "questionId": "<reviewed-question-id>", "studentUserId": "<reviewed-user-id>" }
-       ]
-     }
-   }
-   ```
-
-   This example demonstrates selector shape, not a complete graph. Include all
-   related private parents and dependants. Shared CCMAS and deferred AI models
-   cannot be assigned through this manifest. A batch is bounded to 10,000 records.
-4. Run dry-run first, with explicit disposable local database configuration:
-
-   ```sh
-   node --import tsx scripts/backfills/backfill-academic-ownership.ts --manifest=/private/reviewed-academic-records.json
-   node --import tsx scripts/backfills/backfill-academic-ownership.ts --manifest=/private/reviewed-academic-records.json --apply --confirm-ownership-review
-   ```
-
-   Apply refuses non-local database URLs and ready workspaces. The CLI verifies
-   institution approval, the controlled legacy-workspace key and existing verified
-   membership of referenced Core users.
-   Graph validation rejects missing parents/dependants, duplicate selectors,
-   missing records and conflicting ownership. Apply locks academic tables for the
-   reviewed transaction, validates again and changes only ownership columns. It
-   does not change IDs, credentials, academic content or workspace readiness.
-   Reapplying the same complete reviewed graph is idempotent. Output reports
-   counts only; private record IDs and credentials are not printed.
-5. Never apply a real backfill without reviewing the manifest and institution
-   ownership. No deployed backfill or migration was executed during this work.
-   Keep the existing admission gate in place through the call-site migration.
+3. Fill in the school of existing records with `npm run elearning:ownership`
+   (preview, then `--apply`; `--workspace=<institutionId>` creates a school's
+   workspace first). It works each record's owner out from its links and its
+   users' memberships, never guesses, and saves an undo file. See
+   [Filling in each record's school](../../../deployment.md#filling-in-each-records-school).
+4. New records get their school when they are saved: the ownership guard on the
+   E-Learning client (`src/services/e-learning/tenancy/ownership-guard.ts`) takes it
+   from their parents or the verified membership of the users they name, and
+   refuses a write whose evidence points at two schools or at none.
 
 ## Remaining before opening multiple academic workspaces
 
@@ -129,7 +101,7 @@ services must be migrated before any workspace is enabled.
 
 New tests exercise direct IDs, nested connections, scalar foreign keys, bulk
 writes, callback/batch transactions, parallel tenant clients, unassigned records,
-shared reference protection, AI rejection, current membership/readiness and
-idempotent graph backfill. Tests use synthetic local data. See the follow-up
+shared reference protection, AI rejection, current membership/readiness, the
+ownership command and the ownership guard. Tests use synthetic local data. See the follow-up
 results in `implementation-report.md`; these tests validate the new database
 layer and must not be described as completed UI/workflow tenant isolation.

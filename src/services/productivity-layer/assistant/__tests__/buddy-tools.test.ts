@@ -8,6 +8,8 @@ type Application = { id: string; userId: string; status: string; contactDetails?
 function applications(row: Record<string, unknown>) { return row.applications as Application[]; }
 const tx = {
   async $queryRaw() { return []; },
+  // Every user here is a verified member of one school; listings take it.
+  institutionMembership: { async findUnique() { return { institutionId: "school-a", emailVerifiedAt: new Date() }; } },
   buddyListing: {
     async create({ data }: { data: Record<string, unknown> }) { const row: Record<string, unknown> & { id: string } = { id: `listing-${state.listings.length + 1}`, ...data }; row.applications = data.kind === "GROUP" ? [{ id: "creator", userId: data.creatorId, status: "ACCEPTED" }] : [];
       state.listings.push(row); return { id: row.id }; },
