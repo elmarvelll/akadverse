@@ -99,8 +99,9 @@ export function normalizeMatricNumber(raw: string): string {
   return matric;
 }
 
-export async function assertMatricAvailable(matricNumber: string, exceptUserId?: string) {
-  const owner = await elearningDb.studentProfile.findUnique({ where: { matricNumber } });
+// Matric numbers are unique within a school (phase 2 decision 6); another school may use the same one.
+export async function assertMatricAvailable(institutionId: string, matricNumber: string, exceptUserId?: string) {
+  const owner = await elearningDb.studentProfile.findUnique({ where: { institutionId_matricNumber: { institutionId, matricNumber } } });
   if (owner && owner.userId !== exceptUserId) throw conflict("A student with that matric number is already registered.");
 }
 

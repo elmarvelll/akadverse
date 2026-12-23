@@ -54,7 +54,8 @@ export async function createCourse(params: {
   }
 
   // Reuse: never a second Course with the same code.
-  const existing = await elearningDb.course.findUnique({ where: { code } });
+  // Codes are unique within a school; another school may use the same one.
+  const existing = await elearningDb.course.findUnique({ where: { institutionId_code: { institutionId: params.institutionId, code } } });
   if (existing) return { course: existing, created: false as const };
 
   // CCMAS courses are picked from the CCMAS list on Course Structure, so the source stays accurate.

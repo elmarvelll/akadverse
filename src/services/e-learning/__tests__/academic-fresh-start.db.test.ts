@@ -11,9 +11,9 @@ import { assignOrChangeLevelAdvisor, unassignLevelAdvisor } from "@/services/e-l
 async function currentSession(institutionId?: string){const school=institutionId ?? (await fixtureSchool()).id;return await db.academicSession.findFirst({where:{isCurrent:true,institutionId:school}}) ?? db.academicSession.create({data:{institutionId:school,name:`Current-${randomUUID()}`,isCurrent:true}});}
 it("400-level onboarding validates and persists the level without inherited registrations",async()=>{
  const institutionId=(await fixtureSchool()).id;
- const college=await db.college.upsert({where:{code:"CoE"},update:{},create:{institutionId,code:"CoE",name:"College of Engineering"}});
- const department=await db.department.upsert({where:{code:"EIENG"},update:{},create:{code:"EIENG",name:"Electrical and Information Engineering",collegeId:college.id}});
- const programme=await db.programme.upsert({where:{code:"EEE"},update:{},create:{code:"EEE",name:"Electrical and Electronics Engineering",departmentId:department.id}});
+ const college=await db.college.upsert({where:{institutionId_code:{institutionId,code:"CoE"}},update:{},create:{institutionId,code:"CoE",name:"College of Engineering"}});
+ const department=await db.department.upsert({where:{institutionId_code:{institutionId,code:"EIENG"}},update:{},create:{code:"EIENG",name:"Electrical and Information Engineering",collegeId:college.id}});
+ const programme=await db.programme.upsert({where:{institutionId_code:{institutionId,code:"EEE"}},update:{},create:{code:"EEE",name:"Electrical and Electronics Engineering",departmentId:department.id}});
  await currentSession();const selection={collegeId:college.id,departmentId:department.id,programmeId:programme.id,level:400};
  assert.ok((await getSignupOptions()).levels.some(l=>l.value===400));assert.equal((await resolveAcademicSelection(selection)).level,400);
  const tag=randomUUID();const p=await createStudentProfile(`signup-${tag}`,selection,`400-${tag.slice(0,8)}`);

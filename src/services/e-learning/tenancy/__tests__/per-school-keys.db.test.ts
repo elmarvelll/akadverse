@@ -40,7 +40,7 @@ it("allows one current semester per school, and one in each of two schools", asy
   assert.equal(await elearningDb.semester.count({ where: { academicSessionId: { in: [sessionA.id, sessionB.id] }, isCurrent: true } }), 2);
 });
 
-it("has the per-school unique indexes next to the global ones", async () => {
+it("has the per-school unique indexes, and no global ones since step 6", async () => {
   const expected = [
     "AcademicSession_institutionId_name_key", "AcademicFaculty_institutionId_name_key", "AcademicFaculty_institutionId_code_key",
     "Department_institutionId_code_key", "Program_institutionId_code_key", "Course_institutionId_code_key",
@@ -51,8 +51,8 @@ it("has the per-school unique indexes next to the global ones", async () => {
   const rows = await elearningDb.$queryRaw<{ indexname: string; indexdef: string }[]>`SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = 'public'`;
   const byName = new Map(rows.map(row => [row.indexname, row.indexdef]));
   for (const name of expected) assert.match(byName.get(name) ?? "", /^CREATE UNIQUE INDEX/, name);
-  // The global keys stay until step 6.
-  for (const name of ["Course_code_key", "StudentProfile_matricNumber_key", "AcademicSession_name_key"]) assert.ok(byName.has(name), name);
+  for (const name of ["AcademicSession_name_key", "AcademicFaculty_name_key", "AcademicFaculty_code_key", "Department_code_key",
+    "Program_code_key", "Course_code_key", "StudentProfile_matricNumber_key", "FacultyProfile_staffId_key"]) assert.ok(!byName.has(name), name);
 });
 
 it("gives all 32 AI models an optional, indexed institutionId", async () => {

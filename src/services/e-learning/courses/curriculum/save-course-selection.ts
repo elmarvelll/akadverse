@@ -36,7 +36,8 @@ export async function saveCourseSelection(
     : [];
   if (ccmasRows.length !== ccmasIds.length) throw badRequest("One or more selected courses aren't part of this programme's CCMAS list at this level.");
 
-  const electives = electiveIds.length ? await elearningDb.course.findMany({ where: { id: { in: electiveIds }, isActive: true } }) : [];
+  // Only this school's courses: an ID from another school counts as one that doesn't exist.
+  const electives = electiveIds.length ? await elearningDb.course.findMany({ where: { id: { in: electiveIds }, isActive: true, institutionId } }) : [];
   if (electives.length !== electiveIds.length) throw badRequest("One or more selected elective courses don't exist.");
   if (electives.length) {
     const asCcmas = await elearningDb.cCMASCourse.findFirst({ where: { code: { in: electives.map((e) => e.code) } }, select: { code: true } });
@@ -73,7 +74,7 @@ export async function saveCourseSelection(
 
     // Reuse operational Courses by code (one query); create only the missing CCMAS-derived ones.
     const codes = ccmasRows.map((r) => r.course.code);
-    const have = new Map((await tx.course.findMany({ where: { code: { in: codes } } })).map((c) => [c.code, c]));
+    const have = new Map((await tx.course.findMany({ where: { code: { in: codes }, institutionId } })).map((c) => [c.code, c]));
     const desired = new Map<string, { courseId: string; creditUnits: number; courseType: CurriculumCourseType; source: "CCMAS" | "UNIVERSITY"; ccmasProgrammeCourseId: string | null }>();
     for (const row of ccmasRows) {
       let course = have.get(row.course.code);

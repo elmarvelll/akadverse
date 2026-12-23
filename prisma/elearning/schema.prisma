@@ -94,7 +94,7 @@ model AcademicSession {
 
   id                String           @id @default(cuid())
   // e.g. "2026/2027"
-  name              String           @unique
+  name              String
   // Optional: the session name (e.g. "2026/2027") is the academic year; dates aren't required.
   startDate         DateTime?
   endDate           DateTime?
@@ -187,8 +187,8 @@ model College {
   institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id          String       @id @default(cuid())
-  name        String       @unique
-  code        String       @unique
+  name        String
+  code        String
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   departments Department[]
@@ -211,7 +211,7 @@ model Department {
   college   College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
   collegeId String   @map("academicFacultyId")
   name      String
-  code      String   @unique
+  code      String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -238,7 +238,7 @@ model Programme {
   department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   departmentId String
   name         String
-  code         String     @unique
+  code         String
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
@@ -288,7 +288,7 @@ model StudentProfile {
   programme          Programme?      @relation(fields: [programmeId], references: [id], onDelete: SetNull)
   programmeId        String?         @map("programId")
   level              Int
-  matricNumber       String?         @unique
+  matricNumber       String?
   // The session this student was admitted in — not necessarily their
   // *current* session (see AcademicSession.isCurrent for that).
   admissionSession   AcademicSession @relation("StudentAdmissionSession", fields: [admissionSessionId], references: [id], onDelete: Restrict)
@@ -327,7 +327,7 @@ model FacultyProfile {
   userId             String                   @unique
   department         Department               @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   departmentId       String
-  staffId            String?                  @unique
+  staffId            String?
   // Level Advisor state is DERIVED from LevelAdvisorAssignment and kept in step by
   // services/e-learning/hod/level-advisors.ts (never edited directly):
   //   isLevelAdviser  = this faculty member has a Level Advisor assignment in the CURRENT session
@@ -415,7 +415,7 @@ model Course {
   institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id           String      @id @default(cuid())
-  code         String      @unique
+  code         String
   title        String
   description  String?
   creditUnits  Int         @map("creditUnit")

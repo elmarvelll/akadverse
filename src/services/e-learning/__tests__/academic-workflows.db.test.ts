@@ -27,7 +27,7 @@ it("DAPU can create a calendar through the authenticated server action; other ro
   await db.dapuProfile.create({ data: { userId: user.id } });
   const { createSessionAction } = await import("@/features/e-learning/dapu/dashboard/actions");
   let year = 3000;
-  while (await db.academicSession.findUnique({ where: { name: `${year}/${year + 1}` } })) year++;
+  while (await db.academicSession.findUnique({ where: { institutionId_name: { institutionId: member.institutionId, name: `${year}/${year + 1}` } } })) year++;
   const name = `${year}/${year + 1}`; const form = new FormData(); form.set("name", name);
   signInAs({ ...user, role: "student" }); await assert.rejects(createSessionAction(form), forbidden);
   assert.equal(await db.academicSession.count({ where: { name } }), 0);

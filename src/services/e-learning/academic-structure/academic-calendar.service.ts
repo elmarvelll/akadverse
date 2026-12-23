@@ -22,7 +22,7 @@ export async function createSession(institutionId: string, name: string) {
   const value = name.trim();
   const m = /^(\d{4})\/(\d{4})$/.exec(value);
   if (!m || Number(m[2]) !== Number(m[1]) + 1) throw badRequest("Session must look like 2026/2027 (two consecutive years).");
-  if (await elearningDb.academicSession.findUnique({ where: { name: value } })) throw badRequest("That session already exists.");
+  if (await elearningDb.academicSession.findUnique({ where: { institutionId_name: { institutionId, name: value } } })) throw badRequest("That session already exists.");
   return elearningDb.academicSession.create({ data: { institutionId, name: value } });
 }
 

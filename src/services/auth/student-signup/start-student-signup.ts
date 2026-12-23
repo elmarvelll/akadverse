@@ -87,7 +87,7 @@ export async function startStudentSignup(input: StartStudentSignupInput, send: O
     if (await elearningDb.studentProfile.findUnique({ where: { userId: existing.id } })) throw conflict("You're already registered. Please sign in instead.");
     existingUserId = existing.id; // an older account with no student profile: the profile is attached to it, no second user
   }
-  if (academicAvailable) await assertMatricAvailable(matricNumber, existingUserId ?? undefined);
+  if (academicAvailable) await assertMatricAvailable(institution.id, matricNumber, existingUserId ?? undefined);
 
   // ---- issue the OTP to this exact address (shared with every account type) ------------------------------------------
   const issued = await issueSignupOtp(

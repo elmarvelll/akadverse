@@ -28,10 +28,12 @@ apply while any academic record has no school.
 academic database. There is no cross-database foreign key. A workspace starts
 with `isReady=false`, and no public API can change readiness: the ownership
 command's `--ready=<institutionId>` opens it only when every academic record has
-its school (and `--not-ready` closes it). Existing global
-academic uniqueness remains in place during this additive phase; duplicate course
-codes are not yet enabled. Do not remove those indexes before migrating the old
-code-based lookups.
+its school (and `--not-ready` closes it). Session names, college
+names and codes, department, programme and course codes, matric numbers and staff
+IDs are unique within a school only (`patches/20261224_per_school_codes.sql`), so
+two schools can use the same ones; every lookup by them includes the school.
+Revision questions keep their global `[scopeKey, canonicalHash]` key until the
+school becomes part of `scopeKey`.
 
 The reviewed SQL patch adds 54 tenant-qualified foreign keys, owner-workspace
 foreign keys and ownership indexes. These supplement existing relationships:
@@ -101,8 +103,6 @@ services must be migrated before any workspace is enabled.
 
 - Convert existing src/services/pages/actions/API handlers and signup academic
   queries to authenticated scoped clients. Remove unscoped result/cache paths.
-- Change global session/catalogue/matric/staff uniqueness and corresponding
-  lookups to tenant-qualified keys, retaining reviewed treatment of null owners.
 - Complete all identity-reference and background-job paths and the existing
   resource/role permissions on top of institution scope.
 - Verify two tenants across the actual student/faculty/HOD/DAPU/adviser UI flows,

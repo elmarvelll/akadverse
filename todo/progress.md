@@ -39,14 +39,17 @@ this first and carry on from **Next**.
   models in the scoped client, reviewed-models generator, transaction test, lint rule with
   `scripts/architecture/elearning-access.json` (83 files not yet scoped; may only shrink).
 
+- Phase 2 step 6: session, college, department, programme and course codes/names, matric numbers
+  and staff IDs unique per school (`20261224_per_school_codes.sql` + undo); lookups include the
+  school; `twoSchoolScenario()` fixture with identical names and its first tests.
+
 ## In progress
 
-- Phase 2 step 6: codes per school (five global-code lookups, drop global uniques,
-  two-school fixture with identical names).
+- Phase 2 step 7: calendar and structure (current session per school).
 
 ## Next
 
-- Phase 2 steps 7–17, then phases 3–7, then the browser tests.
+- Phase 2 steps 8–17, then phases 3–7, then the browser tests.
 
 ## Decisions made for you
 
@@ -105,6 +108,11 @@ this first and carry on from **Next**.
 - **The temporary list lives in `scripts/architecture/elearning-access.json`** (23 Dec), read
   by ESLint, with a frozen copy of the starting 83 files; `check:architecture` fails on a new
   entry or a stale one.
+- **Revision questions keep their global `[scopeKey, canonicalHash]` key until step 14** (23 Dec).
+  Step 14 puts the school into `scopeKey` (the leak fix), which makes that key per school by
+  itself; dropping it now would break the webhook's exact-duplicate lookup for no gain.
+- **Elective courses and CCMAS-derived courses are matched within the DAPU's school only**
+  (23 Dec): an elective ID from another school counts as one that doesn't exist.
 - **The old manifest backfill and its guides were deleted** (23 Dec), as you asked; the tests
   that only covered it went with it. `generate-academic-ownership.mjs` stays.
 

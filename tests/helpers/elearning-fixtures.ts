@@ -11,12 +11,15 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/database/prisma";
 import { elearningDb } from "@/lib/database/elearning";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { createTestInstitution } from "./institution-fixtures";
 
 const uid = () => randomUUID().slice(0, 8);
 
 // `school`: an existing Core institution to own the scenario (it gets a workspace); the shared fixture school otherwise.
-export async function courseScenario({ institutionalIdentity = false, school: given }: { institutionalIdentity?: boolean; school?: { id: string } } = {}) {
-  const tag = uid();
+// `names`: use it in every name and code instead of a random tag, so two schools can share them (IDs stay unique).
+export async function courseScenario({ institutionalIdentity = false, school: given, names }: { institutionalIdentity?: boolean; school?: { id: string }; names?: string } = {}) {
+  const id = uid();
+  const tag = names ?? id;
   // Synthetic academic fixtures use their own stable identity, not a global workspace key.
   const school = given ? await withWorkspace(given) : await fixtureSchool();
   const institution = institutionalIdentity ? school : null;
@@ -39,8 +42,8 @@ export async function courseScenario({ institutionalIdentity = false, school: gi
   const curriculumCourse = await elearningDb.curriculumCourse.create({ data: { curriculumId: curriculum.id, courseId: course.id, level: 100, creditUnits: 3 } });
   const offering = await elearningDb.courseOffering.create({ data: { curriculumCourseId: curriculumCourse.id } });
 
-  const lecturerId = `lec-${tag}`;
-  const otherLecturerId = `lec-other-${tag}`;
+  const lecturerId = `lec-${id}`;
+  const otherLecturerId = `lec-other-${id}`;
   await identity(lecturerId, "faculty");
   await identity(otherLecturerId, "faculty");
   await elearningDb.facultyProfile.create({ data: { userId: lecturerId, departmentId: department.id } });
@@ -69,6 +72,25 @@ export async function courseScenario({ institutionalIdentity = false, school: gi
     studentId: await makeStudent("APPROVED"),
     makeStudent,
   };
+}
+
+/**
+ * Two schools, A and B, with the same names everywhere: college, department, programme, course code, session and
+ * semester names, and the same matric number and staff ID. Each has a lecturer and a student with verified
+ * memberships, E-Learning switched on and a ready workspace. Call removeTestData(tag) when done.
+ */
+export async function twoSchoolScenario() {
+  const tag = uid();
+  const names = `SAME-${tag}`;
+  const school = async (label: string) => {
+    const institution = await createTestInstitution(tag, label, { elearningEnabled: true });
+    const scenario = await courseScenario({ school: institution, names, institutionalIdentity: true });
+    await elearningDb.academicWorkspace.update({ where: { institutionId: institution.id }, data: { isReady: true } });
+    await elearningDb.studentProfile.update({ where: { userId: scenario.studentId }, data: { matricNumber: `MAT/${names}` } });
+    await elearningDb.facultyProfile.update({ where: { userId: scenario.lecturerId }, data: { staffId: `STF/${names}` } });
+    return { ...scenario, institution };
+  };
+  return { tag, names, a: await school("same-a"), b: await school("same-b") };
 }
 
 /** The synthetic school all fixtures belong to, and its E-Learning workspace. */

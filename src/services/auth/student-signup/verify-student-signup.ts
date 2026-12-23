@@ -49,7 +49,7 @@ export async function verifyStudentSignup(pendingId: string, code: string) {
       await prisma.pendingSignup.deleteMany({ where: { id: pending.id } });
       return { email: pending.email, userId: user.id, created: false };
     }
-    if (academicAvailable) await assertMatricAvailable(matricNumber, user?.id);
+    if (academicAvailable) await assertMatricAvailable(institution.id, matricNumber, user?.id);
 
     if (!user) {
       const id = randomUUID();
