@@ -105,7 +105,8 @@ export async function fixtureSchool() {
 }
 
 async function withWorkspace<T extends { id: string }>(school: T) {
-  await elearningDb.academicWorkspace.upsert({ where: { institutionId: school.id }, create: { institutionId: school.id }, update: {} });
+  // Ready: fixture schools are fully set up, so requireAcademicContext() lets their users in.
+  await elearningDb.academicWorkspace.upsert({ where: { institutionId: school.id }, create: { institutionId: school.id, isReady: true }, update: { isReady: true } });
   return school;
 }
 

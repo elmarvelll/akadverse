@@ -11,6 +11,7 @@
 import Link from "next/link";
 import { requireElearningRole, requireStudentProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { getRegistrationView } from "@/services/e-learning/course-registration/student-registration.service";
 import RegistrationPeriod from "@/features/e-learning/student/components/RegistrationPeriod";
 import RegistrationWorkspace from "@/features/e-learning/student/components/RegistrationWorkspace";
@@ -25,7 +26,7 @@ const STATUS_LABEL: Record<string, string> = {
 export default async function CourseRegistrationPage() {
   const session = await requireElearningRole(["student"]);
   const profile = await requireStudentProfile(session);
-  const academicContext = await getCurrentAcademicContext();
+  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
   const view = await getRegistrationView(profile, academicContext);
 
   if (view.state === "NO_CONTEXT") {

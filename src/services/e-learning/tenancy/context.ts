@@ -13,14 +13,19 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/auth";
 import { forbidden, unauthorized } from "@/lib/service-error";
 import type { ElearningRole } from "@/services/e-learning/shared/roles";
+import { verifiedMemberships } from "@/lib/database/elearning";
 import { scopeAcademicDatabase, verifiedAcademicSchool, type AcademicDatabase } from "./database";
 
-export interface AcademicContext {
+/** One school and its client: what a service needs to read and write that school's records. */
+export interface AcademicScope {
+  institutionId: string;
+  /** Every read and write through this is bound to the school. */
+  db: AcademicDatabase;
+}
+
+export interface AcademicContext extends AcademicScope {
   userId: string;
   role: ElearningRole;
-  institutionId: string;
-  /** Every read and write through this is bound to the user's school. */
-  db: AcademicDatabase;
 }
 
 const resolveAcademicContext = cache(async (): Promise<AcademicContext> => {
@@ -35,4 +40,14 @@ export async function requireAcademicContext(allowed?: readonly ElearningRole[])
   const ctx = await resolveAcademicContext();
   if (allowed && !allowed.includes(ctx.role)) throw forbidden("You don't have access to this.");
   return ctx;
+}
+
+/**
+ * Transitional (phase 2 steps 13 to 16): for a service that is handed a user ID by code that has already checked
+ * that user, and hasn't been converted to take `ctx` yet. The user's school, from their verified membership, and
+ * its client; null without one, so the caller shows nothing rather than everything.
+ */
+export async function academicScopeForUser(userId: string): Promise<AcademicScope | null> {
+  const institutionId = (await verifiedMemberships([userId])).get(userId);
+  return institutionId ? { institutionId, db: scopeAcademicDatabase(institutionId) } : null;
 }

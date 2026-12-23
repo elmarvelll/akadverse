@@ -4,11 +4,12 @@
 // Course Structure page. Reference only — nothing here writes to Course/
 // Curriculum (spec §58); the link is a DAPU decision, never matched by name.
 
-import { elearningDb } from "@/lib/database/elearning";
 import { badRequest, notFound } from "@/lib/service-error";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 
-export async function getAcademicTree() {
-  return elearningDb.college.findMany({
+// The DAPU's own school's colleges, departments and programmes.
+export async function getAcademicTree(scope: AcademicScope) {
+  return scope.db.college.findMany({
     orderBy: { name: "asc" },
     select: {
       id: true, code: true, name: true,
@@ -20,8 +21,9 @@ export async function getAcademicTree() {
   });
 }
 
-export async function listCcmasProgrammes() {
-  return elearningDb.cCMASProgramme.findMany({
+// CCMAS is shared reference data, read-only through the school's client.
+export async function listCcmasProgrammes(scope: AcademicScope) {
+  return scope.db.cCMASProgramme.findMany({
     // A completed import batch is the reference's publication checkpoint.
     // Keep partially staged editions out of DAPU's linking options.
     where: { discipline: { document: { batches: { some: {} } } } },
@@ -30,10 +32,10 @@ export async function listCcmasProgrammes() {
   });
 }
 
-export async function linkCcmasProgramme(programmeId: string, ccmasProgrammeId: string | null) {
-  if (ccmasProgrammeId && !(await elearningDb.cCMASProgramme.findFirst({ where: { id: ccmasProgrammeId, discipline: { document: { batches: { some: {} } } } } }))) {
+export async function linkCcmasProgramme(scope: AcademicScope, programmeId: string, ccmasProgrammeId: string | null) {
+  if (ccmasProgrammeId && !(await scope.db.cCMASProgramme.findFirst({ where: { id: ccmasProgrammeId, discipline: { document: { batches: { some: {} } } } } }))) {
     throw badRequest("That CCMAS programme doesn't exist or its import hasn't completed.");
   }
-  if (!(await elearningDb.programme.findUnique({ where: { id: programmeId } }))) throw notFound("Programme not found.");
-  return elearningDb.programme.update({ where: { id: programmeId }, data: { ccmasProgrammeId } });
+  if (!(await scope.db.programme.findUnique({ where: { id: programmeId } }))) throw notFound("Programme not found.");
+  return scope.db.programme.update({ where: { id: programmeId }, data: { ccmasProgrammeId } });
 }

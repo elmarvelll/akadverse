@@ -9,6 +9,9 @@ import { courseScenario } from "@tests/helpers/elearning-fixtures";
 import { registerCourses } from "@/services/e-learning/course-registration/student-registration.service";
 import { setCurrentSemester, setCurrentSession } from "@/services/e-learning/academic-structure/academic-calendar.service";
 import { syncAllFacultyAdvisorState } from "@/services/e-learning/shared/level-advisor-state";
+import { scopeAcademicDatabase } from "@/services/e-learning/tenancy/database";
+// One school's scope: its current session and semester are its own (phase 2 step 7).
+const schoolOf = (institutionId: string) => ({ institutionId, db: scopeAcademicDatabase(institutionId) });
 import { assignOrChangeLevelAdvisor } from "@/services/e-learning/level-advisory/appointments.service";
 import { approveRegistration as adviserApprove } from "@/services/e-learning/course-registration/level-adviser.service";
 import { approveRegistration as hodApprove } from "@/services/e-learning/course-registration/hod-approvals.service";
@@ -42,8 +45,9 @@ it("student registration requires an open window, eligible courses and adviser/H
   const hod = await db.hodProfile.create({ data: { userId: hodUser.id, departmentId: profile.departmentId } });
   await assert.rejects(registerCourses(profile, f.ctx, [f.course.id]), forbidden);
   await db.academicTimeFrame.create({ data: { type: "COURSE_REGISTRATION", academicSessionId: f.ctx.session!.id, semesterId: f.ctx.semester!.id, startDate: new Date(Date.now() - 60000), endDate: new Date(Date.now() + 3600000) } });
-  const previous = await db.academicSession.findFirst({ where: { isCurrent: true } });
-  await setCurrentSession(f.ctx.session!.id);
+  const school = schoolOf(f.institutionId);
+  const previous = await school.db.academicSession.findFirst({ where: { isCurrent: true } });
+  await setCurrentSession(school, f.ctx.session!.id);
   try {
   await assignOrChangeLevelAdvisor(hod, { programmeId: profile.programmeId!, level: profile.level, academicSessionId: f.ctx.session!.id, facultyUserId: f.lecturerId });
   await assert.rejects(registerCourses(profile, f.ctx, ["foreign-course"]), forbidden);
@@ -58,8 +62,8 @@ it("student registration requires an open window, eligible courses and adviser/H
   await hodApprove(hod, registration.id);
   assert.equal((await db.courseRegistration.findUniqueOrThrow({ where: { id: registration.id } })).status, "APPROVED");
   } finally {
-    if (previous) await setCurrentSession(previous.id);
-    else { await db.academicSession.update({ where: { id: f.ctx.session!.id }, data: { isCurrent: false } }); await syncAllFacultyAdvisorState(); }
+    if (previous) await setCurrentSession(school, previous.id);
+    else { await db.academicSession.update({ where: { id: f.ctx.session!.id }, data: { isCurrent: false } }); await syncAllFacultyAdvisorState(school); }
   }
 });
 it("only assigned faculty can edit results, and HOD publication is department-scoped", async () => {
@@ -87,20 +91,21 @@ it("a forged resultId cannot bypass the faculty server action's submitted-course
   const foreign = await courseScenario();
   await ensureResultRows(foreign.course.id, foreign.ctx.session!.id, foreign.ctx.semester!.id, foreign.lecturerId);
   const target = await db.result.findFirstOrThrow({ where: { studentUserId: foreign.studentId, courseId: foreign.course.id } });
-  const previousSession = await db.academicSession.findFirst({ where: { isCurrent: true } });
-  const previousSemester = await db.semester.findFirst({ where: { isCurrent: true } });
+  const school = schoolOf(own.institutionId);
+  const previousSession = await school.db.academicSession.findFirst({ where: { isCurrent: true } });
+  const previousSemester = await school.db.semester.findFirst({ where: { isCurrent: true } });
   const user = await prisma.user.findUniqueOrThrow({ where: { id: own.lecturerId } });
   signInAs({ ...user, role: "faculty" });
-  await setCurrentSession(own.ctx.session!.id); await setCurrentSemester(own.ctx.semester!.id);
+  await setCurrentSession(school, own.ctx.session!.id); await setCurrentSemester(school, own.ctx.semester!.id);
   try {
     const { updateResultAction } = await import("@/features/e-learning/faculty/results/[courseId]/actions");
     const form = new FormData(); form.set("courseId", own.course.id); form.set("resultId", target.id); form.set("exam", "60");
     await assert.rejects(updateResultAction(form), forbidden);
     assert.deepEqual(await db.result.findUniqueOrThrow({ where: { id: target.id } }), target);
   } finally {
-    if (previousSession) await setCurrentSession(previousSession.id);
-    else { await db.academicSession.updateMany({ where: { isCurrent: true }, data: { isCurrent: false } }); await syncAllFacultyAdvisorState(); }
-    if (previousSemester) await setCurrentSemester(previousSemester.id);
-    else await db.semester.updateMany({ where: { isCurrent: true }, data: { isCurrent: false } });
+    if (previousSession) await setCurrentSession(school, previousSession.id);
+    else { await school.db.academicSession.updateMany({ where: { isCurrent: true }, data: { isCurrent: false } }); await syncAllFacultyAdvisorState(school); }
+    if (previousSemester) await setCurrentSemester(school, previousSemester.id);
+    else await school.db.semester.updateMany({ where: { isCurrent: true }, data: { isCurrent: false } });
   }
 });

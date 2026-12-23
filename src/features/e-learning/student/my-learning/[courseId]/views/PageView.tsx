@@ -10,6 +10,7 @@ import { notFound } from "next/navigation";
 import CourseMeta from "@/features/e-learning/shared/components/CourseMeta";
 import { requireElearningRole, requireStudentProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { getRegisteredCourses } from "@/services/e-learning/courses/registered-courses.service";
 import { getOfferingDetail } from "@/services/e-learning/shared/offering-detail";
 import { MATERIAL_LABELS, MATERIAL_TYPES, weekRangeLabel } from "@/lib/course-materials/config";
@@ -19,7 +20,7 @@ export default async function MyLearningCoursePage({ params }: { params: Promise
   const { courseId } = await params;
   const session = await requireElearningRole(["student"]);
   await requireStudentProfile(session);
-  const ctx = await getCurrentAcademicContext();
+  const ctx = await getCurrentAcademicContext(await requireAcademicContext());
   if (!ctx?.session || !ctx.semester) notFound();
 
   const course = (await getRegisteredCourses(session.user.id, ctx)).find((c) => c.id === courseId);

@@ -7,6 +7,7 @@
 
 import { requireElearningRole, requireDapuProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { listPendingTimetableEntries } from "@/services/e-learning/academic-structure/timetable.service";
 import { listCourses } from "@/services/e-learning/courses/course-structure.service";
 import { createTimetableEntryAction } from "@/features/e-learning/dapu/timetable/actions";
@@ -17,14 +18,14 @@ const DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"
 
 export default async function TimetableReviewPage() {
   await requireElearningRole(["dapu"]).then(requireDapuProfile);
-  const academicContext = await getCurrentAcademicContext();
+  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
   if (!academicContext?.session || !academicContext.semester) {
     return <p className="text-sm text-gray-500">No current academic session/semester is set yet.</p>;
   }
 
   const [pending, courses] = await Promise.all([
-    listPendingTimetableEntries(academicContext.session.id, academicContext.semester.id),
+    listPendingTimetableEntries(await requireAcademicContext(), academicContext.session.id, academicContext.semester.id),
     listCourses(),
   ]);
 

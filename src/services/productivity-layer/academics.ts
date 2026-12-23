@@ -7,10 +7,13 @@ import { slotTouchesDates } from "@/services/productivity-layer/shared/schedule/
 import { badRequest } from "@/lib/service-error";
 import { OfficialTimetableError } from "@/services/productivity-layer/errors";
 import { timed } from "@/services/productivity-layer/diagnostics";
+import { academicScopeForUser } from "@/services/e-learning/tenancy/context";
 
 async function loadTimetable(ownerId: string, includeLecturerNames = true) {
   try {
-  const context = await timed("academic.context", () => getCurrentAcademicContext());
+  // The owner's own school's current session; none without a verified membership (step 16 converts the rest).
+  const scope = await academicScopeForUser(ownerId);
+  const context = scope ? await timed("academic.context", () => getCurrentAcademicContext(scope)) : null;
   const courses = context?.session && context.semester ? await timed("academic.registrations", () => getRegisteredCourses(ownerId, context, { includeLecturerNames })) : [];
   const sessionId = context?.session?.id, semesterId = context?.semester?.id;
   const entries = courses.length && sessionId && semesterId ? await timed("academic.timetable", () => elearningDb.timetableEntry.findMany({ where: {

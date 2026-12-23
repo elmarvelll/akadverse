@@ -7,12 +7,13 @@ import Link from "next/link";
 import CourseMeta from "@/features/e-learning/shared/components/CourseMeta";
 import { requireElearningRole, requireStudentProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { getRegisteredCourses } from "@/services/e-learning/courses/registered-courses.service";
 
 export default async function MyLearningPage() {
   const session = await requireElearningRole(["student"]);
   await requireStudentProfile(session);
-  const academicContext = await getCurrentAcademicContext();
+  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
   if (!academicContext?.session || !academicContext.semester) {
     return <EmptyState message="Your academic information is not available yet." />;

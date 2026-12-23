@@ -5,6 +5,7 @@ import { getRegisteredCourses } from "@/services/e-learning/courses/registered-c
 import { hash, scopeKey, teachingPassed, type Evaluation } from "@/services/e-learning/revision-questions/policy";
 import type { RevisionPayload } from "@/services/e-learning/revision-questions/contract";
 import { RevisionWebhookError } from "@/services/e-learning/revision-questions/errors";
+import { academicScopeForUser } from "@/services/e-learning/tenancy/context";
 export const bankQuestionInclude = { governance: true, concept: { include: { material: { include: { courseOffering: { select: { curriculumCourse: { select: { courseId: true } } } } } } } } } as const;
 export const workspaceEnabled = () => process.env.REVISION_WORKSPACE_ENABLED === "true" || (process.env.AI_V2_ENABLED === "true" && process.env.REVISIONS_UI_ENABLED === "true");
 export function sourceSnapshot(m: { id: string; courseOfferingId: string; storagePath: string; storageBucket: string; fileSize: number; mimeType: string; startWeek: number; endWeek: number }) {
@@ -12,7 +13,8 @@ export function sourceSnapshot(m: { id: string; courseOfferingId: string; storag
 }
 export const sourceFingerprint = (m: Parameters<typeof sourceSnapshot>[0]) => hash(sourceSnapshot(m));
 export async function revisionCourses(studentId: string) {
-  const ctx = await getCurrentAcademicContext();
+  const scope = await academicScopeForUser(studentId);
+  const ctx = scope && await getCurrentAcademicContext(scope);
   return ctx?.session && ctx.semester ? getRegisteredCourses(studentId, ctx, { includeLecturerNames: false }) : [];
 }
 export async function coveragePool(studentId: string, offeringId?: string) {

@@ -7,6 +7,7 @@ import { badRequest, conflict, notFound } from "@/lib/service-error";
 import { notifyUsers } from "@/services/e-learning/shared/identity";
 import { label } from "@/services/e-learning/shared/curriculum/load-curriculum";
 import { levelAdvisorChecklist } from "@/services/e-learning/shared/curriculum/level-advisor-checklist";
+import { scopeAcademicDatabase } from "@/services/e-learning/tenancy/database";
 
 export interface PublishResult {
   published: { id: string; label: string }[];
@@ -57,7 +58,8 @@ export async function publishStructuresToHods(curriculumIds: string[]): Promise<
         message: `New curriculum requires review — ${label(c)} (${levels}): ${c.courses.length} courses, ${units} credit units, submitted by DAPU. Open to review and approve or return.`,
         link: `/hod/e-learning/curriculum/${c.id}`,
       });
-      const missing = (await levelAdvisorChecklist(c.id)).filter((x) => !x.assigned);
+      // Transitional until step 9: the curriculum's own school.
+      const missing = (await levelAdvisorChecklist({ institutionId: c.institutionId, db: scopeAcademicDatabase(c.institutionId) }, c.id)).filter((x) => !x.assigned);
       if (missing.length) {
         await notifyUsers([hod.userId], {
           type: "LEVEL_ADVISOR_MISSING",

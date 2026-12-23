@@ -13,6 +13,7 @@ import { ServiceError } from "@/lib/service-error";
 import { saveCourseSelection } from "@/services/e-learning/courses/curriculum/save-course-selection";
 import { type StructureContext } from "@/services/e-learning/courses/curriculum/context";
 import { linkCcmasProgramme } from "@/services/e-learning/academic-structure/ccmas-reference.service";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 const BASE = "/dapu/e-learning/course-structure";
 const field = (fd: FormData, k: string) => String(fd.get(k) ?? "");
@@ -67,7 +68,7 @@ export async function linkProgrammeAction(fd: FormData) {
   await dapuOnly();
   let extra: Record<string, string>;
   try {
-    await linkCcmasProgramme(field(fd, "programme"), field(fd, "ccmasProgrammeId") || null);
+    await linkCcmasProgramme(await requireAcademicContext(), field(fd, "programme"), field(fd, "ccmasProgrammeId") || null);
     extra = { ok: "Programme linked to the CCMAS reference." };
   } catch (e) {
     if (!(e instanceof ServiceError)) throw e;

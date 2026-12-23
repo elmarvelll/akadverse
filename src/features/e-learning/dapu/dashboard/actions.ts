@@ -6,7 +6,8 @@
 // creating sessions and semesters and choosing the current ones.
 
 import { revalidatePath } from "next/cache";
-import { requireElearningRole, requireDapuProfile, requireAcademicSchool } from "@/services/e-learning/shared/auth";
+import { requireElearningRole, requireDapuProfile } from "@/services/e-learning/shared/auth";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { createSession, setCurrentSession, createSemester, setCurrentSemester } from "@/services/e-learning/academic-structure/academic-calendar.service";
 import { badRequest } from "@/lib/service-error";
 
@@ -15,13 +16,13 @@ export async function createSessionAction(formData: FormData) {
   await requireDapuProfile(session);
 
   const name = String(formData.get("name") ?? "");
-  await createSession(await requireAcademicSchool(session), name);
+  await createSession(await requireAcademicContext(["dapu"]), name);
   revalidatePath("/dapu/e-learning");
 }
 
 export async function setCurrentSessionAction(formData: FormData) {
   await requireElearningRole(["dapu"]).then(requireDapuProfile);
-  await setCurrentSession(String(formData.get("sessionId") ?? ""));
+  await setCurrentSession(await requireAcademicContext(["dapu"]), String(formData.get("sessionId") ?? ""));
   revalidatePath("/dapu/e-learning");
 }
 
@@ -37,12 +38,12 @@ export async function createSemesterAction(formData: FormData) {
     throw badRequest("All fields are required.");
   }
 
-  await createSemester(academicSessionId, name, sequence, startDate, endDate);
+  await createSemester(await requireAcademicContext(["dapu"]), academicSessionId, name, sequence, startDate, endDate);
   revalidatePath("/dapu/e-learning");
 }
 
 export async function setCurrentSemesterAction(formData: FormData) {
   await requireElearningRole(["dapu"]).then(requireDapuProfile);
-  await setCurrentSemester(String(formData.get("semesterId") ?? ""));
+  await setCurrentSemester(await requireAcademicContext(["dapu"]), String(formData.get("semesterId") ?? ""));
   revalidatePath("/dapu/e-learning");
 }

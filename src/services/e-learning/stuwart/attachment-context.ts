@@ -3,11 +3,13 @@ import { createHmac } from "node:crypto";
 import { badRequest, notFound } from "@/lib/service-error";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { getStudyWorkspace } from "@/services/e-learning/learning-materials/study-zone.service";
+import { academicScopeForUser } from "@/services/e-learning/tenancy/context";
 
 // Resolve registration on every request. Never accept an offering or service session ID from the browser.
 export async function attachmentContext(userId: string, body: { courseId?: unknown; weekNumber?: unknown; documentId?: unknown; conversationId?: unknown }) {
   if (typeof body.courseId !== "string") throw badRequest("Select a course first.");
-  const ctx = await getCurrentAcademicContext();
+  const scope = await academicScopeForUser(userId);
+  const ctx = scope && await getCurrentAcademicContext(scope);
   const workspace = ctx?.session && ctx.semester ? await getStudyWorkspace(userId, ctx, body.courseId, { includeLecturerNames: false }) : null;
   if (!workspace?.offeringId) throw notFound("That course isn't available to you.");
   const week = workspace.weeks.find((w) => w.weekNumber === Number(body.weekNumber));

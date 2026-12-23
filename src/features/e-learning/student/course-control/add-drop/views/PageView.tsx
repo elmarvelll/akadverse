@@ -7,6 +7,7 @@
 import CourseMeta from "@/features/e-learning/shared/components/CourseMeta";
 import { requireElearningRole, requireStudentProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { findRegistration, getEligibleCourses } from "@/services/e-learning/course-registration/student-registration.service";
 import { isTimeFrameOpen } from "@/services/e-learning/shared/timeframes";
 import { addCourseAction, removeCourseAction } from "@/features/e-learning/student/course-control/actions";
@@ -15,7 +16,7 @@ import SubmitButton from "@/features/e-learning/shared/components/SubmitButton";
 export default async function AddDropPage() {
   const session = await requireElearningRole(["student"]);
   const profile = await requireStudentProfile(session);
-  const academicContext = await getCurrentAcademicContext();
+  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
   if (!academicContext?.session || !academicContext.semester) {
     return <p className="text-sm text-gray-500">No current academic session/semester is set yet.</p>;

@@ -7,6 +7,7 @@
 
 import { requireElearningRole, requireHodProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { getPendingResultApprovals } from "@/services/e-learning/grading/hod-approvals.service";
 import { approveResultUploadAction } from "@/features/e-learning/hod/approvals/actions";
 import SubmitButton from "@/features/e-learning/shared/components/SubmitButton";
@@ -14,7 +15,7 @@ import SubmitButton from "@/features/e-learning/shared/components/SubmitButton";
 export default async function HodResultUploadApprovalsPage() {
   const session = await requireElearningRole(["hod"]);
   const hod = await requireHodProfile(session);
-  const academicContext = await getCurrentAcademicContext();
+  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
   const pending = await getPendingResultApprovals(hod, academicContext);
 

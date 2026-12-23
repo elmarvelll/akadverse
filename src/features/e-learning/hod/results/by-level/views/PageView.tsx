@@ -5,6 +5,7 @@
 
 import { requireElearningRole, requireHodProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { getResultsByLevel } from "@/services/e-learning/grading/department-results.service";
 import { Dropdown } from "@/components/dropdown";
 
@@ -14,7 +15,7 @@ export default async function ResultsByLevelPage({ searchParams }: { searchParam
   const { level: levelParam } = await searchParams;
   const session = await requireElearningRole(["hod"]);
   const hod = await requireHodProfile(session);
-  const academicContext = await getCurrentAcademicContext();
+  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
   const level = Number(levelParam ?? "300");
 
   if (!academicContext?.session || !academicContext.semester) {

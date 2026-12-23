@@ -9,6 +9,7 @@
 import { revalidatePath } from "next/cache";
 import { requireElearningRole, requireHodProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { approveRegistration, rejectRegistration } from "@/services/e-learning/course-registration/hod-approvals.service";
 import { approveResultUpload } from "@/services/e-learning/grading/hod-approvals.service";
 
@@ -36,7 +37,7 @@ export async function rejectRegistrationAction(formData: FormData) {
 export async function approveResultUploadAction(formData: FormData) {
   const session = await requireElearningRole(["hod"]);
   const hod = await requireHodProfile(session);
-  const academicContext = await getCurrentAcademicContext();
+  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
   const courseId = String(formData.get("courseId") ?? "");
   await approveResultUpload(hod, courseId, academicContext);

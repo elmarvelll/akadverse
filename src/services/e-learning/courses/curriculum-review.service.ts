@@ -8,6 +8,7 @@ import { badRequest, conflict, forbidden, notFound } from "@/lib/service-error";
 import { notifyUsers } from "@/services/e-learning/shared/identity";
 import type { CurriculumStatus, HodProfile } from "@/generated/prisma-elearning";
 import { levelAdvisorChecklist } from "@/services/e-learning/shared/curriculum/level-advisor-checklist";
+import { scopeAcademicDatabase } from "@/services/e-learning/tenancy/database";
 
 // Department scope is enforced here, on the server, for every HOD read/write.
 export async function getCurriculumForHod(hod: HodProfile, curriculumId: string) {
@@ -64,7 +65,8 @@ export async function listCurriculaForHod(hod: HodProfile, filter: { programmeId
 export async function hodApproveCurriculum(hod: HodProfile, curriculumId: string) {
   const c = await getCurriculumForHod(hod, curriculumId);
   if (c.status !== "PENDING_HOD") throw conflict("This curriculum isn't awaiting HOD review.");
-  const missing = (await levelAdvisorChecklist(c.id)).filter((x) => !x.assigned);
+  // Transitional until step 9: the HOD's own school.
+  const missing = (await levelAdvisorChecklist({ institutionId: hod.institutionId, db: scopeAcademicDatabase(hod.institutionId) }, c.id)).filter((x) => !x.assigned);
   if (missing.length) throw badRequest(`Assign a Level Advisor for ${missing.map((m) => `${m.level} Level`).join(", ")} first.`);
   const now = new Date();
   await elearningDb.$transaction(async (tx) => {

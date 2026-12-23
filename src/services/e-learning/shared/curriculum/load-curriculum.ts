@@ -2,11 +2,12 @@
 //
 // Loads one curriculum with its programme/semester/session/courses and builds its display label.
 
-import { elearningDb } from "@/lib/database/elearning";
 import { notFound } from "@/lib/service-error";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 
-export async function loadCurriculum(id: string) {
-  const c = await elearningDb.curriculum.findUnique({
+// Another school's curriculum is "not found".
+export async function loadCurriculum(scope: AcademicScope, id: string) {
+  const c = await scope.db.curriculum.findUnique({
     where: { id },
     include: { programme: true, semester: true, academicSession: true, courses: true },
   });

@@ -20,6 +20,8 @@ const isReady = async (institutionId: string) => (await elearningDb.academicWork
 it("opens a workspace once every academic record has a school, and closes it again", async () => {
   const school = await createTestInstitution(tag, "ready");
   await courseScenario({ school });
+  // Fixture workspaces start ready; begin from a closed one.
+  await elearningDb.academicWorkspace.update({ where: { institutionId: school.id }, data: { isReady: false } });
   assert.deepEqual(await setWorkspaceReady(school.id, true), { changed: true });
   assert.equal(await isReady(school.id), true);
   assert.deepEqual(await setWorkspaceReady(school.id, true), { changed: false });
@@ -30,6 +32,7 @@ it("opens a workspace once every academic record has a school, and closes it aga
 it("refuses to open the workspace of a school that isn't approved and active", async () => {
   const school = await createTestInstitution(tag, "suspended");
   await courseScenario({ school });
+  await elearningDb.academicWorkspace.update({ where: { institutionId: school.id }, data: { isReady: false } });
   await prisma.institution.update({ where: { id: school.id }, data: { isActive: false } });
   await assert.rejects(setWorkspaceReady(school.id, true), /approved and active/);
   assert.equal(await isReady(school.id), false);

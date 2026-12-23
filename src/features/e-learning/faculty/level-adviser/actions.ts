@@ -12,6 +12,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireElearningRole, requireLevelAdviserProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { ServiceError } from "@/lib/service-error";
 import { approveAll, approveRegistration, rejectRegistration } from "@/services/e-learning/course-registration/level-adviser.service";
 
@@ -38,7 +39,7 @@ export async function approveRegistrationAction(fd: FormData) {
 
 export async function approveAllAction() {
   await run(async (adviser) => {
-    const r = await approveAll(adviser, await getCurrentAcademicContext());
+    const r = await approveAll(adviser, await getCurrentAcademicContext(await requireAcademicContext()));
     return r.approved === 0 ? "There were no registrations waiting for you." : `Approved ${r.approved} registration${r.approved === 1 ? "" : "s"} and sent ${r.approved === 1 ? "it" : "them"} to the HOD.`;
   });
 }

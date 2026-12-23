@@ -8,20 +8,22 @@ import { getStructureView } from "@/services/e-learning/courses/curriculum/get-s
 import { saveCourseSelection } from "@/services/e-learning/courses/curriculum/save-course-selection";
 import { linkCcmasProgramme, listCcmasProgrammes } from "@/services/e-learning/academic-structure/ccmas-reference.service";
 import sourceReview from "../../../../../lib/resources/ccmas/Engineering-CCMAS-2023-review.json";
+import { scopeAcademicDatabase } from "@/services/e-learning/tenancy/database";
 
 it("preserves programme/level/semester allocation and table units while exposing source discrepancies", async () => {
   const f = await courseScenario();
+  const school = { institutionId: f.institutionId, db: scopeAcademicDatabase(f.institutionId) };
   const placement = await db.curriculumCourse.findUniqueOrThrow({ where: { id: (await db.courseOffering.findUniqueOrThrow({ where: { id: f.offering.id } })).curriculumCourseId }, include: { curriculum: { include: { programme: { include: { department: true } } } } } });
   const programme = placement.curriculum.programme;
   const tag = randomUUID();
   const document = await db.cCMASDocument.create({ data: { name: `CCMAS-test-${tag}`, version: "2023", source: "test", fileReference: "supplied-2023.pdf", sha256: sourceReview.sourceSha256 } });
   const discipline = await db.cCMASDiscipline.create({ data: { documentId: document.id, name: "Engineering and Technology" } });
   const reference = await db.cCMASProgramme.create({ data: { disciplineId: discipline.id, name: "Computer Engineering", code: "CPE" } });
-  assert.equal((await listCcmasProgrammes()).some(p => p.id === reference.id), false);
-  await assert.rejects(linkCcmasProgramme(programme.id, reference.id), /import hasn't completed/);
+  assert.equal((await listCcmasProgrammes(school)).some(p => p.id === reference.id), false);
+  await assert.rejects(linkCcmasProgramme(school, programme.id, reference.id), /import hasn't completed/);
   await db.cCMASImportBatch.create({ data: { documentId: document.id, jsonSha256: "test-fixture" } });
-  await linkCcmasProgramme(programme.id, reference.id);
-  assert.equal((await listCcmasProgrammes()).some(p => p.id === reference.id), true);
+  await linkCcmasProgramme(school, programme.id, reference.id);
+  assert.equal((await listCcmasProgrammes(school)).some(p => p.id === reference.id), true);
   const makeRow = async (code: string, level: number, units: number) => {
     const course = await db.cCMASCourse.create({ data: { documentId: document.id, code, title: `Reference ${code}`, creditUnits: units } });
     return db.cCMASProgrammeCourse.create({ data: { programmeId: reference.id, courseId: course.id, level, creditUnits: units, statusLetter: "C", courseType: "CORE", titleAsListed: course.title, sourcePage: 274 } });

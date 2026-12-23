@@ -10,6 +10,7 @@ import { ServiceError } from "@/lib/service-error";
 import { approveCurriculumAction, assignLevelAdvisorAction, returnCurriculumAction } from "@/features/e-learning/hod/curriculum/actions";
 import SubmitButton from "@/features/e-learning/shared/components/SubmitButton";
 import { Dropdown } from "@/components/dropdown";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 const input = "border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-900";
 
@@ -24,7 +25,7 @@ export default async function HodCurriculumPage({ params, searchParams }: { para
     if (!(e instanceof ServiceError)) throw e;
     return <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-800">{e.message}</div>;
   }
-  const checklist = await levelAdvisorChecklist(c.id);
+  const checklist = await levelAdvisorChecklist(await requireAcademicContext(), c.id);
   const faculty = await elearningDb.facultyProfile.findMany({ where: { departmentId: hod.departmentId }, select: { userId: true } });
   const names = await resolveIdentities([...faculty.map((f) => f.userId), ...checklist.flatMap((x) => (x.facultyUserId ? [x.facultyUserId] : []))]);
   const units = c.courses.reduce((n, x) => n + x.creditUnits, 0);

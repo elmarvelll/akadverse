@@ -9,13 +9,14 @@
 import Link from "next/link";
 import { requireElearningRole } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { listSessions } from "@/services/e-learning/academic-structure/academic-calendar.service";
 import { createSessionAction, setCurrentSessionAction, createSemesterAction, setCurrentSemesterAction } from "@/features/e-learning/dapu/dashboard/actions";
 import SubmitButton from "@/features/e-learning/shared/components/SubmitButton";
 
 export default async function DapuDashboardPage() {
   const session = await requireElearningRole(["dapu"]);
-  const [academicContext, sessions] = await Promise.all([getCurrentAcademicContext(), listSessions()]);
+  const [academicContext, sessions] = await Promise.all([getCurrentAcademicContext(await requireAcademicContext()), listSessions(await requireAcademicContext())]);
   const currentSession = sessions.find((s) => s.isCurrent);
 
   return (

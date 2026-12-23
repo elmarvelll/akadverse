@@ -44,10 +44,11 @@ it("creating a session or course checks only the same school for a duplicate", a
   const { a, b, names } = world;
   const year = 4000 + Math.floor(Math.random() * 4000);
   const name = `${year}/${year + 1}`;
-  const sessionA = await createSession(a.institutionId, name);
-  const sessionB = await createSession(b.institutionId, name);
+  const scope = (institutionId: string) => ({ institutionId, db: scopeAcademicDatabase(institutionId) });
+  const sessionA = await createSession(scope(a.institutionId), name);
+  const sessionB = await createSession(scope(b.institutionId), name);
   assert.notEqual(sessionA.id, sessionB.id);
-  await assert.rejects(createSession(a.institutionId, name), /already exists/);
+  await assert.rejects(createSession(scope(a.institutionId), name), /already exists/);
 
   // B adds a course with A's code: a new course in B, not A's.
   const code = `NEW ${names}`;
@@ -64,4 +65,23 @@ it("a matric number is taken only within its own school", async () => {
   await assert.rejects(assertMatricAvailable(a.institutionId, `MAT/${names}`, "someone-else"), /already registered/);
   await assertMatricAvailable(a.institutionId, `MAT/${names}`, a.studentId);
   await assertMatricAvailable(b.institutionId, `MAT/OTHER-${names}`);
+});
+
+it("making a session or semester current in one school leaves the other school's alone", async () => {
+  const { a, b } = world;
+  const { setCurrentSession, setCurrentSemester } = await import("@/services/e-learning/academic-structure/academic-calendar.service");
+  const { getCurrentAcademicContext } = await import("@/services/e-learning/shared/academic-calendar");
+  const scopeA = { institutionId: a.institutionId, db: scopeAcademicDatabase(a.institutionId) };
+  const scopeB = { institutionId: b.institutionId, db: scopeAcademicDatabase(b.institutionId) };
+  await setCurrentSession(scopeB, b.ctx.session!.id);
+  await setCurrentSemester(scopeB, b.ctx.semester!.id);
+  await setCurrentSession(scopeA, a.ctx.session!.id);
+  await setCurrentSemester(scopeA, a.ctx.semester!.id);
+  const [currentA, currentB] = await Promise.all([getCurrentAcademicContext(scopeA), getCurrentAcademicContext(scopeB)]);
+  assert.equal(currentA?.session?.id, a.ctx.session!.id);
+  assert.equal(currentB?.session?.id, b.ctx.session!.id);
+  assert.equal(currentB?.semester?.id, b.ctx.semester!.id);
+  // Another school's session can't be made current from A.
+  await assert.rejects(setCurrentSession(scopeA, b.ctx.session!.id), { status: 404 });
+  await assert.rejects(setCurrentSemester(scopeA, b.ctx.semester!.id), { status: 404 });
 });

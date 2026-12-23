@@ -6,12 +6,13 @@
 import Link from "next/link";
 import { requireElearningRole } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { listTeacherClassrooms } from "@/services/e-learning/classroom/sessions";
 import StartClassButton from "@/features/e-learning/shared/components/classroom/StartClassButton";
 
 export default async function FacultyClassroomPage() {
   const session = await requireElearningRole(["faculty"]);
-  const ctx = await getCurrentAcademicContext();
+  const ctx = await getCurrentAcademicContext(await requireAcademicContext());
   if (!ctx?.session || !ctx.semester) return <p className="text-sm text-gray-800">No current academic session/semester is set yet.</p>;
   const subjects = await listTeacherClassrooms(session.user.id, ctx);
 

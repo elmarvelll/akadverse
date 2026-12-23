@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { requireElearningRole, requireStudentProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { findRegistration, getRegistrationHistory } from "@/services/e-learning/course-registration/student-registration.service";
 import CourseMeta from "@/features/e-learning/shared/components/CourseMeta";
 
@@ -32,7 +33,7 @@ const STEPS = [
 export default async function RegistrationStatusPage() {
   const session = await requireElearningRole(["student"]);
   const profile = await requireStudentProfile(session);
-  const academicContext = await getCurrentAcademicContext();
+  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
   if (!academicContext?.session || !academicContext.semester) {
     return <p className="text-sm text-gray-800">Your academic information is not available yet.</p>;

@@ -8,6 +8,7 @@
 import { notFound as notFoundPage } from "next/navigation";
 import { requireElearningRole } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { assertAssignedToCourse } from "@/services/e-learning/courses/assigned-courses.service";
 import { getStudentsForCourse } from "@/services/e-learning/student-management/course-students.service";
 import { ensureResultRows, getResultsForCourse } from "@/services/e-learning/grading/faculty-results.service";
@@ -18,7 +19,7 @@ import SubmitButton from "@/features/e-learning/shared/components/SubmitButton";
 export default async function FacultyResultsEntryPage({ params }: { params: Promise<{ courseId: string }> }) {
   const { courseId } = await params;
   const session = await requireElearningRole(["faculty"]);
-  const academicContext = await getCurrentAcademicContext();
+  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
   if (!academicContext?.session || !academicContext.semester) {
     return <p className="text-sm text-gray-500">No current academic session/semester is set yet.</p>;

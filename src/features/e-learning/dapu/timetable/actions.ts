@@ -5,6 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { requireElearningRole, requireDapuProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { createTimetableEntry, approveTimetableEntry } from "@/services/e-learning/academic-structure/timetable.service";
 import { badRequest } from "@/lib/service-error";
 import type { DayOfWeek } from "@/generated/prisma-elearning";
@@ -17,10 +18,10 @@ function revalidateAll() {
 
 export async function createTimetableEntryAction(formData: FormData) {
   await requireElearningRole(["dapu"]).then(requireDapuProfile);
-  const academicContext = await getCurrentAcademicContext();
+  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
   if (!academicContext?.session || !academicContext.semester) throw badRequest("No current academic session/semester is set.");
 
-  await createTimetableEntry({
+  await createTimetableEntry(await requireAcademicContext(), {
     courseId: String(formData.get("courseId") ?? ""),
     academicSessionId: academicContext.session.id,
     semesterId: academicContext.semester.id,
@@ -36,6 +37,6 @@ export async function createTimetableEntryAction(formData: FormData) {
 export async function approveTimetableEntryAction(formData: FormData) {
   await requireElearningRole(["dapu"]).then(requireDapuProfile);
   const entryId = String(formData.get("entryId") ?? "");
-  await approveTimetableEntry(entryId);
+  await approveTimetableEntry(await requireAcademicContext(), entryId);
   revalidateAll();
 }

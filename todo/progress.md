@@ -22,6 +22,13 @@ this first and carry on from **Next**.
 - Never: connect to staging or production, read an .env backup, build "university leaves".
 - Playwright tests create their own data in the local **test** database only.
 
+## Change of approach (23 Dec, from you)
+
+- "Stop running the tests and checks, just build it out, then we can fix the bugs." From phase 2
+  step 7 on: no test, lint, architecture or build runs per step. I still write the tests the plan
+  needs and commit each step so nothing is lost, but those commits are untested. One full run of
+  everything at the end, then fix.
+
 ## Done
 
 - Phase 0, phase 1 (committed and pushed earlier).
@@ -43,13 +50,17 @@ this first and carry on from **Next**.
   and staff IDs unique per school (`20261224_per_school_codes.sql` + undo); lookups include the
   school; `twoSchoolScenario()` fixture with identical names and its first tests.
 
+- Phase 2 step 7 (untested): calendar, CCMAS reference, time frames, timetable, curriculum
+  helpers and adviser state use the school's client; current session and semester per school;
+  every page and action passes its request's context; 9 files off the list (74 left).
+
 ## In progress
 
-- Phase 2 step 7: calendar and structure (current session per school).
+- Phase 2 step 8: sign-up writes and people.
 
 ## Next
 
-- Phase 2 steps 8–17, then phases 3–7, then the browser tests.
+- Phase 2 steps 9–17, then phases 3–7, then the browser tests, then one full test run.
 
 ## Decisions made for you
 
@@ -113,6 +124,10 @@ this first and carry on from **Next**.
   itself; dropping it now would break the webhook's exact-duplicate lookup for no gain.
 - **Elective courses and CCMAS-derived courses are matched within the DAPU's school only**
   (23 Dec): an elective ID from another school counts as one that doesn't exist.
+- **Services not yet converted that are handed a user ID use `academicScopeForUser(userId)`**
+  (23 Dec): that user's verified school, or nothing at all. Removed in steps 13 to 16.
+- **Fixture schools have ready workspaces** (23 Dec), since actions now go through
+  `requireAcademicContext()`.
 - **The old manifest backfill and its guides were deleted** (23 Dec), as you asked; the tests
   that only covered it went with it. `generate-academic-ownership.mjs` stays.
 

@@ -6,6 +6,7 @@
 
 import { requireElearningRole, requireLevelAdviserProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { getRegistrationsInScope } from "@/services/e-learning/course-registration/level-adviser.service";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -18,7 +19,7 @@ const STATUS_LABELS: Record<string, string> = {
 export default async function LevelAdviserRegistrationsPage() {
   const session = await requireElearningRole(["faculty"]);
   const adviser = await requireLevelAdviserProfile(session);
-  const academicContext = await getCurrentAcademicContext();
+  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
   const registrations = await getRegistrationsInScope(adviser, academicContext);
 

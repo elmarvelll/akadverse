@@ -9,12 +9,13 @@ import { ArrowRight, Library } from "lucide-react";
 import CourseMeta from "@/features/e-learning/shared/components/CourseMeta";
 import { requireElearningRole, requireStudentProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { getStudyCourses } from "@/services/e-learning/learning-materials/study-zone.service";
 
 export default async function StudyZonePage() {
   const session = await requireElearningRole(["student"]);
   await requireStudentProfile(session);
-  const ctx = await getCurrentAcademicContext();
+  const ctx = await getCurrentAcademicContext(await requireAcademicContext());
   const courses = ctx?.session && ctx.semester ? await getStudyCourses(session.user.id, ctx) : null;
 
   return (
