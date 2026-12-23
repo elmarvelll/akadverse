@@ -37,6 +37,10 @@ if (command === "reset") {
   console.log("\n▶ Applying Core database migrations (prisma/migrations)…");
   prisma(["migrate", "deploy"]);
   prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/extensions.sql"]);
+  // On an existing database, add the per-school keys before db push, so push has nothing to add and doesn't stop at
+  // its "unique constraint will be added" warning. The patch is one transaction, so on a new, empty database this
+  // early try fails without changing anything; it runs again after push below.
+  prismaTry(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261223_per_school_keys.sql"]);
   console.log("\n▶ Creating/updating the E-Learning database schema…");
   prisma(["db", "push", "--skip-generate", `--schema=${ELEARNING_SCHEMA}`]);
 }
@@ -44,8 +48,13 @@ if (command === "reset") {
 console.log("\n▶ Applying E-Learning database constraints (prisma/elearning/constraints.sql)…");
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/constraints.sql"]);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261213_academic_ownership.sql"]);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261223_per_school_keys.sql"]);
 
 console.log(`\n✔ Local databases ready. Add data through the app or Prisma Studio (npm run db:core:studio, npm run db:elearning:studio).\n`);
+
+function prismaTry(args) {
+  return spawnSync("npx", ["prisma", ...args], { stdio: "ignore", shell: process.platform === "win32" }).status === 0;
+}
 
 function prisma(args, input) {
   const result = spawnSync("npx", ["prisma", ...args], { stdio: input ? ["pipe", "inherit", "inherit"] : "inherit", input, shell: process.platform === "win32" });

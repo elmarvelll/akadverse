@@ -27,12 +27,13 @@ export type Ask = (question: string) => Promise<string>;
 
 // Call right before the first write. Returns for a local database or a typed match;
 // otherwise throws with a message that says what to do.
-export async function confirmDatabaseHost(host: string, ask: Ask, interactive: boolean): Promise<void> {
+// `name` is the variable the host came from, for the message.
+export async function confirmDatabaseHost(host: string, ask: Ask, interactive: boolean, name = "DATABASE_URL"): Promise<void> {
   if (isLocalHost(host)) return;
   if (!interactive) {
-    throw new Error(`DATABASE_URL points at "${host}", which is not this machine. Run this in a terminal: you'll be asked to type the host to confirm. Nothing was changed.`);
+    throw new Error(`${name} points at "${host}", which is not this machine. Run this in a terminal: you'll be asked to type the host to confirm. Nothing was changed.`);
   }
-  const answer = await ask(`\nDATABASE_URL points at "${host}", which is not this machine.\nType the host to confirm, or anything else to stop: `);
+  const answer = await ask(`\n${name} points at "${host}", which is not this machine.\nType the host to confirm, or anything else to stop: `);
   if (answer.trim() !== host) throw new Error(`What you typed doesn't match "${host}". Nothing was changed.`);
 }
 

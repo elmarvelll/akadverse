@@ -32,6 +32,7 @@
     "db:elearning:studio": "prisma studio --schema=prisma/elearning/schema.prisma --port 5556",
     "storage:setup": "tsx --env-file-if-exists=.env scripts/setup-course-material-storage.ts",
     "ai:ingest-backfill": "tsx scripts/backfills/ai-ingest-backfill.ts",
+    "elearning:ownership": "tsx --env-file-if-exists=.env scripts/backfills/academic-ownership.ts",
     "ccmas:extract": "python3 scripts/ccmas/extract_ccmas.py",
     "db:ccmas:import": "tsx scripts/ccmas/import-ccmas.ts",
     "sync:vercel-env": "bash scripts/sync-vercel-env.sh production",

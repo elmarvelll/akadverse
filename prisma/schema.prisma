@@ -1989,6 +1989,10 @@ model BuddyListing {
   id String @id @default(uuid())
   creatorId String
   creator User @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  // The creator's school: listings are shown within one school only (phase 2).
+  // Optional until every listing has one; required in step 17.
+  institutionId String?
+  institution Institution? @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   kind BuddyKind
   title String @db.VarChar(160)
   description String @db.VarChar(4000)
@@ -1999,6 +2003,7 @@ model BuddyListing {
   applications BuddyApplication[]
   @@index([kind, status, createdAt])
   @@index([creatorId, createdAt])
+  @@index([institutionId, kind, status, createdAt])
 }
 model BuddyApplication {
   id String @id @default(uuid())
@@ -2033,6 +2038,7 @@ model Institution {
   elearningEnabled   Boolean                 @default(false)
   roleDomains        InstitutionRoleDomain[]
   memberships        InstitutionMembership[]
+  buddyListings      BuddyListing[]
   createdAt          DateTime                @default(now())
   updatedAt          DateTime                @updatedAt
 

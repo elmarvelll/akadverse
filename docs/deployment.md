@@ -23,7 +23,7 @@ The daily cron jobs are listed in `vercel.json`: deliverer inventory, delivery s
 ## Changing the production schema
 
 1. Back up the database you are changing.
-2. Core: `npx prisma migrate deploy` against production, **before** deploying code that needs the new schema. E-Learning: `prisma db push` with the E-Learning schema, then apply `prisma/elearning/constraints.sql`.
+2. Core: `npx prisma migrate deploy` against production, **before** deploying code that needs the new schema. E-Learning: apply `prisma/elearning/patches/20261223_per_school_keys.sql` first (without it, push stops at its "unique constraint will be added" warning), then `prisma db push` with the E-Learning schema, then apply `prisma/elearning/constraints.sql`, `patches/20261213_academic_ownership.sql` and `patches/20261223_per_school_keys.sql`, in that order. The patches are safe to apply twice. Don't pass `--accept-data-loss`.
 3. Deploy the code.
 
 Only the project owner does this. Never run `migrate dev`, `migrate reset`, `db push --force-reset` or any seed against a hosted database. Staging has its own databases: apply the same change there first, as a separate step.

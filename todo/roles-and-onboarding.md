@@ -38,7 +38,7 @@ User.isAdmin goes away and is replaced by super_admin.
 SUPER ADMIN (AkadVerse team)
 - Separate account with no institution. The first one is created by a command.
 - Approves or rejects university requests, with a reason
-- Turns modules (E-Learning, Productivity) on or off per university
+- Turns modules (E-Learning, Productivity, Marketplace) on or off per university
 - Approves email domain changes after a university is live
 - Appoints a new institution admin if a university has none
 - Keeps everything isAdmin can do today, including Marketplace admin

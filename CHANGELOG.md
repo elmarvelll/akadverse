@@ -52,6 +52,19 @@ section.
 - Admin notification routes (`/api/marketplace/admin/notifications/stream`
   and `.../[id]/read`), so the admin bell no longer calls student-only
   routes. (Ysabel)
+- Keeping each university's academic data separate, step 1: per-school
+  unique codes, names, matric numbers and staff IDs next to the global ones;
+  at most one current session and semester per school; an optional
+  `institutionId` on the 32 E-Learning AI models and on Buddy listings.
+  Nothing uses them yet. On an existing database, apply
+  `prisma/elearning/patches/20261223_per_school_keys.sql` before `db push`
+  (see `docs/deployment.md`). (Ysabel)
+- `npm run elearning:ownership`: works out which school owns each academic,
+  AI and Buddy record from how records link and users' memberships, lists
+  anything uncertain instead of guessing, and with `--apply` fills
+  `institutionId` where it is empty and saves an undo file (`--undo`).
+  Preview by default; for a database that isn't local it asks you to type the
+  host before writing. (Ysabel)
 
 ### Changed
 - `.env.example` is grouped by feature with one short comment per group.
