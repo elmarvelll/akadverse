@@ -18,7 +18,7 @@ export async function approveRegistrationAction(formData: FormData) {
   const hod = await requireHodProfile(session);
 
   const registrationId = String(formData.get("registrationId") ?? "");
-  await approveRegistration(hod, registrationId);
+  await approveRegistration(await requireAcademicContext(), hod, registrationId);
 
   revalidatePath("/hod/e-learning/approvals/course-registration");
 }
@@ -29,7 +29,7 @@ export async function rejectRegistrationAction(formData: FormData) {
 
   const registrationId = String(formData.get("registrationId") ?? "");
   const note = String(formData.get("note") ?? "").trim() || null;
-  await rejectRegistration(hod, registrationId, note);
+  await rejectRegistration(await requireAcademicContext(), hod, registrationId, note);
 
   revalidatePath("/hod/e-learning/approvals/course-registration");
 }
@@ -40,7 +40,7 @@ export async function approveResultUploadAction(formData: FormData) {
   const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
   const courseId = String(formData.get("courseId") ?? "");
-  await approveResultUpload(hod, courseId, academicContext);
+  await approveResultUpload(await requireAcademicContext(), hod, courseId, academicContext);
 
   revalidatePath("/hod/e-learning/approvals/result-upload");
 }

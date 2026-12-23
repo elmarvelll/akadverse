@@ -160,3 +160,24 @@ export function scopeAcademicQuery(model: string | undefined, operation: string,
   if (result.select) result.select = selectionFor(model, result.select, institutionId);
   return result;
 }
+
+export const rawOperations = new Set(["$queryRaw", "$executeRaw"]);
+
+/**
+ * Raw SQL on a school's client runs only when the statement filters on that school, written as
+ * `"institutionId" = ${institutionId}` (phase 2 plan, section 6). Prisma passes a tagged template as
+ * [strings, ...values] and a Prisma.sql object as { strings, values }; anything else is refused.
+ */
+export function assertRawScoped(args: unknown, institutionId: string) {
+  let strings: readonly unknown[] = [];
+  let values: readonly unknown[] = [];
+  if (Array.isArray(args) && Array.isArray(args[0])) {
+    strings = args[0];
+    values = args.slice(1);
+  } else if (record(args) && Array.isArray(args.strings) && Array.isArray(args.values)) {
+    strings = args.strings;
+    values = args.values;
+  }
+  const filtered = values.some((value, i) => value === institutionId && typeof strings[i] === "string" && /"institutionId"\s*=\s*$/.test(strings[i] as string));
+  if (!filtered) throw forbidden("Raw or unsupported academic database access is not allowed.");
+}

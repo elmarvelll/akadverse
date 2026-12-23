@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
 import { requireElearningRole, requireHodProfile } from "@/services/e-learning/shared/auth";
 import { ServiceError } from "@/lib/service-error";
 import { assignOrChangeLevelAdvisor, unassignLevelAdvisor } from "@/services/e-learning/level-advisory/appointments.service";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 const PAGE = "/hod/e-learning/assignments/level-advisers";
 const field = (fd: FormData, k: string) => String(fd.get(k) ?? "");
@@ -18,7 +19,7 @@ export async function assignLevelAdvisorAction(fd: FormData) {
   const sessionId = field(fd, "session");
   let outcome: string;
   try {
-    const r = await assignOrChangeLevelAdvisor(hod, {
+    const r = await assignOrChangeLevelAdvisor(await requireAcademicContext(), hod, {
       programmeId: field(fd, "programme"),
       level: Number(field(fd, "level")),
       academicSessionId: sessionId,
@@ -41,7 +42,7 @@ export async function unassignLevelAdvisorAction(fd: FormData) {
   const hod = await requireElearningRole(["hod"]).then(requireHodProfile);
   let outcome: string;
   try {
-    await unassignLevelAdvisor(hod, field(fd, "assignmentId"), field(fd, "expectedFacultyUserId"));
+    await unassignLevelAdvisor(await requireAcademicContext(), hod, field(fd, "assignmentId"), field(fd, "expectedFacultyUserId"));
     outcome = `ok=${encodeURIComponent("Level Advisor unassigned. The lecturer account and course assignments are unchanged.")}`;
   } catch (e) {
     if (!(e instanceof ServiceError)) throw e;

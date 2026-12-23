@@ -22,7 +22,7 @@ export default async function AddDropPage() {
     return <p className="text-sm text-gray-500">No current academic session/semester is set yet.</p>;
   }
 
-  const registration = await findRegistration(session.user.id, academicContext);
+  const registration = await findRegistration(await requireAcademicContext(), session.user.id, academicContext);
 
   if (!registration || registration.status !== "APPROVED") {
     return (
@@ -33,9 +33,9 @@ export default async function AddDropPage() {
     );
   }
 
-  const changeWindowOpen = await isTimeFrameOpen("CHANGE_OF_COURSE", academicContext.session.id, academicContext.semester.id);
+  const changeWindowOpen = await isTimeFrameOpen(await requireAcademicContext(), "CHANGE_OF_COURSE", academicContext.session.id, academicContext.semester.id);
   const addedCourseIds = registration.items.map((item) => item.courseId);
-  const eligibleCourses = await getEligibleCourses(profile, academicContext, addedCourseIds);
+  const eligibleCourses = await getEligibleCourses(await requireAcademicContext(), profile, academicContext, addedCourseIds);
 
   return (
     <div className="space-y-6">

@@ -98,6 +98,10 @@ section.
 - Courses, course structures, HOD review and lecturer assignment, offerings and
   registered courses read and write only the user's own school; another
   school's course or offering is "not found". (Ysabel)
+- Course registration, Level Adviser and HOD approvals, Level Adviser
+  appointments, registration and result windows, and results read and write
+  only the user's own school. Raw SQL on a school's database client runs only
+  when it filters on that school. (Ysabel)
 - `.env.example` is grouped by feature with one short comment per group.
   (Ysabel)
 - Admin access is the `super_admin` role, re-checked in the database on every

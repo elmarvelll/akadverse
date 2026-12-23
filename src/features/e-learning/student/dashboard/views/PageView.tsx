@@ -35,7 +35,7 @@ export default async function StudentDashboardPage() {
 
   const [registration, registeredCourses] = profile
     ? await Promise.all([
-        findRegistration(session.user.id, academicContext),
+        findRegistration(await requireAcademicContext(), session.user.id, academicContext),
         academicContext ? getRegisteredCourses(await requireAcademicContext(), session.user.id, academicContext, { includeLecturerNames: false }) : Promise.resolve([]),
       ])
     : [null, []];

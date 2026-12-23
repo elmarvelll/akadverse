@@ -11,6 +11,7 @@ import { assignLevelAdvisorAction } from "@/features/e-learning/hod/assignments/
 import UnassignAdviser from "@/features/e-learning/hod/assignments/level-advisers/UnassignAdviser";
 import SubmitButton from "@/features/e-learning/shared/components/SubmitButton";
 import { Dropdown } from "@/components/dropdown";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 const LEVELS = [100, 200, 300, 400, 500, 600];
 
@@ -18,7 +19,7 @@ export default async function LevelAdvisorsPage({ searchParams }: { searchParams
   const hod = await requireElearningRole(["hod"]).then(requireHodProfile);
   const q = await searchParams;
   const levelFilter = Number(q.level);
-  const { department, session, sessions, programmes, faculty, contexts, levels, totalContexts } = await listAdvisorContexts(hod, q.session, {
+  const { department, session, sessions, programmes, faculty, contexts, levels, totalContexts } = await listAdvisorContexts(await requireAcademicContext(["hod"]), hod, q.session, {
     programmeId: q.programme || undefined,
     level: Number.isInteger(levelFilter) && levelFilter > 0 ? levelFilter : undefined,
   });

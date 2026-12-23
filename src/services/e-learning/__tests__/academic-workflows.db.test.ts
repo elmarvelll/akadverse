@@ -43,23 +43,23 @@ it("student registration requires an open window, eligible courses and adviser/H
   const membership = await prisma.institutionMembership.findUniqueOrThrow({ where: { userId: f.studentId } });
   const hodUser = await prisma.user.create({ data: { email: `${randomUUID()}@hod.example.test`, firstName: "Synthetic", lastName: "Hod", password: "test-only", role: "hod", institutionMembership: { create: { institutionId: membership.institutionId, requestedRole: "hod", emailVerifiedAt: new Date() } } } });
   const hod = await db.hodProfile.create({ data: { userId: hodUser.id, departmentId: profile.departmentId } });
-  await assert.rejects(registerCourses(profile, f.ctx, [f.course.id]), forbidden);
+  await assert.rejects(registerCourses(schoolOf(f.institutionId), profile, f.ctx, [f.course.id]), forbidden);
   await db.academicTimeFrame.create({ data: { type: "COURSE_REGISTRATION", academicSessionId: f.ctx.session!.id, semesterId: f.ctx.semester!.id, startDate: new Date(Date.now() - 60000), endDate: new Date(Date.now() + 3600000) } });
   const school = schoolOf(f.institutionId);
   const previous = await school.db.academicSession.findFirst({ where: { isCurrent: true } });
   await setCurrentSession(school, f.ctx.session!.id);
   try {
-  await assignOrChangeLevelAdvisor(hod, { programmeId: profile.programmeId!, level: profile.level, academicSessionId: f.ctx.session!.id, facultyUserId: f.lecturerId });
-  await assert.rejects(registerCourses(profile, f.ctx, ["foreign-course"]), forbidden);
-  assert.deepEqual(await registerCourses(profile, f.ctx, [f.course.id]), { courses: 1, units: 3 });
+  await assignOrChangeLevelAdvisor(schoolOf(f.institutionId), hod, { programmeId: profile.programmeId!, level: profile.level, academicSessionId: f.ctx.session!.id, facultyUserId: f.lecturerId });
+  await assert.rejects(registerCourses(schoolOf(f.institutionId), profile, f.ctx, ["foreign-course"]), forbidden);
+  assert.deepEqual(await registerCourses(schoolOf(f.institutionId), profile, f.ctx, [f.course.id]), { courses: 1, units: 3 });
   const registration = await db.courseRegistration.findUniqueOrThrow({ where: { studentUserId_academicSessionId_semesterId: { studentUserId: id, academicSessionId: f.ctx.session!.id, semesterId: f.ctx.semester!.id } } });
   assert.equal(registration.status, "PENDING_LEVEL_ADVISOR");
-  await assert.rejects(registerCourses(profile, f.ctx, [f.course.id]), forbidden);
+  await assert.rejects(registerCourses(schoolOf(f.institutionId), profile, f.ctx, [f.course.id]), forbidden);
   const adviser = await db.facultyProfile.findUniqueOrThrow({ where: { userId: f.lecturerId } });
-  await adviserApprove(adviser, registration.id);
+  await adviserApprove(schoolOf(f.institutionId), adviser, registration.id);
   assert.equal((await db.courseRegistration.findUniqueOrThrow({ where: { id: registration.id } })).status, "PENDING_HOD");
-  await assert.rejects(hodApprove({ ...hod, departmentId: "foreign-department" }, registration.id), forbidden);
-  await hodApprove(hod, registration.id);
+  await assert.rejects(hodApprove(schoolOf(f.institutionId), { ...hod, departmentId: "foreign-department" }, registration.id), forbidden);
+  await hodApprove(schoolOf(f.institutionId), hod, registration.id);
   assert.equal((await db.courseRegistration.findUniqueOrThrow({ where: { id: registration.id } })).status, "APPROVED");
   } finally {
     if (previous) await setCurrentSession(school, previous.id);
@@ -69,27 +69,27 @@ it("student registration requires an open window, eligible courses and adviser/H
 it("only assigned faculty can edit results, and HOD publication is department-scoped", async () => {
   const f = await courseScenario(); const profile = await db.studentProfile.findUniqueOrThrow({ where: { userId: f.studentId } });
   await db.course.update({ where: { id: f.course.id }, data: { departmentId: profile.departmentId } });
-  await ensureResultRows(f.course.id, f.ctx.session!.id, f.ctx.semester!.id, f.lecturerId);
+  await ensureResultRows(schoolOf(f.institutionId), f.course.id, f.ctx.session!.id, f.ctx.semester!.id, f.lecturerId);
   const result = await db.result.findFirstOrThrow({ where: { studentUserId: f.studentId, courseId: f.course.id } });
   const scores = { test1: 15, test2: 15, exam: 50, fullCAOverride: null };
   await assert.rejects(assertAssignedToCourse(schoolOf(f.institutionId), f.otherLecturerId, f.course.id, f.ctx.session!.id, f.ctx.semester!.id), forbidden);
-  await assert.rejects(updateResultScores(result.id, f.otherLecturerId, scores), forbidden);
-  await updateResultScores(result.id, f.lecturerId, scores);
+  await assert.rejects(updateResultScores(schoolOf(f.institutionId), result.id, f.otherLecturerId, scores), forbidden);
+  await updateResultScores(schoolOf(f.institutionId), result.id, f.lecturerId, scores);
   assert.equal((await db.result.findUniqueOrThrow({ where: { id: result.id } })).totalScore, 80);
-  await assert.rejects(submitCourseResults(f.course.id, f.ctx.session!.id, f.ctx.semester!.id), forbidden);
+  await assert.rejects(submitCourseResults(schoolOf(f.institutionId), f.course.id, f.ctx.session!.id, f.ctx.semester!.id), forbidden);
   await db.academicTimeFrame.create({ data: { type: "RESULT_UPLOAD", academicSessionId: f.ctx.session!.id, semesterId: f.ctx.semester!.id, startDate: new Date(Date.now() - 60000), endDate: new Date(Date.now() + 3600000) } });
-  await submitCourseResults(f.course.id, f.ctx.session!.id, f.ctx.semester!.id);
+  await submitCourseResults(schoolOf(f.institutionId), f.course.id, f.ctx.session!.id, f.ctx.semester!.id);
   const hod = await db.hodProfile.create({ data: { userId: `synthetic-hod-${randomUUID()}`, departmentId: profile.departmentId } });
-  await assert.rejects(approveResultUpload({ ...hod, departmentId: "foreign-department" }, f.course.id, f.ctx), forbidden);
-  await approveResultUpload(hod, f.course.id, f.ctx);
+  await assert.rejects(approveResultUpload(schoolOf(f.institutionId), { ...hod, departmentId: "foreign-department" }, f.course.id, f.ctx), forbidden);
+  await approveResultUpload(schoolOf(f.institutionId), hod, f.course.id, f.ctx);
   assert.equal((await db.result.findUniqueOrThrow({ where: { id: result.id } })).status, "PUBLISHED");
-  await assert.rejects(updateResultScores(result.id, f.lecturerId, scores), forbidden);
+  await assert.rejects(updateResultScores(schoolOf(f.institutionId), result.id, f.lecturerId, scores), forbidden);
 });
 
 it("a forged resultId cannot bypass the faculty server action's submitted-course check", async () => {
   const own = await courseScenario({ institutionalIdentity: true });
   const foreign = await courseScenario();
-  await ensureResultRows(foreign.course.id, foreign.ctx.session!.id, foreign.ctx.semester!.id, foreign.lecturerId);
+  await ensureResultRows(schoolOf(foreign.institutionId), foreign.course.id, foreign.ctx.session!.id, foreign.ctx.semester!.id, foreign.lecturerId);
   const target = await db.result.findFirstOrThrow({ where: { studentUserId: foreign.studentId, courseId: foreign.course.id } });
   const school = schoolOf(own.institutionId);
   const previousSession = await school.db.academicSession.findFirst({ where: { isCurrent: true } });

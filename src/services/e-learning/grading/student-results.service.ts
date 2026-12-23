@@ -6,19 +6,19 @@
 // student it belongs to). GPA/CGPA is computed here from those rows via
 // src/services/e-learning/grading.ts, never hard-coded (§14's explicit rule).
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { computeGpa, type CourseResultForGpa } from "@/services/e-learning/shared/grading";
 
-async function getPublishedResultRows(studentUserId: string) {
-  return elearningDb.result.findMany({
+async function getPublishedResultRows(scope: AcademicScope, studentUserId: string) {
+  return scope.db.result.findMany({
     where: { studentUserId, status: "PUBLISHED" },
     include: { course: true, academicSession: true, semester: true },
     orderBy: [{ academicSession: { name: "asc" } }, { semester: { sequence: "asc" } }],
   });
 }
 
-export async function getResultsBySemester(studentUserId: string, academicSessionId: string, semesterId: string) {
-  const rows = await elearningDb.result.findMany({
+export async function getResultsBySemester(scope: AcademicScope, studentUserId: string, academicSessionId: string, semesterId: string) {
+  const rows = await scope.db.result.findMany({
     where: { studentUserId, status: "PUBLISHED", academicSessionId, semesterId },
     include: { course: true },
   });
@@ -28,8 +28,8 @@ export async function getResultsBySemester(studentUserId: string, academicSessio
 // Every published result, grouped by session/semester (most recent last) —
 // what the Results page (AGENTS.md §14's "display results by academic
 // session and semester") renders.
-export async function getAllResultsGrouped(studentUserId: string) {
-  const rows = await getPublishedResultRows(studentUserId);
+export async function getAllResultsGrouped(scope: AcademicScope, studentUserId: string) {
+  const rows = await getPublishedResultRows(scope, studentUserId);
 
   const groups = new Map<
     string,
@@ -52,8 +52,8 @@ export async function getAllResultsGrouped(studentUserId: string) {
 // each with that semester's GPA plus the CGPA as of that point — this is
 // "Academic History" (AGENTS.md §14): historical, not just the current
 // semester.
-export async function getAcademicHistory(studentUserId: string) {
-  const rows = await getPublishedResultRows(studentUserId);
+export async function getAcademicHistory(scope: AcademicScope, studentUserId: string) {
+  const rows = await getPublishedResultRows(scope, studentUserId);
 
   const bySemester = new Map<string, { session: (typeof rows)[number]["academicSession"]; semester: (typeof rows)[number]["semester"]; results: typeof rows }>();
   for (const row of rows) {
@@ -93,8 +93,8 @@ export async function getAcademicHistory(studentUserId: string) {
   return history;
 }
 
-export async function getGpaCgpaSummary(studentUserId: string) {
-  const rows = await getPublishedResultRows(studentUserId);
+export async function getGpaCgpaSummary(scope: AcademicScope, studentUserId: string) {
+  const rows = await getPublishedResultRows(scope, studentUserId);
   const allResults: CourseResultForGpa[] = rows.map((r) => ({
     totalScore: r.totalScore,
     gradePoint: r.gradePoint,

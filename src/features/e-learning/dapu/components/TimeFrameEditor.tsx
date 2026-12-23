@@ -28,7 +28,7 @@ export async function TimeFrameEditor({ type, title, error }: { type: TimeFrameT
   if (!academicContext?.session || !academicContext.semester) {
     return <p className="text-sm text-gray-800">No current academic session and semester are set yet.</p>;
   }
-  const t = await getTimeFrame(type, academicContext.session.id, academicContext.semester.id);
+  const t = await getTimeFrame(await requireAcademicContext(), type, academicContext.session.id, academicContext.semester.id);
   const ph = PHASE[t.phase];
 
   return (

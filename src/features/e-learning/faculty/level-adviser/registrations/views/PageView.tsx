@@ -21,7 +21,7 @@ export default async function LevelAdviserRegistrationsPage() {
   const adviser = await requireLevelAdviserProfile(session);
   const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
-  const registrations = await getRegistrationsInScope(adviser, academicContext);
+  const registrations = await getRegistrationsInScope(await requireAcademicContext(), adviser, academicContext);
 
   return (
     <div className="space-y-6">

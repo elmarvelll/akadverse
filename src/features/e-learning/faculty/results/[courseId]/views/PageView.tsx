@@ -29,11 +29,11 @@ export default async function FacultyResultsEntryPage({ params }: { params: Prom
   if (!course) notFoundPage();
 
   await assertAssignedToCourse(scope, session.user.id, courseId, academicContext.session.id, academicContext.semester.id);
-  await ensureResultRows(courseId, academicContext.session.id, academicContext.semester.id, session.user.id);
+  await ensureResultRows(await requireAcademicContext(), courseId, academicContext.session.id, academicContext.semester.id, session.user.id);
 
   const [students, results] = await Promise.all([
     getStudentsForCourse(scope, courseId, academicContext.session.id, academicContext.semester.id),
-    getResultsForCourse(courseId, academicContext.session.id, academicContext.semester.id),
+    getResultsForCourse(await requireAcademicContext(), courseId, academicContext.session.id, academicContext.semester.id),
   ]);
   const resultByStudent = new Map(results.map((r) => [r.studentUserId, r]));
   const anyDraft = results.some((r) => r.status === "DRAFT");

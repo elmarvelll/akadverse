@@ -28,7 +28,7 @@ export async function assignLevelAdvisorAction(fd: FormData) {
   await run(fd, async () => {
     // Programme and session come from the curriculum itself (department-checked), not from the form.
     const c = await getCurriculumForHod(await requireAcademicContext(["hod"]), hod, field(fd, "curriculumId"));
-    await assignOrChangeLevelAdvisor(hod, { facultyUserId: field(fd, "facultyUserId"), programmeId: c.programmeId, level: Number(field(fd, "level")), academicSessionId: c.academicSessionId });
+    await assignOrChangeLevelAdvisor(await requireAcademicContext(), hod, { facultyUserId: field(fd, "facultyUserId"), programmeId: c.programmeId, level: Number(field(fd, "level")), academicSessionId: c.academicSessionId });
     return "Level Advisor assigned.";
   });
 }

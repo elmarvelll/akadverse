@@ -20,7 +20,7 @@ export default async function HodDashboardPage() {
   ]);
 
   const [pendingRegistrations, pendingResults] = profile
-    ? await Promise.all([getPendingRegistrationApprovals(profile, academicContext), getPendingResultApprovals(profile, academicContext)])
+    ? await Promise.all([getPendingRegistrationApprovals(await requireAcademicContext(), profile, academicContext), getPendingResultApprovals(await requireAcademicContext(), profile, academicContext)])
     : [[], []];
 
   return (

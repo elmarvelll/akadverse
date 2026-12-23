@@ -18,7 +18,7 @@ import { ELEARNING_ROLES, type ElearningRole } from "@/services/e-learning/share
 import { ownershipGuard } from "./ownership-guard";
 import { buildElearningModels } from "./ownership-model";
 import ownership from "./ownership.json";
-import { scopeAcademicQuery } from "./query-scope";
+import { assertRawScoped, rawOperations, scopeAcademicQuery } from "./query-scope";
 
 // The user columns of each model (a student, lecturer, creator and so on), from the ownership map.
 const userFields = new Map(buildElearningModels().map((spec) => [spec.name, new Set(spec.users.map((user) => user.field))]));
@@ -63,6 +63,11 @@ export function scopeAcademicDatabase(institutionId: string) {
     name: "academic-institution-scope",
     query: {
       async $allOperations({ model, operation, args, query }) {
+        // Raw SQL only when it filters on this school (see assertRawScoped).
+        if (!model && rawOperations.has(operation)) {
+          assertRawScoped(args, institutionId);
+          return query(args);
+        }
         const scoped = scopeAcademicQuery(model, operation, args, institutionId);
         const ids = model && !operation.startsWith("find") && !["count", "aggregate", "groupBy", "delete", "deleteMany"].includes(operation) ? identityReferences(model, scoped) : [];
         if (ids.length) {

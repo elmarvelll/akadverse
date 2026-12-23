@@ -25,7 +25,7 @@ export default async function LevelAdviserApprovalsPage({ searchParams }: { sear
   const session = await requireElearningRole(["faculty"]);
   const adviser = await requireLevelAdviserProfile(session);
   const q = await searchParams;
-  const review = await getReviewQueue(adviser, await getCurrentAcademicContext(await requireAcademicContext()));
+  const review = await getReviewQueue(await requireAcademicContext(), adviser, await getCurrentAcademicContext(await requireAcademicContext()));
 
   if (review.state === "NO_CONTEXT") return <p className="text-sm text-gray-800">No current academic session and semester are set yet.</p>;
   if (review.state === "NO_SCOPE") return <p className="text-sm text-gray-800">You have no Level Advisor assignment for the current session.</p>;

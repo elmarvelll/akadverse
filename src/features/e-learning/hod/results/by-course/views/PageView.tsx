@@ -24,7 +24,7 @@ export default async function ResultsByCoursePage({ searchParams }: { searchPara
   const courses = await getDepartmentCourses(scope, hod.departmentId);
   const selectedCourseId = courseId ?? courses[0]?.id;
   const results = selectedCourseId
-    ? await getResultsByCourse(selectedCourseId, academicContext.session.id, academicContext.semester.id)
+    ? await getResultsByCourse(await requireAcademicContext(), selectedCourseId, academicContext.session.id, academicContext.semester.id)
     : [];
 
   return (

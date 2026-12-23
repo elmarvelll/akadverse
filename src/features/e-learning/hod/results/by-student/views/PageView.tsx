@@ -5,6 +5,7 @@
 
 import { requireElearningRole, requireHodProfile } from "@/services/e-learning/shared/auth";
 import { findStudentsByQuery, getResultsByStudent } from "@/services/e-learning/grading/department-results.service";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 export default async function ResultsByStudentPage({
   searchParams,
@@ -15,8 +16,8 @@ export default async function ResultsByStudentPage({
   const session = await requireElearningRole(["hod"]);
   const hod = await requireHodProfile(session);
 
-  const matches = q ? await findStudentsByQuery(hod.departmentId, q) : [];
-  const results = studentUserId ? await getResultsByStudent(studentUserId) : [];
+  const matches = q ? await findStudentsByQuery(await requireAcademicContext(), hod.departmentId, q) : [];
+  const results = studentUserId ? await getResultsByStudent(await requireAcademicContext(), studentUserId) : [];
   const selectedStudent = matches.find((m) => m.userId === studentUserId);
 
   return (

@@ -53,6 +53,10 @@ it("retains tenant enforcement inside callback and batch transactions and refuse
   const counts = await a.$transaction([a.course.count(), a.department.count()]); assert.deepEqual(counts, [1, 1]);
   await assert.rejects(a.$queryRaw`SELECT * FROM "Course"`);
   await assert.rejects(a.$transaction(async tx => tx.$executeRaw`UPDATE "Course" SET "title" = 'unsafe'`));
+  // Raw SQL that filters on the same school runs, and sees only that school's rows.
+  const rows = await a.$transaction(async tx => tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Course" WHERE "id" IN (${courseA}, ${courseB}) AND "institutionId" = ${aId} FOR UPDATE`);
+  assert.deepEqual(rows.map(r => r.id), [courseA]);
+  await assert.rejects(a.$queryRaw`SELECT "id" FROM "Course" WHERE "institutionId" = ${bId}`);
 });
 it("scopes AI records to the school, and shared references can't expose private records", async () => {
   // AI models are part of each school's client since phase 2 step 5.

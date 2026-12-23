@@ -22,7 +22,7 @@ export default async function ResultsByLevelPage({ searchParams }: { searchParam
     return <p className="text-sm text-gray-500">No current academic session/semester is set yet.</p>;
   }
 
-  const { courses, rows } = await getResultsByLevel(hod.departmentId, level, academicContext.session.id, academicContext.semester.id);
+  const { courses, rows } = await getResultsByLevel(await requireAcademicContext(), hod.departmentId, level, academicContext.session.id, academicContext.semester.id);
 
   return (
     <div className="space-y-6">

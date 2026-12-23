@@ -9,22 +9,22 @@
 // separate rows. Being a lecturer (or HOD) is stored elsewhere and never blocks this.
 
 import type { HodProfile } from "@/generated/prisma-elearning";
-import { elearningDb } from "@/lib/database/elearning";
-import { badRequest, conflict, forbidden } from "@/lib/service-error";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
+import { badRequest, conflict, forbidden, notFound } from "@/lib/service-error";
 import { fullName, resolveIdentities } from "@/services/e-learning/shared/identity";
 import { syncFacultyAdvisorState } from "@/services/e-learning/shared/level-advisor-state";
 
 // Assign, or change, the Level Advisor for one Programme + Level + Session.
 // Every id is re-validated against the HOD's real scope; nothing from the browser is trusted.
-export async function assignOrChangeLevelAdvisor(
+export async function assignOrChangeLevelAdvisor(scope: AcademicScope, 
   hod: HodProfile,
   p: { programmeId: string; level: number; academicSessionId: string; facultyUserId: string }
 ) {
   if (!Number.isInteger(p.level) || p.level < 100 || p.level > 600 || p.level % 100 !== 0) throw badRequest("Level must be 100, 200, 300, 400, 500 or 600.");
   const [programme, session, faculty] = await Promise.all([
-    elearningDb.programme.findUnique({ where: { id: p.programmeId } }),
-    elearningDb.academicSession.findUnique({ where: { id: p.academicSessionId } }),
-    elearningDb.facultyProfile.findUnique({ where: { userId: p.facultyUserId } }),
+    scope.db.programme.findUnique({ where: { id: p.programmeId } }),
+    scope.db.academicSession.findUnique({ where: { id: p.academicSessionId } }),
+    scope.db.facultyProfile.findUnique({ where: { userId: p.facultyUserId } }),
   ]);
   if (!programme || programme.departmentId !== hod.departmentId) throw forbidden("That programme isn't in your department.");
   if (!session) throw badRequest("That academic session doesn't exist.");
@@ -32,7 +32,7 @@ export async function assignOrChangeLevelAdvisor(
 
   const key = { programmeId: p.programmeId, level: p.level, academicSessionId: p.academicSessionId };
   try {
-    return await elearningDb.$transaction(async (tx) => {
+    return await scope.db.$transaction(async (tx) => {
       const existing = await tx.levelAdvisorAssignment.findUnique({ where: { programmeId_level_academicSessionId: key } });
       if (existing?.facultyUserId === faculty.userId) return { assignmentId: existing.id, changed: false as const };
 
@@ -62,27 +62,27 @@ export async function assignOrChangeLevelAdvisor(
 // Everything the HOD page needs, scoped to the HOD's own department, in a fixed number of queries.
 // A "context" is Programme + Level in one session. Levels come from what actually exists
 // (course structures, enrolled students, existing assignments) — no invented levels.
-export async function listAdvisorContexts(hod: HodProfile, sessionId?: string, filter: { programmeId?: string; level?: number } = {}) {
+export async function listAdvisorContexts(scope: AcademicScope, hod: HodProfile, sessionId?: string, filter: { programmeId?: string; level?: number } = {}) {
   const [department, sessions, programmes] = await Promise.all([
-    elearningDb.department.findUniqueOrThrow({ where: { id: hod.departmentId }, select: { name: true } }),
-    elearningDb.academicSession.findMany({ orderBy: { name: "desc" }, select: { id: true, name: true, isCurrent: true } }),
-    elearningDb.programme.findMany({ where: { departmentId: hod.departmentId }, orderBy: { name: "asc" }, select: { id: true, name: true, code: true } }),
+    scope.db.department.findUniqueOrThrow({ where: { id: hod.departmentId }, select: { name: true } }),
+    scope.db.academicSession.findMany({ orderBy: { name: "desc" }, select: { id: true, name: true, isCurrent: true } }),
+    scope.db.programme.findMany({ where: { departmentId: hod.departmentId }, orderBy: { name: "asc" }, select: { id: true, name: true, code: true } }),
   ]);
   const session = sessions.find((s) => s.id === sessionId) ?? sessions.find((s) => s.isCurrent) ?? sessions[0] ?? null;
   const programmeIds = programmes.map((p) => p.id);
   if (!session || programmeIds.length === 0) return { department, session, sessions, programmes, faculty: [], contexts: [], levels: [] as number[], totalContexts: 0 };
 
   const [assignments, structureLevels, students, facultyProfiles] = await Promise.all([
-    elearningDb.levelAdvisorAssignment.findMany({
+    scope.db.levelAdvisorAssignment.findMany({
       where: { academicSessionId: session.id, programmeId: { in: programmeIds } },
       include: { changes: { orderBy: { changedAt: "desc" }, take: 5 } },
     }),
-    elearningDb.curriculumCourse.findMany({
+    scope.db.curriculumCourse.findMany({
       where: { curriculum: { academicSessionId: session.id, programmeId: { in: programmeIds }, status: { notIn: ["ARCHIVED", "DRAFT"] } } },
       select: { level: true, curriculum: { select: { programmeId: true } } },
     }),
-    elearningDb.studentProfile.groupBy({ by: ["programmeId", "level"], where: { programmeId: { in: programmeIds } } }),
-    elearningDb.facultyProfile.findMany({ where: { departmentId: hod.departmentId }, select: { userId: true } }),
+    scope.db.studentProfile.groupBy({ by: ["programmeId", "level"], where: { programmeId: { in: programmeIds } } }),
+    scope.db.facultyProfile.findMany({ where: { departmentId: hod.departmentId }, select: { userId: true } }),
   ]);
 
   const ids = new Set<string>([...facultyProfiles.map((f) => f.userId)]);
@@ -136,11 +136,12 @@ export async function listAdvisorContexts(hod: HodProfile, sessionId?: string, f
 }
 
 // Remove only this department-scoped adviser relationship. Lecturer identity/course roles stay intact.
-export async function unassignLevelAdvisor(hod: HodProfile, assignmentId: string, expectedFacultyUserId: string) {
-  return elearningDb.$transaction(async tx => {
-    await tx.$queryRaw`SELECT "id" FROM "LevelAdvisorAssignment" WHERE "id" = ${assignmentId} FOR UPDATE`;
+export async function unassignLevelAdvisor(scope: AcademicScope, hod: HodProfile, assignmentId: string, expectedFacultyUserId: string) {
+  return scope.db.$transaction(async tx => {
+    await tx.$queryRaw`SELECT "id" FROM "LevelAdvisorAssignment" WHERE "id" = ${assignmentId} AND "institutionId" = ${scope.institutionId} FOR UPDATE`;
     const assignment = await tx.levelAdvisorAssignment.findUnique({ where: { id: assignmentId }, include: { programme: true } });
-    if (!assignment || assignment.programme.departmentId !== hod.departmentId) throw forbidden("That adviser assignment isn't in your department.");
+    if (!assignment) throw notFound("That adviser assignment doesn't exist.");
+    if (assignment.programme.departmentId !== hod.departmentId) throw forbidden("That adviser assignment isn't in your department.");
     if (assignment.facultyUserId !== expectedFacultyUserId) throw conflict("This adviser changed since you opened the page. Refresh before unassigning.");
     await tx.facultyProfile.updateMany({ where: { levelAdvisorId: assignment.id }, data: { levelAdvisorId: null, isLevelAdviser: false, levelAdviserOf: null } });
     await tx.levelAdvisorAssignment.delete({ where: { id: assignment.id } });

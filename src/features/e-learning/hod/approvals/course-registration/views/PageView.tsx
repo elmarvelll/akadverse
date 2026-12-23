@@ -15,7 +15,7 @@ export default async function HodCourseRegistrationApprovalsPage() {
   const hod = await requireHodProfile(session);
   const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
-  const pending = await getPendingRegistrationApprovals(hod, academicContext);
+  const pending = await getPendingRegistrationApprovals(await requireAcademicContext(), hod, academicContext);
 
   return (
     <div className="space-y-6">

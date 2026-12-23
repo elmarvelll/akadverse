@@ -39,7 +39,7 @@ export default async function RegistrationStatusPage() {
     return <p className="text-sm text-gray-800">Your academic information is not available yet.</p>;
   }
 
-  const [registration, history] = await Promise.all([findRegistration(session.user.id, academicContext), getRegistrationHistory(session.user.id)]);
+  const [registration, history] = await Promise.all([findRegistration(await requireAcademicContext(), session.user.id, academicContext), getRegistrationHistory(await requireAcademicContext(), session.user.id)]);
   const past = history.filter((h) => h.id !== registration?.id);
 
   return (

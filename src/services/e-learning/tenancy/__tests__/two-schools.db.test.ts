@@ -17,6 +17,13 @@ import { getCurriculumForHod, hodApproveCurriculum } from "@/services/e-learning
 import { assignLecturer, listAssignableCourses } from "@/services/e-learning/courses/hod-offerings.service";
 import { listStructuresForReview } from "@/services/e-learning/courses/curriculum/list-structures-for-review";
 import { publishStructuresToHods } from "@/services/e-learning/courses/curriculum/publish-structures";
+import { approveRegistration as hodApproveRegistration } from "@/services/e-learning/course-registration/hod-approvals.service";
+import { findRegistration } from "@/services/e-learning/course-registration/student-registration.service";
+import { assignOrChangeLevelAdvisor, unassignLevelAdvisor } from "@/services/e-learning/level-advisory/appointments.service";
+import { ensureResultRows, updateResultScores } from "@/services/e-learning/grading/faculty-results.service";
+import { approveResultUpload } from "@/services/e-learning/grading/hod-approvals.service";
+import { getResultsByStudent } from "@/services/e-learning/grading/department-results.service";
+import { getTimeFrame } from "@/services/e-learning/shared/timeframes";
 import { assertMatricAvailable } from "@/services/e-learning/student-management/signup-academics.service";
 import { twoSchoolScenario } from "@tests/helpers/elearning-fixtures";
 import { removeTestData } from "@tests/helpers/institution-fixtures";
@@ -128,4 +135,46 @@ it("courses and curriculum stay in their own school, and another school's IDs ar
   // DAPU in A: B's structures are neither listed nor publishable.
   assert.ok((await listStructuresForReview(scopeA)).every((c) => c.id !== placementB.curriculumId));
   await assert.rejects(publishStructuresToHods(scopeA, [placementB.curriculumId]), notFound);
+});
+
+// Phase 2 step 10: registration, level advisers and results.
+it("registrations, level advisers, time frames and results stay in their own school", async () => {
+  const { a, b } = world;
+  const scopeOf = (institutionId: string) => ({ institutionId, db: scopeAcademicDatabase(institutionId) });
+  const scopeA = scopeOf(a.institutionId), scopeB = scopeOf(b.institutionId);
+  const notFound = { status: 404 };
+  const hodOf = async (s: typeof a, label: string) => {
+    const departmentId = (await elearningDb.facultyProfile.findUniqueOrThrow({ where: { userId: s.lecturerId } })).departmentId;
+    return (await elearningDb.hodProfile.findUnique({ where: { departmentId } }))
+      ?? elearningDb.hodProfile.create({ data: { userId: `hod-${label}-${world.tag}`, departmentId } });
+  };
+  const [hodA, hodB] = [await hodOf(a, "a"), await hodOf(b, "b")];
+
+  // Time frames: B's registration window doesn't exist for A, even with the same names.
+  await scopeB.db.academicTimeFrame.create({ data: { type: "COURSE_REGISTRATION", academicSessionId: b.ctx.session!.id, semesterId: b.ctx.semester!.id, startDate: new Date(Date.now() - 60000), endDate: new Date(Date.now() + 3600000) } });
+  assert.equal((await getTimeFrame(scopeB, "COURSE_REGISTRATION", b.ctx.session!.id, b.ctx.semester!.id)).phase, "ACTIVE");
+  assert.equal((await getTimeFrame(scopeA, "COURSE_REGISTRATION", b.ctx.session!.id, b.ctx.semester!.id)).phase, "NOT_CONFIGURED");
+
+  // Registrations: A can't read or approve B's.
+  const pendingB = await b.makeStudent("PENDING_HOD");
+  const registrationB = await findRegistration(scopeB, pendingB, b.ctx);
+  assert.ok(registrationB);
+  assert.equal(await findRegistration(scopeA, pendingB, b.ctx), null);
+  await assert.rejects(hodApproveRegistration(scopeA, hodA, registrationB!.id), notFound);
+
+  // Level advisers: B's assignment can't be removed from A.
+  const programmeB = (await elearningDb.studentProfile.findUniqueOrThrow({ where: { userId: b.studentId } })).programmeId!;
+  const assignmentB = await assignOrChangeLevelAdvisor(scopeB, hodB, { programmeId: programmeB, level: 100, academicSessionId: b.ctx.session!.id, facultyUserId: b.lecturerId });
+  await assert.rejects(unassignLevelAdvisor(scopeA, hodA, assignmentB.assignmentId, b.lecturerId), notFound);
+  // ...and A can't appoint for B's programme or B's lecturer.
+  await assert.rejects(assignOrChangeLevelAdvisor(scopeA, hodA, { programmeId: programmeB, level: 100, academicSessionId: b.ctx.session!.id, facultyUserId: b.lecturerId }));
+  await unassignLevelAdvisor(scopeB, hodB, assignmentB.assignmentId, b.lecturerId);
+
+  // Results: B's result isn't visible or editable from A, and A's HOD can't publish B's course.
+  await ensureResultRows(scopeB, b.course.id, b.ctx.session!.id, b.ctx.semester!.id, b.lecturerId);
+  const resultB = await scopeB.db.result.findFirstOrThrow({ where: { studentUserId: b.studentId, courseId: b.course.id } });
+  assert.deepEqual(await getResultsByStudent(scopeA, b.studentId), []);
+  assert.equal((await getResultsByStudent(scopeB, b.studentId)).length, 1);
+  await assert.rejects(updateResultScores(scopeA, resultB.id, a.lecturerId, { test1: 1, test2: 1, exam: 1, fullCAOverride: null }), notFound);
+  await assert.rejects(approveResultUpload(scopeA, hodA, b.course.id, a.ctx), notFound);
 });

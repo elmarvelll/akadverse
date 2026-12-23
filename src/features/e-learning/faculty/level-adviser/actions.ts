@@ -34,16 +34,16 @@ async function run(work: (adviser: Awaited<ReturnType<typeof requireLevelAdviser
 }
 
 export async function approveRegistrationAction(fd: FormData) {
-  await run(async (adviser) => { await approveRegistration(adviser, String(fd.get("registrationId") ?? "")); return "Registration approved and sent to the HOD."; });
+  await run(async (adviser) => { await approveRegistration(await requireAcademicContext(), adviser, String(fd.get("registrationId") ?? "")); return "Registration approved and sent to the HOD."; });
 }
 
 export async function approveAllAction() {
   await run(async (adviser) => {
-    const r = await approveAll(adviser, await getCurrentAcademicContext(await requireAcademicContext()));
+    const r = await approveAll(await requireAcademicContext(), adviser, await getCurrentAcademicContext(await requireAcademicContext()));
     return r.approved === 0 ? "There were no registrations waiting for you." : `Approved ${r.approved} registration${r.approved === 1 ? "" : "s"} and sent ${r.approved === 1 ? "it" : "them"} to the HOD.`;
   });
 }
 
 export async function rejectRegistrationAction(fd: FormData) {
-  await run(async (adviser) => { await rejectRegistration(adviser, String(fd.get("registrationId") ?? ""), String(fd.get("note") ?? "").trim() || null); return "Registration rejected."; });
+  await run(async (adviser) => { await rejectRegistration(await requireAcademicContext(), adviser, String(fd.get("registrationId") ?? ""), String(fd.get("note") ?? "").trim() || null); return "Registration rejected."; });
 }

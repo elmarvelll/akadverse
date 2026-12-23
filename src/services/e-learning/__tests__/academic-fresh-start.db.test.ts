@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { elearningDb as db } from "@/lib/database/elearning";
 import { courseScenario, fixtureSchool } from "@tests/helpers/elearning-fixtures";
+import { scopeAcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { getSignupOptions, resolveAcademicSelection, createStudentProfile } from "@/services/e-learning/student-management/signup-academics.service";
 import { assignOrChangeLevelAdvisor, unassignLevelAdvisor } from "@/services/e-learning/level-advisory/appointments.service";
 // The current session of one school (the fixture school unless given).
@@ -24,14 +25,14 @@ it("unassign checks HOD scope and stale confirmation while preserving lecturer a
  const f=await courseScenario();const faculty=await db.facultyProfile.findUniqueOrThrow({where:{userId:f.lecturerId}});
  const programme=(await db.studentProfile.findUniqueOrThrow({where:{userId:f.studentId}})).programmeId!;const session=await currentSession(f.institutionId);
  const hod=await db.hodProfile.create({data:{userId:`hod-${randomUUID()}`,departmentId:faculty.departmentId}});
- const core=new PrismaClient();
+ const school={institutionId:f.institutionId,db:scopeAcademicDatabase(f.institutionId)};const core=new PrismaClient();
  try {
  const account=await core.user.create({data:{id:f.lecturerId,email:`${randomUUID()}@test.invalid`,firstName:"Test",lastName:"Lecturer",role:"faculty",password:"preserved-local-fixture-hash"}});
- const a=await assignOrChangeLevelAdvisor(hod,{programmeId:programme,level:400,academicSessionId:session.id,facultyUserId:f.lecturerId});
+ const a=await assignOrChangeLevelAdvisor(school,hod,{programmeId:programme,level:400,academicSessionId:session.id,facultyUserId:f.lecturerId});
  assert.equal((await db.facultyProfile.findUniqueOrThrow({where:{userId:f.lecturerId}})).isLevelAdviser,true);
- await assert.rejects(unassignLevelAdvisor({...hod,departmentId:"other-department"},a.assignmentId,f.lecturerId),/department/);
- await assert.rejects(unassignLevelAdvisor(hod,a.assignmentId,f.otherLecturerId),/changed/);
- await unassignLevelAdvisor(hod,a.assignmentId,f.lecturerId);
+ await assert.rejects(unassignLevelAdvisor(school,{...hod,departmentId:"other-department"},a.assignmentId,f.lecturerId),/department/);
+ await assert.rejects(unassignLevelAdvisor(school,hod,a.assignmentId,f.otherLecturerId),/changed/);
+ await unassignLevelAdvisor(school,hod,a.assignmentId,f.lecturerId);
  assert.equal(await db.levelAdvisorAssignment.findUnique({where:{id:a.assignmentId}}),null);
  const after=await db.facultyProfile.findUniqueOrThrow({where:{userId:f.lecturerId}});assert.equal(after.isLevelAdviser,false);assert.equal(after.levelAdvisorId,null);
  assert.equal(await db.courseOfferingLecturer.count({where:{courseOfferingId:f.offering.id,facultyUserId:f.lecturerId}}),1);

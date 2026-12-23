@@ -32,7 +32,7 @@ export async function registerCoursesAction(courseIds: string[]): Promise<Regist
   const profile = await requireStudentProfile(session);
   const ctx = await getCurrentAcademicContext(await requireAcademicContext());
   try {
-    const r = await registerCourses(profile, ctx, Array.isArray(courseIds) ? courseIds.map(String) : []);
+    const r = await registerCourses(await requireAcademicContext(), profile, ctx, Array.isArray(courseIds) ? courseIds.map(String) : []);
     for (const p of [REG, STATUS, DROP, "/student/e-learning", "/student/e-learning/my-learning"]) revalidatePath(p);
     return { ok: true, ...r };
   } catch (e) {
@@ -59,9 +59,9 @@ async function dropRun(work: (s: { userId: string; profile: Awaited<ReturnType<t
 }
 
 export async function addCourseAction(fd: FormData) {
-  await dropRun(async ({ profile, ctx }) => addCourse(profile, ctx, field(fd, "courseId")));
+  await dropRun(async ({ profile, ctx }) => addCourse(await requireAcademicContext(), profile, ctx, field(fd, "courseId")));
 }
 
 export async function removeCourseAction(fd: FormData) {
-  await dropRun(async ({ userId, ctx }) => removeCourse(userId, ctx, field(fd, "itemId")));
+  await dropRun(async ({ userId, ctx }) => removeCourse(await requireAcademicContext(), userId, ctx, field(fd, "itemId")));
 }

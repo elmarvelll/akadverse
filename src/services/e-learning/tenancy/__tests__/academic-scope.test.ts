@@ -1,7 +1,7 @@
 import "@tests/helpers/env";
 import { it } from "node:test";
 import assert from "node:assert/strict";
-import { scopeAcademicQuery } from "@/services/e-learning/tenancy/query-scope";
+import { assertRawScoped, scopeAcademicQuery } from "@/services/e-learning/tenancy/query-scope";
 
 it("binds authoritative ownership outside OR/NOT clauses and refuses explicit tenant overrides", () => {
   const query = scopeAcademicQuery("Course", "findMany", { where: { OR: [{ id: "foreign" }, {}], NOT: { id: "missing" } } }, "tenant-a");
@@ -26,4 +26,14 @@ it("fails closed for raw SQL, unknown models and shared-reference mutations, and
   assert.throws(() => scopeAcademicQuery("CCMASCourse", "create", { data: {} }, "tenant-a"));
   assert.doesNotThrow(() => scopeAcademicQuery("CCMASCourse", "findMany", {}, "tenant-a"));
   assert.throws(() => scopeAcademicQuery("CCMASProgramme", "findMany", { include: { linkedProgrammes: true } }, "tenant-a"));
+});
+
+it("allows raw SQL only when it filters on the same school", () => {
+  const tagged = (strings: TemplateStringsArray, ...values: unknown[]) => [strings, ...values];
+  assert.doesNotThrow(() => assertRawScoped(tagged`SELECT "id" FROM "Course" WHERE "id" = ${"c1"} AND "institutionId" = ${"tenant-a"}`, "tenant-a"));
+  assert.doesNotThrow(() => assertRawScoped({ strings: ['SELECT 1 WHERE "institutionId" = ', ""], values: ["tenant-a"] }, "tenant-a"));
+  assert.throws(() => assertRawScoped(tagged`SELECT "id" FROM "Course" WHERE "institutionId" = ${"tenant-b"}`, "tenant-a"));
+  assert.throws(() => assertRawScoped(tagged`SELECT "id" FROM "Course" WHERE "title" = ${"tenant-a"}`, "tenant-a"));
+  assert.throws(() => assertRawScoped(tagged`SELECT * FROM "Course"`, "tenant-a"));
+  assert.throws(() => assertRawScoped("SELECT 1", "tenant-a"));
 });

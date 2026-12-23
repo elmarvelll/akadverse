@@ -4,10 +4,11 @@
 // CURRENT session of the lecturer's own school. These two functions keep that derived state in step. They live in shared/ because both the HOD
 // (assigning an adviser) and DAPU (changing the current session) must trigger them.
 
-import type { Prisma } from "@/generated/prisma-elearning";
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
+import type { AcademicDatabase } from "@/services/e-learning/tenancy/database";
 
-type Db = Prisma.TransactionClient;
+// The school's client, or a transaction on it.
+type Db = Pick<AcademicDatabase, "facultyProfile" | "academicSession" | "levelAdvisorAssignment">;
 
 // Bring one faculty member's Level Advisor flags in line with their assignment in their school's current session.
 export async function syncFacultyAdvisorState(db: Db, facultyUserId: string) {

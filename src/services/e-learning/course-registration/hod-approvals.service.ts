@@ -7,25 +7,25 @@
 // DAPU only controls the registration period — and no HOD registration period: the HOD may review
 // at any time, regardless of whether registration is still open.
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { forbidden, notFound } from "@/lib/service-error";
 import { resolveIdentities, fullName, notifyUsers } from "@/services/e-learning/shared/identity";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import type { HodProfile } from "@/generated/prisma-elearning";
 
-async function departmentStudentUserIds(departmentId: string) {
-  const students = await elearningDb.studentProfile.findMany({ where: { departmentId }, select: { userId: true, matricNumber: true } });
+async function departmentStudentUserIds(scope: AcademicScope, departmentId: string) {
+  const students = await scope.db.studentProfile.findMany({ where: { departmentId }, select: { userId: true, matricNumber: true } });
   return students;
 }
 
-export async function getPendingRegistrationApprovals(hod: HodProfile, academicContext: CurrentAcademicContext | null) {
+export async function getPendingRegistrationApprovals(scope: AcademicScope, hod: HodProfile, academicContext: CurrentAcademicContext | null) {
   if (!academicContext?.session || !academicContext.semester) return [];
 
-  const students = await departmentStudentUserIds(hod.departmentId);
+  const students = await departmentStudentUserIds(scope, hod.departmentId);
   const studentUserIds = students.map((s) => s.userId);
   if (studentUserIds.length === 0) return [];
 
-  const registrations = await elearningDb.courseRegistration.findMany({
+  const registrations = await scope.db.courseRegistration.findMany({
     where: {
       studentUserId: { in: studentUserIds },
       academicSessionId: academicContext.session.id,
@@ -45,19 +45,19 @@ export async function getPendingRegistrationApprovals(hod: HodProfile, academicC
   }));
 }
 
-async function assertRegistrationInScope(hod: HodProfile, registrationId: string) {
-  const registration = await elearningDb.courseRegistration.findUnique({ where: { id: registrationId } });
+async function assertRegistrationInScope(scope: AcademicScope, hod: HodProfile, registrationId: string) {
+  const registration = await scope.db.courseRegistration.findUnique({ where: { id: registrationId } });
   if (!registration) throw notFound("Registration not found.");
   if (registration.status !== "PENDING_HOD") throw forbidden("This registration isn't awaiting HOD approval.");
 
-  const student = await elearningDb.studentProfile.findUnique({ where: { userId: registration.studentUserId } });
+  const student = await scope.db.studentProfile.findUnique({ where: { userId: registration.studentUserId } });
   if (!student || student.departmentId !== hod.departmentId) throw forbidden("This student isn't in your department.");
   return registration;
 }
 
-export async function approveRegistration(hod: HodProfile, registrationId: string) {
-  const registration = await assertRegistrationInScope(hod, registrationId);
-  const { count } = await elearningDb.courseRegistration.updateMany({ where: { id: registrationId, status: "PENDING_HOD" }, data: { status: "APPROVED", decidedAt: new Date() } });
+export async function approveRegistration(scope: AcademicScope, hod: HodProfile, registrationId: string) {
+  const registration = await assertRegistrationInScope(scope, hod, registrationId);
+  const { count } = await scope.db.courseRegistration.updateMany({ where: { id: registrationId, status: "PENDING_HOD" }, data: { status: "APPROVED", decidedAt: new Date() } });
   if (count !== 1) throw forbidden("This registration was just updated by someone else.");
   await notifyUsers([registration.studentUserId], {
     type: "REGISTRATION_APPROVED",
@@ -67,9 +67,9 @@ export async function approveRegistration(hod: HodProfile, registrationId: strin
   });
 }
 
-export async function rejectRegistration(hod: HodProfile, registrationId: string, note: string | null) {
-  const registration = await assertRegistrationInScope(hod, registrationId);
-  const { count } = await elearningDb.courseRegistration.updateMany({ where: { id: registrationId, status: "PENDING_HOD" }, data: { status: "REJECTED", decidedAt: new Date(), decisionNote: note } });
+export async function rejectRegistration(scope: AcademicScope, hod: HodProfile, registrationId: string, note: string | null) {
+  const registration = await assertRegistrationInScope(scope, hod, registrationId);
+  const { count } = await scope.db.courseRegistration.updateMany({ where: { id: registrationId, status: "PENDING_HOD" }, data: { status: "REJECTED", decidedAt: new Date(), decisionNote: note } });
   if (count !== 1) throw forbidden("This registration was just updated by someone else.");
   await notifyUsers([registration.studentUserId], {
     type: "REGISTRATION_REJECTED",

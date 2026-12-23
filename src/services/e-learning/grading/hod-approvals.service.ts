@@ -5,8 +5,8 @@
 // This implementation collapses AGENTS.md §32's SUBMITTED -> VALIDATED -> APPROVED -> PUBLISHED into a single
 // HOD action (SUBMITTED -> PUBLISHED); see docs/features/e-learning/decisions/hod-result-upload-collapses-workflow.md.
 
-import { elearningDb } from "@/lib/database/elearning";
-import { forbidden } from "@/lib/service-error";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
+import { forbidden, notFound } from "@/lib/service-error";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import type { HodProfile } from "@/generated/prisma-elearning";
 
@@ -14,10 +14,10 @@ import type { HodProfile } from "@/generated/prisma-elearning";
 // approves a whole course's result sheet at once, not one student at a
 // time (matches how faculty submit — see
 // src/services/e-learning/grading/faculty-results.service.ts#submitCourseResults).
-export async function getPendingResultApprovals(hod: HodProfile, academicContext: CurrentAcademicContext | null) {
+export async function getPendingResultApprovals(scope: AcademicScope, hod: HodProfile, academicContext: CurrentAcademicContext | null) {
   if (!academicContext?.session || !academicContext.semester) return [];
 
-  const results = await elearningDb.result.findMany({
+  const results = await scope.db.result.findMany({
     where: {
       status: "SUBMITTED",
       academicSessionId: academicContext.session.id,
@@ -35,13 +35,14 @@ export async function getPendingResultApprovals(hod: HodProfile, academicContext
   return [...byCourse.values()];
 }
 
-export async function approveResultUpload(hod: HodProfile, courseId: string, academicContext: CurrentAcademicContext | null) {
+export async function approveResultUpload(scope: AcademicScope, hod: HodProfile, courseId: string, academicContext: CurrentAcademicContext | null) {
   if (!academicContext?.session || !academicContext.semester) throw forbidden("No current academic session/semester is set.");
 
-  const course = await elearningDb.course.findUnique({ where: { id: courseId } });
-  if (!course || course.departmentId !== hod.departmentId) throw forbidden("That course isn't in your department.");
+  const course = await scope.db.course.findUnique({ where: { id: courseId } });
+  if (!course) throw notFound("Course not found.");
+  if (course.departmentId !== hod.departmentId) throw forbidden("That course isn't in your department.");
 
-  await elearningDb.result.updateMany({
+  await scope.db.result.updateMany({
     where: { courseId, academicSessionId: academicContext.session.id, semesterId: academicContext.semester.id, status: "SUBMITTED" },
     data: { status: "PUBLISHED" },
   });
