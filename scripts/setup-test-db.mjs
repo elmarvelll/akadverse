@@ -57,6 +57,8 @@ const elearningEnv = { env: { ELEARNING_DATABASE_URL: elearningUrl, ELEARNING_DI
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/extensions.sql"], elearningEnv);
 // The schema's academic "institutionId" defaults call a function this patch creates (tables come with push).
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_academic_owner_required.sql"], elearningEnv);
+// AI records too (step 17), for their "institutionId" defaults; it refuses while any has no school.
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_ai_owner_required.sql"], elearningEnv);
 prisma(["db", "push", "--skip-generate", `--schema=${ELEARNING_SCHEMA}`], elearningEnv);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/constraints.sql"], elearningEnv);
 // Ownership constraints include mapped columns and compound tenant relationships.
@@ -65,5 +67,7 @@ prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elear
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_academic_owner_required.sql"], elearningEnv);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_per_school_codes.sql"], elearningEnv);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_revision_per_school.sql"], elearningEnv);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_ai_owner_required.sql"], elearningEnv);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_drop_duplicate_indexes.sql"], elearningEnv);
 
 console.log(`\n✔ Test databases ready: ${databaseName(url)}, ${databaseName(elearningUrl)}. Next: npm test`);

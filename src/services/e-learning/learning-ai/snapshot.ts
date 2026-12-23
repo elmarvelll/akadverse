@@ -21,9 +21,9 @@ export async function preparedLearningSnapshot(scope: AcademicScope, studentId: 
   return { ...(row && isObject(row.snapshot) ? row.snapshot : { schema_version: "1", concepts: [] }), stale };
 }
 // Queue sweep (scripts/architecture/elearning-access.json): dirty snapshots are found and saved on the global
-// client, with a version fence; each one's evidence is read on its school's client. Rows without a school are skipped.
+// client, with a version fence; each one's evidence is read on its school's client.
 export async function refreshLearningSnapshots(limit = 5) {
-  const rows = await elearningDb.learningSnapshot.findMany({ where: { dirty: true, institutionId: { not: null } }, orderBy: { updatedAt: "asc" }, take: limit });
+  const rows = await elearningDb.learningSnapshot.findMany({ where: { dirty: true }, orderBy: { updatedAt: "asc" }, take: limit });
   let refreshed = 0;
   // Loaded here so the chat path above stays one plain read.
   const { systemAcademicDatabase } = await import("@/services/e-learning/tenancy/database");

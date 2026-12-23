@@ -74,15 +74,23 @@ it("gives all 32 AI models an optional, indexed institutionId", async () => {
   }
 });
 
-it("lets a Buddy listing carry its creator's school, and still be created without one", async () => {
+it("a Buddy listing carries its creator's school, and can't be saved without one", async () => {
   const institution = await createTestInstitution(tag, "A");
   const user = await prisma.user.create({ data: { firstName: "Synthetic", lastName: "Buddy", email: `buddy-${tag}@${testDomain("university-a", tag)}`, password: "unused", role: "student" } });
   const listing = { creatorId: user.id, kind: "GROUP" as const, title: "Study group", description: "Synthetic", privateDetails: "Synthetic" };
   const owned = await prisma.buddyListing.create({ data: { ...listing, institutionId: institution.id } });
-  const unowned = await prisma.buddyListing.create({ data: listing });
   assert.equal(owned.institutionId, institution.id);
-  assert.equal(unowned.institutionId, null);
+  // Required since phase 2 step 17.
+  await assert.rejects(prisma.buddyListing.create({ data: listing as never }));
+  assert.equal(await prisma.buddyListing.count({ where: { creatorId: user.id } }), 1);
   // A school with listings can't be deleted out from under them.
   await assert.rejects(prisma.institution.delete({ where: { id: institution.id } }));
   await prisma.buddyListing.deleteMany({ where: { creatorId: user.id } });
+});
+
+// Phase 2 step 17: AI records need their school; admin alerts may still have none.
+it("refuses an AI record saved without a school, even around the guard, but not an admin alert", async () => {
+  await assert.rejects(elearningBaseClient.aiCallLog.create({ data: { requestId: `no-school-${tag}`, operation: "test", requestHash: "x" }, select: { id: true } }), /needs its school|institutionId|null/i);
+  const alert = await elearningBaseClient.revisionAdminAlert.create({ data: { dedupeKey: `no-school-${tag}`, category: "TEST", correlationId: tag }, select: { id: true } });
+  await elearningBaseClient.revisionAdminAlert.delete({ where: { id: alert.id } });
 });

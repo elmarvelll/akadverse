@@ -6,6 +6,8 @@
 // Academic records can't be saved without a school since phase 2 step 4, so this file undoes that patch
 // for its own run (20261224_academic_owner_required.undo.sql) and applies it again at the end, which also
 // checks both files work. Prisma can't read an empty required column back, so creates select only the ID.
+// Since step 17 the same goes for AI records (20261224_ai_owner_required.undo.sql) and Buddy listings (the
+// column's NOT NULL is dropped for the run and restored at the end).
 import "@tests/helpers/env";
 import { after, before, it } from "node:test";
 import assert from "node:assert/strict";
@@ -55,6 +57,8 @@ const owner = async (id: string) => (await elearningDb.$queryRawUnsafe<{ institu
 
 before(async () => {
   patch("20261224_academic_owner_required.undo.sql");
+  patch("20261224_ai_owner_required.undo.sql");
+  await prisma.$executeRawUnsafe(`ALTER TABLE "BuddyListing" ALTER COLUMN "institutionId" DROP NOT NULL`);
   schoolA = (await createTestInstitution(tag, "A")).id;
   schoolB = (await createTestInstitution(tag, "B")).id;
   for (const institutionId of [schoolA, schoolB]) await elearningDb.academicWorkspace.create({ data: { institutionId } });
@@ -62,8 +66,9 @@ before(async () => {
   studentB = await student("b", schoolB);
   ({ session: sessionA, department: departmentA, course: courseA, profile: profileA } = await academicRecords("A", studentA));
   ({ session: sessionB, department: departmentB, profile: profileB } = await academicRecords("B", studentB));
-  callLog = keep(await elearningDb.aiCallLog.create({ data: { requestId: `owner-${tag}`, operation: "test", requestHash: "x", studentId: studentA, courseId: courseA } })).id;
-  listing = keep(await prisma.buddyListing.create({ data: { creatorId: studentA, kind: "GROUP", title: "Synthetic", description: "Synthetic", privateDetails: "Synthetic" } })).id;
+  callLog = keep(await elearningDb.aiCallLog.create({ data: { requestId: `owner-${tag}`, operation: "test", requestHash: "x", studentId: studentA, courseId: courseA }, ...id })).id;
+  // `as never`: the generated type requires a school now; this is a listing from before that.
+  listing = keep(await prisma.buddyListing.create({ data: { creatorId: studentA, kind: "GROUP", title: "Synthetic", description: "Synthetic", privateDetails: "Synthetic" } as never, ...id })).id;
 });
 
 after(async () => {
@@ -78,6 +83,8 @@ after(async () => {
   await prisma.buddyListing.deleteMany({ where: { id: { in: ids } } });
   // Fails, and so fails this file, if any academic record was left without a school.
   patch("20261224_academic_owner_required.sql");
+  patch("20261224_ai_owner_required.sql");
+  await prisma.$executeRawUnsafe(`ALTER TABLE "BuddyListing" ALTER COLUMN "institutionId" SET NOT NULL`);
   await removeTestData(tag);
   rmSync(undoDir, { recursive: true, force: true });
   await Promise.all([elearningDb.$disconnect(), prisma.$disconnect()]);
@@ -120,7 +127,7 @@ it("refuses while anything is uncertain, writes nothing, and still applies a gro
   for (const userId of [otherA, otherB]) keep(await elearningDb.studentProfile.create({ data: { userId, departmentId: mixed.id, level: 100, admissionSessionId: session.id }, ...id }));
   // Something certain that could be filled: a new course in school A's department.
   const fillable = keep(await elearningDb.course.create({ data: { code: `A2 ${tag}`, title: "Synthetic", creditUnits: 2, departmentId: departmentA }, ...id }));
-  const second = keep(await prisma.buddyListing.create({ data: { creatorId: otherB, kind: "REQUEST", title: "Synthetic", description: "Synthetic", privateDetails: "Synthetic" } }));
+  const second = keep(await prisma.buddyListing.create({ data: { creatorId: otherB, kind: "REQUEST", title: "Synthetic", description: "Synthetic", privateDetails: "Synthetic" } as never, ...id }));
 
   await assert.rejects(applyOwnership(["academic", "ai", "buddy"], hosts, undoDir, { include }), (error: unknown) => {
     assert.ok(error instanceof OwnershipRefused);

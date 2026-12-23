@@ -77,3 +77,8 @@ it("queue workers use the global client only for their own queue tables", () => 
     for (const model of used) assert.ok(queues.includes(model), `${path} uses elearningDb.${model}; only ${queues.join(", ")} may be global there`);
   }
 });
+
+it("only the Productivity timetable reads a school from a user ID (academicScopeForUser)", () => {
+  const users = files.filter((file) => /\bacademicScopeForUser\b/.test(file.text)).map((file) => file.path).sort();
+  assert.deepEqual(users, ["src/services/e-learning/tenancy/context.ts", "src/services/productivity-layer/academics.ts"]);
+});

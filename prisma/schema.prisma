@@ -1989,10 +1989,9 @@ model BuddyListing {
   id String @id @default(uuid())
   creatorId String
   creator User @relation(fields: [creatorId], references: [id], onDelete: Cascade)
-  // The creator's school: listings are shown within one school only (phase 2).
-  // Optional until every listing has one; required in step 17.
-  institutionId String?
-  institution Institution? @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  // The creator's school: listings are shown within one school only (phase 2). Required since step 17.
+  institutionId String
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   kind BuddyKind
   title String @db.VarChar(160)
   description String @db.VarChar(4000)

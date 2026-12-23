@@ -34,6 +34,8 @@ if (command === "reset") {
   prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/extensions.sql"]);
   // The schema's academic "institutionId" defaults call a function this patch creates (tables come later).
   prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_academic_owner_required.sql"]);
+  // AI records too (step 17), for their "institutionId" defaults; it refuses while any has no school.
+  prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_ai_owner_required.sql"]);
   prisma(["db", "push", "--skip-generate", `--schema=${ELEARNING_SCHEMA}`]);
 } else {
   console.log("\n▶ Applying Core database migrations (prisma/migrations)…");
@@ -46,6 +48,8 @@ if (command === "reset") {
   // Academic records must have their school. It refuses, changing nothing, while any record has none: run
   // `npm run elearning:ownership -- --apply` first. It also creates the function push needs for the defaults.
   prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_academic_owner_required.sql"]);
+  // The same for AI records (step 17): `npm run elearning:ownership -- --only=ai --apply` first if it refuses.
+  prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_ai_owner_required.sql"]);
   console.log("\n▶ Creating/updating the E-Learning database schema…");
   prisma(["db", "push", "--skip-generate", `--schema=${ELEARNING_SCHEMA}`]);
 }
@@ -57,6 +61,8 @@ prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elear
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_academic_owner_required.sql"]);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_per_school_codes.sql"]);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_revision_per_school.sql"]);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_ai_owner_required.sql"]);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_drop_duplicate_indexes.sql"]);
 
 console.log(`\n✔ Local databases ready. Add data through the app or Prisma Studio (npm run db:core:studio, npm run db:elearning:studio).\n`);
 

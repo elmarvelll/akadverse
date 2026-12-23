@@ -43,9 +43,9 @@ export async function requireAcademicContext(allowed?: readonly ElearningRole[])
 }
 
 /**
- * Transitional (phase 2 steps 13 to 16): for a service that is handed a user ID by code that has already checked
- * that user, and hasn't been converted to take `ctx` yet. The user's school, from their verified membership, and
- * its client; null without one, so the caller shows nothing rather than everything.
+ * For Productivity only (its timetable), which isn't an E-Learning request and also runs for assistant tool calls:
+ * the user's school, from their verified membership, and its client; null without one, so the caller shows
+ * nothing rather than everything. E-Learning code uses requireAcademicContext(); write-sources.test.ts checks that.
  */
 export async function academicScopeForUser(userId: string): Promise<AcademicScope | null> {
   const institutionId = (await verifiedMemberships([userId])).get(userId);

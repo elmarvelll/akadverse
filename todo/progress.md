@@ -98,10 +98,17 @@ this first and carry on from **Next**.
   owner's own school; Buddy browse, detail, apply/accept and the assistant's Buddy tools see only
   the viewer's verified school (another school's listing is "not found"). `notYetScoped` is empty.
 
+- Phase 2 step 17 (untested): `institutionId` is required on the 31 AI tables
+  (`20261224_ai_owner_required.sql`, same refusing default as the academic tables; admin alerts stay
+  optional) and on Buddy listings (Core migration `20261224120000_buddy_listing_school_required`,
+  which refuses while any listing has none). The duplicate FacultyProfile indexes are dropped when no
+  constraint uses them (`20261224_drop_duplicate_indexes.sql`) and no longer created. The
+  `notYetScoped` lists are gone; a source test limits `academicScopeForUser` to Productivity.
+  **Phase 2 is built.**
+
 ## In progress
 
-- Phase 2 step 17: required `institutionId` on AI models and Buddy listings, delete the temporary
-  lint lists, drop the duplicate FacultyProfile indexes.
+- Phase 3.
 
 ## Next
 

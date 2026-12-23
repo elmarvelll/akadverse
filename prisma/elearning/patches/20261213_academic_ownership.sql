@@ -639,7 +639,7 @@ DO $$ BEGIN
   END IF;
 END $$;
 
-CREATE UNIQUE INDEX IF NOT EXISTS "tenant_target_38_key" ON "FacultyProfile" ("institutionId", "userId");
+-- "tenant_target_38_key" duplicated FacultyProfile_institutionId_userId_key; no longer created (20261224_drop_duplicate_indexes.sql).
 
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='"LevelAdvisorAssignment"'::regclass AND conname='academic_tenant_relation_38_fkey') THEN
@@ -701,7 +701,7 @@ DO $$ BEGIN
   END IF;
 END $$;
 
-CREATE UNIQUE INDEX IF NOT EXISTS "tenant_target_48_key" ON "FacultyProfile" ("institutionId", "userId");
+-- "tenant_target_48_key" duplicated FacultyProfile_institutionId_userId_key; no longer created (20261224_drop_duplicate_indexes.sql).
 
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='"CourseMaterial"'::regclass AND conname='academic_tenant_relation_48_fkey') THEN
