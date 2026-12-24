@@ -72,7 +72,7 @@ const getTimeOfDayGreeting = () => {
   return "evening";
 };
 
-const Page = () => {
+const Page = ({ initialModules = null }: { initialModules?: WorkspaceModules | null }) => {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [destination, setDestination] = useState("");
@@ -82,17 +82,20 @@ const Page = () => {
   // of the server HTML and can't mismatch (facultydashboard does the same).
   const timeOfDay = getTimeOfDayGreeting();
   const { user, isAuthenticated, isLoading } = useAuth();
-  // Module switches per university (roles plan, phase 3). Until they load,
-  // every card shows as before; the server refuses switched-off modules anyway.
-  const [modules, setModules] = useState<WorkspaceModules | null>(null);
+  // Module switches per university (roles plan, phase 3). The page brings them from the server, so a card never
+  // shows as ready and then changes. Only if that failed are they fetched here; until then, nothing is shown in
+  // the cards' place rather than a card that may be wrong. The server refuses switched-off modules anyway.
+  const [modules, setModules] = useState<WorkspaceModules | null>(initialModules);
+  const [modulesFailed, setModulesFailed] = useState(false);
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || initialModules) return;
     let active = true;
     api.get<WorkspaceModules>("/workspace/modules", { timeout: 10000 })
       .then(({ data }) => { if (active) setModules(data); })
-      .catch(() => { /* keep the default cards; each module checks its own switch */ });
+      .catch(() => { if (active) setModulesFailed(true); /* show the default cards; each module checks its own switch */ });
     return () => { active = false; };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, initialModules]);
+  const modulesReady = modules !== null || modulesFailed;
   const stateOf = (module: keyof WorkspaceModules): ModuleState => modules?.[module] ?? "ready";
 
   useEffect(() => {
@@ -131,8 +134,11 @@ const Page = () => {
         </div>
 
         {/* Workspace Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
-          {workspaces
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full" aria-busy={!modulesReady}>
+          {!modulesReady && [0, 1].map((n) => (
+            <div key={n} aria-hidden="true" className="min-h-[240px] sm:min-h-[260px] rounded-[20px] bg-gray-50 animate-pulse" />
+          ))}
+          {modulesReady && workspaces
             .filter((workspace) => stateOf(workspace.module) !== "off")
             .map((workspace) => {
             const Icon = workspace.icon;
