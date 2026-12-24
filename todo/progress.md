@@ -115,13 +115,21 @@ this first and carry on from **Next**.
   checked on the server); workspace cards follow them; sign-up lists and accepts schools by stage.
   Migration `20261224130000_university_onboarding`.
 
+- Phase 4 (untested): the institution admin area at `/institution-admin`: setup checklist (email domains for
+  students, lecturers and DAPU; colleges, departments, programmes typed in or uploaded as CSV with a template,
+  preview, row errors, all or nothing, update by code; semester names), then "Open staff sign-up" (opens the
+  academic workspace) and "Open student sign-up", and managing admins (invite with a one-time link, resend,
+  remove; never yourself or the last active admin). Everything is audited. `requireSchoolAdmin()` in tenancy is
+  the only way these requests reach the school's academic data. New E-Learning column
+  `AcademicWorkspace.semesterNames` (db push).
+
 ## In progress
 
-- Phase 4.
+- Phase 5.
 
 ## Next
 
-- Phases 4–7, then the browser tests, then one full test run.
+- Phases 5–7, then the browser tests, then one full test run.
 
 ## Decisions made for you
 
@@ -258,6 +266,30 @@ this first and carry on from **Next**.
   ones; sign-up start, verify and Google/Microsoft context refuse the wrong stage on the server.
 - **Requester session is a signed, 2-hour, httpOnly cookie naming the request** (24 Dec). Uploads
   and submission read the request from it, never from the browser's body.
+
+- **Domains must belong to the school** (24 Dec): one of its known domains (from the directory) or a subdomain
+  of one, never a public provider, never another school's. Anything else is added by AkadVerse. That stops an
+  admin claiming another university's addresses.
+- **Once a school is LIVE, only AkadVerse changes its email domains** (24 Dec). The plan says super admins
+  approve domain changes after a school is live; until an approval flow exists, the super admin's institution
+  editor is that path.
+- **Nothing is deleted from the structure** (24 Dec): typos are fixed by renaming (code and name). Deleting a
+  college, department or programme can strand student and staff records; it can come later with checks.
+- **A college counts as done only with a department, and a department only with a programme** (24 Dec), so
+  nobody signs up into an empty department.
+- **Audit rows for academic changes are written right after the change** (24 Dec): the academic records are in
+  the E-Learning database, and the audit log is in Core, so they can't share a transaction. Core changes
+  (domains, stage, admins) write their audit row in the same transaction.
+- **"Open staff sign-up" also opens the academic workspace** (24 Dec), because DAPU and lecturers need E-Learning
+  from their first day. Closing it again stays with AkadVerse.
+- **The institution admin opens student sign-up** (24 Dec), once DAPU has published at least one programme's
+  courses. The plan says students join "after DAPU's courses are published" without saying who opens it.
+- **Admins and sign-up controls appear once the checklist is complete** (24 Dec), as the plan says ("they only
+  see the checklist until it's done"). The server doesn't block admin changes during setup, so a compromised
+  admin can still be removed at any time.
+- **Admins can't remove themselves** (24 Dec): another admin does it, which keeps the last-admin rule simple.
+- **An old link expires instead of being marked used** when a new one is sent (24 Dec), so "used" always means
+  the person set a password. "Resend invite" is refused once they have.
 
 ## Problems
 

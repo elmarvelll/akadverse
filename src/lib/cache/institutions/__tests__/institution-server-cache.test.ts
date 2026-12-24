@@ -6,7 +6,7 @@ type Entry = { value: unknown; tags: string[] };
 const entries = new Map<string, Entry>();
 let listReads = 0, configReads = 0, academicReads = 0;
 let owned = true;
-const institutions = new Map<string, { id: string; name: string; defaultDomain: string; isApproved: boolean; isActive: boolean; elearningEnabled: boolean; roleDomains: { role: string; customDomain: string }[] }>();
+const institutions = new Map<string, { id: string; name: string; defaultDomain: string; isApproved: boolean; isActive: boolean; stage: string; elearningEnabled: boolean; roleDomains: { role: string; customDomain: string }[] }>();
 mock.module("next/cache", { namedExports: {
   unstable_cache: (fn: (...args: unknown[]) => Promise<unknown>, parts: string[], options: { tags: string[]; revalidate: false }) => async (...args: unknown[]) => {
     assert.equal(options.revalidate, false);
@@ -36,7 +36,7 @@ before(async () => {
 });
 beforeEach(() => {
   entries.clear(); institutions.clear(); listReads = 0; configReads = 0; academicReads = 0; owned = true;
-  for (const id of ["a", "b"]) institutions.set(id, { id, name: `University ${id}`, defaultDomain: "university.example.test", isApproved: true, isActive: true, elearningEnabled: true, roleDomains: [{ role: "student", customDomain: "students.example.test" }, { role: "faculty", customDomain: "staff.example.test" }] });
+  for (const id of ["a", "b"]) institutions.set(id, { id, name: `University ${id}`, defaultDomain: "university.example.test", isApproved: true, isActive: true, stage: "LIVE", elearningEnabled: true, roleDomains: [{ role: "student", customDomain: "students.example.test" }, { role: "faculty", customDomain: "staff.example.test" }] });
 });
 it("keys list pages separately and avoids repeat database reads", async () => {
   assert.equal((await cache.getCachedInstitutionListPage(1)).institutions.length, 50);

@@ -9,23 +9,25 @@ mock.module("next/link", { defaultExport: ({ children, ...props }: React.Compone
 mock.module("next/navigation", { namedExports: { redirect: (to: string) => { redirects.push(to); throw new Error("NEXT_REDIRECT"); } } });
 mock.module("next-auth/react", { namedExports: { signOut() {} } });
 let ServiceError: typeof import("@/lib/service-error").ServiceError;
-mock.module("@/lib/admin", { namedExports: { requireInstitutionAdmin: async () => {
-  if (result === "allowed") return { session: { user: { id: "ict" } }, institutionId: null };
+mock.module("@/services/e-learning/tenancy/school-admin", { namedExports: { requireSchoolAdmin: async () => {
+  if (result === "allowed") return { userId: "ict", institutionId: "school-a" };
   throw new ServiceError(result, result === 401 ? "Not signed in." : "Institution admin access required.");
 } } });
+mock.module("@/services/institutions/school-admin/overview.service", { namedExports: { readOverview: async (admin: { institutionId: string }) => ({ institution: { name: `School of ${admin.institutionId}` } }) } });
+mock.module("@/features/institution-admin/components/AdminArea", { defaultExport: ({ initial }: { initial: { institution: { name: string } } }) => <p>Setup checklist for {initial.institution.name}</p> });
 let Page: typeof import("@/features/institution-admin/views/PageView").default;
 before(async () => {
   ({ ServiceError } = await import("@/lib/service-error"));
   ({ default: Page } = await import("@/features/institution-admin/views/PageView"));
 });
 
-it("shows the placeholder only after the server check passes", async () => {
+it("shows the admin's own school only after the server check passes", async () => {
   result = "allowed";
-  assert.match(renderToStaticMarkup(await Page()), /setup checklist will appear here/);
+  assert.match(renderToStaticMarkup(await Page()), /Setup checklist for School of school-a/);
   result = 403;
   const denied = renderToStaticMarkup(await Page());
   assert.match(denied, /Institution admin access required/);
-  assert.doesNotMatch(denied, /setup checklist/);
+  assert.doesNotMatch(denied, /Setup checklist/);
   result = 401;
   await assert.rejects(Page(), /NEXT_REDIRECT/);
   assert.deepEqual(redirects, ["/login"]);

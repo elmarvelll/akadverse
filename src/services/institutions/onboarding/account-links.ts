@@ -19,9 +19,15 @@ const hashToken = (token: string) => createHash("sha256").update(token).digest("
 export async function issueAccountLink(tx: Prisma.TransactionClient, userId: string, purpose: AccountLinkPurpose, createdById: string | null) {
   const token = randomBytes(32).toString("base64url");
   const now = new Date();
-  await tx.accountLinkToken.updateMany({ where: { userId, purpose, usedAt: null }, data: { usedAt: now } });
+  // Earlier unused links expire now (usedAt stays empty, so "used" always means someone set a password with it).
+  await tx.accountLinkToken.updateMany({ where: { userId, purpose, usedAt: null, expiresAt: { gt: now } }, data: { expiresAt: now } });
   await tx.accountLinkToken.create({ data: { userId, purpose, tokenHash: hashToken(token), expiresAt: new Date(now.getTime() + ACCOUNT_LINK_TTL_MS), createdById } });
   return { token, url: appUrl(`/set-password?token=${encodeURIComponent(token)}`) };
+}
+
+/** True once the user has set a password with any of their links (an accepted invite). */
+export async function hasUsedAccountLink(tx: Pick<Prisma.TransactionClient, "accountLinkToken">, userId: string) {
+  return (await tx.accountLinkToken.count({ where: { userId, usedAt: { not: null } } })) > 0;
 }
 
 /** A password nobody knows, for accounts that must set theirs through a link. */

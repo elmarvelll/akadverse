@@ -30,6 +30,10 @@ mock.module("@/services/marketplace/notifications/email-outbox", {
   },
 });
 
+// Next's cache tags only exist inside a request; the sign-up cache is tested on its own.
+const invalidated: (string | undefined)[] = [];
+mock.module("@/lib/cache/institutions/invalidation.server", { namedExports: { invalidateInstitutionSignupCache: (id?: string) => { invalidated.push(id); } } });
+
 let service: typeof import("@/services/institutions/onboarding/request.service");
 let review: typeof import("@/services/institutions/onboarding/review.service");
 let links: typeof import("@/services/institutions/onboarding/account-links");
@@ -212,6 +216,7 @@ it("reject needs a reason; the requester fixes the request, sends it again, and 
   assert.equal(institution.elearningEnabled, true);
   assert.equal(institution.productivityEnabled, true);
   assert.equal(institution.marketplaceEnabled, false);
+  assert.ok(invalidated.includes(institution.id), "the sign-up lists are refreshed");
   const admin = await prisma.user.findUniqueOrThrow({ where: { id: row.adminUserId! }, include: { institutionMembership: true } });
   assert.equal(admin.email, email);
   assert.equal(admin.role, "institution_admin");

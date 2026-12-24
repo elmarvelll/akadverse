@@ -69,6 +69,9 @@ datasource db {
 model AcademicWorkspace {
   institutionId String   @id
   isReady       Boolean  @default(false)
+  // What the school calls its semesters, in order (e.g. "Alpha", "Omega"), set by the institution admin's
+  // checklist (roles plan, phase 4). DAPU's new sessions take their semester names from here.
+  semesterNames String[] @default([])
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
