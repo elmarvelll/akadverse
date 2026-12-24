@@ -45,7 +45,7 @@ export default function RequestDecision({ id, isPrivate, approved = false }: { i
       {approved ? (
         <div>
           <h2 className="font-semibold">Set-password link</h2>
-          <p className="mt-1 text-sm text-gray-500">Send a new link if the admin's expired (after 48 hours) or was lost. The old link stops working.</p>
+          <p className="mt-1 text-sm text-gray-500">Send a new link if the admin&apos;s expired (after 48 hours) or was lost. The old link stops working.</p>
           <button type="button" className={`${secondaryButtonClass} mt-3`} disabled={busy} onClick={() => send({ action: "resend-link" }, "A new link was emailed.")}>Resend link</button>
         </div>
       ) : (

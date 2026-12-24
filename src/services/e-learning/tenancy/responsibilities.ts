@@ -7,7 +7,9 @@
 // converts them.
 
 import type { Role } from "@prisma/client";
-import { scopeAcademicDatabase } from "./database";
+// The base client with the school in the query, rather than scopeAcademicDatabase(): database.ts asks this file for
+// the acting role, so importing it back would make a cycle.
+import { elearningBaseClient } from "@/lib/database/elearning";
 
 export interface RoleSource {
   id: string;
@@ -19,7 +21,7 @@ export interface RoleSource {
 export async function holdsHodAppointment(user: RoleSource): Promise<boolean> {
   const membership = user.institutionMembership;
   if (user.role !== "faculty" || !membership?.isActive || membership.staffStatus !== "APPROVED") return false;
-  const appointment = await scopeAcademicDatabase(membership.institutionId).hodProfile.findUnique({ where: { userId: user.id }, select: { id: true } });
+  const appointment = await elearningBaseClient.hodProfile.findFirst({ where: { userId: user.id, institutionId: membership.institutionId }, select: { id: true } });
   return !!appointment;
 }
 

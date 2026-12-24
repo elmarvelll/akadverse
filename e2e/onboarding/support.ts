@@ -35,7 +35,7 @@ export const CODE = "246810";
 const hashCode = (code: string, email: string) => createHmac("sha256", process.env.E2E_SECRET!).update(`${email.toLowerCase()}:${code}`).digest("hex");
 
 /** Replaces the code just sent to `email` (a pending sign-up or a university request) with CODE. */
-export async function useKnownCode(email: string) {
+export async function setKnownCode(email: string) {
   const otpHash = hashCode(CODE, email);
   await expect.poll(async () => {
     const [signups, requests] = await Promise.all([

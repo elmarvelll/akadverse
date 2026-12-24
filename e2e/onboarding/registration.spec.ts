@@ -3,7 +3,7 @@
 //   5. The same registration when the level has no adviser.
 // Test database only (see support.ts).
 import { expect, test, type Page } from "@playwright/test";
-import { academic, appointAdviser, cleanUp, core, enterCode, liveSchool, newPassword, newTag, pick, seedUser, signIn, signOut, useKnownCode } from "./support";
+import { academic, appointAdviser, cleanUp, core, enterCode, liveSchool, newPassword, newTag, pick, seedUser, signIn, signOut, setKnownCode } from "./support";
 
 const tag = newTag();
 test.afterAll(async () => { await cleanUp(tag); });
@@ -31,7 +31,7 @@ async function studentSignUp(page: Page, school: School, first: string) {
   await page.locator("#su-password").fill(password);
   await page.getByRole("button", { name: /Send verification code/ }).click();
   const email = `${local}@${school.domain}`;
-  await useKnownCode(email);
+  await setKnownCode(email);
   await enterCode(page, "Verify and create account");
   await page.waitForURL((url) => !url.pathname.startsWith("/signup"));
   return { email, password };

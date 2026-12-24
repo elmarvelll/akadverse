@@ -218,23 +218,26 @@ function RequestForm({ initial, onSent }: { initial: RequestView; onSent: (view:
 
 function UniversitySearch({ value, onChange }: { value: University | null; onChange: (value: University | null) => void }) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<University[]>([]);
+  const [found, setFound] = useState<{ query: string; results: University[] }>({ query: "", results: [] });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const searching = !value && query.trim().length >= 2;
+  // Results only for the text that's in the box now.
+  const results = searching && found.query === query.trim() ? found.results : [];
 
   useEffect(() => {
-    if (value || query.trim().length < 2) { setResults([]); return; }
+    if (!searching) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       setLoading(true); setError("");
       try {
         const { data } = await api.get<{ results: University[] }>("/onboarding/universities", { params: { q: query.trim() }, signal: controller.signal });
-        setResults(data.results);
+        setFound({ query: query.trim(), results: data.results });
       } catch (err) { if (!controller.signal.aborted) setError(messageOf(err, "The university list isn't available right now. Try again in a moment.")); }
       finally { if (!controller.signal.aborted) setLoading(false); }
     }, 250);
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [query, value]);
+  }, [query, searching]);
 
   if (value) return (
     <Field label="University" hint="From the list of Nigerian universities.">

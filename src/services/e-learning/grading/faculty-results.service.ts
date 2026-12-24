@@ -12,7 +12,7 @@
 // see the Server Actions that call these.
 
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
-import { badRequest, forbidden, notFound } from "@/lib/service-error";
+import { forbidden, notFound } from "@/lib/service-error";
 import { computeFullCA, computeTotalScore, gradeForScore } from "@/services/e-learning/shared/grading";
 import { getStudentsForCourse } from "@/services/e-learning/student-management/course-students.service";
 import { isTimeFrameOpen } from "@/services/e-learning/shared/timeframes";

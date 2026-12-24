@@ -24,7 +24,9 @@ export default function MergeSection({ overview, onSaved }: { overview: AdminOve
   const load = useCallback(async () => {
     try { setMerges((await api.get<{ merges: Merge[] }>("/institution-admin/merges")).data.merges); } catch (err) { setError(messageOf(err)); }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    api.get<{ merges: Merge[] }>("/institution-admin/merges").then(({ data }) => setMerges(data.merges)).catch((err) => setError(messageOf(err)));
+  }, []);
 
   async function start(event: React.FormEvent) {
     event.preventDefault();

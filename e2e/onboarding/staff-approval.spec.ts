@@ -1,7 +1,7 @@
 // Browser test 3 (roles plan): DAPU and lecturers sign up and are approved; DAPU appoints a HOD.
 // Test database only (see support.ts).
 import { expect, test, type Page } from "@playwright/test";
-import { academic, cleanUp, core, enterCode, newPassword, newTag, pick, signIn, signOut, staffOpenSchool, useKnownCode } from "./support";
+import { academic, cleanUp, core, enterCode, newPassword, newTag, pick, signIn, signOut, staffOpenSchool, setKnownCode } from "./support";
 
 const tag = newTag();
 test.afterAll(async () => { await cleanUp(tag); });
@@ -23,7 +23,7 @@ async function staffSignUp(page: Page, school: Awaited<ReturnType<typeof staffOp
   await page.locator("#su-password").fill(password);
   await page.getByRole("button", { name: /Send verification code/ }).click();
   const email = `${local}@${school.domain}`;
-  await useKnownCode(email);
+  await setKnownCode(email);
   await enterCode(page, "Verify and create account");
   await page.waitForURL(/pending-approval/);
   await expect(page.getByText(/waiting for approval|approved/i).first()).toBeVisible();

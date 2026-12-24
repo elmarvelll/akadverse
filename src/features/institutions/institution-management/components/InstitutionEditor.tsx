@@ -69,7 +69,7 @@ export function InstitutionEditor({ institution, busy, error, notice, onClose, o
         </form>
         <fieldset disabled={busy} className="space-y-3 border-t border-gray-100 pt-5">
           <legend className="mb-3 font-semibold">Modules</legend>
-          <p className="text-sm text-gray-500">Stage: {institution.stage === "SETUP" ? "setting up" : institution.stage === "STAFF_OPEN" ? "staff sign-up open" : "live"}. A module that's off is hidden and refused on the server; its data is kept.</p>
+          <p className="text-sm text-gray-500">Stage: {institution.stage === "SETUP" ? "setting up" : institution.stage === "STAFF_OPEN" ? "staff sign-up open" : "live"}. A module that&apos;s off is hidden and refused on the server; its data is kept.</p>
           {([["elearningEnabled", "E-Learning"], ["productivityEnabled", "Productivity"], ["marketplaceEnabled", "Marketplace"]] as const).map(([key, label]) => (
             <div key={key} className="flex items-center justify-between gap-4 rounded-xl border border-gray-200 p-3">
               <span className="text-sm"><span className="font-medium">{label}</span>{key === "marketplaceEnabled" && <span className="block text-xs text-gray-500">Not separated by university yet: keep it on for Covenant only.</span>}</span>

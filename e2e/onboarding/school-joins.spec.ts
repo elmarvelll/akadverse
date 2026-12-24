@@ -3,7 +3,7 @@
 //   2. The admin sets a password and completes the checklist, including a CSV upload.
 // Test database only (see support.ts). The university is picked from the public directory the form uses.
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { cleanUp, core, enterCode, newPassword, newTag, seedUser, signIn, useKnownCode } from "./support";
+import { cleanUp, core, enterCode, newPassword, newTag, seedUser, signIn, setKnownCode } from "./support";
 
 const tag = newTag();
 const requesterEmail = `ict-director-${tag}@admin-mail-${tag}.test`;
@@ -32,7 +32,7 @@ async function confirmEmail(page: Page) {
   await page.goto("/onboard");
   await page.getByLabel("Your login email").fill(requesterEmail);
   await page.getByRole("button", { name: "Send me a code" }).click();
-  await useKnownCode(requesterEmail);
+  await setKnownCode(requesterEmail);
   await enterCode(page, "Continue");
 }
 

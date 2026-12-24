@@ -23,3 +23,12 @@ export async function schoolOfRow(kind: SystemLookup, id: string): Promise<strin
   if (!id || id.length > 200) return null;
   return (await lookups[kind](id))?.institutionId ?? null;
 }
+
+/** For one-off scripts: each school that has revision questions, with how many (a null school counts rows without one). */
+export async function revisionQuestionSchools() {
+  const rows = await elearningDb.revisionQuestion.groupBy({ by: ["institutionId"], _count: { _all: true } });
+  return rows.map((row) => ({ institutionId: row.institutionId, count: row._count._all }));
+}
+
+/** For one-off scripts: closes the E-Learning database connection when the script ends. */
+export const disconnectAcademicDatabase = () => elearningDb.$disconnect();

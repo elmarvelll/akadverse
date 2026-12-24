@@ -8,7 +8,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { requireElearningRole, requireDapuProfile, requireAcademicSchool } from "@/services/e-learning/shared/auth";
+import { requireElearningRole, requireDapuProfile } from "@/services/e-learning/shared/auth";
 import { ServiceError } from "@/lib/service-error";
 import { saveCourseSelection } from "@/services/e-learning/courses/curriculum/save-course-selection";
 import { type StructureContext } from "@/services/e-learning/courses/curriculum/context";

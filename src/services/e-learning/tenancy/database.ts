@@ -11,6 +11,7 @@
 // a foreign key that points at another school all give "not found" (404).
 
 import { elearningBaseClient, elearningDb, verifiedMemberships } from "@/lib/database/elearning";
+import { sessionRole } from "./responsibilities";
 import { prisma } from "@/lib/database/prisma";
 import { forbidden, notFound, ServiceError } from "@/lib/service-error";
 import { assertAcademicMembership } from "@/services/institutions/policy";
@@ -94,10 +95,6 @@ export type AcademicTransaction = Omit<AcademicDatabase, "$connect" | "$disconne
  * membership and institution) and one E-Learning query (the workspace). Refuses an unknown, unverified, inactive
  * or wrong-role membership, a suspended or unapproved school, and a workspace that isn't ready.
  */
-// Imported lazily: responsibilities.ts builds on scopeAcademicDatabase() from this file.
-async function sessionRole(user: Parameters<typeof import("./responsibilities").sessionRole>[0]) {
-  return (await import("./responsibilities")).sessionRole(user);
-}
 
 export async function verifiedAcademicSchool(userId: string, role: string): Promise<{ institutionId: string; role: ElearningRole }> {
   if (!(ELEARNING_ROLES as readonly string[]).includes(role)) throw forbidden("This account doesn't have E-Learning access.");

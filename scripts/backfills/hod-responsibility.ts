@@ -10,7 +10,7 @@
 // before anything is written (scripts/admin/guard.ts).
 
 import { prisma } from "@/lib/database/prisma";
-import { elearningDb } from "@/lib/database/elearning";
+import { disconnectAcademicDatabase } from "@/services/e-learning/tenancy/system-lookups";
 import { systemAcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { convertHodAccounts } from "@/services/e-learning/hod-appointments/convert-hod-accounts";
 import { askVisible, confirmDatabaseHost, databaseHost } from "../admin/guard";
@@ -34,4 +34,4 @@ async function main() {
 
 main()
   .catch((e) => { console.error(e instanceof Error ? e.message : e); process.exitCode = 1; })
-  .finally(() => Promise.all([prisma.$disconnect(), elearningDb.$disconnect()]));
+  .finally(() => Promise.all([prisma.$disconnect(), disconnectAcademicDatabase()]));

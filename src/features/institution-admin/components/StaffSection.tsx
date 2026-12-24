@@ -28,7 +28,12 @@ export default function StaffSection() {
       setPending(data.pending); setHistory(data.history);
     } catch (err) { setError(messageOf(err)); setPending([]); }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  // First load: state is set in the request's callback, not during the effect.
+  useEffect(() => {
+    api.get<{ pending: Pending[]; history: Decision[] }>("/institution-admin/staff")
+      .then(({ data }) => { setPending(data.pending); setHistory(data.history); })
+      .catch((err) => { setError(messageOf(err)); setPending([]); });
+  }, []);
 
   async function decide(row: Pending, action: "approve" | "reject") {
     setBusy(`${action}-${row.userId}`); setError(""); setNotice("");
