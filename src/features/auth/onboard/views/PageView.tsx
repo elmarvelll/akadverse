@@ -175,11 +175,13 @@ function RequestForm({ initial, onSent }: { initial: RequestView; onSent: (view:
     finally { setBusy(false); }
   };
 
-  const fileField = (kind: Kind, hint: string, required: boolean) => (
-    <Field label={`${KIND_LABEL[kind]}${required ? "" : " (optional)"}`} htmlFor={`onboard-${kind}`} hint={fileErrors[kind] ? <span className="text-red-600">{fileErrors[kind]}</span> : initial.documents[kind] && !files[kind] ? "Already uploaded. Choose a file only to replace it." : hint}>
-      <input id={`onboard-${kind}`} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={choose(kind)} className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:font-medium" />
-    </Field>
-  );
+  // One list, one row per document: what it is, then the chosen file (or what's needed), and a button to add or replace it.
+  const documentRows: { kind: Kind; hint: string }[] = [
+    { kind: "letter", hint: "On university letterhead, naming you, signed by the Registrar or Vice-Chancellor." },
+    { kind: "staffId", hint: "A photo or scan of your card. We delete it after our decision." },
+    ...(form.isPrivate ? [{ kind: "nucLicence" as const, hint: "Your university's licence from the NUC." }] : []),
+  ];
+  const sizeOf = (bytes: number) => bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
   return (
     <>
@@ -206,11 +208,37 @@ function RequestForm({ initial, onSent }: { initial: RequestView; onSent: (view:
         <Field label="Staff ID number" htmlFor="onboard-staff-id" hint="The number on your university staff ID card, for example CU/ICT/0042.">
           <TextInput id="onboard-staff-id" value={form.staffId} onChange={set("staffId")} placeholder="CU/ICT/0042" />
         </Field>
-        {fileField("letter", "A letter on university letterhead naming you, signed by the Registrar or Vice-Chancellor. PDF, JPG or PNG, up to 5 MB.", true)}
-        {fileField("staffId", "A photo or scan of your staff ID card. PDF, JPG or PNG, up to 5 MB. We delete it after our decision.", true)}
-        {form.isPrivate && fileField("nucLicence", "Your university's NUC licence. PDF, JPG or PNG, up to 5 MB.", true)}
+        <fieldset>
+          <legend className="akv-label">Documents</legend>
+          <p className="akv-hint !mt-0 mb-2.5">PDF, JPG or PNG, up to 5 MB each. Stored privately: only the AkadVerse team can open them.</p>
+          <ul className="divide-y divide-[var(--akv-line)] overflow-hidden rounded-[var(--akv-control-radius)] border border-[var(--akv-field-line)] bg-[var(--akv-field)]">
+            {documentRows.map(({ kind, hint }) => {
+              const file = files[kind];
+              const problem = fileErrors[kind];
+              const uploaded = initial.documents[kind] && !file;
+              const done = !!file || uploaded;
+              return (
+                <li key={kind} className="flex items-center gap-3 px-4 py-3">
+                  <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${done ? "bg-[var(--akv-success-bg)] text-[var(--akv-success-ink)]" : "border border-dashed border-[var(--akv-field-line)]"}`}>
+                    {done && <CheckIcon />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[14px] font-medium text-[var(--akv-ink)]">{KIND_LABEL[kind]}</p>
+                    <p id={`onboard-${kind}-status`} className={`mt-0.5 text-[12.5px] ${problem ? "text-[var(--akv-danger-ink)]" : "text-[var(--akv-ink-3)]"} ${file && !problem ? "truncate" : ""}`}>
+                      {problem || (file ? `${file.name} · ${sizeOf(file.size)}` : uploaded ? "Already uploaded" : hint)}
+                    </p>
+                  </div>
+                  <label className="akv-btn akv-btn-secondary !h-9 !w-auto shrink-0 cursor-pointer !px-3.5 !text-[13px] focus-within:ring-2 focus-within:ring-[var(--akv-focus)]">
+                    {done ? "Replace" : "Add file"}
+                    <input id={`onboard-${kind}`} type="file" className="sr-only" aria-label={`${done ? "Replace" : "Add"} ${KIND_LABEL[kind].toLowerCase()}`} aria-describedby={`onboard-${kind}-status`}
+                      accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={choose(kind)} />
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </fieldset>
         <Button type="submit" className="w-full" loading={busy} loadingText="Sending…">Send request</Button>
-        <p className="text-center text-xs text-gray-500">Documents are stored privately. Only the AkadVerse team can open them.</p>
       </form>
     </>
   );
