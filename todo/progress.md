@@ -152,13 +152,16 @@ this first and carry on from **Next**.
   Department by choosing the HOD; programmes, students, lecturers and courses move, old results keep the old name,
   and the emptied department is removed. E-Learning patch `20261224_programme_years_and_merges.sql` (after push).
 
+- Browser tests 1–7 (written, not run): `e2e/onboarding/*.spec.ts` with `npm run test:e2e:onboarding`, against the
+  local test databases only (own dev server on port 3110, output folder `.next-e2e`).
+
 ## In progress
 
-- Browser tests 1–7.
+- One full run: typecheck, lint, architecture check, build, unit and database tests, the onboarding browser tests.
 
 ## Next
 
-- The browser tests, then one full run (typecheck, lint, architecture, build, tests) and fixes, then the report.
+- Fix what the run finds, then the final report.
 
 ## Decisions made for you
 
@@ -356,6 +359,9 @@ this first and carry on from **Next**.
 - **Semester order comes from the institution admin's list of names** (24 Dec); schools without names type one, as
   before. Dates are saved as midnight UTC on the chosen day. Semesters must fall within the session's dates (when
   set) and can't overlap.
+- **The onboarding browser tests set sign-up codes in the test database** (24 Dec) instead of reading email: their dev
+  server uses a known secret and no email key, so nothing is sent. They pick a real university (Bells University of
+  Technology) from the public directory the form uses, because a school not in the directory can't join.
 - **Merges** (24 Dec): only one open merge per department; programmes with the same name in both departments must be
   renamed first; the HOD may be any approved lecturer of either department (a HOD of a third department can't);
   choosing a level adviser needs DAPU's confirmation and ends that role, as with appointing a HOD. Both old HOD

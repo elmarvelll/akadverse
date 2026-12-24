@@ -14,6 +14,7 @@ section.
 
 ### Added
 
+- Browser tests for onboarding, staff approval, course registration, results and two-school separation (`npm run test:e2e:onboarding`), which use only the local test databases. (Ysabel)
 - HODs can send results back to the lecturer with a note, and approvals record who approved. DAPU sets how many years each programme takes (levels follow, everywhere including sign-up) and the dates of sessions and semesters. Institution admins can merge departments; DAPU completes the merge by choosing the HOD, and old results keep the old department name. (Ysabel)
 - A level can have several level advisers: any of them can review its registrations, and everyone sees who decided and why. Levels with no adviser send registrations straight to the HOD (marked "No level adviser"), the HOD is warned about them, and "Keep last year's advisers" copies the previous session's advisers after a preview. (Ysabel)
 - Lecturers and DAPU wait for approval after signing up: institution admins approve DAPU (and lecturers while a department has no HOD), and HODs approve their department's lecturers. HOD is now a responsibility DAPU gives a lecturer, appointed and removed on the new Heads of Department page; nobody signs up as HOD. (Ysabel)

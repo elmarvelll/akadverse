@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 import { LEGACY_REDIRECTS } from "./src/config/legacy-routes.config";
 
 const nextConfig: NextConfig = {
+  // The onboarding browser tests run a second dev server against the local test databases (playwright.onboarding.config.ts).
+  // Next allows one dev server per output folder, so that one uses its own.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   async redirects() { return LEGACY_REDIRECTS; },
   // Keep secrets and bulky non-runtime files out of the serverless bundles. Originally added because bundling the
   // Prisma-generated E-Learning client traced the WHOLE project (measured: .env* files, the 9 MB CCMAS PDF, scripts); that

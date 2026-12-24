@@ -51,7 +51,7 @@ TEST_DATABASE_URL=postgresql://akadverse:akadverse_local_only@127.0.0.1:5433/aka
 - In CI it builds the app against the empty CI test databases and uses Playwright's Chromium.
 - Output (traces, screenshots, the HTML report) goes to `.local/playwright/`.
 
-The tests never create accounts. The signed-in specs (`student.spec.ts`, `admin.spec.ts`) use accounts you create yourself in the app they run against, read from `.env.e2e.local` (git-ignored):
+These specs never create accounts. The signed-in specs (`student.spec.ts`, `admin.spec.ts`) use accounts you create yourself in the app they run against, read from `.env.e2e.local` (git-ignored):
 
 ```bash
 E2E_STUDENT_EMAIL=...
@@ -61,6 +61,10 @@ E2E_ADMIN_PASSWORD=...
 ```
 
 Without them those specs are reported as **skipped**: they didn't run, which isn't the same as passing. The specs only read; they don't create orders, tasks or other data. In CI, where the database starts empty each run, only the specs that need no account run.
+
+### Onboarding specs
+
+`npm run test:e2e:onboarding` runs the specs in `e2e/onboarding/` (a school joins and sets up, staff and students sign up and are approved, registrations and results are approved, and a second school sees none of the first's data). Unlike the specs above, they create their own fake people and schools, so they only ever use the local test databases: run `npm run test:db:setup` first. `playwright.onboarding.config.ts` starts its own dev server on port 3110 against those databases, with its own output folder (`.next-e2e`), dummy provider keys and no email key, and the specs set each sign-up code directly in the test database instead of reading email. `npm run test:e2e` skips this folder.
 
 ## Other suites
 

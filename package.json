@@ -18,6 +18,7 @@
     "test:unit": "node scripts/run-tests.mjs unit",
     "test:db": "node scripts/run-tests.mjs db",
     "test:e2e": "playwright test",
+    "test:e2e:onboarding": "playwright test -c playwright.onboarding.config.ts",
     "test:db:setup": "node scripts/setup-test-db.mjs",
     "setup:local": "npm run db:local:up && npm run db:local:setup",
     "db:local:up": "docker compose -f scripts/local/docker-compose.yml up -d --wait",
