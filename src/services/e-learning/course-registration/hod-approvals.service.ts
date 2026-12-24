@@ -35,14 +35,52 @@ export async function getPendingRegistrationApprovals(scope: AcademicScope, hod:
     include: { items: { include: { course: true } } },
   });
 
-  const identities = await resolveIdentities(registrations.map((r) => r.studentUserId));
+  const identities = await resolveIdentities([...registrations.map((r) => r.studentUserId), ...registrations.flatMap((r) => (r.adviserDecidedByUserId ? [r.adviserDecidedByUserId] : []))]);
   const matricByUserId = new Map(students.map((s) => [s.userId, s.matricNumber]));
 
   return registrations.map((r) => ({
     ...r,
     studentName: fullName(identities.get(r.studentUserId)),
     matricNumber: matricByUserId.get(r.studentUserId) ?? null,
+    // Who approved it at the adviser step; null when it came straight to the HOD (noLevelAdviser).
+    adviserDecidedByName: r.adviserDecidedByUserId ? fullName(identities.get(r.adviserDecidedByUserId)) : null,
   }));
+}
+
+/**
+ * Levels of the HOD's department that have students but no level adviser in the current session (roles plan,
+ * phase 6), with how many registrations from each are waiting on the HOD. Shown as a warning with a link to
+ * appoint an adviser.
+ */
+export async function levelsWithoutAdviser(scope: AcademicScope, hod: HodProfile, academicContext: CurrentAcademicContext | null) {
+  if (!academicContext?.session) return [];
+  const sessionId = academicContext.session.id;
+  const [students, assignments] = await Promise.all([
+    scope.db.studentProfile.findMany({ where: { departmentId: hod.departmentId, programmeId: { not: null } }, select: { userId: true, programmeId: true, level: true } }),
+    scope.db.levelAdvisorAssignment.findMany({ where: { academicSessionId: sessionId, programme: { departmentId: hod.departmentId } }, select: { programmeId: true, level: true } }),
+  ]);
+  const advised = new Set(assignments.map((a) => `${a.programmeId}|${a.level}`));
+  const groups = new Map<string, { programmeId: string; level: number; userIds: string[] }>();
+  for (const st of students) {
+    const key = `${st.programmeId}|${st.level}`;
+    if (advised.has(key)) continue;
+    const group = groups.get(key) ?? { programmeId: st.programmeId!, level: st.level, userIds: [] };
+    group.userIds.push(st.userId);
+    groups.set(key, group);
+  }
+  if (!groups.size) return [];
+  const [programmes, waiting] = await Promise.all([
+    scope.db.programme.findMany({ where: { id: { in: [...new Set([...groups.values()].map((g) => g.programmeId))] } }, select: { id: true, name: true, code: true } }),
+    scope.db.courseRegistration.findMany({
+      where: { academicSessionId: sessionId, status: "PENDING_HOD", noLevelAdviser: true, studentUserId: { in: [...groups.values()].flatMap((g) => g.userIds) } },
+      select: { studentUserId: true },
+    }),
+  ]);
+  const name = new Map(programmes.map((p) => [p.id, `${p.name} (${p.code})`]));
+  const waitingUsers = new Set(waiting.map((w) => w.studentUserId));
+  return [...groups.values()]
+    .map((g) => ({ programmeId: g.programmeId, programme: name.get(g.programmeId) ?? "Programme", level: g.level, students: g.userIds.length, waiting: g.userIds.filter((id) => waitingUsers.has(id)).length }))
+    .sort((a, b) => a.programme.localeCompare(b.programme) || a.level - b.level);
 }
 
 async function assertRegistrationInScope(scope: AcademicScope, hod: HodProfile, registrationId: string) {
@@ -57,7 +95,7 @@ async function assertRegistrationInScope(scope: AcademicScope, hod: HodProfile, 
 
 export async function approveRegistration(scope: AcademicScope, hod: HodProfile, registrationId: string) {
   const registration = await assertRegistrationInScope(scope, hod, registrationId);
-  const { count } = await scope.db.courseRegistration.updateMany({ where: { id: registrationId, status: "PENDING_HOD" }, data: { status: "APPROVED", decidedAt: new Date() } });
+  const { count } = await scope.db.courseRegistration.updateMany({ where: { id: registrationId, status: "PENDING_HOD" }, data: { status: "APPROVED", decidedAt: new Date(), hodDecidedByUserId: hod.userId } });
   if (count !== 1) throw forbidden("This registration was just updated by someone else.");
   await notifyUsers([registration.studentUserId], {
     type: "REGISTRATION_APPROVED",
@@ -69,7 +107,7 @@ export async function approveRegistration(scope: AcademicScope, hod: HodProfile,
 
 export async function rejectRegistration(scope: AcademicScope, hod: HodProfile, registrationId: string, note: string | null) {
   const registration = await assertRegistrationInScope(scope, hod, registrationId);
-  const { count } = await scope.db.courseRegistration.updateMany({ where: { id: registrationId, status: "PENDING_HOD" }, data: { status: "REJECTED", decidedAt: new Date(), decisionNote: note } });
+  const { count } = await scope.db.courseRegistration.updateMany({ where: { id: registrationId, status: "PENDING_HOD" }, data: { status: "REJECTED", decidedAt: new Date(), decisionNote: note, hodDecidedByUserId: hod.userId } });
   if (count !== 1) throw forbidden("This registration was just updated by someone else.");
   await notifyUsers([registration.studentUserId], {
     type: "REGISTRATION_REJECTED",

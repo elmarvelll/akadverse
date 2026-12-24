@@ -8,6 +8,9 @@
 //   PENDING_LEVEL_ADVISOR --(approve / approve all)--> PENDING_HOD   (HOD is notified)
 //   PENDING_LEVEL_ADVISOR --(reject)-->               REJECTED       (student is notified)
 //
+// Several advisers may share a level (roles plan, phase 6): any of them may decide, the first decision wins, and
+// the others then see who decided and why (adviserDecidedByUserId / adviserDecidedAt / adviserNote).
+//
 // The DAPU-controlled Course Registration period also governs the adviser: once it has ended (or
 // before it starts) every adviser decision is refused, on the server. The next step is the HOD's
 // (hod/registration-approvals.ts) — there is no DAPU step.
@@ -57,9 +60,14 @@ async function scopedRegistrations(scope: AcademicScope, adviser: FacultyProfile
     include: { items: { include: { course: true } } },
     orderBy: { submittedAt: "asc" },
   });
-  const identities = await resolveIdentities(registrations.map((r) => r.studentUserId));
+  const identities = await resolveIdentities([...registrations.map((r) => r.studentUserId), ...registrations.flatMap((r) => (r.adviserDecidedByUserId ? [r.adviserDecidedByUserId] : []))]);
   const matric = new Map(studentsInScope.map((s) => [s.userId, s.matricNumber]));
-  return registrations.map((r) => ({ ...r, studentName: fullName(identities.get(r.studentUserId)), matricNumber: matric.get(r.studentUserId) ?? null }));
+  return registrations.map((r) => ({
+    ...r,
+    studentName: fullName(identities.get(r.studentUserId)),
+    matricNumber: matric.get(r.studentUserId) ?? null,
+    adviserDecidedByName: r.adviserDecidedByUserId ? fullName(identities.get(r.adviserDecidedByUserId)) : null,
+  }));
 }
 
 // Every registration in scope, any status — the "Course Registrations" view.
@@ -141,10 +149,21 @@ export async function getReviewQueue(scope: AcademicScope, adviser: FacultyProfi
 // ---------------------------------------------------------------------------
 // Decisions
 // ---------------------------------------------------------------------------
+// "Already decided" names the adviser who did, so a second adviser of the level knows what happened.
+async function alreadyDecided(scope: AcademicScope, registrationId: string) {
+  const current = await scope.db.courseRegistration.findUnique({ where: { id: registrationId }, select: { status: true, adviserDecidedByUserId: true } });
+  if (!current?.adviserDecidedByUserId) return conflict("This registration was just updated by someone else. Refresh to see it.");
+  const who = fullName((await resolveIdentities([current.adviserDecidedByUserId])).get(current.adviserDecidedByUserId));
+  return conflict(`${who} already ${current.status === "REJECTED" ? "rejected" : "approved"} this registration.`);
+}
+
 async function inScope(scope: AcademicScope, adviser: FacultyProfile, registrationId: string) {
   const registration = await scope.db.courseRegistration.findUnique({ where: { id: registrationId } });
   if (!registration) throw notFound("Registration not found.");
-  if (registration.status !== "PENDING_LEVEL_ADVISOR") throw forbidden("This registration isn't awaiting Level Advisor review.");
+  if (registration.status !== "PENDING_LEVEL_ADVISOR") {
+    if (registration.adviserDecidedByUserId && registration.adviserDecidedByUserId !== adviser.userId) throw await alreadyDecided(scope, registrationId);
+    throw forbidden("This registration isn't awaiting Level Advisor review.");
+  }
 
   const assigned = await adviserScope(scope, adviser, registration.academicSessionId);
   const studentProfile = await scope.db.studentProfile.findUnique({ where: { userId: registration.studentUserId } });
@@ -158,8 +177,11 @@ export async function approveRegistration(scope: AcademicScope, adviser: Faculty
   const { registration, studentProfile } = await inScope(scope, adviser, registrationId);
   await assertPeriodActive(scope, registration.academicSessionId, registration.semesterId);
   // Conditional update: a concurrent decision can't be applied twice.
-  const { count } = await scope.db.courseRegistration.updateMany({ where: { id: registrationId, status: "PENDING_LEVEL_ADVISOR" }, data: { status: "PENDING_HOD" } });
-  if (count !== 1) throw conflict("This registration was just updated by someone else.");
+  const { count } = await scope.db.courseRegistration.updateMany({
+    where: { id: registrationId, status: "PENDING_LEVEL_ADVISOR" },
+    data: { status: "PENDING_HOD", adviserDecidedByUserId: adviser.userId, adviserDecidedAt: new Date(), adviserNote: null },
+  });
+  if (count !== 1) throw await alreadyDecided(scope, registrationId);
   const hod = await scope.db.hodProfile.findUnique({ where: { departmentId: studentProfile.departmentId } });
   if (hod) {
     await notifyUsers([hod.userId], {
@@ -189,7 +211,7 @@ export async function approveAll(scope: AcademicScope, adviser: FacultyProfile, 
 
   const { count } = await scope.db.courseRegistration.updateMany({
     where: { id: { in: pending.map((p) => p.id) }, status: "PENDING_LEVEL_ADVISOR" },
-    data: { status: "PENDING_HOD" },
+    data: { status: "PENDING_HOD", adviserDecidedByUserId: adviser.userId, adviserDecidedAt: new Date(), adviserNote: null },
   });
   if (count > 0) {
     const deptId = students[0]?.departmentId;
@@ -209,8 +231,12 @@ export async function approveAll(scope: AcademicScope, adviser: FacultyProfile, 
 export async function rejectRegistration(scope: AcademicScope, adviser: FacultyProfile, registrationId: string, note: string | null) {
   const { registration } = await inScope(scope, adviser, registrationId);
   await assertPeriodActive(scope, registration.academicSessionId, registration.semesterId);
-  const { count } = await scope.db.courseRegistration.updateMany({ where: { id: registrationId, status: "PENDING_LEVEL_ADVISOR" }, data: { status: "REJECTED", decidedAt: new Date(), decisionNote: note } });
-  if (count !== 1) throw conflict("This registration was just updated by someone else.");
+  const now = new Date();
+  const { count } = await scope.db.courseRegistration.updateMany({
+    where: { id: registrationId, status: "PENDING_LEVEL_ADVISOR" },
+    data: { status: "REJECTED", decidedAt: now, decisionNote: note, adviserDecidedByUserId: adviser.userId, adviserDecidedAt: now, adviserNote: note },
+  });
+  if (count !== 1) throw await alreadyDecided(scope, registrationId);
   await notifyUsers([registration.studentUserId], {
     type: "REGISTRATION_REJECTED",
     title: "Course registration rejected",

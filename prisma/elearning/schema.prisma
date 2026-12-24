@@ -567,6 +567,14 @@ model CourseRegistration {
   submittedAt       DateTime?
   decidedAt         DateTime?
   decisionNote      String?
+  // Who decided at each step (roles plan, phase 6). Any adviser of the level may decide; once one has, the others
+  // see who and why, and can't decide again.
+  adviserDecidedByUserId String?
+  adviserDecidedAt       DateTime?
+  adviserNote            String?
+  hodDecidedByUserId     String?
+  // Sent straight to the HOD because the level had no adviser (at submission, or when its last adviser left).
+  noLevelAdviser         Boolean            @default(false)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
@@ -894,8 +902,11 @@ model LevelAdvisorAssignment {
   currentFor FacultyProfile?                @relation("CurrentAdvisorAssignment")
   changes    LevelAdvisorAssignmentChange[]
 
-  // One advisor per Programme + Level + Academic Session. Other sessions are separate rows, so history is kept.
-  @@unique([programmeId, level, academicSessionId])
+  // Several advisers may share one Programme + Level + Academic Session (roles plan, phase 6), but a lecturer
+  // advises one programme and level per session. Other sessions are separate rows, so history is kept.
+  // Patch: prisma/elearning/patches/20261224_several_advisers.sql.
+  @@unique([facultyUserId, academicSessionId])
+  @@index([programmeId, level, academicSessionId])
   @@unique([institutionId, id])
   @@index([facultyUserId])
   @@index([academicSessionId])

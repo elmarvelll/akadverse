@@ -50,6 +50,8 @@ if (command === "reset") {
   prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_academic_owner_required.sql"]);
   // The same for AI records (step 17): `npm run elearning:ownership -- --only=ai --apply` first if it refuses.
   prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_ai_owner_required.sql"]);
+  // Several advisers per level (phase 6): swaps the adviser unique index before push. Refuses if a lecturer advises two levels in a session.
+  prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_several_advisers.sql"]);
   console.log("\n▶ Creating/updating the E-Learning database schema…");
   prisma(["db", "push", "--skip-generate", `--schema=${ELEARNING_SCHEMA}`]);
 }
@@ -63,6 +65,7 @@ prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elear
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_revision_per_school.sql"]);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_ai_owner_required.sql"]);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_drop_duplicate_indexes.sql"]);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_several_advisers.sql"]);
 
 console.log(`\n✔ Local databases ready. Add data through the app or Prisma Studio (npm run db:core:studio, npm run db:elearning:studio).\n`);
 

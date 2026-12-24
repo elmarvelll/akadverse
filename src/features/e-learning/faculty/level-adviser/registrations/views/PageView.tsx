@@ -52,7 +52,10 @@ export default async function LevelAdviserRegistrationsPage() {
                     <p className="text-xs text-gray-500">{registration.matricNumber ?? "—"}</p>
                   </td>
                   <td className="px-4 py-3 text-gray-700">{registration.items.map((i) => i.course.code).join(", ")}</td>
-                  <td className="px-4 py-3 text-gray-700">{STATUS_LABELS[registration.status] ?? registration.status}</td>
+                  <td className="px-4 py-3 text-gray-700">
+                    {STATUS_LABELS[registration.status] ?? registration.status}
+                    {registration.adviserDecidedByName && <p className="text-xs text-gray-500">by {registration.adviserDecidedByName}{registration.adviserNote ? ` — ${registration.adviserNote}` : ""}</p>}
+                  </td>
                 </tr>
               ))}
             </tbody>

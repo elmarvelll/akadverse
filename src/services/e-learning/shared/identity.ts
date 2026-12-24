@@ -63,3 +63,13 @@ export async function notifyUsers(userIds: string[], n: { type: string; title: s
     console.error("[elearning] notification failed", error);
   }
 }
+
+/** Of these users, the approved, active lecturers of the school (roles plan, phases 5 and 6). */
+export async function approvedLecturerIds(institutionId: string, userIds: string[]): Promise<Set<string>> {
+  if (!userIds.length) return new Set<string>();
+  const rows = await prisma.user.findMany({
+    where: { id: { in: userIds }, role: "faculty", disabledAt: null, institutionMembership: { is: { institutionId, isActive: true, staffStatus: "APPROVED" } } },
+    select: { id: true },
+  });
+  return new Set(rows.map((row) => row.id));
+}

@@ -133,13 +133,22 @@ this first and carry on from **Next**.
   HODs at `/dapu/e-learning/hods`, with the level adviser warning. HOD sign-up is refused.
   `npm run elearning:hod-responsibility` converts existing HOD accounts.
 
+- Phase 6 (untested): several level advisers per level. A lecturer advises one level per session and a HOD can't
+  advise (E-Learning patch `20261224_several_advisers.sql`, before db push). Any adviser of the level may decide;
+  the first decision wins and the others see who decided and why (`adviserDecidedByUserId`, `adviserDecidedAt`,
+  `adviserNote`; the HOD's as `hodDecidedByUserId`). A level with no adviser sends registrations straight to the
+  HOD, marked "No level adviser" (`noLevelAdviser`), and when a level's last adviser leaves (removed, or appointed
+  HOD) the students already waiting move to the HOD. The HOD approvals page warns about levels without an adviser,
+  with a link to appoint one. "Keep last year's advisers" on the HOD's adviser page previews who carries over, who
+  can't and why, and which levels stay empty, then saves in one go.
+
 ## In progress
 
-- Phase 6.
+- Phase 7.
 
 ## Next
 
-- Phases 6–7, then the browser tests, then one full test run.
+- Phase 7, then the browser tests, then one full test run.
 
 ## Decisions made for you
 
@@ -316,6 +325,16 @@ this first and carry on from **Next**.
 - **Appointing a level adviser as HOD ends their adviser role for the current and later sessions** (24 Dec), after
   DAPU confirms. Earlier sessions stay as history. The page shows the warning before DAPU submits; the server
   refuses without the confirmation.
+- **"Last year" is the session just before by name** (24 Dec): "2025/2026" before "2026/2027". Session dates
+  are optional, so names are the only order every school has.
+- **A carried-over adviser who already advises a level this session is skipped, not moved** (24 Dec), with the
+  reason shown. Running "Keep" twice adds nobody.
+- **Registrations waiting for an adviser move to the HOD only when the level has no adviser left** (24 Dec). While
+  one adviser remains, nothing moves. Moved registrations stay with the HOD even if an adviser is appointed later,
+  so nobody's registration is reviewed twice.
+- **The "approved lecturer" check lives in `shared/identity.ts`** (24 Dec), the one E-Learning file allowed to read
+  Core users. `hod-appointments.service.ts` still writes its audit rows through the Core client; the architecture
+  check may flag it in the final run.
 - **Lecturers whose department gets a HOD while they wait move to that HOD** (24 Dec): the admin's decision checks
   for a HOD again just before saving and refuses if there is one.
 

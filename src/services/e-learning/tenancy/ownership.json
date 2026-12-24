@@ -839,6 +839,11 @@
         "submittedAt": "submittedAt",
         "decidedAt": "decidedAt",
         "decisionNote": "decisionNote",
+        "adviserDecidedByUserId": "adviserDecidedByUserId",
+        "adviserDecidedAt": "adviserDecidedAt",
+        "adviserNote": "adviserNote",
+        "hodDecidedByUserId": "hodDecidedByUserId",
+        "noLevelAdviser": "noLevelAdviser",
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
@@ -1848,7 +1853,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "material",
@@ -1885,7 +1890,7 @@
         "expiresAt": "expiresAt",
         "inUseUntil": "inUseUntil"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": []
     },
     "ChatConversation": {
@@ -1914,7 +1919,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "messages",
@@ -1943,7 +1948,7 @@
         "metadata": "metadata",
         "createdAt": "createdAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "conversation",
@@ -1983,7 +1988,7 @@
         "updatedAt": "updatedAt",
         "completedAt": "completedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": []
     },
     "RevisionConcept": {
@@ -2010,7 +2015,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "material",
@@ -2071,7 +2076,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "material",
@@ -2108,7 +2113,7 @@
         "createdAt": "createdAt",
         "evaluatedAt": "evaluatedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "concept",
@@ -2148,7 +2153,7 @@
         "taughtSummary": "taughtSummary",
         "passedAt": "passedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "concept",
@@ -2232,7 +2237,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "teachingEvent",
@@ -2279,7 +2284,7 @@
         "variantOfId": "variantOfId",
         "createdAt": "createdAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "concept",
@@ -2368,7 +2373,7 @@
         "version": "version",
         "dimensions": "dimensions"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "question",
@@ -2402,7 +2407,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "question",
@@ -2453,7 +2458,7 @@
         "schedulerLog": "schedulerLog",
         "reviewedAt": "reviewedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "card",
@@ -2493,7 +2498,7 @@
         "dedupMetadata": "dedupMetadata",
         "createdAt": "createdAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "teachingEvent",
@@ -2557,7 +2562,7 @@
         "note": "note",
         "updatedAt": "updatedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "question",
@@ -2592,7 +2597,7 @@
         "updatedAt": "updatedAt",
         "completedAt": "completedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "items",
@@ -2630,7 +2635,7 @@
         "evaluatedAt": "evaluatedAt",
         "reviewLogId": "reviewLogId"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "session",
@@ -2714,7 +2719,7 @@
         "nextAttemptAt": "nextAttemptAt",
         "updatedAt": "updatedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": []
     },
     "AiCallLog": {
@@ -2751,7 +2756,7 @@
         "createdAt": "createdAt",
         "completedAt": "completedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": []
     },
     "LearningMaterialVersion": {
@@ -2769,7 +2774,7 @@
         "source": "source",
         "createdAt": "createdAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "plans",
@@ -2796,7 +2801,7 @@
         "missingPrerequisites": "missingPrerequisites",
         "createdAt": "createdAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "version",
@@ -2844,7 +2849,7 @@
         "prerequisites": "prerequisites",
         "sourceChunks": "sourceChunks"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "plan",
@@ -2882,7 +2887,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "plan",
@@ -2935,7 +2940,7 @@
         "createdAt": "createdAt",
         "completedAt": "completedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": [
         {
           "name": "run",
@@ -2968,7 +2973,7 @@
         "sources": "sources",
         "deliveredAt": "deliveredAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": []
     },
     "LearningMastery": {
@@ -2989,7 +2994,7 @@
         "consecutiveReinforce": "consecutiveReinforce",
         "updatedAt": "updatedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": []
     },
     "LearningEvaluation": {
@@ -3013,7 +3018,7 @@
         "evaluation": "evaluation",
         "createdAt": "createdAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": []
     },
     "LearningHintEvent": {
@@ -3034,7 +3039,7 @@
         "attemptDraft": "attemptDraft",
         "createdAt": "createdAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": []
     },
     "LearningSnapshot": {
@@ -3055,7 +3060,7 @@
         "preparedAt": "preparedAt",
         "updatedAt": "updatedAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": []
     },
     "OrchestratorDecision": {
@@ -3080,7 +3085,7 @@
         "executedAction": "executedAction",
         "createdAt": "createdAt"
       },
-      "ownerRequired": false,
+      "ownerRequired": true,
       "relations": []
     }
   },

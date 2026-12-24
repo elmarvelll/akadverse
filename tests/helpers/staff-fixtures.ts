@@ -37,6 +37,13 @@ export async function staffSchool(tag: string, label: string) {
 /** Deletes the E-Learning rows a staffSchool made (Core rows go with removeTestData). */
 export async function cleanStaffSchool(institutionId: string) {
   const db = scopeAcademicDatabase(institutionId);
+  await db.courseRegistrationItem.deleteMany({});
+  await db.courseRegistration.deleteMany({});
+  await db.academicTimeFrame.deleteMany({});
+  await db.curriculumCourse.deleteMany({});
+  await db.curriculum.deleteMany({});
+  await db.course.deleteMany({});
+  await db.studentProfile.deleteMany({});
   await db.facultyProfile.updateMany({ data: { levelAdvisorId: null } });
   await db.levelAdvisorAssignmentChange.deleteMany({});
   await db.levelAdvisorAssignment.deleteMany({});

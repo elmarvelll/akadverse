@@ -113,7 +113,8 @@ async function assertPeriodActive(scope: AcademicScope, type: "COURSE_REGISTRATI
 
 // "Register Courses": the ONE request that persists a registration. It takes the student's whole
 // selection, validates it, and creates the registration + its items atomically as
-// PENDING_LEVEL_ADVISOR, then notifies the Level Advisor.
+// PENDING_LEVEL_ADVISOR, then notifies the level's advisers. A level with no adviser goes straight to the HOD
+// (PENDING_HOD, marked noLevelAdviser).
 export async function registerCourses(scope: AcademicScope, profile: StudentProfile, academicContext: CurrentAcademicContext | null, courseIds: string[]) {
   if (!hasContext(academicContext)) throw badRequest("Your academic information is not available yet.");
   if (!profile.programmeId) throw badRequest("Your programme isn't set on your academic profile.");
@@ -135,10 +136,14 @@ export async function registerCourses(scope: AcademicScope, profile: StudentProf
   if (rule && total > rule.maxCreditUnits) throw badRequest(`Credit limit exceeded: ${total} of a maximum ${rule.maxCreditUnits} units.`);
   if (rule && total < rule.minCreditUnits) throw badRequest(`You've selected ${total} units; the minimum is ${rule.minCreditUnits}.`);
 
-  const advisor = await scope.db.levelAdvisorAssignment.findUnique({
-    where: { programmeId_level_academicSessionId: { programmeId: profile.programmeId, level: profile.level, academicSessionId: academicContext.session.id } },
+  // Several advisers may share a level (roles plan, phase 6). With none, the registration goes straight to the HOD.
+  const advisers = await scope.db.levelAdvisorAssignment.findMany({
+    where: { programmeId: profile.programmeId, level: profile.level, academicSessionId: academicContext.session.id },
+    select: { facultyUserId: true },
   });
-  if (!advisor) throw conflict("No Level Advisor has been assigned for your level yet, so your registration can't be reviewed. Please contact your HOD.");
+  const noLevelAdviser = advisers.length === 0;
+  const status = noLevelAdviser ? "PENDING_HOD" : "PENDING_LEVEL_ADVISOR";
+  const fresh = { status, submittedAt: new Date(), decidedAt: null, decisionNote: null, adviserDecidedByUserId: null, adviserDecidedAt: null, adviserNote: null, hodDecidedByUserId: null, noLevelAdviser } as const;
 
   try {
     await scope.db.$transaction(async (tx) => {
@@ -146,7 +151,7 @@ export async function registerCourses(scope: AcademicScope, profile: StudentProf
         // Registering again after a rejection: same record, new items, back to the start of the chain.
         const { count } = await tx.courseRegistration.updateMany({
           where: { id: existing.id, status: "REJECTED" },
-          data: { status: "PENDING_LEVEL_ADVISOR", submittedAt: new Date(), decidedAt: null, decisionNote: null },
+          data: fresh,
         });
         if (count !== 1) throw conflict("Your registration just changed — refresh and try again.");
         await tx.courseRegistrationItem.deleteMany({ where: { courseRegistrationId: existing.id } });
@@ -157,8 +162,9 @@ export async function registerCourses(scope: AcademicScope, profile: StudentProf
             studentUserId: profile.userId,
             academicSessionId: academicContext.session.id,
             semesterId: academicContext.semester.id,
-            status: "PENDING_LEVEL_ADVISOR",
+            status,
             submittedAt: new Date(),
+            noLevelAdviser,
             items: { create: ids.map((courseId) => ({ courseId })) },
           },
         });
@@ -170,12 +176,26 @@ export async function registerCourses(scope: AcademicScope, profile: StudentProf
     throw e;
   }
 
-  await notifyUsers([advisor.facultyUserId], {
-    type: "REGISTRATION_SUBMITTED",
-    title: "Course registration awaiting your review",
-    message: `A ${profile.level} Level student registered ${ids.length} course${ids.length === 1 ? "" : "s"} (${total} units) and needs your review.`,
-    link: "/faculty/e-learning/level-adviser/approvals",
-  });
+  const summary = `A ${profile.level} Level student registered ${ids.length} course${ids.length === 1 ? "" : "s"} (${total} units)`;
+  if (noLevelAdviser) {
+    const programme = await scope.db.programme.findUnique({ where: { id: profile.programmeId }, select: { departmentId: true } });
+    const hod = programme ? await scope.db.hodProfile.findUnique({ where: { departmentId: programme.departmentId }, select: { userId: true } }) : null;
+    if (hod) {
+      await notifyUsers([hod.userId], {
+        type: "REGISTRATION_SUBMITTED",
+        title: "Course registration with no level adviser",
+        message: `${summary}. ${profile.level} Level has no level adviser, so it came straight to you.`,
+        link: "/hod/e-learning/approvals/course-registration",
+      });
+    }
+  } else {
+    await notifyUsers(advisers.map((a) => a.facultyUserId), {
+      type: "REGISTRATION_SUBMITTED",
+      title: "Course registration awaiting your review",
+      message: `${summary} and needs a level adviser's review.`,
+      link: "/faculty/e-learning/level-adviser/approvals",
+    });
+  }
   return { courses: ids.length, units: total };
 }
 

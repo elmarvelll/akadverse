@@ -11,20 +11,13 @@ import { badRequest, conflict, notFound } from "@/lib/service-error";
 import { recordAudit } from "@/services/audit/record-audit";
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { syncFacultyAdvisorState } from "@/services/e-learning/shared/level-advisor-state";
-import { fullName, resolveIdentities } from "@/services/e-learning/shared/identity";
+import { routeToHodIfNoAdviser } from "@/services/e-learning/level-advisory/appointments.service";
+import { approvedLecturerIds, fullName, resolveIdentities } from "@/services/e-learning/shared/identity";
 
 type Dapu = AcademicScope & { userId: string };
 const isUnique = (error: unknown) => (error as { code?: string } | null)?.code === "P2002";
 
-/** Lecturers of the school who are approved and active, by user ID. */
-async function approvedLecturers(institutionId: string, userIds: string[]) {
-  if (!userIds.length) return new Set<string>();
-  const rows = await prisma.user.findMany({
-    where: { id: { in: userIds }, role: "faculty", disabledAt: null, institutionMembership: { is: { institutionId, isActive: true, staffStatus: "APPROVED" } } },
-    select: { id: true },
-  });
-  return new Set(rows.map((row) => row.id));
-}
+const approvedLecturers = approvedLecturerIds;
 
 /** Advising in the current session or a later one (earlier sessions are history and stay). */
 const liveAdvising = (userId: string) => ({ facultyUserId: userId, academicSession: { OR: [{ isCurrent: true }, { startDate: { gt: new Date() } }] } });
@@ -79,11 +72,13 @@ export async function appointHod(dapu: Dapu, input: Record<string, unknown>) {
       if (await tx.hodProfile.findUnique({ where: { departmentId }, select: { id: true } })) throw conflict(`${department.name} already has a HOD. Remove them first.`);
       if (await tx.hodProfile.findUnique({ where: { userId }, select: { id: true } })) throw conflict("This lecturer is already HOD of another department.");
       // Ends the adviser role first (never both), keeping earlier sessions as history.
-      const ended = await tx.levelAdvisorAssignment.findMany({ where: liveAdvising(userId), select: { id: true } });
+      const ended = await tx.levelAdvisorAssignment.findMany({ where: liveAdvising(userId), select: { id: true, programmeId: true, level: true, academicSessionId: true } });
       if (ended.length) {
         await tx.facultyProfile.updateMany({ where: { levelAdvisorId: { in: ended.map((item) => item.id) } }, data: { levelAdvisorId: null, isLevelAdviser: false, levelAdviserOf: null } });
         await tx.levelAdvisorAssignment.deleteMany({ where: { id: { in: ended.map((item) => item.id) } } });
         await syncFacultyAdvisorState(tx, userId);
+        // A level left with no adviser sends its waiting registrations to the HOD (roles plan, phase 6).
+        for (const item of ended) await routeToHodIfNoAdviser(tx, item.programmeId, item.level, item.academicSessionId);
       }
       await tx.hodProfile.create({ data: { userId, departmentId } });
     });
