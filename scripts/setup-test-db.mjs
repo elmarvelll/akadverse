@@ -72,5 +72,6 @@ prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elear
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_ai_owner_required.sql"], elearningEnv);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_drop_duplicate_indexes.sql"], elearningEnv);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_several_advisers.sql"], elearningEnv);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_programme_years_and_merges.sql"], elearningEnv);
 
 console.log(`\n✔ Test databases ready: ${databaseName(url)}, ${databaseName(elearningUrl)}. Next: npm test`);

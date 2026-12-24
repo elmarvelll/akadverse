@@ -4,6 +4,7 @@
 import { badRequest, conflict, notFound } from "@/lib/service-error";
 import type { SchoolAdmin } from "@/services/e-learning/tenancy/school-admin";
 import { auditAcademicChange, isUniqueViolation, readCode, readName } from "./shared";
+import { invalidateInstitutionSignupCache } from "@/lib/cache/institutions/invalidation.server";
 
 export type StructureKind = "college" | "department" | "programme";
 
@@ -41,6 +42,7 @@ export async function createStructureItem(admin: SchoolAdmin, input: Record<stri
       created = await admin.db.programme.create({ data: { code, name, departmentId: parentId }, select: { id: true } });
     }
     await auditAcademicChange(admin, { action: `${kind.toUpperCase()}_CREATED`, targetType: kind, targetId: created.id, after: { code, name, parentId: parentId || null } });
+    invalidateInstitutionSignupCache(admin.institutionId);
     return created;
   } catch (error) {
     if (isUniqueViolation(error)) throw duplicate(kind);
@@ -61,6 +63,7 @@ export async function renameStructureItem(admin: SchoolAdmin, input: Record<stri
   try {
     const after = await (delegate as typeof admin.db.college).update({ where: { id }, data: { name, ...(code ? { code } : {}) }, select });
     await auditAcademicChange(admin, { action: `${kind.toUpperCase()}_RENAMED`, targetType: kind, targetId: id, before, after });
+    invalidateInstitutionSignupCache(admin.institutionId);
     return after;
   } catch (error) {
     if (isUniqueViolation(error)) throw duplicate(kind);

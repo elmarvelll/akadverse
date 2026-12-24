@@ -142,13 +142,23 @@ this first and carry on from **Next**.
   with a link to appoint one. "Keep last year's advisers" on the HOD's adviser page previews who carries over, who
   can't and why, and which levels stay empty, then saves in one go.
 
+- Phase 7 (untested): the HOD sends a course's results back to the lecturer with a note (required); the lecturer
+  sees it on their results page and can submit again even after the upload window has closed. Approving records
+  who approved and when, and stores the department's name on each result. Both are audited and tell the lecturer.
+  Programmes have a length of 1 to 7 years (DAPU's new Programme Length page); every level list and check now comes
+  from it: sign-up (SIGNUP_SCOPE is gone; every college, department and programme is offered), course structures,
+  level advisers and HOD results. DAPU sets session and semester dates; semester names come from the institution
+  admin's list. Department merge: the institution admin starts it (and can cancel), DAPU completes it on Heads of
+  Department by choosing the HOD; programmes, students, lecturers and courses move, old results keep the old name,
+  and the emptied department is removed. E-Learning patch `20261224_programme_years_and_merges.sql` (after push).
+
 ## In progress
 
-- Phase 7.
+- Browser tests 1–7.
 
 ## Next
 
-- Phase 7, then the browser tests, then one full test run.
+- The browser tests, then one full run (typecheck, lint, architecture, build, tests) and fixes, then the report.
 
 ## Decisions made for you
 
@@ -332,9 +342,25 @@ this first and carry on from **Next**.
 - **Registrations waiting for an adviser move to the HOD only when the level has no adviser left** (24 Dec). While
   one adviser remains, nothing moves. Moved registrations stay with the HOD even if an adviser is appointed later,
   so nobody's registration is reviewed twice.
-- **The "approved lecturer" check lives in `shared/identity.ts`** (24 Dec), the one E-Learning file allowed to read
-  Core users. `hod-appointments.service.ts` still writes its audit rows through the Core client; the architecture
-  check may flag it in the final run.
+- **The "approved lecturer" check lives in `shared/identity.ts`** (24 Dec), the one E-Learning file meant to read
+  Core users. Audit rows from E-Learning services (HOD appointments, results, programme years, merges) are written
+  through the Core client after the change, as the institution admin's are; the architecture check doesn't forbid it.
+- **Sign-up offers every college, department and programme of the school** (24 Dec), replacing the fixed testing
+  list. Who can sign up is already controlled by the school's stage. Not limited to programmes with a published
+  course structure, because Covenant's existing programmes would disappear from sign-up.
+- **Existing programmes get enough years for the levels they already use, at least 4** (24 Dec), in the patch. New
+  programmes default to 4. Shortening is refused while students, course structures or current advisers use a level
+  that would go.
+- **A sent-back sheet can be resubmitted after the upload window closes** (24 Dec), because the HOD asked for the
+  fix. A note of 5 to 1,000 characters is required to send back.
+- **Semester order comes from the institution admin's list of names** (24 Dec); schools without names type one, as
+  before. Dates are saved as midnight UTC on the chosen day. Semesters must fall within the session's dates (when
+  set) and can't overlap.
+- **Merges** (24 Dec): only one open merge per department; programmes with the same name in both departments must be
+  renamed first; the HOD may be any approved lecturer of either department (a HOD of a third department can't);
+  choosing a level adviser needs DAPU's confirmation and ends that role, as with appointing a HOD. Both old HOD
+  appointments end. The emptied department is removed; the merge record keeps both names. The admin who started it
+  is stored as a plain ID (`startedByAdminId`), since admin accounts aren't school members.
 - **Lecturers whose department gets a HOD while they wait move to that HOD** (24 Dec): the admin's decision checks
   for a HOD again just before saving and refuses if there is one.
 

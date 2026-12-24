@@ -2,7 +2,8 @@
 // A lecturer who is a level adviser this session is flagged: appointing them ends that role, so DAPU must confirm.
 import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { listDepartmentHods } from "@/services/e-learning/hod-appointments/hod-appointments.service";
-import { appointHodAction, removeHodAction } from "@/features/e-learning/dapu/hods/actions";
+import { appointHodAction, completeMergeAction, removeHodAction } from "@/features/e-learning/dapu/hods/actions";
+import { listDepartmentMerges } from "@/services/e-learning/academic-structure/department-merge.service";
 import SubmitButton from "@/features/e-learning/shared/components/SubmitButton";
 import { Dropdown } from "@/components/dropdown";
 
@@ -11,7 +12,8 @@ const fmt = (d: Date) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" 
 export default async function DapuHodsPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const ctx = await requireAcademicContext(["dapu"]);
   const q = await searchParams;
-  const departments = await listDepartmentHods(ctx);
+  const [departments, merges] = await Promise.all([listDepartmentHods(ctx), listDepartmentMerges(ctx)]);
+  const waitingMerges = merges.filter((merge) => merge.status === "WAITING_FOR_HOD");
   const empty = departments.filter((department) => !department.hod).length;
 
   return (
@@ -23,6 +25,34 @@ export default async function DapuHodsPage({ searchParams }: { searchParams: Pro
       </div>
       {q.ok && <div role="status" className="rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900">{q.ok}</div>}
       {q.error && <div role="alert" className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">{q.error}</div>}
+
+      {waitingMerges.length > 0 && (
+        <section className="space-y-3" aria-labelledby="merges-title">
+          <h2 id="merges-title" className="text-lg font-semibold text-gray-900">Department merges waiting for you</h2>
+          {waitingMerges.map((merge) => (
+            <form key={merge.id} action={completeMergeAction} className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-3">
+              <input type="hidden" name="mergeId" value={merge.id} />
+              <p className="text-sm text-amber-950"><strong>{merge.from}</strong> is merging into <strong>{merge.into}</strong> (started {fmt(merge.createdAt)}). Choose the merged department&apos;s HOD to complete it. Its programmes, students, lecturers and courses then move to {merge.into}, and both current HOD appointments end.</p>
+              {merge.candidates.length === 0 ? (
+                <p className="text-sm text-amber-950">Neither department has an approved lecturer who can be HOD yet.</p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-end gap-3">
+                    <label className="block text-xs font-semibold text-gray-800">HOD of the merged department
+                      <Dropdown name="hodUserId" required placeholder="Choose a lecturer" className="mt-1 w-80"
+                        options={merge.candidates.map((c) => ({ value: c.userId, label: `${c.name} (${c.department}${c.isHod ? ", HOD" : ""}${c.isAdviser ? ", level adviser" : ""})` }))} />
+                    </label>
+                    <SubmitButton pendingLabel="Completing…" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Choose HOD and complete merge</SubmitButton>
+                  </div>
+                  {merge.candidates.some((c) => c.isAdviser) && (
+                    <label className="flex items-center gap-2 text-sm text-amber-950"><input type="checkbox" name="confirmEndAdviser" value="yes" /> If I choose a level adviser, end their adviser role</label>
+                  )}
+                </>
+              )}
+            </form>
+          ))}
+        </section>
+      )}
 
       {departments.length === 0 ? (
         <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-800">Your institution admin hasn&apos;t added any departments yet.</div>

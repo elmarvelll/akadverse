@@ -5,6 +5,7 @@ import { badRequest, conflict } from "@/lib/service-error";
 import type { SchoolAdmin } from "@/services/e-learning/tenancy/school-admin";
 import type { AcademicTransaction } from "@/services/e-learning/tenancy/database";
 import { auditAcademicChange, isUniqueViolation } from "./shared";
+import { invalidateInstitutionSignupCache } from "@/lib/cache/institutions/invalidation.server";
 import { readStructureCsv, type CsvError, type CsvRow } from "./csv";
 
 type Change = "new" | "updated" | "unchanged";
@@ -104,5 +105,6 @@ export async function saveStructureCsv(admin: SchoolAdmin, input: Record<string,
     throw error;
   }
   await auditAcademicChange(admin, { action: "STRUCTURE_CSV_IMPORTED", targetType: "Institution", targetId: admin.institutionId, after: { rows: rows.length, ...result.totals } });
+  invalidateInstitutionSignupCache(admin.institutionId);
   return result;
 }

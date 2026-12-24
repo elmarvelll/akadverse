@@ -92,6 +92,7 @@ export const NOT_LINKS: Record<string, Record<string, string>> = {
   Programme: { ccmasProgrammeId: "shared CCMAS reference data, which belongs to no school" },
   CurriculumCourse: { ccmasProgrammeCourseId: "shared CCMAS reference data, which belongs to no school" },
   FacultyProfile: { staffId: "the school's own staff number" },
+  DepartmentMerge: { startedByAdminId: "the institution admin's Core user ID; admin accounts aren't members of the school" },
   AiIngestTask: { documentId: "the AI service's document ID" },
   StewartAttachment: { attachmentId: "the AI service's attachment ID" },
   ChatConversation: { sessionId: "this conversation's own key", pendingRequestId: "a request key" },

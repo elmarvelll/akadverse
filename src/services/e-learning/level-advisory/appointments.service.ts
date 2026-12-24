@@ -13,6 +13,7 @@ import type { AcademicTransaction } from "@/services/e-learning/tenancy/database
 import { badRequest, conflict, forbidden, notFound } from "@/lib/service-error";
 import { approvedLecturerIds, fullName, resolveIdentities } from "@/services/e-learning/shared/identity";
 import { syncFacultyAdvisorState } from "@/services/e-learning/shared/level-advisor-state";
+import { assertProgrammeLevel, levelsOfProgrammes } from "@/services/e-learning/shared/levels";
 
 /**
  * After an adviser leaves a level: if nobody advises it any more, registrations still waiting for an adviser go to
@@ -44,6 +45,7 @@ export async function assignOrChangeLevelAdvisor(scope: AcademicScope,
     scope.db.hodProfile.findUnique({ where: { userId: p.facultyUserId }, select: { id: true } }),
   ]);
   if (!programme || programme.departmentId !== hod.departmentId) throw forbidden("That programme isn't in your department.");
+  assertProgrammeLevel(programme, p.level);
   if (!session) throw badRequest("That academic session doesn't exist.");
   if (!faculty || faculty.departmentId !== hod.departmentId) throw badRequest("Choose a lecturer from your department.");
   if (isHod) throw conflict("A HOD can't also be a level adviser. Choose another lecturer.");
@@ -83,11 +85,13 @@ export async function listAdvisorContexts(scope: AcademicScope, hod: HodProfile,
   const [department, sessions, programmes] = await Promise.all([
     scope.db.department.findUniqueOrThrow({ where: { id: hod.departmentId }, select: { name: true } }),
     scope.db.academicSession.findMany({ orderBy: { name: "desc" }, select: { id: true, name: true, isCurrent: true } }),
-    scope.db.programme.findMany({ where: { departmentId: hod.departmentId }, orderBy: { name: "asc" }, select: { id: true, name: true, code: true } }),
+    scope.db.programme.findMany({ where: { departmentId: hod.departmentId }, orderBy: { name: "asc" }, select: { id: true, name: true, code: true, durationYears: true } }),
   ]);
   const session = sessions.find((s) => s.id === sessionId) ?? sessions.find((s) => s.isCurrent) ?? sessions[0] ?? null;
   const programmeIds = programmes.map((p) => p.id);
-  if (!session || programmeIds.length === 0) return { department, session, sessions, programmes, faculty: [], contexts: [], levels: [] as number[], totalContexts: 0 };
+  // Every level the department's programmes have (from their years), for "appoint for another level".
+  const allLevels = levelsOfProgrammes(programmes);
+  if (!session || programmeIds.length === 0) return { department, session, sessions, programmes, faculty: [], contexts: [], levels: [] as number[], allLevels, totalContexts: 0 };
 
   const [assignments, structureLevels, students, facultyProfiles] = await Promise.all([
     scope.db.levelAdvisorAssignment.findMany({
@@ -156,6 +160,7 @@ export async function listAdvisorContexts(scope: AcademicScope, hod: HodProfile,
     faculty: eligible.map((f) => ({ userId: f.userId, name: nameOf(f.userId) })).sort((a, b) => a.name.localeCompare(b.name)),
     contexts: shown,
     levels,
+    allLevels,
     totalContexts: rows.length,
   };
 }

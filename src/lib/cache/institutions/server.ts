@@ -50,7 +50,7 @@ export async function getCachedAcademicSignupOptions(id: string) {
       // current uncached legacy response until the ownership TODO is complete.
       if (!snapshot.cacheable) throw new UnownedAcademicOptions(snapshot.options);
       return snapshot.options;
-    }, ["signup-academic-options-v1", signupCacheScope, id], {
+    }, ["signup-academic-options-v2", signupCacheScope, id], {
       tags: [academicOptionsTag, institutionAcademicsTag(id)], revalidate: false,
     })();
     return { ...options, cacheable: true };

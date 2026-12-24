@@ -82,12 +82,24 @@ export async function updateResultScores(scope: AcademicScope,
   });
 }
 
+// A sheet the HOD sent back (roles plan, phase 7) can be submitted again even after the upload window has closed,
+// because the HOD asked for the correction. Anything else needs the window open.
 export async function submitCourseResults(scope: AcademicScope, courseId: string, academicSessionId: string, semesterId: string) {
-  const open = await isTimeFrameOpen(scope, "RESULT_UPLOAD", academicSessionId, semesterId);
-  if (!open) throw forbidden("Result upload isn't open right now.");
+  const drafts = await scope.db.result.findMany({ where: { courseId, academicSessionId, semesterId, status: "DRAFT" }, select: { returnedAt: true } });
+  const returned = drafts.length > 0 && drafts.every((d) => d.returnedAt);
+  if (!returned) {
+    const open = await isTimeFrameOpen(scope, "RESULT_UPLOAD", academicSessionId, semesterId);
+    if (!open) throw forbidden("Result upload isn't open right now.");
+  }
 
   await scope.db.result.updateMany({
     where: { courseId, academicSessionId, semesterId, status: "DRAFT" },
     data: { status: "SUBMITTED" },
   });
+}
+
+/** The HOD's latest "sent back" note on this course's sheet, while it's still with the lecturer. */
+export function returnedSheet(results: { status: string; returnedAt: Date | null; returnNote: string | null }[]) {
+  const returned = results.filter((r) => r.status === "DRAFT" && r.returnedAt).sort((a, b) => b.returnedAt!.getTime() - a.returnedAt!.getTime());
+  return returned[0] ? { at: returned[0].returnedAt!, note: returned[0].returnNote ?? "" } : null;
 }

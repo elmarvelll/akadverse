@@ -7,11 +7,13 @@
 // re-checked inside src/services/e-learning/course-registration/hod-approvals.service.ts / result-approvals.ts (AGENTS.md §34).
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { ServiceError } from "@/lib/service-error";
 import { requireElearningRole, requireHodProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { approveRegistration, rejectRegistration } from "@/services/e-learning/course-registration/hod-approvals.service";
-import { approveResultUpload } from "@/services/e-learning/grading/hod-approvals.service";
+import { approveResultUpload, sendBackResultUpload } from "@/services/e-learning/grading/hod-approvals.service";
 
 export async function approveRegistrationAction(formData: FormData) {
   const session = await requireElearningRole(["hod"]);
@@ -34,13 +36,41 @@ export async function rejectRegistrationAction(formData: FormData) {
   revalidatePath("/hod/e-learning/approvals/course-registration");
 }
 
+const RESULTS_PAGE = "/hod/e-learning/approvals/result-upload";
+
+async function resultDecision(work: () => Promise<string>) {
+  let outcome: string;
+  try {
+    outcome = `ok=${encodeURIComponent(await work())}`;
+  } catch (e) {
+    if (!(e instanceof ServiceError)) throw e;
+    outcome = `error=${encodeURIComponent(e.message)}`;
+  }
+  revalidatePath(RESULTS_PAGE);
+  redirect(`${RESULTS_PAGE}?${outcome}`);
+}
+
 export async function approveResultUploadAction(formData: FormData) {
   const session = await requireElearningRole(["hod"]);
   const hod = await requireHodProfile(session);
-  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
-
+  const scope = await requireAcademicContext();
+  const academicContext = await getCurrentAcademicContext(scope);
   const courseId = String(formData.get("courseId") ?? "");
-  await approveResultUpload(await requireAcademicContext(), hod, courseId, academicContext);
+  await resultDecision(async () => {
+    const r = await approveResultUpload(scope, hod, courseId, academicContext);
+    return `${r.approved} result${r.approved === 1 ? "" : "s"} approved and published.`;
+  });
+}
 
-  revalidatePath("/hod/e-learning/approvals/result-upload");
+export async function sendBackResultUploadAction(formData: FormData) {
+  const session = await requireElearningRole(["hod"]);
+  const hod = await requireHodProfile(session);
+  const scope = await requireAcademicContext();
+  const academicContext = await getCurrentAcademicContext(scope);
+  const courseId = String(formData.get("courseId") ?? "");
+  const note = String(formData.get("note") ?? "");
+  await resultDecision(async () => {
+    const r = await sendBackResultUpload(scope, hod, courseId, note, academicContext);
+    return `Sent ${r.returned} result${r.returned === 1 ? "" : "s"} back to the lecturer with your note.`;
+  });
 }

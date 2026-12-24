@@ -5,27 +5,19 @@
 //   - resolveAcademicSelection() re-validates a submitted selection against the database
 //   - createStudentProfile()    writes the StudentProfile (Student.userId = the Main DB User.id)
 //
-// TESTING PHASE: sign-up is deliberately limited to one dataset (below). It is a list of stable CODES, not database
-// IDs — IDs are always looked up from the database, never hard-coded, and never trusted from the browser. To open
-// sign-up to more colleges/departments/programmes/levels later, add their codes (or set the list to null = all).
+// Every college, department and programme the school set up is offered (roles plan, phase 7, replacing the old
+// fixed testing list). A programme's levels come from how many years it takes. IDs are always looked up from the
+// database, never trusted from the browser. Who may sign up at all is decided by the school's stage (policy.ts).
 
 import { badRequest, conflict } from "@/lib/service-error";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { systemAcademicDatabase } from "@/services/e-learning/tenancy/database";
+import { assertProgrammeLevel, levelOptions, levelsFor, levelsOfProgrammes } from "@/services/e-learning/shared/levels";
 
 // Sign-up runs before the person is a member, so there's no signed-in context. The school is the one the sign-up
 // chose, already checked by registrationInstitution() (approved, active, E-Learning on); everything here reads and
 // writes through that school's client, so another school's IDs are "not found" (phase 2 step 8).
 const schoolDb = (institutionId: string) => systemAcademicDatabase(institutionId, "sign-up");
-
-export const SIGNUP_SCOPE = {
-  collegeCodes: ["CoE"] as string[] | null, // College of Engineering
-  departmentCodes: ["EIENG"] as string[] | null, // Electrical and Information Engineering
-  programmeCodes: ["EEE"] as string[] | null, // Electrical and Electronics Engineering
-  levels: [300, 400] as number[],
-};
-
-const inScope = (list: string[] | null, code: string) => !list || list.includes(code);
 
 async function loadSignupOptions(institutionId: string) {
   const db = schoolDb(institutionId);
@@ -35,18 +27,19 @@ async function loadSignupOptions(institutionId: string) {
     db.programme.findMany({ orderBy: { name: "asc" } }),
   ]);
 
-  const okColleges = colleges.filter((c) => inScope(SIGNUP_SCOPE.collegeCodes, c.code));
+  const okColleges = colleges;
   const collegeIds = new Set(okColleges.map((c) => c.id));
-  const okDepartments = departments.filter((d) => collegeIds.has(d.collegeId) && inScope(SIGNUP_SCOPE.departmentCodes, d.code));
+  const okDepartments = departments.filter((d) => collegeIds.has(d.collegeId));
   const departmentIds = new Set(okDepartments.map((d) => d.id));
-  const okProgrammes = programmes.filter((p) => departmentIds.has(p.departmentId) && inScope(SIGNUP_SCOPE.programmeCodes, p.code));
+  const okProgrammes = programmes.filter((p) => departmentIds.has(p.departmentId));
 
   const cacheable = okColleges.length > 0 && okDepartments.length > 0 && okProgrammes.length > 0;
   return { cacheable, options: {
     colleges: okColleges.map((c) => ({ id: c.id, code: c.code, name: c.name })),
     departments: okDepartments.map((d) => ({ id: d.id, collegeId: d.collegeId, name: d.name })),
-    programmes: okProgrammes.map((p) => ({ id: p.id, departmentId: p.departmentId, code: p.code, name: p.name })),
-    levels: SIGNUP_SCOPE.levels.map((level) => ({ value: level, label: `${level} Level` })),
+    programmes: okProgrammes.map((p) => ({ id: p.id, departmentId: p.departmentId, code: p.code, name: p.name, levels: levelsFor(p.durationYears) })),
+    // Every level any programme has; the form narrows it to the chosen programme's own levels.
+    levels: levelOptions(levelsOfProgrammes(okProgrammes)),
   } };
 }
 export async function getSignupOptions(institutionId: string) { return (await loadSignupOptions(institutionId)).options; }
@@ -61,7 +54,7 @@ export interface AcademicSelection {
 }
 
 // Every id comes from the browser, so each link of College -> Department -> Programme is re-checked against the
-// database, and the whole selection must be inside the sign-up scope.
+// database, and the level must be one the programme has.
 export async function resolveAcademicSelection(institutionId: string, sel: AcademicSelection) {
   const db = schoolDb(institutionId);
   const [college, department, programme] = await Promise.all([
@@ -72,15 +65,12 @@ export async function resolveAcademicSelection(institutionId: string, sel: Acade
   if (!college || !department || !programme) throw badRequest("Choose a valid college, department and programme.");
   if (department.collegeId !== college.id) throw badRequest("That department doesn't belong to the selected college.");
   if (programme.departmentId !== department.id) throw badRequest("That programme doesn't belong to the selected department.");
-  if (!inScope(SIGNUP_SCOPE.collegeCodes, college.code) || !inScope(SIGNUP_SCOPE.departmentCodes, department.code) || !inScope(SIGNUP_SCOPE.programmeCodes, programme.code)) {
-    throw badRequest("Sign-up isn't open for that college, department or programme yet.");
-  }
-  if (!Number.isInteger(sel.level) || !SIGNUP_SCOPE.levels.includes(sel.level)) throw badRequest("Sign-up isn't open for that level yet.");
+  assertProgrammeLevel(programme, Number(sel.level));
   return { college, department, programme, level: sel.level };
 }
 
 // Faculty and HOD sign-up choose only a College and a Department (no programme/level). Same rules: ids are re-checked
-// against the database, the department must belong to the college, and both must be inside the sign-up scope.
+// against the database, and the department must belong to the college.
 export async function resolveDepartmentSelection(institutionId: string, sel: { collegeId: string; departmentId: string }) {
   const db = schoolDb(institutionId);
   const [college, department] = await Promise.all([
@@ -90,9 +80,6 @@ export async function resolveDepartmentSelection(institutionId: string, sel: { c
   // Another school's college or department isn't found here.
   if (!college || !department) throw badRequest("Choose a valid college and department.");
   if (department.collegeId !== college.id) throw badRequest("That department doesn't belong to the selected college.");
-  if (!inScope(SIGNUP_SCOPE.collegeCodes, college.code) || !inScope(SIGNUP_SCOPE.departmentCodes, department.code)) {
-    throw badRequest("Sign-up isn't open for that college or department yet.");
-  }
   return { college, department };
 }
 

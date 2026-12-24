@@ -14,7 +14,7 @@ export interface InstitutionConfiguration {
 export interface AcademicSignupOptions {
   colleges: { id: string; code: string; name: string }[];
   departments: { id: string; collegeId: string; name: string }[];
-  programmes: { id: string; departmentId: string; code: string; name: string }[];
+  programmes: { id: string; departmentId: string; code: string; name: string; levels: number[] }[];
   levels: { value: number; label: string }[];
 }
 export interface InstitutionSignupOptions extends AcademicSignupOptions {

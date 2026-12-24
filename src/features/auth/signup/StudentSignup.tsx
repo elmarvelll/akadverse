@@ -26,7 +26,7 @@ import type { SignupStep } from "@/features/auth/signup/types";
 interface Options {
   colleges: { id: string; code: string; name: string }[];
   departments: { id: string; collegeId: string; name: string }[];
-  programmes: { id: string; departmentId: string; code: string; name: string }[];
+  programmes: { id: string; departmentId: string; code: string; name: string; levels?: number[] }[];
   levels: { value: number; label: string }[];
   studentDomain: string;
 }
@@ -100,6 +100,11 @@ export function StudentSignup({
 
   const departments = useMemo(() => options?.departments.filter((d) => d.collegeId === collegeId) ?? [], [options, collegeId]);
   const programmes = useMemo(() => options?.programmes.filter((p) => p.departmentId === departmentId) ?? [], [options, departmentId]);
+  // A programme's own levels (from how many years it takes); the school's full list until one is chosen.
+  const levelChoices = useMemo(() => {
+    const own = options?.programmes.find((p) => p.id === programmeId)?.levels;
+    return own ? own.map((value) => ({ value, label: `${value} Level` })) : options?.levels ?? [];
+  }, [options, programmeId]);
 
   const sendDetails = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -200,13 +205,13 @@ export function StudentSignup({
         />
         <AuthSelect
           id="su-programme" label="Programme" placeholder="Select programme"
-          value={programmeId} onChange={setProgrammeId} disabled={!departmentId}
+          value={programmeId} onChange={(v) => { setProgrammeId(v); setLevel(""); }} disabled={!departmentId}
           options={programmes.map((p) => ({ value: p.id, label: p.name }))}
         />
         <AuthSelect
           id="su-level" label="Level" placeholder="Select level" loading={!options && !optionsError}
           value={level} onChange={setLevel}
-          options={(options?.levels ?? []).map((l) => ({ value: String(l.value), label: l.label }))}
+          options={levelChoices.map((l) => ({ value: String(l.value), label: l.label }))}
         />
       </div>
 

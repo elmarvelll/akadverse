@@ -13,13 +13,12 @@ import SubmitButton from "@/features/e-learning/shared/components/SubmitButton";
 import { Dropdown } from "@/components/dropdown";
 import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
-const LEVELS = [100, 200, 300, 400, 500, 600];
 
 export default async function LevelAdvisorsPage({ searchParams }: { searchParams: Promise<{ session?: string; programme?: string; level?: string; ok?: string; error?: string; carry?: string }> }) {
   const hod = await requireElearningRole(["hod"]).then(requireHodProfile);
   const q = await searchParams;
   const levelFilter = Number(q.level);
-  const { department, session, sessions, programmes, faculty, contexts, levels, totalContexts } = await listAdvisorContexts(await requireAcademicContext(["hod"]), hod, q.session, {
+  const { department, session, sessions, programmes, faculty, contexts, levels, allLevels, totalContexts } = await listAdvisorContexts(await requireAcademicContext(["hod"]), hod, q.session, {
     programmeId: q.programme || undefined,
     level: Number.isInteger(levelFilter) && levelFilter > 0 ? levelFilter : undefined,
   });
@@ -163,7 +162,7 @@ export default async function LevelAdvisorsPage({ searchParams }: { searchParams
               <input type="hidden" name="fProgramme" value={q.programme ?? ""} />
               <input type="hidden" name="fLevel" value={q.level ?? ""} />
               <Dropdown name="programme" required placeholder="Programme…" aria-label="Programme" options={programmes.map((p) => ({ value: p.id, label: `${p.name} (${p.code})` }))} />
-              <Dropdown name="level" required placeholder="Level…" aria-label="Level" options={LEVELS.map((l) => ({ value: String(l), label: `${l} Level` }))} />
+              <Dropdown name="level" required placeholder="Level…" aria-label="Level" options={allLevels.map((l) => ({ value: String(l), label: `${l} Level` }))} />
               <Dropdown name="facultyUserId" required placeholder="Choose an approved lecturer…" aria-label="Level adviser" options={faculty.map((f) => ({ value: f.userId, label: f.name }))} />
               <SubmitButton className="px-4 py-2 rounded-lg bg-blue-700 text-white text-sm font-semibold hover:bg-blue-800">Add adviser</SubmitButton>
             </form>

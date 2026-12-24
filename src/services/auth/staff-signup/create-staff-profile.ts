@@ -1,7 +1,6 @@
 // Profiles hold academic details. Creating one never grants a Core staff role.
 import { systemAcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { badRequest, conflict } from "@/lib/service-error";
-import { SIGNUP_SCOPE } from "@/services/e-learning/student-management/signup-academics.service";
 import type { StaffAccountType } from "@/services/auth/staff-signup/staff-role";
 
 export type StaffRole = StaffAccountType;
@@ -24,10 +23,6 @@ export async function createStaffProfile(userId: string, role: StaffRole, instit
     const department = await schoolDb(institutionId).department.findUnique({ where: { id: departmentId }, include: { college: true } });
     if (!department) {
       throw badRequest("Choose a department and college belonging to your institution.");
-    }
-    if ((SIGNUP_SCOPE.collegeCodes && !SIGNUP_SCOPE.collegeCodes.includes(department.college.code)) ||
-        (SIGNUP_SCOPE.departmentCodes && !SIGNUP_SCOPE.departmentCodes.includes(department.code))) {
-      throw badRequest("Sign-up isn't open for that college or department yet.");
     }
   }
   await assertStaffProfileAvailable(institutionId, role, departmentId);

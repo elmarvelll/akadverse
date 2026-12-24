@@ -318,6 +318,22 @@
           "required": true,
           "from": [],
           "to": []
+        },
+        {
+          "name": "mergesFrom",
+          "type": "DepartmentMerge",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        },
+        {
+          "name": "mergesInto",
+          "type": "DepartmentMerge",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
         }
       ]
     },
@@ -333,6 +349,7 @@
         "departmentId": "departmentId",
         "name": "name",
         "code": "code",
+        "durationYears": "durationYears",
         "createdAt": "createdAt",
         "updatedAt": "updatedAt",
         "ccmasProgrammeId": "ccmasProgrammeId"
@@ -946,6 +963,12 @@
         "gradePoint": "gradePoint",
         "status": "status",
         "enteredByUserId": "enteredByUserId",
+        "approvedByUserId": "approvedByUserId",
+        "approvedAt": "approvedAt",
+        "returnedByUserId": "returnedByUserId",
+        "returnedAt": "returnedAt",
+        "returnNote": "returnNote",
+        "departmentName": "departmentName",
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
@@ -3087,6 +3110,54 @@
       },
       "ownerRequired": true,
       "relations": []
+    },
+    "DepartmentMerge": {
+      "group": "academic",
+      "table": "DepartmentMerge",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "fromDepartmentId": "fromDepartmentId",
+        "fromDepartmentName": "fromDepartmentName",
+        "intoDepartmentId": "intoDepartmentId",
+        "intoDepartmentName": "intoDepartmentName",
+        "status": "status",
+        "startedByAdminId": "startedByAdminId",
+        "hodUserId": "hodUserId",
+        "decidedByUserId": "decidedByUserId",
+        "createdAt": "createdAt",
+        "decidedAt": "decidedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "fromDepartment",
+          "type": "Department",
+          "list": false,
+          "required": false,
+          "from": [
+            "fromDepartmentId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "intoDepartment",
+          "type": "Department",
+          "list": false,
+          "required": true,
+          "from": [
+            "intoDepartmentId"
+          ],
+          "to": [
+            "id"
+          ]
+        }
+      ]
     }
   },
   "references": [
@@ -3734,6 +3805,30 @@
       ],
       "target": "ClassroomPoll",
       "targetTable": "ClassroomPoll",
+      "references": [
+        "id"
+      ]
+    },
+    {
+      "model": "DepartmentMerge",
+      "table": "DepartmentMerge",
+      "fields": [
+        "fromDepartmentId"
+      ],
+      "target": "Department",
+      "targetTable": "Department",
+      "references": [
+        "id"
+      ]
+    },
+    {
+      "model": "DepartmentMerge",
+      "table": "DepartmentMerge",
+      "fields": [
+        "intoDepartmentId"
+      ],
+      "target": "Department",
+      "targetTable": "Department",
       "references": [
         "id"
       ]

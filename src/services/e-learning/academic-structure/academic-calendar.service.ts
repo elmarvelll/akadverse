@@ -8,7 +8,7 @@
 // Everything is within the DAPU's school (phase 2 step 7): `scope` comes from requireAcademicContext(). Another
 // school's session or semester is "not found", and making one current never touches another school's.
 
-import { badRequest, notFound } from "@/lib/service-error";
+import { badRequest, conflict, notFound } from "@/lib/service-error";
 import { syncAllFacultyAdvisorState } from "@/services/e-learning/shared/level-advisor-state";
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 
@@ -60,4 +60,64 @@ export async function setCurrentSemester(scope: AcademicScope, semesterId: strin
     scope.db.semester.updateMany({ data: { isCurrent: false }, where: { isCurrent: true, NOT: { id: semesterId } } }),
     scope.db.semester.update({ where: { id: semesterId }, data: { isCurrent: true } }),
   ]);
+}
+
+// ---------------------------------------------------------------------------
+// Dates (roles plan, phase 7). DAPU sets start and end dates for sessions and semesters. A semester must fall
+// inside its session's dates (when the session has them), and semesters of one session can't overlap.
+// ---------------------------------------------------------------------------
+const day = 24 * 60 * 60 * 1000;
+
+function checkRange(startDate: Date, endDate: Date, what: string) {
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) throw badRequest(`Enter the ${what}'s start and end dates.`);
+  if (endDate <= startDate) throw badRequest(`The ${what}'s end date must be after its start date.`);
+  if (endDate.getTime() - startDate.getTime() > 2 * 366 * day) throw badRequest(`A ${what} can't be longer than two years. Check the years in the dates.`);
+}
+const show = (d: Date) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(d);
+
+export async function setSessionDates(scope: AcademicScope, sessionId: string, startDate: Date, endDate: Date) {
+  checkRange(startDate, endDate, "session");
+  const session = await scope.db.academicSession.findUnique({ where: { id: sessionId }, include: { semesters: true } });
+  if (!session) throw notFound("Session not found.");
+  const outside = session.semesters.find((semester) => semester.startDate < startDate || semester.endDate > endDate);
+  if (outside) throw conflict(`${outside.name} semester runs ${show(outside.startDate)} to ${show(outside.endDate)}, outside those dates. Change the semester first.`);
+  return scope.db.academicSession.update({ where: { id: sessionId }, data: { startDate, endDate } });
+}
+
+async function checkSemesterFits(scope: AcademicScope, sessionId: string, startDate: Date, endDate: Date, exceptSemesterId?: string) {
+  const session = await scope.db.academicSession.findUnique({ where: { id: sessionId }, include: { semesters: true } });
+  if (!session) throw notFound("Session not found.");
+  if (session.startDate && session.endDate && (startDate < session.startDate || endDate > session.endDate)) {
+    throw badRequest(`The semester must fall within the ${session.name} session: ${show(session.startDate)} to ${show(session.endDate)}.`);
+  }
+  const overlap = session.semesters.find((semester) => semester.id !== exceptSemesterId && semester.startDate < endDate && startDate < semester.endDate);
+  if (overlap) throw conflict(`Those dates overlap ${overlap.name} semester (${show(overlap.startDate)} to ${show(overlap.endDate)}).`);
+}
+
+export async function setSemesterDates(scope: AcademicScope, semesterId: string, startDate: Date, endDate: Date) {
+  checkRange(startDate, endDate, "semester");
+  const semester = await scope.db.semester.findUnique({ where: { id: semesterId } });
+  if (!semester) throw notFound("Semester not found.");
+  await checkSemesterFits(scope, semester.academicSessionId, startDate, endDate, semester.id);
+  return scope.db.semester.update({ where: { id: semesterId }, data: { startDate, endDate } });
+}
+
+/**
+ * Adds a semester using one of the names the institution admin chose (AcademicWorkspace.semesterNames); its order
+ * in the session is the name's position in that list. Schools without names yet type one, as before.
+ */
+export async function addNamedSemester(scope: AcademicScope, semesterNames: string[], sessionId: string, name: string, startDate: Date, endDate: Date) {
+  const value = name.trim();
+  checkRange(startDate, endDate, "semester");
+  let sequence: number;
+  if (semesterNames.length) {
+    const index = semesterNames.indexOf(value);
+    if (index < 0) throw badRequest(`Choose one of your school's semester names: ${semesterNames.join(", ")}.`);
+    sequence = index + 1;
+  } else {
+    if (!value) throw badRequest("Enter the semester's name, for example First or Alpha.");
+    sequence = (await scope.db.semester.count({ where: { academicSessionId: sessionId } })) + 1;
+  }
+  await checkSemesterFits(scope, sessionId, startDate, endDate);
+  return createSemester(scope, sessionId, value, sequence, startDate, endDate);
 }

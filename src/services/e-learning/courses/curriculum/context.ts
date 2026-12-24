@@ -23,6 +23,7 @@ import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import type { AcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { badRequest } from "@/lib/service-error";
 import type { CurriculumCourseType, CurriculumStatus } from "@/generated/prisma-elearning";
+import { assertProgrammeLevel } from "@/services/e-learning/shared/levels";
 
 export interface StructureContext {
   collegeId: string;
@@ -36,8 +37,8 @@ export interface StructureContext {
 // The chain College -> Department -> Programme and Session -> Semester must be
 // a real chain in the database, not just five independently valid ids.
 export async function resolveContext(scope: AcademicScope, ctx: StructureContext) {
-  if (!Number.isInteger(ctx.level) || ctx.level < 100 || ctx.level > 600 || ctx.level % 100 !== 0) {
-    throw badRequest("Level must be 100, 200, 300, 400, 500 or 600.");
+  if (!Number.isInteger(ctx.level) || ctx.level < 100 || ctx.level > 700 || ctx.level % 100 !== 0) {
+    throw badRequest("Choose a level, for example 100 or 200.");
   }
   const [programme, semester] = await Promise.all([
     scope.db.programme.findUnique({ where: { id: ctx.programmeId }, include: { department: true, ccmasProgramme: { include: { discipline: { include: { document: true } } } } } }),
@@ -49,6 +50,8 @@ export async function resolveContext(scope: AcademicScope, ctx: StructureContext
   if (!semester || semester.academicSessionId !== ctx.academicSessionId) {
     throw badRequest("That semester doesn't belong to the selected academic session.");
   }
+  // The level must be one the programme has (roles plan, phase 7: levels come from its years).
+  assertProgrammeLevel(programme, ctx.level);
   return { programme, semester, session: semester.academicSession };
 }
 

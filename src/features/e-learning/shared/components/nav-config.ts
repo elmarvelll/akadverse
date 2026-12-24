@@ -185,6 +185,7 @@ export function getDapuNav(): NavSection[] {
     { label: "Course Structure", group: "Courses", icon: Inbox, href: "/dapu/e-learning/course-structure" },
     { label: "Add Course", group: "Courses", icon: ClipboardList, href: "/dapu/e-learning/add-course" },
     { label: "Review Saved Courses", group: "Courses", icon: CheckCircle2, href: "/dapu/e-learning/course-structure/review" },
+    { label: "Programme Length", group: "Courses", icon: ClipboardList, href: "/dapu/e-learning/programmes" },
     { label: "Heads of Department", group: "People", icon: UserCheck, href: "/dapu/e-learning/hods" },
     {
       label: "Academic Time Frames",

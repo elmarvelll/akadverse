@@ -15,7 +15,7 @@ export async function getAcademicTree(scope: AcademicScope) {
       id: true, code: true, name: true,
       departments: {
         orderBy: { name: "asc" },
-        select: { id: true, name: true, programmes: { orderBy: { name: "asc" }, select: { id: true, code: true, name: true, ccmasProgrammeId: true } } },
+        select: { id: true, name: true, programmes: { orderBy: { name: "asc" }, select: { id: true, code: true, name: true, ccmasProgrammeId: true, durationYears: true } } },
       },
     },
   });

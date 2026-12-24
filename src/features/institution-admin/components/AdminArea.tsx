@@ -12,6 +12,7 @@ import SemestersSection from "./SemestersSection";
 import SignupStage from "./SignupStage";
 import AdminsSection from "./AdminsSection";
 import StaffSection from "./StaffSection";
+import MergeSection from "./MergeSection";
 
 const itemLabel = { domains: "Email domains", colleges: "Colleges", departments: "Departments", programmes: "Programmes", semesters: "Semester names" } as const;
 const itemTarget = { domains: "domains", colleges: "structure", departments: "structure", programmes: "structure", semesters: "semesters" } as const;
@@ -55,6 +56,7 @@ export default function AdminArea({ initial }: { initial: AdminOverview }) {
       <SemestersSection initial={overview.semesterNames} onSaved={refresh} />
       {checklist.complete && <SignupStage overview={overview} onSaved={refresh} />}
       {overview.institution.stage !== "SETUP" && <StaffSection />}
+      {overview.institution.stage !== "SETUP" && <MergeSection overview={overview} onSaved={refresh} />}
       {checklist.complete && <AdminsSection admins={overview.admins} onSaved={refresh} />}
     </main>
   );
