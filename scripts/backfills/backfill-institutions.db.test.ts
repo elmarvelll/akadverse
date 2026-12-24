@@ -19,7 +19,8 @@ it("legacy backfill is dry-run by default, idempotent on reviewed records, and p
   const domain = testDomain("stu.legacy-university", tag);
   // The student's academic records belong to the institution the backfill links them to.
   const institution = await createTestInstitution(tag, "Reviewed", { defaultDomain: domain });
-  const scenario = await courseScenario({ school: institution });
+  // A legacy student: an account with no membership yet, which is what the backfill links.
+  const scenario = await courseScenario({ school: institution, institutionalIdentity: false });
   const id = scenario.studentId;
   await prisma.user.create({ data: { id, firstName: "Synthetic", lastName: "Legacy", email: `${id}@${domain}`, password: "untouched-synthetic-hash", role: "student" } });
   const beforeProfile = await elearningDb.studentProfile.findUniqueOrThrow({ where: { userId: id } });

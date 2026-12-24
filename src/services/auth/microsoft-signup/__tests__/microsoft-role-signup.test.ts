@@ -10,7 +10,8 @@ process.env.AZURE_AD_TENANT_ID = tenantId;
 process.env.AZURE_AD_CLIENT_ID = "test-microsoft-client";
 process.env.AZURE_AD_CLIENT_SECRET = "test-microsoft-secret";
 const microsoftProfile = (verified: boolean, email = "verified@faculty.example.test"): Profile => ({ sub: "subject-a", oid: "object-a", tid: tenantId, email, name: "Microsoft Identity", xms_edov: verified } as Profile);
-const roles: Role[] = ["student", "faculty", "hod", "dapu"];
+// The roles people sign up as. HOD is a responsibility DAPU gives a lecturer (roles plan, phase 5); see the HOD test below.
+const roles: Role[] = ["student", "faculty", "dapu"];
 const domains = { student: "students.example.test", faculty: "faculty.example.test", hod: "hod.example.test", dapu: "dapu.example.test" };
 const users = new Map<string, Record<string, unknown>>();
 const members = new Map<string, Record<string, unknown>>();
@@ -74,6 +75,10 @@ it("rejects every incompatible email/role combination before issuing an OTP", as
   for (const emailRole of roles) for (const selectedRole of roles) if (emailRole !== selectedRole) {
     await assert.rejects(start(selectedRole, await createToken(identity(emailRole))));
   }
+  assert.equal(issueCount, 0); assert.equal(users.size, 0);
+});
+it("refuses a HOD sign-up even with a verified Microsoft identity on the HOD domain", async () => {
+  await assert.rejects(start("hod", await createToken(identity("hod"))), /Choose Lecturer or DAPU/);
   assert.equal(issueCount, 0); assert.equal(users.size, 0);
 });
 it("uses the current default domain when a role has no override", async () => {

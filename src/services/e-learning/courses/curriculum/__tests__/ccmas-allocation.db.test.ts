@@ -3,7 +3,7 @@ import { it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { elearningDb as db } from "@/lib/database/elearning";
-import { courseScenario } from "@tests/helpers/elearning-fixtures";
+import { courseScenario, memberAccount } from "@tests/helpers/elearning-fixtures";
 import { getStructureView } from "@/services/e-learning/courses/curriculum/get-structure-view";
 import { saveCourseSelection } from "@/services/e-learning/courses/curriculum/save-course-selection";
 import { linkCcmasProgramme, listCcmasProgrammes } from "@/services/e-learning/academic-structure/ccmas-reference.service";
@@ -28,6 +28,8 @@ it("preserves programme/level/semester allocation and table units while exposing
     const course = await db.cCMASCourse.create({ data: { documentId: document.id, code, title: `Reference ${code}`, creditUnits: units } });
     return db.cCMASProgrammeCourse.create({ data: { programmeId: reference.id, courseId: course.id, level, creditUnits: units, statusLetter: "C", courseType: "CORE", titleAsListed: course.title, sourcePage: 274 } });
   };
+  // Saving records the DAPU, so they have an account in the school.
+  const dapu = await memberAccount(f.institutionId, "dapu");
   const row = await makeRow("CPE 301", 300, 2);
   const otherLevel = await makeRow("CPE 101", 100, 3);
   const semester = await db.semester.create({ data: { academicSessionId: f.ctx.session!.id, sequence: 2, name: "Second", startDate: new Date("2027-01-01"), endDate: new Date("2027-06-01") } });
@@ -36,9 +38,9 @@ it("preserves programme/level/semester allocation and table units while exposing
   assert.deepEqual(view.ccmasCourses.map(c => c.id), [row.id]);
   assert.equal(view.ccmasCourses[0].creditUnits, 2);
   assert.ok(view.ccmasCourses[0].sourceWarnings.some(w => w.includes("units differ")));
-  await assert.rejects(saveCourseSelection(school, "test-dapu", context, { ccmasCourseIds: [otherLevel.id], electiveCourseIds: [] }), /aren't part/);
-  const saved = await saveCourseSelection(school, "test-dapu", context, { ccmasCourseIds: [row.id], electiveCourseIds: [] });
-  await saveCourseSelection(school, "test-dapu", context, { ccmasCourseIds: [row.id], electiveCourseIds: [] });
+  await assert.rejects(saveCourseSelection(school, dapu, context, { ccmasCourseIds: [otherLevel.id], electiveCourseIds: [] }), /aren't part/);
+  const saved = await saveCourseSelection(school, dapu, context, { ccmasCourseIds: [row.id], electiveCourseIds: [] });
+  await saveCourseSelection(school, dapu, context, { ccmasCourseIds: [row.id], electiveCourseIds: [] });
   const curriculum = await db.curriculum.findUniqueOrThrow({ where: { id: saved.curriculumId }, include: { courses: true } });
   assert.equal(curriculum.semesterId, semester.id);
   assert.equal(curriculum.programmeId, programme.id);

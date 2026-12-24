@@ -1,8 +1,16 @@
 import "@tests/helpers/env";
-import { afterEach, beforeEach, it } from "node:test";
+import { afterEach, before, beforeEach, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { elearningDb } from "@/lib/database/elearning";
-import { reconcileAiIngestion } from "@/services/e-learning/ai-ingest/worker";
+
+// Each task's writes go through its school's client (phase 2 step 13). Here that client is the same
+// patched delegates, so the test still sees every write; a task without a school is refused before it.
+const schools: (string | null | undefined)[] = [];
+mock.module("@/services/e-learning/tenancy/database", { namedExports: {
+  systemAcademicDatabase: (institutionId: string | null | undefined) => { schools.push(institutionId); return elearningDb; },
+} });
+let reconcileAiIngestion: typeof import("@/services/e-learning/ai-ingest/worker").reconcileAiIngestion;
+before(async () => { ({ reconcileAiIngestion } = await import("@/services/e-learning/ai-ingest/worker")); });
 
 // Exercise scheduling/conditional writes without contacting a database or provider.
 const original = {
@@ -18,13 +26,13 @@ let selection: Record<string, unknown>;
 let claimsWin: boolean;
 let completionsWin: boolean;
 beforeEach(() => {
-  taskWrites = []; materialWrites = []; claimsWin = true; completionsWin = true;
+  taskWrites = []; materialWrites = []; claimsWin = true; completionsWin = true; schools.length = 0;
   process.env.CONCEPT_EXPLAINER_API_URL = "https://ai.example.test";
   process.env.AI_SERVICE_API_KEY = "test-key";
   // Prisma's generic delegates are replaced only inside this isolated test process.
   elearningDb.aiIngestTask.findMany = (async (args: unknown) => {
     selection = args as Record<string, unknown>;
-    return [{ id: "task", documentId: "doc", materialId: "material", updatedAt: new Date(), submittedAt: new Date() }];
+    return [{ id: "task", documentId: "doc", materialId: "material", institutionId: "school-a", updatedAt: new Date(), submittedAt: new Date() }];
   }) as unknown as typeof original.findMany;
   elearningDb.aiIngestTask.updateMany = (async (args: { data: Record<string, unknown> }) => {
     taskWrites.push(args.data);
@@ -54,6 +62,7 @@ for (const [remote, local] of [["queued", "PENDING"], ["processing", "PENDING"],
     assert.equal(await reconcileAiIngestion(), 1);
     assert.equal(materialWrites[0].aiIngestStatus, local);
     assert.equal(taskWrites[1].state, ["done", "failed"].includes(remote) ? "DONE" : "ACCEPTED");
+    assert.deepEqual(schools, ["school-a"]);
   });
 }
 it("selects only due, submitted, undeleted nonterminal jobs without callback and bounds the batch", async () => {

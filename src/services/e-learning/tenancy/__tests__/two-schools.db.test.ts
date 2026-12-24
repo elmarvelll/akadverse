@@ -7,6 +7,7 @@ import "@tests/helpers/env";
 import { after, before, it } from "node:test";
 import assert from "node:assert/strict";
 import { elearningDb } from "@/lib/database/elearning";
+import { prisma } from "@/lib/database/prisma";
 import { scopeAcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { createSession } from "@/services/e-learning/academic-structure/academic-calendar.service";
 import { createCourse, listCourses } from "@/services/e-learning/courses/course-structure.service";
@@ -48,6 +49,14 @@ import { removeTestData } from "@tests/helpers/institution-fixtures";
 
 let world: Awaited<ReturnType<typeof twoSchoolScenario>>;
 before(async () => { installFakeProviders(); world = await twoSchoolScenario(); });
+// A HOD is a lecturer of the school with a verified account; the school's client refuses changes recorded by anyone else.
+async function hodIn(institutionId: string, userId: string, departmentId: string) {
+  await prisma.user.upsert({ where: { id: userId }, update: {}, create: {
+    id: userId, email: `${userId}@legacy.example.test`, firstName: "Synthetic", lastName: "Hod", password: "test-only", role: "faculty",
+    institutionMembership: { create: { institutionId, requestedRole: "faculty", emailVerifiedAt: new Date() } },
+  } });
+  return (await elearningDb.hodProfile.findUnique({ where: { departmentId } })) ?? elearningDb.hodProfile.create({ data: { userId, departmentId } });
+}
 after(() => removeTestData(world.tag));
 
 it("saves the same course code, names, matric number and staff ID in two schools", async () => {
@@ -141,7 +150,7 @@ it("courses and curriculum stay in their own school, and another school's IDs ar
 
   // HOD in A: B's curriculum and curriculum course are not found; A's own lists hold none of B's.
   const departmentA = (await elearningDb.facultyProfile.findUniqueOrThrow({ where: { userId: a.lecturerId } })).departmentId;
-  const hodA = await elearningDb.hodProfile.create({ data: { userId: `hod-a-${world.tag}`, departmentId: departmentA } });
+  const hodA = await hodIn(a.institutionId, `hod-a-${world.tag}`, departmentA);
   const placementB = await elearningDb.curriculumCourse.findUniqueOrThrow({ where: { id: b.offering.curriculumCourseId } });
   await assert.rejects(getCurriculumForHod(scopeA, hodA, placementB.curriculumId), notFound);
   await assert.rejects(hodApproveCurriculum(scopeA, hodA, placementB.curriculumId), notFound);
@@ -163,8 +172,7 @@ it("registrations, level advisers, time frames and results stay in their own sch
   const notFound = { status: 404 };
   const hodOf = async (s: typeof a, label: string) => {
     const departmentId = (await elearningDb.facultyProfile.findUniqueOrThrow({ where: { userId: s.lecturerId } })).departmentId;
-    return (await elearningDb.hodProfile.findUnique({ where: { departmentId } }))
-      ?? elearningDb.hodProfile.create({ data: { userId: `hod-${label}-${world.tag}`, departmentId } });
+    return hodIn(s.institutionId, `hod-${label}-${world.tag}`, departmentId);
   };
   const [hodA, hodB] = [await hodOf(a, "a"), await hodOf(b, "b")];
 
@@ -314,7 +322,11 @@ it("revision questions and cards stay in their own school, and the same question
   // Webhook deliveries take the school from our own teaching event, so B's event can't be validated on A's client.
   assert.equal(await schoolOfRow("revisionTeachingEvent", inB.event.id), b.institutionId);
   assert.equal(await schoolOfRow("revisionReceipt", `teach_unknown-${world.tag}`), null);
-  await assert.rejects(validateTeachingDelivery(scopeA, { event_id: `e-${world.tag}`, teaching_event_id: inB.event.id, student_id: b.studentId, occurred_at: new Date().toISOString(), context: {}, taught_summary: "Taught.", questions: [] } as never), notFound);
+  // On A's client B's event is refused exactly like an event that doesn't exist anywhere.
+  const delivery = (teachingEventId: string) => ({ event_id: `e-${world.tag}`, teaching_event_id: teachingEventId, student_id: b.studentId, occurred_at: new Date().toISOString(), context: {}, taught_summary: "Taught.", questions: [] }) as never;
+  const unknown = await validateTeachingDelivery(scopeA, delivery(`missing-${world.tag}`)).then(() => null, (error: unknown) => error as { status: number; code: string; message: string });
+  assert.ok(unknown && unknown.status === 400 && unknown.code === "TEACHING_EVENT_MISMATCH");
+  await assert.rejects(validateTeachingDelivery(scopeA, delivery(inB.event.id)), { status: unknown.status, code: unknown.code, message: unknown.message });
 });
 
 // Phase 2 step 15: learning AI.
@@ -323,7 +335,7 @@ it("learning snapshots and AI call logs stay in their own school", async () => {
   const scopeOf = (institutionId: string) => ({ institutionId, db: scopeAcademicDatabase(institutionId) });
   const scopeA = scopeOf(a.institutionId), scopeB = scopeOf(b.institutionId);
   await scopeB.db.learningSnapshot.create({ data: {
-    studentId: b.studentId, offeringId: b.offering.id, snapshot: { schema_version: "1", concepts: [{ concept_id: "b-only" }] }, version: 1, preparedVersion: 1, preparedAt: new Date(),
+    studentId: b.studentId, offeringId: b.offering.id, snapshot: { schema_version: "1", concepts: [{ concept_id: "b-only" }] }, version: 1, preparedVersion: 1, preparedAt: new Date(), dirty: false,
   } });
   const fromB = await preparedLearningSnapshot(scopeB, b.studentId, b.offering.id);
   assert.equal(fromB.stale, false);

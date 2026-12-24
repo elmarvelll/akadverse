@@ -55,7 +55,9 @@ it("has the per-school unique indexes, and no global ones since step 6", async (
     "Program_code_key", "Course_code_key", "StudentProfile_matricNumber_key", "FacultyProfile_staffId_key"]) assert.ok(!byName.has(name), name);
 });
 
-it("gives all 32 AI models an optional, indexed institutionId", async () => {
+// Optional until phase 2 step 17, which made it required on every AI table but RevisionAdminAlert
+// (an alert about a job with no school has none): prisma/elearning/patches/20261224_ai_owner_required.sql.
+it("gives all 32 AI models an indexed institutionId, required on all but RevisionAdminAlert", async () => {
   const ai = [
     "AiIngestTask", "StewartAttachment", "ChatConversation", "ChatMessage", "RevisionWebhookIdempotency", "RevisionConcept",
     "RevisionConceptAnalysisJob", "RevisionPracticeAttempt", "RevisionTeachingEvent", "RevisionGenerationJob", "RevisionQuestion",
@@ -69,7 +71,7 @@ it("gives all 32 AI models an optional, indexed institutionId", async () => {
   const indexes = await elearningDb.$queryRaw<{ indexname: string }[]>`SELECT indexname FROM pg_indexes WHERE schemaname = 'public'`;
   const indexNames = new Set(indexes.map(row => row.indexname));
   for (const table of ai) {
-    assert.equal(columns.find(column => column.table_name === table)?.is_nullable, "YES", table);
+    assert.equal(columns.find(column => column.table_name === table)?.is_nullable, table === "RevisionAdminAlert" ? "YES" : "NO", table);
     assert.ok(indexNames.has(`${table}_institutionId_idx`), table);
   }
 });

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/database/prisma";
 import { elearningDb as db } from "@/lib/database/elearning";
-import { courseScenario } from "@tests/helpers/elearning-fixtures";
+import { courseScenario, memberAccount } from "@tests/helpers/elearning-fixtures";
 import { registerCourses } from "@/services/e-learning/course-registration/student-registration.service";
 import { setCurrentSemester, setCurrentSession } from "@/services/e-learning/academic-structure/academic-calendar.service";
 import { syncAllFacultyAdvisorState } from "@/services/e-learning/shared/level-advisor-state";
@@ -79,7 +79,8 @@ it("only assigned faculty can edit results, and HOD publication is department-sc
   await assert.rejects(submitCourseResults(schoolOf(f.institutionId), f.course.id, f.ctx.session!.id, f.ctx.semester!.id), forbidden);
   await db.academicTimeFrame.create({ data: { type: "RESULT_UPLOAD", academicSessionId: f.ctx.session!.id, semesterId: f.ctx.semester!.id, startDate: new Date(Date.now() - 60000), endDate: new Date(Date.now() + 3600000) } });
   await submitCourseResults(schoolOf(f.institutionId), f.course.id, f.ctx.session!.id, f.ctx.semester!.id);
-  const hod = await db.hodProfile.create({ data: { userId: `synthetic-hod-${randomUUID()}`, departmentId: profile.departmentId } });
+  // The approval records the HOD, so like every HOD they have an account in the school.
+  const hod = await db.hodProfile.create({ data: { userId: await memberAccount(f.institutionId, "faculty"), departmentId: profile.departmentId } });
   await assert.rejects(approveResultUpload(schoolOf(f.institutionId), { ...hod, departmentId: "foreign-department" }, f.course.id, f.ctx), forbidden);
   await approveResultUpload(schoolOf(f.institutionId), hod, f.course.id, f.ctx);
   assert.equal((await db.result.findUniqueOrThrow({ where: { id: result.id } })).status, "PUBLISHED");

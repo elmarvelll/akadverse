@@ -105,15 +105,14 @@ it("a school without an E-Learning workspace can't save academic records", async
   await assert.rejects(elearningDb.academicSession.create({ data: { institutionId: bare.id, name: `Bare ${uid()}` } }), status(409));
 });
 
-it("an AI record whose only link is an older AI record with no school stays empty until the ownership command runs", async () => {
-  // Academic records always have a school since step 4; AI records may still be empty until step 17.
-  // A conversation saved before every write set a school, linking nothing that exists and no member.
-  const legacy = await elearningBaseClient.chatConversation.create({ data: {
+// Until phase 2 step 17 an AI record linked only to an older AI record with no school was saved empty, for the
+// ownership command to fill. Step 17 made the school required on AI records (the schema and
+// 20261224_ai_owner_required.sql), so such a record can't exist and an AI record with no school is refused.
+it("the database refuses an AI record with no school, even from the plain client", async () => {
+  await assert.rejects(elearningBaseClient.chatConversation.create({ data: {
     userId: `guard-legacy-${tag}`, clientKey: uid(), title: "Legacy", courseId: `gone-${uid()}`, offeringId: `gone-${uid()}`, courseCode: "GONE 101", weekNumber: 1,
-  } });
-  const message = await elearningDb.chatMessage.create({ data: { conversationId: legacy.id, requestId: uid(), role: "USER", content: "Legacy" } });
-  assert.equal(message.institutionId, null);
-  await elearningBaseClient.chatConversation.delete({ where: { id: legacy.id } });
+  } }), { code: "P2011" });
+  assert.equal(await elearningBaseClient.chatConversation.count({ where: { userId: `guard-legacy-${tag}` } }), 0);
 });
 
 it("the database refuses an academic record with no school, even from the plain client", async () => {

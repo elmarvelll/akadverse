@@ -66,9 +66,7 @@ async function fixture() {
   const scenario = await courseScenario(); ctx = scenario.ctx;
   school = { institutionId: scenario.institutionId, db: scopeAcademicDatabase(scenario.institutionId) };
   students.push(scenario.studentId); offerings.push(scenario.offering.id);
-  await prisma.user.create({ data: { id: scenario.studentId, firstName: "Learning", lastName: "Fixture", email: `${scenario.studentId}@example.test`, password: "unused",
-    // A verified member of the scenario's school, like every real student.
-    institutionMembership: { create: { institutionId: scenario.institutionId, requestedRole: "student", emailVerifiedAt: new Date() } } } });
+  // The scenario's student is already a verified member of its school, like every real student.
   const material = await elearningDb.courseMaterial.create({ data: { courseOfferingId: scenario.offering.id, uploadedByFacultyUserId: scenario.lecturerId, title: "Foundations", type: "NOTES", startWeek: 1, endWeek: 3, fileName: "notes.pdf", mimeType: "application/pdf", fileSize: 1234, storageBucket: "test", storagePath: randomUUID(), aiIngestStatus: "INGESTED" } });
   materials.push(material.id); docId = material.id; mode = "ok"; decisionAction = "RECAP"; signals = []; fetches.length = 0;
   Object.assign(process.env, { AI_V2_ENABLED: "true", AI_INGEST_PIPELINE_ENABLED: "true", HINTS_ENABLED: "true", SNAPSHOT_ENABLED: "true", REVISION_PIPELINE_ENABLED: "true", ORCHESTRATOR_MODE: "active", CONCEPT_EXPLAINER_API_URL: "https://learning.example.test", AI_SERVICE_API_KEY: "test-service-key" });
@@ -251,7 +249,7 @@ test("flag rollback parks owned analysis jobs and makes no provider request", as
 
 test("concurrent start requests share one run and never copy another student's coverage", async () => {
   const f = await fixture(), other = await f.makeStudent("APPROVED"); students.push(other);
-  await prisma.user.create({ data: { id: other, firstName: "Learning", lastName: "Fixture", email: `${other}@example.test`, password: "unused" } });
+  // makeStudent gives the second student a verified account in the school, as the first.
   const input = { courseId: f.course.id, documentId: f.material.id, weekNumber: 1 };
   const responses = await Promise.all(Array.from({ length: 5 }, () => lessons.startLesson(school, other, input)));
   assert.equal(new Set(responses.map(r => r.run!.id)).size, 1);

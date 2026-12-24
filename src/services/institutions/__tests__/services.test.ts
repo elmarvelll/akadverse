@@ -23,7 +23,7 @@ const db = {
   user: { findUnique: async () => currentUserExists ? ({ role: currentRole }) : null },
   institution: {
     findUnique: async ({ where }: { where: { id?: string; identityKey?: string } }) => where.id ? institutions.get(where.id) ?? null : [...institutions.values()].find(i => i.identityKey === where.identityKey) ?? null,
-    create: async ({ data }: { data: Record<string, unknown> }) => { if ([...institutions.values()].some(i => i.identityKey === data.identityKey)) throw { code: "P2002" }; const row = { ...data, id: String(institutions.size + 1), isActive: true, elearningEnabled: false, roleDomains: [] }; institutions.set(row.id, row); return row; },
+    create: async ({ data }: { data: Record<string, unknown> }) => { if ([...institutions.values()].some(i => i.identityKey === data.identityKey)) throw { code: "P2002" }; const row = { stage: "LIVE" /* the column's default */, ...data, id: String(institutions.size + 1), isActive: true, elearningEnabled: false, roleDomains: [] }; institutions.set(row.id, row); return row; },
     update: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => { const row = institutions.get(where.id)!; Object.assign(row, data); return row; },
   },
   institutionMembership: { findUnique: async () => membership },

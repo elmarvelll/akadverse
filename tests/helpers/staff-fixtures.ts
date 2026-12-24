@@ -46,7 +46,7 @@ export async function cleanStaffSchool(institutionId: string) {
   await db.curriculum.deleteMany({});
   await db.course.deleteMany({});
   await db.studentProfile.deleteMany({});
-  await db.facultyProfile.updateMany({ data: { levelAdvisorId: null } });
+  await db.facultyProfile.updateMany({ data: { levelAdvisorId: null, isLevelAdviser: false, levelAdviserOf: null } });
   await db.levelAdvisorAssignmentChange.deleteMany({});
   await db.levelAdvisorAssignment.deleteMany({});
   await db.hodProfile.deleteMany({});

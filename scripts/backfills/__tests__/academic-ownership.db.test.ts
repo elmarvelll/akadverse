@@ -12,6 +12,7 @@ import "@tests/helpers/env";
 import { after, before, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -55,6 +56,13 @@ async function academicRecords(label: string, userId: string) {
 const owner = async (id: string) => (await elearningDb.$queryRawUnsafe<{ institutionId: string | null }[]>(
   `SELECT "institutionId" FROM "Course" WHERE id = $1 UNION ALL SELECT "institutionId" FROM "StudentProfile" WHERE id = $1 UNION ALL SELECT "institutionId" FROM "AcademicSession" WHERE id = $1 UNION ALL SELECT "institutionId" FROM "Department" WHERE id = $1 UNION ALL SELECT "institutionId" FROM "AiCallLog" WHERE id = $1`, id))[0]?.institutionId;
 
+// Listings from before listings had a school. The generated client requires one now, so these use SQL.
+const legacyListing = async (creatorId: string, kind: "GROUP" | "REQUEST") => (await prisma.$queryRawUnsafe<{ id: string }[]>(
+  `INSERT INTO "BuddyListing" ("id", "creatorId", "kind", "title", "description", "privateDetails") VALUES ($1, $2, $3::"BuddyKind", 'Synthetic', 'Synthetic', 'Synthetic') RETURNING "id"`,
+  randomUUID(), creatorId, kind))[0];
+const listingSchool = async (id: string) => (await prisma.$queryRawUnsafe<{ institutionId: string | null }[]>(
+  `SELECT "institutionId" FROM "BuddyListing" WHERE "id" = $1`, id))[0]?.institutionId;
+
 before(async () => {
   patch("20261224_academic_owner_required.undo.sql");
   patch("20261224_ai_owner_required.undo.sql");
@@ -67,8 +75,7 @@ before(async () => {
   ({ session: sessionA, department: departmentA, course: courseA, profile: profileA } = await academicRecords("A", studentA));
   ({ session: sessionB, department: departmentB, profile: profileB } = await academicRecords("B", studentB));
   callLog = keep(await elearningDb.aiCallLog.create({ data: { requestId: `owner-${tag}`, operation: "test", requestHash: "x", studentId: studentA, courseId: courseA }, ...id })).id;
-  // `as never`: the generated type requires a school now; this is a listing from before that.
-  listing = keep(await prisma.buddyListing.create({ data: { creatorId: studentA, kind: "GROUP", title: "Synthetic", description: "Synthetic", privateDetails: "Synthetic" } as never, ...id })).id;
+  listing = keep(await legacyListing(studentA, "GROUP")).id;
 });
 
 after(async () => {
@@ -107,7 +114,7 @@ it("applies, saves undo files, and a rerun changes nothing", async () => {
   assert.ok(!readdirSync(undoDir).some((f) => f.endsWith(".pending")));
   for (const id of [courseA, profileA, sessionA, callLog]) assert.equal(await owner(id), schoolA);
   assert.equal(await owner(profileB), schoolB);
-  assert.equal((await prisma.buddyListing.findUniqueOrThrow({ where: { id: listing } })).institutionId, schoolA);
+  assert.equal(await listingSchool(listing), schoolA);
   // The scoped client now sees school A's course, and school B's client doesn't.
   const { scopeAcademicDatabase } = await import("@/services/e-learning/tenancy/database");
   assert.equal(await scopeAcademicDatabase(schoolA).course.count({ where: { id: courseA } }), 1);
@@ -127,7 +134,7 @@ it("refuses while anything is uncertain, writes nothing, and still applies a gro
   for (const userId of [otherA, otherB]) keep(await elearningDb.studentProfile.create({ data: { userId, departmentId: mixed.id, level: 100, admissionSessionId: session.id }, ...id }));
   // Something certain that could be filled: a new course in school A's department.
   const fillable = keep(await elearningDb.course.create({ data: { code: `A2 ${tag}`, title: "Synthetic", creditUnits: 2, departmentId: departmentA }, ...id }));
-  const second = keep(await prisma.buddyListing.create({ data: { creatorId: otherB, kind: "REQUEST", title: "Synthetic", description: "Synthetic", privateDetails: "Synthetic" } as never, ...id }));
+  const second = keep(await legacyListing(otherB, "REQUEST"));
 
   await assert.rejects(applyOwnership(["academic", "ai", "buddy"], hosts, undoDir, { include }), (error: unknown) => {
     assert.ok(error instanceof OwnershipRefused);
@@ -137,16 +144,16 @@ it("refuses while anything is uncertain, writes nothing, and still applies a gro
     return true;
   });
   assert.equal(await owner(fillable.id), null);
-  assert.equal((await prisma.buddyListing.findUniqueOrThrow({ where: { id: second.id } })).institutionId, null);
+  assert.equal(await listingSchool(second.id), null);
   assert.ok(!readdirSync(undoDir).some((f) => f.endsWith(".pending")));
 
   // --only=buddy is not held up by the academic group.
   const buddy = await applyOwnership(["buddy"], hosts, undoDir, { include });
   assert.equal(buddy.filled.buddy, 1);
-  assert.equal((await prisma.buddyListing.findUniqueOrThrow({ where: { id: second.id } })).institutionId, schoolB);
+  assert.equal(await listingSchool(second.id), schoolB);
   const undo = readUndoFile(buddy.undoFiles[0]);
   assert.equal((await undoOwnership(undo)).cleared, 1);
-  assert.equal((await prisma.buddyListing.findUniqueOrThrow({ where: { id: second.id } })).institutionId, null);
+  assert.equal(await listingSchool(second.id), null);
 });
 
 it("undo empties exactly the rows apply filled", async () => {
@@ -157,7 +164,7 @@ it("undo empties exactly the rows apply filled", async () => {
     assert.equal(result.cleared, result.planned);
   }
   for (const id of [courseA, profileA, sessionA, profileB, callLog]) assert.equal(await owner(id), null, id);
-  assert.equal((await prisma.buddyListing.findUniqueOrThrow({ where: { id: listing } })).institutionId, null);
+  assert.equal(await listingSchool(listing), null);
   assert.throws(() => readUndoFile(`${files[0].f}.pending`), /never committed/);
   // The step 4 patch refuses, changing nothing, while these records have no school.
   assert.throws(() => patch("20261224_academic_owner_required.sql"), /no school yet/);

@@ -21,22 +21,25 @@ function makePending(role: Role) {
   return { id: "pending-a", email: `${role}@staff.example.test`, role, passwordHash: "stored-password-hash" as string | null, authMethod: "credentials" as "credentials" | "google" | "microsoft", firstName: "Staff", lastName: "Applicant",
     payload: { institutionId: "institution-a", accountType: role, departmentId: role === "dapu" ? null : "department-a", location: "Lagos" } };
 }
-function profileDelegate(role: Role) {
+// Sign-up reads and writes through the school's own client (phase 2 step 8), which adds the school to
+// every query and write. The mock does the same, and like the database it never finds a department or
+// college of another school.
+function profileDelegate(role: Role, institutionId: string) {
   return {
     findUnique: async ({ where }: { where: { departmentId?: string } }) => [...profiles[role].values()].find(row => row.departmentId === where.departmentId) ?? null,
-    create: async ({ data }: { data: Omit<Row, "id"> }) => {
+    create: async ({ data }: { data: Omit<Row, "id" | "institutionId"> }) => {
       events.push(`profile-create:${role}`);
-      const row = { ...data, id: `profile-${data.userId}` };
+      const row = { ...data, institutionId, id: `profile-${data.userId}` };
       if (failProfile && !persistBeforeProfileError) throw { code: "P2002" };
       profiles[role].set(data.userId, row);
       if (failProfile) throw Error("Simulated lost profile-write response");
       return row;
     },
-    deleteMany: async ({ where }: { where: { userId: string; institutionId: string } }) => {
+    deleteMany: async ({ where }: { where: { userId: string } }) => {
       events.push(`profile-delete:${role}`);
       if (failProfileCleanup) throw Error("Simulated cleanup failure");
       const row = profiles[role].get(where.userId);
-      const count = row?.institutionId === where.institutionId ? 1 : 0;
+      const count = row?.institutionId === institutionId ? 1 : 0;
       if (count) profiles[role].delete(where.userId);
       return { count };
     },
@@ -50,11 +53,12 @@ mock.module("@/lib/database/prisma", { namedExports: { prisma: {
   },
   pendingSignup: { deleteMany: async () => { events.push("pending-delete"); if (failPendingDelete) throw Error("Simulated completion failure"); return { count: 1 }; } },
 } } });
-mock.module("@/lib/database/elearning", { namedExports: { elearningDb: {
-  department: { findUnique: async () => departmentExists ? department() : null },
-  college: { findUnique: async () => college() },
-  facultyProfile: profileDelegate("faculty"), hodProfile: profileDelegate("hod"), dapuProfile: profileDelegate("dapu"),
-} } });
+mock.module("@/services/e-learning/tenancy/database", { namedExports: { systemAcademicDatabase: (institutionId: string) => ({
+  department: { findUnique: async () => departmentExists && departmentOwner === institutionId && collegeOwner === institutionId ? department() : null },
+  college: { findUnique: async () => collegeOwner === institutionId ? college() : null },
+  facultyProfile: profileDelegate("faculty", institutionId), hodProfile: profileDelegate("hod", institutionId), dapuProfile: profileDelegate("dapu", institutionId),
+}) } });
+mock.module("@/services/institutions/staff-approval/notifications", { namedExports: { notifyStaffReviewers: async () => { events.push("reviewers-notified"); } } });
 mock.module("@/services/auth/signup-otp/claim-signup-otp", { namedExports: { claimSignupOtp: async () => {
   if (wrongOtp) throw Error("Invalid OTP");
   return { pending, release: async () => { events.push("otp-release"); releaseCalls++; } };
@@ -89,7 +93,7 @@ for (const role of ["faculty", "dapu"] as const) {
     assert.equal(users.get(result.userId)!.role, role, "Staff must not get student access while they wait");
     assert.equal(statuses.get(result.userId), "PENDING", "Profile creation must not bypass staff approval");
     assert.equal(users.get(result.userId)!.isAdmin ?? false, false); assert.ok(!["super_admin", "institution_admin"].includes(String(users.get(result.userId)!.role))); assert.equal(memberships.get(result.userId), role);
-    assert.deepEqual(events, ["core-create", "membership-save", `profile-create:${role}`, "pending-delete"]);
+    assert.deepEqual(events, ["core-create", "membership-save", `profile-create:${role}`, "pending-delete", "reviewers-notified"]);
   });
 }
 it("creates no academic profiles when the institution has E-Learning disabled", async () => {
@@ -105,8 +109,10 @@ it("requires an accepted OTP and a role consistent with the pending request", as
   wrongOtp = false; pending.payload.accountType = "hod";
   await assert.rejects(verify(pending.id, "123456")); assert.equal(users.size, 0);
 });
-it("revalidates deleted, foreign, unowned or newly disallowed departments at OTP verification", async () => {
-  const cases = [() => { departmentExists = false; }, () => { departmentOwner = "other-institution"; }, () => { collegeOwner = "other-institution"; }, () => { departmentOwner = null; }, () => { departmentCode = "OTHER"; }];
+// Sign-up no longer limits departments by code (SIGNUP_SCOPE was replaced by programme years, phase 7),
+// so a department of the school is never "newly disallowed"; every other case still applies.
+it("revalidates deleted, foreign or unowned departments at OTP verification", async () => {
+  const cases = [() => { departmentExists = false; }, () => { departmentOwner = "other-institution"; }, () => { collegeOwner = "other-institution"; }, () => { departmentOwner = null; }];
   for (const change of cases) {
     departmentExists = true; departmentOwner = "institution-a"; collegeOwner = "institution-a"; departmentCode = "EIENG";
     change(); await assert.rejects(verify(pending.id, "123456"));
@@ -145,29 +151,34 @@ it("creates no profile if membership creation fails", async () => {
   failMembership = true; await assert.rejects(verify(pending.id, "123456"));
   assert.equal(users.size, 0); assert.equal(profiles.faculty.size, 0); assert.equal(releaseCalls, 1);
 });
-it("refuses a full HOD department before issuing a new OTP", async () => {
+// HOD is a responsibility DAPU gives a lecturer (phase 5): nobody signs up as one, full department or not.
+it("refuses a HOD sign-up before issuing a new OTP", async () => {
   profiles.hod.set("existing-hod", { id: "existing", userId: "existing-hod", institutionId: "institution-a", departmentId: "department-a" });
-  await assert.rejects(start({ institutionId: "institution-a", accountType: "hod", localPart: "staff", firstName: "Staff", lastName: "Applicant", password: "test-password-only", collegeId: "college-a", departmentId: "department-a" }), /already has a HOD/);
+  await assert.rejects(start({ institutionId: "institution-a", accountType: "hod" as never, localPart: "staff", firstName: "Staff", lastName: "Applicant", password: "test-password-only", collegeId: "college-a", departmentId: "department-a" }), /Choose Lecturer or DAPU/);
   assert.equal(issueCalls, 0); assert.equal(users.size, 0);
 });
 
 it("creates Google staff profiles with no password while retaining role approval", async () => {
-  for (const role of ["faculty", "hod", "dapu"] as const) {
+  // The account is the role it asked for and its membership waits for approval (phase 5).
+  for (const role of ["faculty", "dapu"] as const) {
     pending = makePending(role); pending.authMethod = "google"; pending.passwordHash = null;
     const result = await verify(pending.id, "123456");
     assert.ok(profiles[role].has(result.userId));
     assert.equal(users.get(result.userId)!.password, "");
-    assert.equal(users.get(result.userId)!.role, "student");
+    assert.equal(users.get(result.userId)!.role, role);
+    assert.equal(statuses.get(result.userId), "PENDING");
   }
 });
 
 it("creates Microsoft staff profiles with no password while retaining role approval", async () => {
-  for (const role of ["faculty", "hod", "dapu"] as const) {
+  // The account is the role it asked for and its membership waits for approval (phase 5).
+  for (const role of ["faculty", "dapu"] as const) {
     pending = makePending(role); pending.authMethod = "microsoft"; pending.passwordHash = null;
     const result = await verify(pending.id, "123456");
     assert.ok(profiles[role].has(result.userId));
     assert.equal(users.get(result.userId)!.password, "");
-    assert.equal(users.get(result.userId)!.role, "student");
+    assert.equal(users.get(result.userId)!.role, role);
+    assert.equal(statuses.get(result.userId), "PENDING");
     assert.equal(users.get(result.userId)!.isAdmin ?? false, false); assert.ok(!["super_admin", "institution_admin"].includes(String(users.get(result.userId)!.role)));
   }
 });

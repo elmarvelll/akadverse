@@ -24,6 +24,8 @@ before(async () => {
   scope = { institutionId: s.institution.id, db: s.db };
   const hodUser = await s.member("faculty", "APPROVED", s.science.id);
   hod = await s.db.hodProfile.create({ data: { userId: hodUser, departmentId: s.science.id } });
+  // Levels come from the programme's length since phase 7; these tests use levels up to 700, so seven years.
+  await s.db.programme.update({ where: { id: s.programme.id }, data: { durationYears: 7 } });
   lastYear = await s.db.academicSession.create({ data: { name: `2025/2026` } });
   thisYear = await s.db.academicSession.create({ data: { name: `2026/2027`, isCurrent: true } });
   semester = await s.db.semester.create({ data: { academicSessionId: thisYear.id, name: "First", sequence: 1, startDate: new Date(Date.now() - 86400000), endDate: new Date(Date.now() + 86400000 * 90), isCurrent: true } });

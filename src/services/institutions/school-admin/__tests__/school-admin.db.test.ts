@@ -122,7 +122,8 @@ it("CSV: preview changes nothing; an error anywhere saves nothing; uploading aga
   assert.equal(await adminA.db.programme.count({ where: { code: { in: ["MIS", "EEE", "MEC"] } } }), 0);
 
   const saved = await csvImport.saveStructureCsv(adminA, { csv: file });
-  assert.equal(saved.totals.new, 7);
+  // CST and CIS (renamed "Computing") were typed in earlier with these names: 1 college, 2 departments and 3 programmes are new.
+  assert.deepEqual(saved.totals, { new: 6, updated: 0, unchanged: 2 });
   assert.equal(await adminA.db.programme.count(), 4, "CSC typed in earlier is kept");
 
   const again = await csvImport.saveStructureCsv(adminA, { csv: file.replace("Management Information Systems", "Information Systems") });

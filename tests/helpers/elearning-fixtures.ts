@@ -17,7 +17,9 @@ const uid = () => randomUUID().slice(0, 8);
 
 // `school`: an existing Core institution to own the scenario (it gets a workspace); the shared fixture school otherwise.
 // `names`: use it in every name and code instead of a random tag, so two schools can share them (IDs stay unique).
-export async function courseScenario({ institutionalIdentity = false, school: given, names }: { institutionalIdentity?: boolean; school?: { id: string }; names?: string } = {}) {
+// `institutionalIdentity` (default on): give the lecturers and students verified accounts in the school. The school's
+// academic client refuses user IDs that aren't its members (phase 2), so writes that name them need it.
+export async function courseScenario({ institutionalIdentity = true, school: given, names }: { institutionalIdentity?: boolean; school?: { id: string }; names?: string } = {}) {
   const id = uid();
   const tag = names ?? id;
   // Synthetic academic fixtures use their own stable identity, not a global workspace key.
@@ -91,6 +93,18 @@ export async function twoSchoolScenario() {
     return { ...scenario, institution };
   };
   return { tag, names, a: await school("same-a"), b: await school("same-b") };
+}
+
+/**
+ * A verified account in the school, for someone whose ID a school's client writes (a HOD approving, a DAPU saving).
+ * The school's academic client refuses user IDs that aren't its members (phase 2). Removed with the school's users.
+ */
+export async function memberAccount(institutionId: string, role: "faculty" | "dapu" | "student", id = `${role}-${uid()}`) {
+  await prisma.user.create({ data: {
+    id, email: `${id}@legacy.example.test`, firstName: "Synthetic", lastName: "Member", password: "test-only", role,
+    institutionMembership: { create: { institutionId, requestedRole: role, emailVerifiedAt: new Date() } },
+  } });
+  return id;
 }
 
 /** The synthetic school all fixtures belong to, and its E-Learning workspace. */
