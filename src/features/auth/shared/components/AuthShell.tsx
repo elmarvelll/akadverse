@@ -8,12 +8,16 @@
 
 import "./auth.css";
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useThemePreference } from "@/hooks/use-theme-preference";
 import { AuthVisualPanel } from "@/components/auth-visual-panel";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export function AuthShell({ children }: { children: ReactNode }) {
   const { isDarkMode, setIsDarkMode } = useThemePreference();
+  // For a university's ICT staff, from the sign-up page: at the foot of the form column, out of the students' way.
+  const showAddInstitution = usePathname() === "/signup";
 
   return (
     <div className="akv-auth relative min-h-screen w-full" data-theme={isDarkMode ? "dark" : "light"}>
@@ -21,6 +25,11 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <main className="flex flex-1 items-center justify-center py-20 sm:py-24">
           <div className="w-full min-w-0 max-w-[440px]">{children}</div>
         </main>
+        {showAddInstitution && (
+          <footer className="pb-6 text-center text-[13px]">
+            <Link href="/onboard" className="akv-link">Add your institution</Link>
+          </footer>
+        )}
       </div>
 
       {/* Fixed, so the picture stays in view while a long form (sign-up) scrolls. Decorative only. */}
