@@ -46,6 +46,14 @@ export async function saveSemesterNames(institutionId: string, semesterNames: st
   await elearningDb.academicWorkspace.upsert({ where: { institutionId }, create: { institutionId, semesterNames }, update: { semesterNames } });
 }
 
+/**
+ * Makes sure the school has a workspace row, not ready, before its admin adds the structure. A school approved in
+ * the onboarding flow has none yet (it lives in the other database), and academic records need it. Never changes one.
+ */
+export async function ensureWorkspace(institutionId: string) {
+  await elearningDb.academicWorkspace.upsert({ where: { institutionId }, create: { institutionId }, update: {} });
+}
+
 /** Opens the workspace (staff can start using E-Learning). Never closes it: that's a super admin decision. */
 export async function openWorkspace(institutionId: string) {
   await elearningDb.academicWorkspace.upsert({ where: { institutionId }, create: { institutionId, isReady: true }, update: { isReady: true } });

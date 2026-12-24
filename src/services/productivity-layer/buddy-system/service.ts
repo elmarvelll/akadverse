@@ -23,9 +23,12 @@ function card(row: CardRow, userId: string) {
 // Buddy is same school only (phase 2 decision 2): a user sees, opens and acts on listings of their own verified
 // school. Without a verified membership there is nothing to see; another school's listing is "not found".
 type MembershipReader = Pick<Prisma.TransactionClient, "institutionMembership">;
-export async function viewerSchool(db: MembershipReader, userId: string): Promise<string | null> {
+export async function viewerMembership(db: MembershipReader, userId: string): Promise<{ institutionId: string } | null> {
   const membership = await db.institutionMembership.findUnique({ where: { userId }, select: { institutionId: true, emailVerifiedAt: true } });
-  return membership?.emailVerifiedAt ? membership.institutionId : null;
+  return membership?.emailVerifiedAt ? { institutionId: membership.institutionId } : null;
+}
+export async function viewerSchool(db: MembershipReader, userId: string): Promise<string | null> {
+  return (await viewerMembership(db, userId))?.institutionId ?? null;
 }
 export async function browseBuddy(userId: string, params: URLSearchParams) {
   const view = params.get("view") || "discover", search = (params.get("search") || "").trim().slice(0, 160);
@@ -71,9 +74,9 @@ export async function createBuddyInTransaction(tx: Prisma.TransactionClient, use
     try { maximum = capacity(o.maxMembers); } catch (e) { throw badRequest((e as Error).message); }
   }
   // A listing belongs to its creator's school, from their verified membership, never the request.
-  const school = await viewerSchool(tx, userId);
-  if (!school) throw forbidden("Only members of a school can post buddy listings.");
-  return tx.buddyListing.create({ data: { creatorId: userId, institutionId: school, kind: o.kind, title, description, privateDetails, maxMembers: maximum,
+  const membership = await viewerMembership(tx, userId);
+  if (!membership) throw forbidden("Only members of a school can post buddy listings.");
+  return tx.buddyListing.create({ data: { creatorId: userId, institutionId: membership.institutionId, kind: o.kind, title, description, privateDetails, maxMembers: maximum,
     status: maximum === 1 ? "FULL" : "OPEN",
     ...(o.kind === "GROUP" ? { applications: { create: { userId, status: "ACCEPTED" } } } : {}) }, select: { id: true } });
 }

@@ -2,7 +2,7 @@
 // within the school. Renaming changes the name everywhere, because every record points at the ID. Nothing is
 // deleted here: a typo is fixed by renaming.
 import { badRequest, conflict, notFound } from "@/lib/service-error";
-import type { SchoolAdmin } from "@/services/e-learning/tenancy/school-admin";
+import { ensureWorkspace, type SchoolAdmin } from "@/services/e-learning/tenancy/school-admin";
 import { auditAcademicChange, isUniqueViolation, readCode, readName } from "./shared";
 import { invalidateInstitutionSignupCache } from "@/lib/cache/institutions/invalidation.server";
 
@@ -30,6 +30,7 @@ export async function createStructureItem(admin: SchoolAdmin, input: Record<stri
   const code = readCode(input.code, kind, examples[kind][0]);
   const name = readName(input.name, kind, examples[kind][1]);
   const parentId = typeof input.parentId === "string" ? input.parentId : "";
+  await ensureWorkspace(admin.institutionId);
   try {
     let created: { id: string };
     if (kind === "college") {

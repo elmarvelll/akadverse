@@ -2,7 +2,7 @@
 // saving, errors with row numbers, save all or nothing, uploading again updates by code, never duplicates, never
 // deletes. Preview and save run the same checks; save runs them again inside its transaction.
 import { badRequest, conflict } from "@/lib/service-error";
-import type { SchoolAdmin } from "@/services/e-learning/tenancy/school-admin";
+import { ensureWorkspace, type SchoolAdmin } from "@/services/e-learning/tenancy/school-admin";
 import type { AcademicTransaction } from "@/services/e-learning/tenancy/database";
 import { auditAcademicChange, isUniqueViolation } from "./shared";
 import { invalidateInstitutionSignupCache } from "@/lib/cache/institutions/invalidation.server";
@@ -79,6 +79,7 @@ export async function saveStructureCsv(admin: SchoolAdmin, input: Record<string,
   const { rows, errors } = readStructureCsv(readText(input));
   if (errors.length) throw badRequest(`The file has ${errors.length} error${errors.length === 1 ? "" : "s"}. Fix them and preview again.`);
   let result: ImportPlan;
+  await ensureWorkspace(admin.institutionId);
   try {
     result = await admin.db.$transaction(async (tx) => {
       const checked = await plan(tx, rows, []);

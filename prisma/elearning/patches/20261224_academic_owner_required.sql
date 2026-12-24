@@ -1,5 +1,5 @@
 -- Phase 2 step 4 (todo/phase-2-academic-separation.md). Every academic record must have its school.
--- Refuses, changing nothing, while any of the 33 academic tables still has a record with no school: run
+-- Refuses, changing nothing, while any of the 34 academic tables still has a record with no school: run
 -- `npm run elearning:ownership -- --apply` first. Then makes "institutionId" required on all of them, so the
 -- 54 (institutionId, parentId) foreign keys check every row.
 --
@@ -54,7 +54,9 @@ DECLARE
     'ClassroomQuestion',
     'ClassroomQuestionVote',
     'ClassroomPoll',
-    'ClassroomPollResponse'
+    'ClassroomPollResponse',
+    -- Added with department merges (roles plan, phase 7).
+    'DepartmentMerge'
   ];
   t TEXT;
   missing BIGINT;

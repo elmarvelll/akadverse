@@ -10,10 +10,11 @@ export type Reservation = { kind: "claimed"; claim: RevisionClaim } | { kind: "r
 export async function reserveRevisionDelivery(scope: AcademicScope, key: string, bodyHash: string, teachingEventId: string, eventId: string, raw?: Uint8Array): Promise<Reservation> {
   if (key !== `teach_${teachingEventId}` || teachingEventId.length > 200 || !/^[a-f0-9]{64}$/.test(bodyHash)) throw new RevisionWebhookError(400, "INVALID_IDEMPOTENCY_KEY", "Invalid delivery identity.");
   const token = randomUUID(), now = new Date(), leaseExpiresAt = new Date(+now + REVISION_LEASE_MS);
-  // The receipt takes its teaching event's school, so an unknown event can't get one. A stored
-  // receipt still replays, even if its event has since gone.
-  let unknownEvent = false;
-  try {
+  // Only a teaching event of this school gets a receipt: the school's client would give one to any ID, so the event
+  // is looked up first (another school's event is as unknown as a missing one). A stored receipt still replays,
+  // even if its event has since gone.
+  let unknownEvent = !(await scope.db.revisionTeachingEvent.findUnique({ where: { id: teachingEventId }, select: { id: true } }));
+  if (!unknownEvent) try {
     const row = await scope.db.revisionWebhookIdempotency.create({ data: { idempotencyKey: key, teachingEventId, eventId, bodyHash, requestBody: raw ? new Uint8Array(raw) : undefined, claimToken: token, leaseExpiresAt } });
     return { kind: "claimed", claim: { id: row.id, token, key, bodyHash, teachingEventId, attempts: 1 } };
   } catch (error) {

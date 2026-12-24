@@ -1,4 +1,4 @@
--- Undoes 20261224_academic_owner_required.sql: "institutionId" is optional again on the 33 academic tables.
+-- Undoes 20261224_academic_owner_required.sql: "institutionId" is optional again on the 34 academic tables.
 -- Only with code from before phase 2 step 4 (its schema.prisma expects the default function).
 
 BEGIN;
@@ -38,7 +38,9 @@ DECLARE
     'ClassroomQuestion',
     'ClassroomQuestionVote',
     'ClassroomPoll',
-    'ClassroomPollResponse'
+    'ClassroomPollResponse',
+    -- Added with department merges (roles plan, phase 7).
+    'DepartmentMerge'
   ];
   t TEXT;
 BEGIN
