@@ -38,13 +38,17 @@ export function identityKey(name: string, countryCode: string) {
 }
 
 export function assertAcademicMembership(membership: {
-  isActive: boolean; requestedRole: string; emailVerifiedAt: Date | null;
+  isActive: boolean; requestedRole: string; emailVerifiedAt: Date | null; staffStatus?: string;
   institution: { isApproved: boolean; isActive: boolean; elearningEnabled: boolean };
 } | null, actualRole: string) {
   if (!membership?.isActive || !membership.emailVerifiedAt || membership.requestedRole !== actualRole ||
       !membership.institution.isActive || !membership.institution.isApproved ||
       membership.institution.elearningEnabled !== true) {
     throw forbidden("Your institution's academic workspace is not available. Contact your administrator.");
+  }
+  // Staff wait for approval (roles plan, phase 5). Students and admins are always APPROVED.
+  if (actualRole !== "student" && membership.staffStatus !== undefined && membership.staffStatus !== "APPROVED") {
+    throw forbidden(membership.staffStatus === "REJECTED" ? "Your staff account wasn't approved. Contact your university's admin." : "Your account is waiting for approval by your university.");
   }
 }
 

@@ -14,6 +14,7 @@ section.
 
 ### Added
 
+- Lecturers and DAPU wait for approval after signing up: institution admins approve DAPU (and lecturers while a department has no HOD), and HODs approve their department's lecturers. HOD is now a responsibility DAPU gives a lecturer, appointed and removed on the new Heads of Department page; nobody signs up as HOD. (Ysabel)
 - Institution admins have their own area: a setup checklist (email domains, colleges, departments and programmes typed in or uploaded as CSV, semester names), buttons to open staff and then student sign-up, and other admins to invite or remove. (Ysabel)
 - Universities can ask to join at /onboard; super admins review, approve or reject them, and the new admin sets a password through a one-time link. Each school can switch E-Learning, Productivity and Marketplace on or off, and sign-up only lists schools that are open to your role. (Ysabel)
 - Every AI record and Buddy listing must now have its school; the database refuses one without. (Ysabel)

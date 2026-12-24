@@ -38,6 +38,8 @@ import { dashboardForRole, academicRoleForPath, workspaceRoleForPath, isAdminWor
 // Page routes that must stay reachable without being signed in.
 // /onboard: a university asks to join; /set-password: one-time links for new admins (roles plan, phase 3).
 const PUBLIC_PAGE_PATHS = ["/login", "/signup", "/forgot-password", "/onboard", "/set-password"];
+// Signed-in staff whose approval is pending or was refused (roles plan, phase 5).
+const PENDING_APPROVAL_PATH = "/pending-approval";
 
 // API path prefixes that must stay reachable without being signed in.
 // /api/webhooks is Paystack calling us directly (see
@@ -108,6 +110,14 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     if (isInstitutionAdminPath(pathname)) {
       if (token.role === "institution_admin") return NextResponse.next();
       if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Institution admin access required." }, { status: 403 });
+      return NextResponse.redirect(new URL(homePath, request.url));
+    }
+    // Staff waiting for approval (or refused) see only the waiting page (roles plan, phase 5). Their APIs are
+    // refused by the services themselves; this keeps them off pages that would only show errors.
+    if (token.staffPending) {
+      if (pathname === "/" || isMemberWorkspacePage(pathname)) return NextResponse.redirect(new URL(PENDING_APPROVAL_PATH, request.url));
+      if (pathname === PENDING_APPROVAL_PATH) return NextResponse.next();
+    } else if (pathname === PENDING_APPROVAL_PATH) {
       return NextResponse.redirect(new URL(homePath, request.url));
     }
     // Admins have no student or staff workspace: "/" and workspace pages go to their own area.

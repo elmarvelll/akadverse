@@ -163,6 +163,7 @@ export function getHodNav(): NavSection[] {
       children: [
         { label: "Course Registration", href: "/hod/e-learning/approvals/course-registration" },
         { label: "Result Upload", href: "/hod/e-learning/approvals/result-upload" },
+        { label: "Lecturer Sign-ups", href: "/hod/e-learning/staff" },
       ],
     },
     {
@@ -184,6 +185,7 @@ export function getDapuNav(): NavSection[] {
     { label: "Course Structure", group: "Courses", icon: Inbox, href: "/dapu/e-learning/course-structure" },
     { label: "Add Course", group: "Courses", icon: ClipboardList, href: "/dapu/e-learning/add-course" },
     { label: "Review Saved Courses", group: "Courses", icon: CheckCircle2, href: "/dapu/e-learning/course-structure/review" },
+    { label: "Heads of Department", group: "People", icon: UserCheck, href: "/dapu/e-learning/hods" },
     {
       label: "Academic Time Frames",
       group: "Scheduling",

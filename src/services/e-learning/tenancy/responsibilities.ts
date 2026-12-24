@@ -1,0 +1,35 @@
+// src/services/e-learning/tenancy/responsibilities.ts
+//
+// HOD is a responsibility on a lecturer account, not a role (roles plan, phase 5). The account's role stays
+// "faculty"; DAPU's appointment (a HodProfile in the lecturer's school) makes the session act as "hod", so the HOD
+// area and every HOD check keep working. Removing the appointment turns the same account back into a lecturer on
+// its next request. Accounts still stored with the old "hod" role keep it until scripts/backfills/hod-responsibility.ts
+// converts them.
+
+import type { Role } from "@prisma/client";
+import { scopeAcademicDatabase } from "./database";
+
+export interface RoleSource {
+  id: string;
+  role: Role;
+  institutionMembership: { institutionId: string; isActive: boolean; staffStatus: string } | null;
+}
+
+/** True when an approved, active lecturer holds a HOD appointment in their own school. */
+export async function holdsHodAppointment(user: RoleSource): Promise<boolean> {
+  const membership = user.institutionMembership;
+  if (user.role !== "faculty" || !membership?.isActive || membership.staffStatus !== "APPROVED") return false;
+  const appointment = await scopeAcademicDatabase(membership.institutionId).hodProfile.findUnique({ where: { userId: user.id }, select: { id: true } });
+  return !!appointment;
+}
+
+/** The role a session acts as: "hod" for an appointed lecturer, otherwise the account's role. */
+export async function sessionRole(user: RoleSource): Promise<Role> {
+  return (await holdsHodAppointment(user)) ? "hod" : user.role;
+}
+
+/** Staff whose approval is still pending or was refused can't use anything staff-only. */
+export function staffAwaitingApproval(user: Pick<RoleSource, "role" | "institutionMembership">): boolean {
+  if (!["faculty", "hod", "dapu"].includes(user.role)) return false;
+  return !!user.institutionMembership && user.institutionMembership.staffStatus !== "APPROVED";
+}

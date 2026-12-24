@@ -1,5 +1,6 @@
 // Verified staff signup creates the requested academic profile when E-Learning
-// is enabled. The Core staff role still requires administrator approval.
+// is enabled. The account is the lecturer or DAPU it asked to be, but its membership
+// waits for approval (roles plan, phase 5): nothing staff-only, and no student access, until then.
 // Core and E-Learning are separate databases; failed attempts are compensated.
 
 import { randomUUID } from "node:crypto";
@@ -8,7 +9,7 @@ import { badRequest, conflict, ServiceError } from "@/lib/service-error";
 import { registrationInstitution, saveVerifiedMembership } from "@/services/institutions/access";
 import { emailMatchesDomain } from "@/services/institutions/policy";
 import { claimSignupOtp } from "@/services/auth/signup-otp/claim-signup-otp";
-import { STAFF_ACCOUNT_TYPES, type StaffAccountType } from "@/services/auth/staff-signup/staff-role";
+import { STAFF_ACCOUNT_TYPES, roleGrantedAtSignup, type StaffAccountType } from "@/services/auth/staff-signup/staff-role";
 import { createStaffProfile, removeStaffSignupProfile } from "@/services/auth/staff-signup/create-staff-profile";
 import type { StaffPayload } from "@/services/auth/staff-signup/start-staff-signup";
 
@@ -29,8 +30,10 @@ export async function verifyStaffSignup(pendingId: string, code: string) {
         (pending.authMethod !== "credentials" && pending.passwordHash !== null)) throw badRequest("That sign-up isn't valid. Please start again.");
     if (await prisma.user.findUnique({ where: { email: pending.email }, select: { id: true } })) throw conflict("An account with that email already exists. Please sign in.");
 
-    // Requested staff role is retained for review, never assigned by signup.
+    // The account takes the role it asked for; the membership below keeps it PENDING until a reviewer approves.
+    // The development test account alone is approved at once (staff-role.ts; never in production).
     const id = randomUUID();
+    const preApproved = roleGrantedAtSignup(pending.email) === accountType;
     try {
       await prisma.user.create({
         data: {
@@ -40,7 +43,7 @@ export async function verifyStaffSignup(pendingId: string, code: string) {
           email: pending.email,
           password: pending.passwordHash ?? "", // OAuth-only accounts cannot use password login.
           location: payload.location ?? undefined,
-          role: "student",
+          role: accountType,
         },
       });
     } catch (e) {
@@ -50,13 +53,19 @@ export async function verifyStaffSignup(pendingId: string, code: string) {
     createdUserId = id;
 
     // Persist the verified request; profile existence does not approve the role.
-    await saveVerifiedMembership(id, institution.id, accountType);
+    await saveVerifiedMembership(id, institution.id, accountType, preApproved ? "APPROVED" : "PENDING");
     if (academicAvailable) {
       profileContext = { role: accountType, institutionId: institution.id };
       await createStaffProfile(id, accountType, institution.id, payload.departmentId);
     }
 
     await prisma.pendingSignup.deleteMany({ where: { id: pending.id } });
+    // Tell whoever approves them (their HOD, or the institution admins). A failed notice never fails the sign-up.
+    if (!preApproved) {
+      await import("@/services/institutions/staff-approval/notifications")
+        .then(({ notifyStaffReviewers }) => notifyStaffReviewers(institution.id, id, accountType, payload.departmentId ?? null))
+        .catch(() => {});
+    }
     return { email: pending.email, userId: id };
   } catch (err) {
     if (createdUserId) {

@@ -92,7 +92,8 @@ function SignUpForm() {
               icon={<UserIcon />}
               value={accountType}
               onChange={(v) => { setInstitutionLoading(!!institution || institutionLoading); setInstitution(null); setLocalPart(""); setAccountType(v as AccountTypeRole); }}
-              options={ACCOUNT_TYPES.map((t) => ({ value: t.role, label: t.label }))}
+              // Students, lecturers and DAPU sign up; HODs are lecturers appointed by DAPU (roles plan).
+              options={ACCOUNT_TYPES.filter((t) => t.role !== "hod").map((t) => ({ value: t.role, label: t.role === "faculty" ? "Lecturer" : t.label }))}
             />
           <InstitutionPicker role={isStudent ? "student" : accountType} onChange={setInstitution} onLoadingChange={setInstitutionLoading} />
         </div>

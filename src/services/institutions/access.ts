@@ -31,10 +31,11 @@ export async function assertMembershipNotElsewhere(userId: string, institutionId
   if (membership && (membership.institutionId !== institutionId || !membership.isActive)) throw forbidden("This account already has an institutional membership. Contact support.");
 }
 
-export async function saveVerifiedMembership(userId: string, institutionId: string, requestedRole: "student" | "faculty" | "hod" | "dapu") {
+export async function saveVerifiedMembership(userId: string, institutionId: string, requestedRole: "student" | "faculty" | "hod" | "dapu", staffStatus: "PENDING" | "APPROVED" = requestedRole === "student" ? "APPROVED" : "PENDING") {
   await assertMembershipNotElsewhere(userId, institutionId);
+  // Staff memberships start PENDING: the institution admin or HOD approves them (roles plan, phase 5).
   const saved = await prisma.institutionMembership.upsert({ where: { userId },
-    create: { userId, institutionId, requestedRole, emailVerifiedAt: new Date() }, update: {} });
+    create: { userId, institutionId, requestedRole, emailVerifiedAt: new Date(), staffStatus }, update: {} });
   // The unique user constraint arbitrates concurrent links; recheck the winning row.
   if (saved.institutionId !== institutionId || !saved.isActive || saved.requestedRole !== requestedRole) throw forbidden("Institutional membership changed. Contact support.");
 }

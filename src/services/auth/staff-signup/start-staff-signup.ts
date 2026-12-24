@@ -54,7 +54,7 @@ function cleanName(value: unknown, label: string) {
 
 export async function startStaffSignup(input: StartStaffSignupInput, send: OtpSender = sendSignupOtpEmail) {
   const accountType = input.accountType;
-  if (!STAFF_ACCOUNT_TYPES.includes(accountType)) throw badRequest("Choose Faculty, HOD or DAPU.");
+  if (!STAFF_ACCOUNT_TYPES.includes(accountType)) throw badRequest("Choose Lecturer or DAPU. HODs are lecturers appointed by DAPU, so they sign up as lecturers.");
 
   const { institution, domain, academicAvailable } = await registrationInstitution(input.institutionId, accountType);
   const identity = await readSignupIdentity(input);

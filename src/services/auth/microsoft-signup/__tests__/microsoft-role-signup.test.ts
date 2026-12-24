@@ -102,13 +102,19 @@ it("rechecks domain changes during OTP verification", async () => {
   institution.roleDomains = institution.roleDomains.map(item => item.role === "faculty" ? { ...item, customDomain: "changed.example.test" } : item);
   await assert.rejects(verifyStaff("pending-a", "123456")); assert.equal(users.size, 0);
 });
-for (const role of ["faculty", "hod", "dapu"] as const) it(`completes ${role} Microsoft OTP signup without a password or automatic staff approval`, async () => {
+for (const role of ["faculty", "dapu"] as const) it(`completes ${role} Microsoft OTP signup without a password or automatic staff approval`, async () => {
   await start(role, await createToken(identity(role)));
   const result = await verifyStaff("pending-a", "123456");
   const user = users.get(result.userId)!;
   assert.equal(user.email, identity(role).email); assert.equal(user.password, "");
-  assert.equal(user.role, "student"); assert.equal(user.isAdmin ?? false, false);
+  // The staff role they asked for, waiting for approval: never student access (roles plan, phase 5).
+  assert.equal(user.role, role); assert.equal(user.isAdmin ?? false, false);
   assert.equal(members.get(result.userId)!.requestedRole, role);
+  assert.equal(members.get(result.userId)!.staffStatus, "PENDING");
+});
+it("refuses a HOD sign-up: HODs are lecturers appointed by DAPU", async () => {
+  await assert.rejects(start("hod", await createToken(identity("hod"))), /Choose Lecturer or DAPU/);
+  assert.equal(users.size, 0);
 });
 it("allows existing users of all roles to sign in with verified Microsoft email", async () => {
   for (const role of roles) {

@@ -17,7 +17,8 @@
     "src/services/e-learning/revision-questions/learning-context.ts",
     "scripts/backfills/revision-scope-keys.ts",
     "src/services/e-learning/learning-ai/worker.ts",
-    "src/services/e-learning/learning-ai/snapshot.ts"
+    "src/services/e-learning/learning-ai/snapshot.ts",
+    "scripts/backfills/hod-responsibility.ts"
   ],
   "queueFiles": {
     "src/services/e-learning/ai-ingest/worker.ts": [

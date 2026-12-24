@@ -74,15 +74,17 @@ it("requires OTP before new-tenant membership, rejects wrong codes and exposes n
   await assert.rejects(requireAcademicMembership(result.userId, "student"));
   await assert.rejects(verifyStudentSignup(pending.pendingId, code));
 });
-it("staff OTP records the requested role but never grants HOD or creates a privileged profile", async () => {
+it("staff OTP refuses HOD, and a lecturer waits for approval as a lecturer with no student or staff access", async () => {
+  await assert.rejects(startStaffSignup({ institutionId: universityB, localPart: `hod-${tag}`, accountType: "hod", firstName: "Synthetic", lastName: "Staff", password: fixturePassword }, async () => {}), /Choose Lecturer or DAPU/);
   let code = "";
-  const pending = await startStaffSignup({ institutionId: universityB, localPart: `staff-${tag}`, accountType: "hod", firstName: "Synthetic", lastName: "Staff", password: fixturePassword }, async (_email, otp) => { code = otp; });
+  const pending = await startStaffSignup({ institutionId: universityB, localPart: `staff-${tag}`, accountType: "faculty", firstName: "Synthetic", lastName: "Staff", password: fixturePassword }, async (_email, otp) => { code = otp; });
   const result = await verifyStaffSignup(pending.pendingId, code);
-  assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: result.userId } })).role, "student");
+  assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: result.userId } })).role, "faculty");
   const member = await prisma.institutionMembership.findUniqueOrThrow({ where: { userId: result.userId } });
-  assert.equal(member.requestedRole, "hod"); assert.equal(member.institutionId, universityB);
+  assert.equal(member.requestedRole, "faculty"); assert.equal(member.institutionId, universityB); assert.equal(member.staffStatus, "PENDING");
   assert.equal(await elearningDb.hodProfile.count({ where: { userId: result.userId } }), 0);
   await assert.rejects(requireAcademicMembership(result.userId, "student"));
+  await assert.rejects(requireAcademicMembership(result.userId, "faculty"));
 });
 it("rejects missing, unapproved, suspended and tampered institution choices before emailing", async () => {
   let sent = 0;

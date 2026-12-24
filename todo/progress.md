@@ -123,13 +123,23 @@ this first and carry on from **Next**.
   the only way these requests reach the school's academic data. New E-Learning column
   `AcademicWorkspace.semesterNames` (db push).
 
+- Phase 5 (untested): staff approval. Staff sign up as the lecturer or DAPU they are, with a PENDING membership
+  (Core migration `20261224150000_staff_approval`, which also moves staff who were waiting as students); they see
+  only `/pending-approval` and nothing staff-only works. The institution admin approves DAPU, and lecturers while
+  their department has no HOD (admin area "Staff approvals"); the HOD approves their department's lecturers
+  (`/hod/e-learning/staff`). Decisions lock the membership, are audited (the review history), and email the
+  applicant; reviewers are emailed about new sign-ups. HOD is now a responsibility: the account stays "faculty"
+  and DAPU's appointment makes the session act as "hod" (`tenancy/responsibilities.ts`); DAPU appoints and removes
+  HODs at `/dapu/e-learning/hods`, with the level adviser warning. HOD sign-up is refused.
+  `npm run elearning:hod-responsibility` converts existing HOD accounts.
+
 ## In progress
 
-- Phase 5.
+- Phase 6.
 
 ## Next
 
-- Phases 5–7, then the browser tests, then one full test run.
+- Phases 6–7, then the browser tests, then one full test run.
 
 ## Decisions made for you
 
@@ -290,6 +300,24 @@ this first and carry on from **Next**.
 - **Admins can't remove themselves** (24 Dec): another admin does it, which keeps the last-admin rule simple.
 - **An old link expires instead of being marked used** when a new one is sent (24 Dec), so "used" always means
   the person set a password. "Resend invite" is refused once they have.
+
+- **HOD is worked out per request, not stored as a role** (24 Dec). The account's role stays "faculty"; a HOD
+  appointment (the existing HodProfile) makes the session act as "hod", so the HOD area and every HOD check work
+  unchanged, and removing the appointment makes the same account a lecturer again on its next page load. Old
+  "hod" accounts keep working until the conversion script runs.
+- **Staff get their requested role at sign-up, with a PENDING membership** (24 Dec), instead of "student". So
+  waiting staff never get student features, and every staff check refuses them until approved. The proxy sends
+  them to `/pending-approval`.
+- **Staff who were waiting as students move to their requested role, waiting** (24 Dec), in the migration. They
+  lose student access, as the plan requires. A waiting HOD sign-up waits as a lecturer.
+- **Rejected staff keep their account and see the reason** (24 Dec); they can't use anything. Nothing is deleted.
+- **Reviewers are told by email** (24 Dec): the HOD of the lecturer's department, or the institution admins.
+  There's no in-app notification centre for these roles yet.
+- **Appointing a level adviser as HOD ends their adviser role for the current and later sessions** (24 Dec), after
+  DAPU confirms. Earlier sessions stay as history. The page shows the warning before DAPU submits; the server
+  refuses without the confirmation.
+- **Lecturers whose department gets a HOD while they wait move to that HOD** (24 Dec): the admin's decision checks
+  for a HOD again just before saving and refuses if there is one.
 
 ## Problems
 

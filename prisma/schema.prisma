@@ -2054,6 +2054,12 @@ model Institution {
 
 // SETUP: approved, the institution admin works through the checklist. STAFF_OPEN: lecturers and DAPU can sign
 // up. LIVE: students can sign up too.
+enum StaffStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum InstitutionStage {
   SETUP
   STAFF_OPEN
@@ -2144,10 +2150,18 @@ model InstitutionMembership {
   requestedRole   Role
   isActive        Boolean     @default(true)
   emailVerifiedAt DateTime?
+  // Staff (lecturers and DAPU) wait for approval (roles plan, phase 5): the institution admin approves DAPU, and
+  // lecturers while their department has no HOD; the HOD approves lecturers in their department. Students and
+  // admins are APPROVED. Nothing staff-only works until APPROVED.
+  staffStatus         StaffStatus @default(APPROVED)
+  staffDecidedAt      DateTime?
+  staffDecidedById    String?
+  staffDecisionReason String?     @db.Text
   user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
   @@index([institutionId, isActive])
+  @@index([institutionId, staffStatus])
 }

@@ -94,11 +94,20 @@ export type AcademicTransaction = Omit<AcademicDatabase, "$connect" | "$disconne
  * membership and institution) and one E-Learning query (the workspace). Refuses an unknown, unverified, inactive
  * or wrong-role membership, a suspended or unapproved school, and a workspace that isn't ready.
  */
+// Imported lazily: responsibilities.ts builds on scopeAcademicDatabase() from this file.
+async function sessionRole(user: Parameters<typeof import("./responsibilities").sessionRole>[0]) {
+  return (await import("./responsibilities")).sessionRole(user);
+}
+
 export async function verifiedAcademicSchool(userId: string, role: string): Promise<{ institutionId: string; role: ElearningRole }> {
   if (!(ELEARNING_ROLES as readonly string[]).includes(role)) throw forbidden("This account doesn't have E-Learning access.");
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, institutionMembership: { include: { institution: true } } } });
-  if (!user || user.role !== role) throw forbidden("Your permissions changed. Please sign in again.");
-  assertAcademicMembership(user.institutionMembership, role);
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, institutionMembership: { include: { institution: true } } } });
+  if (!user) throw forbidden("Your permissions changed. Please sign in again.");
+  // Staff check first, so a lecturer waiting for approval is told so rather than "permissions changed".
+  assertAcademicMembership(user.institutionMembership, user.role);
+  // A lecturer appointed HOD acts as "hod" (tenancy/responsibilities.ts); everyone else acts as their role.
+  const acting = role === "hod" && user.role === "faculty" ? await sessionRole(user) : user.role;
+  if (acting !== role) throw forbidden("Your permissions changed. Please sign in again.");
   const institutionId = user.institutionMembership!.institutionId;
   const workspace = await elearningDb.academicWorkspace.findUnique({ where: { institutionId }, select: { isReady: true } });
   if (!workspace?.isReady) throw forbidden("Your institution's academic workspace is not available. Contact your administrator.");
