@@ -99,7 +99,7 @@ function SignUpForm() {
         </div>
 
         {conflictingProviders || (hasOAuthIdentity && !googleToken && !microsoftToken) ? <Alert>Use one valid sign-in provider link at a time. Please start sign-up again.</Alert> : <SignupFormStage stage={institutionLoading ? "institution-loading" : institution ? `${institution.id}:${institution.role}:${institution.domain}` : "choose-institution"}>
-        {institutionLoading ? <SignupFormLoading academicFields={isStudent ? 4 : accountType === "dapu" ? 0 : 2} /> : institution && institution.role === (isStudent ? "student" : accountType) ? 
+        {institutionLoading ? <SignupFormLoading /> : institution && institution.role === (isStudent ? "student" : accountType) ? 
         (isStudent ? (
           <StudentSignup
             key={`${institution.id}:${institution.domain}`}

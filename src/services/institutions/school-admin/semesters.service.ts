@@ -9,9 +9,9 @@ export const MAX_SEMESTERS = 4;
 export function readSemesterNames(value: unknown): string[] {
   const list = Array.isArray(value) ? value : [];
   const names = list.map((item) => (typeof item === "string" ? item.trim().replace(/\s+/g, " ") : ""));
-  if (names.length < 1 || names.length > MAX_SEMESTERS) throw badRequest(`Enter 1 to ${MAX_SEMESTERS} semester names, in order, for example Alpha and Omega.`);
+  if (names.length < 1 || names.length > MAX_SEMESTERS) throw badRequest(`Enter 1 to ${MAX_SEMESTERS} semester names, in order, for example First semester and Second semester.`);
   names.forEach((name, index) => {
-    if (name.length < 2 || name.length > 40) throw badRequest(`Semester ${index + 1}: enter a name of 2 to 40 characters, for example ${index === 0 ? "Alpha" : "Omega"}.`);
+    if (name.length < 2 || name.length > 40) throw badRequest(`Semester ${index + 1}: enter a name of 2 to 40 characters, for example ${["First", "Second", "Third", "Fourth"][index] ?? "First"} semester.`);
   });
   if (new Set(names.map((name) => name.toLowerCase())).size !== names.length) throw badRequest("Each semester needs a different name.");
   return names;

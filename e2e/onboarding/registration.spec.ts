@@ -3,7 +3,7 @@
 //   5. The same registration when the level has no adviser.
 // Test database only (see support.ts).
 import { expect, test, type Page } from "@playwright/test";
-import { academic, appointAdviser, cleanUp, core, enterCode, liveSchool, newPassword, newTag, pick, seedUser, signIn, signOut, setKnownCode } from "./support";
+import { academic, appointAdviser, cleanUp, core, enterCode, liveSchool, newPassword, newTag, openSignup, pick, seedUser, signIn, signOut, setKnownCode } from "./support";
 
 const tag = newTag();
 test.afterAll(async () => { await cleanUp(tag); });
@@ -13,20 +13,16 @@ type School = Awaited<ReturnType<typeof liveSchool>>;
 async function studentSignUp(page: Page, school: School, first: string) {
   const local = `${first.toLowerCase()}.${tag}`;
   const password = newPassword();
-  await page.goto("/signup");
+  await openSignup(page, tag);
   await pick(page, "su-role", "Student");
   await pick(page, "su-institution", school.institution.name);
   await page.locator("#su-first").fill(first);
   await page.locator("#su-last").fill(`Test ${tag}`);
-  await page.locator("#su-matric").fill(`MAT/${tag}/${first.slice(0, 3)}`.toUpperCase());
-  await pick(page, "su-college", school.college.name);
-  await pick(page, "su-department", school.department.name);
-  await pick(page, "su-programme", school.programme.name);
-  await pick(page, "su-level", "100 Level");
-  // Only 1 to 4 years' levels are offered for a 4-year programme.
-  await page.locator("#su-level").click();
-  await expect(page.getByRole("option", { name: "500 Level" })).toHaveCount(0);
-  await page.keyboard.press("Escape");
+  // Programme and level come from the university's list, never from the form.
+  const matricNumber = `MAT/${tag}/${first.slice(0, 3)}`.toUpperCase();
+  await academic.studentRecord.create({ data: { institutionId: school.institutionId, firstName: first, lastName: `Test ${tag}`, admissionYear: 2026, programmeId: school.programme.id, matricNumber } });
+  await expect(page.locator("#su-college, #su-programme, #su-level")).toHaveCount(0);
+  await page.locator("#su-matric").fill(matricNumber.toLowerCase());
   await page.locator("#su-email").fill(local);
   await page.locator("#su-password").fill(password);
   await page.getByRole("button", { name: /Send verification code/ }).click();
@@ -68,8 +64,8 @@ test("4. a student signs up and registers; an adviser and the HOD approve", asyn
 
   await signIn(page, adviser.email, adviser.password);
   await page.goto("/faculty/e-learning/level-adviser/approvals");
-  await expect(page.getByText(`Chidi Test ${tag}`)).toBeVisible();
-  await page.getByRole("button", { name: "Approve" }).first().click();
+  await expect(page.getByText(`Chidi Test ${tag}`).first()).toBeVisible();
+  await page.getByRole("button", { name: "Approve", exact: true }).first().click();
   await expect(page.getByText(`Chidi Test ${tag}`)).toHaveCount(0);
   await signOut(page);
 

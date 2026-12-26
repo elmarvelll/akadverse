@@ -115,7 +115,7 @@ export async function addNamedSemester(scope: AcademicScope, semesterNames: stri
     if (index < 0) throw badRequest(`Choose one of your school's semester names: ${semesterNames.join(", ")}.`);
     sequence = index + 1;
   } else {
-    if (!value) throw badRequest("Enter the semester's name, for example First or Alpha.");
+    if (!value) throw badRequest("Enter the semester's name, for example First semester.");
     sequence = (await scope.db.semester.count({ where: { academicSessionId: sessionId } })) + 1;
   }
   await checkSemesterFits(scope, sessionId, startDate, endDate);

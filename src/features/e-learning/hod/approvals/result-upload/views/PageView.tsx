@@ -56,7 +56,7 @@ export default async function HodResultUploadApprovalsPage({ searchParams }: { s
                 <form action={sendBackResultUploadAction} className="mt-2 space-y-2">
                   <input type="hidden" name="courseId" value={course.id} />
                   <label className="block text-xs font-semibold text-gray-800" htmlFor={`note-${course.id}`}>What should the lecturer fix?</label>
-                  <textarea id={`note-${course.id}`} name="note" required minLength={5} maxLength={1000} rows={3} placeholder="For example: Exam scores for two students are missing." aria-describedby={`hint-${course.id}`} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+                  <textarea id={`note-${course.id}`} name="note" required minLength={5} maxLength={1000} rows={3} placeholder="e.g. Exam scores for two students are missing." aria-describedby={`hint-${course.id}`} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
                   <p id={`hint-${course.id}`} className="text-xs text-gray-600">The lecturer sees this note on their results page and can correct and submit again.</p>
                   <SubmitButton className="px-4 py-2 rounded-lg border border-red-300 text-red-800 text-sm font-semibold hover:bg-red-50">Send back</SubmitButton>
                 </form>

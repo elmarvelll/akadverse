@@ -25,6 +25,8 @@ export async function verifyStaffSignup(pendingId: string, code: string) {
     if (!accountType || !STAFF_ACCOUNT_TYPES.includes(accountType as StaffAccountType) || !emailMatchesDomain(pending.email, domain) || pending.role !== accountType || payload?.accountType !== accountType) {
       throw badRequest("That sign-up isn't valid. Please start again.");
     }
+    // E-Learning was switched on since step 1: the lecturer's staff ID is needed first.
+    if (academicAvailable && accountType === "faculty" && !payload.departmentId) throw badRequest("Your university's sign-up changed. Please start again.");
     if (!["google", "microsoft", "credentials"].includes(pending.authMethod) ||
         (pending.authMethod === "credentials" && !pending.passwordHash) ||
         (pending.authMethod !== "credentials" && pending.passwordHash !== null)) throw badRequest("That sign-up isn't valid. Please start again.");
@@ -56,7 +58,7 @@ export async function verifyStaffSignup(pendingId: string, code: string) {
     await saveVerifiedMembership(id, institution.id, accountType, preApproved ? "APPROVED" : "PENDING");
     if (academicAvailable) {
       profileContext = { role: accountType, institutionId: institution.id };
-      await createStaffProfile(id, accountType, institution.id, payload.departmentId);
+      await createStaffProfile(id, accountType, institution.id, payload.departmentId, payload.staffRecordId);
     }
 
     await prisma.pendingSignup.deleteMany({ where: { id: pending.id } });

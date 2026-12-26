@@ -121,7 +121,7 @@ export default function StructureEditor({
                 <span className="flex items-center gap-2">
                   <span className={`${chip} bg-gray-100 text-gray-900 border-gray-400`}>{e.creditUnits} {e.creditUnits === 1 ? "Unit" : "Units"}</span>
                   <span className={`${chip} bg-purple-100 text-purple-900 border-purple-300`}>Elective</span>
-                  <span className={`${chip} bg-emerald-100 text-emerald-900 border-emerald-300`}>UNIVERSITY</span>
+                  <span className={`${chip} bg-badge-green text-badge-green-ink border-badge-green-line`}>UNIVERSITY</span>
                   {editable && <button type="button" onClick={() => setElectivePicked((s) => flip(s, e.id))} className="text-xs font-semibold text-red-800 underline">Remove</button>}
                 </span>
               </li>

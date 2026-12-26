@@ -17,7 +17,7 @@ const ACADEMIC = [
   "Result", "AcademicTimeFrame", "TimetableEntry", "Curriculum", "CurriculumCourse", "AcademicRule", "LevelAdvisorAssignment",
   "LevelAdvisorAssignmentChange", "CourseOffering", "CourseOfferingLecturer", "CourseOfferingDay", "StudentCourseRegistration",
   "CourseMaterial", "ClassroomSession", "ClassroomQuestion", "ClassroomQuestionVote", "ClassroomPoll", "ClassroomPollResponse",
-  "DepartmentMerge",
+  "DepartmentMerge", "StudentRecord", "StaffRecord",
 ];
 const AI = [
   "AiIngestTask", "StewartAttachment", "ChatConversation", "ChatMessage", "RevisionWebhookIdempotency", "RevisionConcept",

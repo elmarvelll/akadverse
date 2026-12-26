@@ -1,6 +1,7 @@
 // One university request, for a super admin to check by hand and decide (roles plan, phase 3).
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/admin";
+import { countryName } from "@/lib/countries";
 import { requestDetail } from "@/services/institutions/onboarding/review.service";
 import RequestDecision from "@/features/admin/e-learning/requests/RequestDecision";
 
@@ -22,12 +23,14 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
       </div>
       <section className="rounded-xl border border-gray-200 bg-white p-5">
         <h2 className="mb-2 font-semibold">Requester</h2>
-        <dl className="divide-y">
-          {row("Name", request.fullName)}
+        <dl className="divide-y divide-gray-100">
+          {row("Name", `${request.firstName} ${request.lastName}`)}
           {row("Job title", request.jobTitle)}
           {row("Phone", <a href={`tel:${request.phone.replace(/[^+\d]/g, "")}`} className="text-blue-600">{request.phone}</a>)}
           {row("Login email", request.email)}
           {row("Staff ID number", request.staffId)}
+          {row("Address", request.address ? [request.address, request.city, request.state, countryName(request.countryCode)].join(", ") : "Not provided")}
+          {row("Website they gave", request.website ? <a href={request.website} target="_blank" rel="noreferrer noopener" className="break-all text-blue-600">{request.website}</a> : "Not provided")}
           {row("Private university", request.isPrivate ? "Yes" : "No")}
           {row("Official websites", request.websites.length ? request.websites.map((site) => <a key={site} href={site} target="_blank" rel="noreferrer noopener" className="mr-3 text-blue-600">{site}</a>) : "None listed")}
           {row("University domains", request.domains.join(", ") || "None listed")}
@@ -37,15 +40,16 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
       <section className="rounded-xl border border-gray-200 bg-white p-5">
         <h2 className="mb-2 font-semibold">Documents</h2>
         <p className="mb-2 text-xs text-gray-500">Links work for one minute. Reload the page for new ones.</p>
-        <dl className="divide-y">
+        <dl className="divide-y divide-gray-100">
+          {doc("Logo", request.documents.logo)}
           {doc("Official letter", request.documents.letter)}
           {doc("Staff ID card", request.documents.staffId, request.status === "REQUESTED" ? "Not provided" : "Deleted after the decision")}
           {doc("NUC licence", request.documents.nucLicence, request.isPrivate ? "Not provided" : "Not needed (public university)")}
         </dl>
       </section>
-      {request.status === "REQUESTED" && <RequestDecision id={request.id} isPrivate={request.isPrivate} />}
+      {/* One element for both, so its confirmation and link stay on screen when approving refreshes the page. */}
+      {(request.status === "REQUESTED" || request.status === "APPROVED") && <RequestDecision id={request.id} isPrivate={request.isPrivate} approved={request.status === "APPROVED"} />}
       {request.status === "REJECTED" && <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Rejected: {request.decisionReason}</p>}
-      {request.status === "APPROVED" && <RequestDecision id={request.id} isPrivate={request.isPrivate} approved />}
     </div>
   );
 }

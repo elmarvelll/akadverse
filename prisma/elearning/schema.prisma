@@ -222,6 +222,7 @@ model Department {
   studentProfiles StudentProfile[]
   facultyProfiles FacultyProfile[]
   hodProfiles     HodProfile[]
+  staffRecords    StaffRecord[]
   courses         Course[]
   mergesFrom      DepartmentMerge[] @relation("MergeFrom")
   mergesInto      DepartmentMerge[] @relation("MergeInto")
@@ -256,6 +257,7 @@ model Programme {
   ccmasProgrammeId String?
 
   studentProfiles         StudentProfile[]
+  studentRecords          StudentRecord[]
   curricula               Curriculum[]
   levelAdvisorAssignments LevelAdvisorAssignment[]
   academicRules           AcademicRule[]
@@ -282,6 +284,61 @@ model Programme {
 // ===========================================================================
 // 04. Academic role profiles
 // ===========================================================================
+
+// The university's own list of its students, uploaded by the institution admin. A student signs up by being found here,
+// so they never type their programme or level. Their account's StudentProfile is filled in from it.
+model StudentRecord {
+  // The school this belongs to (set by the ownership guard from the programme).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
+
+  id            String    @id @default(cuid())
+  firstName     String
+  lastName      String
+  otherNames    String?
+  // The year their first session started: 2024 for 2024/2025.
+  admissionYear Int
+  programme     Programme @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  programmeId   String
+  // At least one of the two: a new student may have no matric number yet.
+  regNumber     String?
+  matricNumber  String?
+  // Levels ahead of (+) or behind (-) what the admission year gives, in years: 1 for direct entry into 200 Level.
+  // The level itself is worked out when needed (services/e-learning/student-management/student-records.ts).
+  levelShift    Int       @default(0)
+  // Core database User.id once the student has signed up.
+  userId        String?   @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, regNumber])
+  @@unique([institutionId, matricNumber])
+  @@index([institutionId, lastName, firstName])
+  @@index([programmeId])
+}
+
+// The university's staff list, uploaded by the institution admin. A lecturer's sign-up is checked against it.
+model StaffRecord {
+  // The school this belongs to (set by the ownership guard from the department).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
+
+  id           String     @id @default(cuid())
+  firstName    String
+  lastName     String
+  otherNames   String?
+  staffId      String
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  departmentId String
+  // Core database User.id once they have signed up.
+  userId       String?    @unique
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, staffId])
+  @@index([institutionId, lastName, firstName])
+  @@index([departmentId])
+}
 
 model StudentProfile {
   // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's

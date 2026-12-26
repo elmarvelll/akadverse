@@ -10,6 +10,7 @@ import { startStudentSignup } from "@/services/auth/student-signup/start-student
 import { verifyStudentSignup } from "@/services/auth/student-signup/verify-student-signup";
 import { getStudentSignupOptions } from "@/services/auth/student-signup/get-signup-options";
 import { elearningDb } from "@/lib/database/elearning";
+import { scopeAcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { createTestInstitution, removeTestData, testDomain, testInstitutionData, testTag } from "@tests/helpers/institution-fixtures";
 
 // Per-run synthetic password; never a service credential.
@@ -18,7 +19,7 @@ const tag = testTag();
 // Two fake tenants: A (has a discovered domain) and B.
 let universityA: string, universityB: string, studentId: string;
 const domain = testDomain("university-a", tag);
-const studentInput = (institutionId: string, localPart: string) => ({ institutionId, localPart, firstName: "Synthetic", lastName: "Student", password: fixturePassword, matricNumber: "", collegeId: "", departmentId: "", programmeId: "", level: 0 });
+const studentInput = (institutionId: string, localPart: string) => ({ institutionId, localPart, firstName: "Synthetic", lastName: "Student", password: fixturePassword });
 before(async () => {
   universityA = (await createTestInstitution(tag, "A", { defaultDomain: domain, discoveredDomains: [domain], approvedAt: new Date() })).id;
   universityB = (await createTestInstitution(tag, "B")).id;
@@ -129,4 +130,65 @@ it("credentials and Google preserve existing verified identities across domain c
   const session = await authOptions.callbacks!.session!({ session: { user: {} }, token } as never);
   assert.ok(session.user && "institutionId" in session.user);
   assert.equal(session.user.institutionId, universityA);
+});
+it("an old account with no profile signs up again with the same email and gets one; without a session no code is sent", async () => {
+  const root = testDomain("university-c", tag);
+  const { id: institutionId } = await createTestInstitution(tag, "C", { defaultDomain: root, discoveredDomains: [root], approvedAt: new Date(), elearningEnabled: true });
+  const db = scopeAcademicDatabase(institutionId);
+  try {
+    await elearningDb.academicWorkspace.create({ data: { institutionId, isReady: true } });
+    const college = await db.college.create({ data: { institutionId, code: "CST", name: `Science ${tag}` } });
+    const department = await db.department.create({ data: { institutionId, code: "CIS", name: `Computing ${tag}`, collegeId: college.id } });
+    const programme = await db.programme.create({ data: { institutionId, code: "CSC", name: `Computer Science ${tag}`, departmentId: department.id, durationYears: 4 } });
+    const old = await prisma.user.create({ data: { email: `old-${tag}@${root}`, firstName: "Old", lastName: "Account", password: "preserved-hash", role: "student" } });
+    await saveVerifiedMembership(old.id, institutionId, "student");
+    const input = { ...studentInput(institutionId, `old-${tag}`), studentNumber: "old / 001" };
+    const record = { firstName: "Synthetic", lastName: "Student", admissionYear: 2025, programmeId: programme.id, matricNumber: "OLD/001" };
+
+    let code = "";
+    const send = async (_email: string, otp: string) => { code = otp; };
+    // Nobody gets in without being on the university's list, under their own name.
+    await assert.rejects(startStudentSignup(input, send), /hasn't added its student list yet/);
+    await db.studentRecord.create({ data: record });
+    await assert.rejects(startStudentSignup({ ...input, studentNumber: "" }, send), /Enter your matric or registration number/);
+    await assert.rejects(startStudentSignup({ ...input, studentNumber: "OLD/002" }, send), /couldn't find you/);
+    await assert.rejects(startStudentSignup({ ...input, firstName: "Someone", lastName: "Else" }, send), /couldn't find you/);
+    await assert.rejects(startStudentSignup(input, send), /hasn't set up its academic session/);
+    assert.equal(code, "");
+
+    await db.academicSession.create({ data: { institutionId, name: "2026/2027", isCurrent: true } });
+    const pending = await startStudentSignup(input, send);
+    assert.equal(pending.mode, "link");
+    assert.deepEqual(await verifyStudentSignup(pending.pendingId, code), { email: old.email, userId: old.id, created: false });
+    assert.equal((await db.studentProfile.findUniqueOrThrow({ where: { userId: old.id } })).level, 200);
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: old.id } })).password, "preserved-hash");
+
+    // The same person can't be registered twice; once that account is deleted, they can sign up again.
+    const again = { ...input, localPart: `again-${tag}` };
+    await assert.rejects(startStudentSignup(again, send), /already signed up with these details/);
+    await db.studentProfile.deleteMany({ where: { userId: old.id } });
+    await prisma.user.delete({ where: { id: old.id } });
+    const retry = await startStudentSignup(again, send);
+    const created = await verifyStudentSignup(retry.pendingId, code);
+    assert.equal((await db.studentRecord.findFirstOrThrow({})).userId, created.userId);
+    const profile = await db.studentProfile.findUniqueOrThrow({ where: { userId: created.userId } });
+    assert.deepEqual([profile.level, profile.matricNumber, profile.programmeId], [200, "OLD/001", programme.id]);
+
+    // A lecturer gives a staff ID: names and department come from the staff list, and they still wait for approval.
+    const staff = { institutionId, accountType: "faculty" as const, localPart: `lec-${tag}`, firstName: "synthetic", lastName: "staff", password: fixturePassword, staffId: "stf 1" };
+    await assert.rejects(startStaffSignup(staff, send), /hasn't added its staff list yet/);
+    await db.staffRecord.create({ data: { firstName: "Synthetic", lastName: "Staff", staffId: "STF1", departmentId: department.id } });
+    await assert.rejects(startStaffSignup({ ...staff, staffId: "" }, send), /Enter your staff ID/);
+    await assert.rejects(startStaffSignup({ ...staff, lastName: "Other" }, send), /couldn't find you/);
+    const waiting = await startStaffSignup(staff, send);
+    const { userId } = await verifyStaffSignup(waiting.pendingId, code);
+    const lecturer = await db.facultyProfile.findUniqueOrThrow({ where: { userId } });
+    assert.deepEqual([lecturer.staffId, lecturer.departmentId], ["STF1", department.id]);
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).firstName, "Synthetic");
+    assert.equal((await prisma.institutionMembership.findUniqueOrThrow({ where: { userId } })).staffStatus, "PENDING");
+    await assert.rejects(startStaffSignup({ ...staff, localPart: `lec2-${tag}` }, send), /already signed up with these details/);
+  } finally {
+    await db.facultyProfile.deleteMany({}); await db.studentRecord.deleteMany({}); await db.staffRecord.deleteMany({}); await db.studentProfile.deleteMany({}); await db.academicSession.deleteMany({}); await db.programme.deleteMany({}); await db.department.deleteMany({}); await db.college.deleteMany({});
+    await elearningDb.academicWorkspace.deleteMany({ where: { institutionId } });
+  }
 });

@@ -8,7 +8,7 @@ import { elearningDb } from "@/lib/database/elearning";
 import { listProgrammeYears, setProgrammeYears } from "@/services/e-learning/academic-structure/programme-years.service";
 import { addNamedSemester, setSemesterDates, setSessionDates } from "@/services/e-learning/academic-structure/academic-calendar.service";
 import { cancelDepartmentMerge, completeDepartmentMerge, listDepartmentMerges, startDepartmentMerge } from "@/services/e-learning/academic-structure/department-merge.service";
-import { getSignupOptions, resolveAcademicSelection } from "@/services/e-learning/student-management/signup-academics.service";
+import { getSignupOptions } from "@/services/e-learning/student-management/signup-academics.service";
 import { removeTestData, testTag } from "@tests/helpers/institution-fixtures";
 import { cleanStaffSchool, staffSchool } from "@tests/helpers/staff-fixtures";
 
@@ -39,9 +39,6 @@ it("DAPU sets a programme's years; sign-up offers exactly its levels; shortening
   assert.deepEqual((await listProgrammeYears(scopeOf(s))).find((p) => p.id === s.programme.id)?.levels, [100, 200, 300, 400, 500]);
   const options = await getSignupOptions(s.institution.id);
   assert.deepEqual(options.programmes.find((p) => p.id === s.programme.id)?.levels, [100, 200, 300, 400, 500]);
-  const selection = { collegeId: s.college.id, departmentId: s.science.id, programmeId: s.programme.id, level: 500 };
-  assert.equal((await resolveAcademicSelection(s.institution.id, selection)).level, 500);
-  await assert.rejects(resolveAcademicSelection(s.institution.id, { ...selection, level: 600 }), /runs for 5 years/);
 
   const student = await s.member("student", "APPROVED");
   await s.db.studentProfile.create({ data: { userId: student, departmentId: s.science.id, programmeId: s.programme.id, level: 500, admissionSessionId: session.id } });

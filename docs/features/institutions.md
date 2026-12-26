@@ -31,7 +31,7 @@ Sign-up reads institution data on every keystroke-driven choice, so it is cached
 1. The institution dropdown loads `/api/signup/institutions?page=1` in pages of 50 while `hasMore` is true. Each page is its own server cache entry.
 2. Picking an institution loads `/api/signup/institutions?id=…`: `id`, `name`, `defaultDomain`, all `roleDomains` and `academicAvailable`.
 3. The browser keeps that configuration for 30 minutes, so switching roles works out the domain locally.
-4. Academic choices (college, department, programme) come from `/api/signup/student/options?institutionId=…`. They are cached only when every returned row belongs to that institution; rows without an owner are returned with `cacheable: false`.
+4. `/api/signup/student/options?institutionId=…` lists a school's colleges, departments and programmes. The sign-up forms no longer use it: people's details come from the uploaded student and staff lists. Its answers are cached only when every returned row belongs to that institution; rows without an owner are returned with `cacheable: false`.
 5. Failed requests are never cached. Sign-up submission and code verification always read the database.
 
 The browser cache holds at most 50 entries per cache, in memory only. Reloading clears it. It never stores credentials, Google tokens, codes or form drafts.

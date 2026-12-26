@@ -67,6 +67,7 @@ prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elear
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_drop_duplicate_indexes.sql"]);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_several_advisers.sql"]);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_programme_years_and_merges.sql"]);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261226_people_lists.sql"]);
 
 console.log(`\n✔ Local databases ready. Add data through the app or Prisma Studio (npm run db:core:studio, npm run db:elearning:studio).\n`);
 

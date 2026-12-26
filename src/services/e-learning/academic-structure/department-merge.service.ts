@@ -135,6 +135,7 @@ export async function completeDepartmentMerge(dapu: Actor, input: Record<string,
       programmes: (await tx.programme.updateMany({ where: { departmentId: fromId }, data: { departmentId: intoId } })).count,
       students: (await tx.studentProfile.updateMany({ where: { departmentId: fromId }, data: { departmentId: intoId } })).count,
       lecturers: (await tx.facultyProfile.updateMany({ where: { departmentId: fromId }, data: { departmentId: intoId } })).count,
+      staffList: (await tx.staffRecord.updateMany({ where: { departmentId: fromId }, data: { departmentId: intoId } })).count,
       courses: (await tx.course.updateMany({ where: { departmentId: fromId }, data: { departmentId: intoId } })).count,
     };
 

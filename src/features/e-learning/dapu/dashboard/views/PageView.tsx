@@ -93,7 +93,7 @@ export default async function DapuDashboardPage({ searchParams }: { searchParams
         <form action={createSessionAction} className="flex flex-wrap items-end gap-2 pt-2 border-t border-gray-100">
           <div>
             <label className="block text-xs text-gray-500 mb-1">Name</label>
-            <input name="name" placeholder="YYYY/YYYY" required className="border border-gray-200 rounded-lg px-3 py-2 text-sm w-32" />
+            <input name="name" placeholder="e.g. 2026/2027" required className="border border-gray-200 rounded-lg px-3 py-2 text-sm w-32" />
           </div>
           <SubmitButton className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition">
             Add Session
@@ -137,7 +137,7 @@ export default async function DapuDashboardPage({ searchParams }: { searchParams
                 {workspace.semesterNames.length > 0 ? (
                   <Dropdown name="name" required placeholder="Choose a semester" options={unusedNames.map((name) => ({ value: name, label: name }))} className="mt-1 w-48" />
                 ) : (
-                  <input type="text" name="name" required placeholder="For example First" className={`${input} mt-1 block`} />
+                  <input type="text" name="name" required placeholder="e.g. First semester" className={`${input} mt-1 block`} />
                 )}
               </label>
               <label className="text-xs font-semibold text-gray-800">Starts<input type="date" name="startDate" required className={`${input} mt-1 block`} /></label>

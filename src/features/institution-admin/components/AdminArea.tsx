@@ -1,63 +1,71 @@
 "use client";
-// The institution admin area (roles plan, phase 4). Until the checklist is complete the admin sees only the
-// checklist. Every change is checked and audited on the server; this only shows the result.
-import { useCallback, useState } from "react";
-import { CheckCircle2, Circle } from "lucide-react";
+// The institution admin area's pages (roles plan, phase 4). Every change is checked and audited on the server; this
+// only shows the result. Pages that open later in setup say so until then.
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import api from "@/lib/http/axios";
 import type { AdminOverview } from "@/services/institutions/school-admin/overview.service";
-import SignOutButton from "./SignOutButton";
 import DomainsSection from "./DomainsSection";
 import StructureSection from "./StructureSection";
 import SemestersSection from "./SemestersSection";
-import SignupStage from "./SignupStage";
-import AdminsSection from "./AdminsSection";
+import AuditLogSection from "./AuditLogSection";
+import TeamSection from "./TeamSection";
 import StaffSection from "./StaffSection";
+import ConfigurationSection from "./ConfigurationSection";
+import DirectorySection from "./DirectorySection";
 import MergeSection from "./MergeSection";
+import OverviewSection from "./OverviewSection";
+import { PAGE_HREF, type InstitutionAdminPageKey } from "./pages";
+import { Card, Page, primaryButton } from "./ui";
 
-const itemLabel = { domains: "Email domains", colleges: "Colleges", departments: "Departments", programmes: "Programmes", semesters: "Semester names" } as const;
-const itemTarget = { domains: "domains", colleges: "structure", departments: "structure", programmes: "structure", semesters: "semesters" } as const;
-const stageLabel = { SETUP: "Setting up", STAFF_OPEN: "Staff sign-up open", LIVE: "Live" } as const;
-
-export default function AdminArea({ initial }: { initial: AdminOverview }) {
-  const [overview, setOverview] = useState(initial);
-  const refresh = useCallback(async () => { setOverview((await api.get<AdminOverview>("/institution-admin")).data); }, []);
-  const { checklist } = overview;
-  const done = checklist.items.filter((item) => item.done).length;
-
+function NotOpenYet({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-12">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-sm text-gray-500">Institution admin</p>
-          <h1 className="text-2xl font-bold text-gray-900">{overview.institution.name}</h1>
-          <span className="mt-2 inline-block rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">{stageLabel[overview.institution.stage]}</span>
-        </div>
-        <SignOutButton />
-      </header>
-
-      <section aria-labelledby="checklist-title" className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
-        <h2 id="checklist-title" className="text-lg font-semibold text-gray-900">Setup checklist</h2>
-        <p className="mt-1 text-sm text-gray-500">{checklist.complete ? "Everything is set up. You can open sign-up below." : `${done} of ${checklist.items.length} done. Finish each item to open sign-up for your staff.`}</p>
-        <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-          {checklist.items.map((item) => (
-            <li key={item.key}>
-              <a href={`#${itemTarget[item.key]}`} className="flex items-start gap-2 rounded-xl border border-gray-200 p-3 hover:bg-gray-50">
-                {item.done ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-green-600" aria-hidden /> : <Circle size={18} className="mt-0.5 shrink-0 text-gray-300" aria-hidden />}
-                <span><span className="block text-sm font-medium text-gray-900">{itemLabel[item.key]}<span className="sr-only">{item.done ? " (done)" : " (to do)"}</span></span>
-                  <span className="text-xs text-gray-500">{item.detail}</span></span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <DomainsSection overview={overview} onSaved={refresh} />
-      <StructureSection overview={overview} onSaved={refresh} />
-      <SemestersSection initial={overview.semesterNames} onSaved={refresh} />
-      {checklist.complete && <SignupStage overview={overview} onSaved={refresh} />}
-      {overview.institution.stage !== "SETUP" && <StaffSection />}
-      {overview.institution.stage !== "SETUP" && <MergeSection overview={overview} onSaved={refresh} />}
-      {checklist.complete && <AdminsSection admins={overview.admins} onSaved={refresh} />}
-    </main>
+    <Page title={title} description="This page opens later in your setup.">
+      <Card id="not-open" title="Not open yet" side={<Link href={PAGE_HREF.overview} className={primaryButton}>Go to your setup steps</Link>} description={children} />
+    </Page>
   );
+}
+
+export default function AdminArea({ initial, page }: { initial: AdminOverview; page: InstitutionAdminPageKey }) {
+  const router = useRouter();
+  const [overview, setOverview] = useState(initial);
+  const [updatedAt, setUpdatedAt] = useState(() => Date.now());
+  const show = useCallback((data: AdminOverview) => { setOverview(data); setUpdatedAt(Date.now()); }, []);
+  // Shows the saved change here, then drops the browser's cached copies of the area's pages.
+  const refresh = useCallback(async () => {
+    show((await api.get<AdminOverview>("/institution-admin")).data);
+    router.refresh();
+  }, [router, show]);
+  // The change is already saved by now, so failing to read the page again must not say it wasn't.
+  const afterSave = useCallback(() => refresh().catch(() => {}), [refresh]);
+  // The browser's Back button shows a page as it was when it was left, so the numbers are read again on opening.
+  // If that fails, the page keeps what it already has.
+  useEffect(() => {
+    let left = false;
+    api.get<AdminOverview>("/institution-admin").then(({ data }) => { if (!left) show(data); }).catch(() => {});
+    return () => { left = true; };
+  }, [show]);
+  const inSetup = overview.institution.stage === "SETUP";
+
+  switch (page) {
+    // Not built yet. Fills the space under the top bar (72px) and the page's padding.
+    case "configuration": return <ConfigurationSection overview={overview} onSaved={afterSave} />;
+    case "faqs": return <div className="flex min-h-[calc(100dvh-72px-3rem)] items-center justify-center lg:min-h-[calc(100dvh-72px-5.5rem)]"><p className="text-2xl font-semibold text-gray-900">Build in progress</p></div>;
+    case "overview": return <OverviewSection overview={overview} updatedAt={updatedAt} onSaved={refresh} />;
+    case "domains": return <DomainsSection overview={overview} onSaved={afterSave} />;
+    case "structure": return (
+      <StructureSection overview={overview} onSaved={afterSave}>{!inSetup && <MergeSection overview={overview} onSaved={afterSave} />}</StructureSection>
+    );
+    case "semesters": return <SemestersSection initial={overview.semesterNames} inSetup={inSetup} onSaved={afterSave} />;
+    case "students": return <DirectorySection kind="students" />;
+    case "directory": return <DirectorySection kind="staff" />;
+    case "staff": return inSetup
+      ? <NotOpenYet title="Staff approvals">Nobody can sign up yet. Once you open staff sign-up, DAPU and lecturers waiting for approval appear here.</NotOpenYet>
+      : <StaffSection />;
+    case "auditLog": return <AuditLogSection />;
+    case "team": return inSetup && !overview.checklist.complete
+      ? <NotOpenYet title="Team">Finish the setup steps first, then you can invite other admins here.</NotOpenYet>
+      : <TeamSection admins={overview.admins} onSaved={afterSave} />;
+  }
 }

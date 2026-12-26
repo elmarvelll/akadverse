@@ -105,12 +105,13 @@ Rules that hold across tiers:
 | `registered-courses.ts` | `getRegisteredCourses` | The student's APPROVED courses, with offering + lecturers (My Learning). |
 | `study-zone.ts` | `getStudyCourses`, `getStudyWorkspace` | Study Zone read model: registered courses, and one course as weeks → documents (built on `getRegisteredCourses` + `getOfferingDetail`). |
 | `registration.ts` | `findRegistration`, `getRegistrationHistory`, `getEligibleCourses`, `getRegistrationView`, `registerCourses`, `addCourse`, `removeCourse` | The registration workflow. |
-| `signup-academics.ts` | `getSignupOptions`, `resolveAcademicSelection`, `normalizeMatricNumber`, `assertMatricAvailable`, `createStudentProfile`, `SIGNUP_SCOPE` | Sign-up dropdown data (testing-phase scope by code), server-side validation of College → Department → Programme → Level, and creation of the `StudentProfile`. |
+| `signup-academics.service.ts` | `getSignupOptions`, `assertMatricAvailable`, `requireCurrentSession` | What a school offers, and the checks before a student's code is sent. |
+| `student-records.ts` | `findStudentRecord`, `createProfileFromRecord`, `levelInYear`, `currentAcademicYear` | The uploaded student list: finding who is signing up, their profile and their level. |
 | `results.ts` | `getResultsBySemester`, `getAllResultsGrouped`, `getAcademicHistory`, `getGpaCgpaSummary` | PUBLISHED results, GPA/CGPA, history. |
 
 ## Outside the tiers: `src/services/auth/student-signup/`
 
-Student sign-up spans the Main DB (`User`, `PendingSignup`) and the E-Learning DB, so it lives in its own folder rather than in a role tier. It may import `src/services/e-learning/student-management/signup-academics.service.ts` (the academic dropdown data, validation and `createStudentProfile`) — the one place E-Learning code writes the student profile. Files: `start-student-signup.ts`, `verify-student-signup.ts`, `resend-student-signup-otp.ts`, `get-signup-options.ts`, `google-signup-token.ts`, `otp.ts`, `send-otp-email.ts`, `config.ts`; and `src/services/auth/staff-signup/create-staff-profile.ts` (guarded Faculty/HOD profile creation). Full description: [`systems/authentication-and-domains.md`](systems/authentication-and-domains.md).
+Student sign-up spans the Main DB (`User`, `PendingSignup`) and the E-Learning DB, so it lives in its own folder rather than in a role tier. It may import `src/services/e-learning/student-management/signup-academics.service.ts` and `student-records.ts` (the student list and the profile made from it) — the one place E-Learning code writes the student profile. Files: `start-student-signup.ts`, `verify-student-signup.ts`, `resend-student-signup-otp.ts`, `get-signup-options.ts`, `google-signup-token.ts`, `otp.ts`, `send-otp-email.ts`, `config.ts`; and `src/services/auth/staff-signup/create-staff-profile.ts` (guarded Faculty/HOD profile creation). Full description: [`systems/authentication-and-domains.md`](systems/authentication-and-domains.md).
 
 ## Adding a new service
 

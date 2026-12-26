@@ -1,7 +1,7 @@
 // Browser test 3 (roles plan): DAPU and lecturers sign up and are approved; DAPU appoints a HOD.
 // Test database only (see support.ts).
 import { expect, test, type Page } from "@playwright/test";
-import { academic, cleanUp, core, enterCode, newPassword, newTag, pick, signIn, signOut, staffOpenSchool, setKnownCode } from "./support";
+import { academic, cleanUp, core, enterCode, newPassword, newTag, openSignup, pick, signIn, signOut, staffOpenSchool, setKnownCode } from "./support";
 
 const tag = newTag();
 test.afterAll(async () => { await cleanUp(tag); });
@@ -9,15 +9,15 @@ test.afterAll(async () => { await cleanUp(tag); });
 async function staffSignUp(page: Page, school: Awaited<ReturnType<typeof staffOpenSchool>>, role: "DAPU" | "Lecturer", first: string) {
   const local = `${first.toLowerCase()}.${tag}`;
   const password = newPassword();
-  await page.goto("/signup");
+  await openSignup(page, tag);
   await pick(page, "su-role", role);
   await pick(page, "su-institution", school.institution.name);
   await page.locator("#su-first").fill(first);
   await page.locator("#su-last").fill(`Test ${tag}`);
   if (await page.locator("#su-location").isVisible()) await page.locator("#su-location").fill("Ota");
   if (role === "Lecturer") {
-    await pick(page, "su-college", new RegExp(school.college.name));
-    await pick(page, "su-department", school.department.name);
+    await academic.staffRecord.create({ data: { institutionId: school.institutionId, firstName: first, lastName: `Test ${tag}`, staffId: `STF-${tag}`.toUpperCase(), departmentId: school.department.id } });
+    await page.locator("#su-staff-id").fill(`stf-${tag}`);
   }
   await page.locator("#su-email").fill(local);
   await page.locator("#su-password").fill(password);
@@ -45,11 +45,11 @@ test("3. DAPU and a lecturer sign up and are approved; DAPU appoints the lecture
 
   // The department has no HOD, so the institution admin approves both.
   await signIn(page, school.admin.email, school.admin.password);
-  await page.goto("/institution-admin");
+  await page.goto("/institution-admin/staff");
   for (const name of ["Dapu", "Lecturer"]) {
     const row = page.getByRole("listitem").filter({ hasText: `${name} Test ${tag}` }).first();
     await row.getByRole("button", { name: "Approve" }).click();
-    await expect(page.getByText(new RegExp(`${name} Test ${tag} was approved`))).toBeVisible();
+    await expect(page.getByText(`${name} Test ${tag} has been emailed.`)).toBeVisible();
   }
   await signOut(page);
 

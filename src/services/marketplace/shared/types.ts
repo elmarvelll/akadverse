@@ -9,14 +9,14 @@
 // `get*()` functions for real fetches later shouldn't require touching the
 // UI components that consume them.
 
-import type { LucideIcon } from "lucide-react";
+import type { ComponentType } from "react";
 
 export type MarketplaceSide = "products" | "skills";
 
 export interface MarketplaceCategory {
   id: string;
   name: string;
-  icon: LucideIcon;
+  icon: ComponentType<{ size?: number | string; className?: string }>;
   subcategories: string[];
 }
 

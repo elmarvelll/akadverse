@@ -72,7 +72,7 @@ export default function AdminShell({ initialCollapsed = false, children }: { ini
             >
               Akadverse
             </Link>
-            <span className="hidden sm:inline text-xs font-medium text-gray-400 border-l border-gray-200 pl-3">Admin</span>
+            <span className="hidden sm:inline text-xs font-medium text-gray-500 border-l border-gray-200 pl-3">Admin</span>
           </div>
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <AdminNotificationBell />

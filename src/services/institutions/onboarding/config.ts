@@ -12,12 +12,14 @@ export const REQUEST_CODES_PER_DAY = 10;
 export const MAX_NEW_REQUESTS_PER_HOUR = 50;
 // How long a confirmed requester may keep editing before confirming their email again.
 export const REQUEST_SESSION_MS = 2 * 60 * 60 * 1000;
+// A request that was started but never sent is deleted after this long untouched (cleanup.service.ts).
+export const DRAFT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 export const REQUEST_COOKIE = "akv_onboarding";
 
 export const DOCUMENT_MAX_BYTES = 5 * 1024 * 1024;
 export const DOCUMENT_TYPES = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" } as const;
 export type DocumentType = keyof typeof DOCUMENT_TYPES;
-export const DOCUMENT_KINDS = ["letter", "staffId", "nucLicence"] as const;
+export const DOCUMENT_KINDS = ["logo", "letter", "staffId", "nucLicence"] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 export const onboardingBucket = () => process.env.SUPABASE_ONBOARDING_BUCKET || "institution-requests";
 

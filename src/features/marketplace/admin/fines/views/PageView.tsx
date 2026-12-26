@@ -99,7 +99,7 @@ export default function AdminFinesPage() {
                     <span className="text-sm font-semibold text-gray-900">₦{nairaFormatter.format(fine.amount)}</span>
                     <span
                       className={`text-xs font-medium px-2.5 py-1 rounded-full ${
-                        fine.status === "PAID" ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"
+                        fine.status === "PAID" ? "bg-badge-green text-badge-green-ink" : "bg-amber-50 text-amber-700"
                       }`}
                     >
                       {fine.status}

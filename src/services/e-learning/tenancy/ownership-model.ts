@@ -119,7 +119,7 @@ function parseTarget(spec: string) {
   return { target, field, optional };
 }
 
-/** Every E-Learning model that gets an owner: 33 academic and 32 AI. */
+/** Every E-Learning model that gets an owner: 35 academic and 32 AI. */
 export function buildElearningModels(models: readonly DmmfModel[] = elearningModels()): ModelSpec[] {
   const byName = new Map(models.map((m) => [m.name, m]));
   const owned = models.filter((m) => m.name !== "AcademicWorkspace" && m.fields.some((f) => f.name === "institutionId"));

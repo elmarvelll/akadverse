@@ -154,7 +154,7 @@ it("creates no profile if membership creation fails", async () => {
 // HOD is a responsibility DAPU gives a lecturer (phase 5): nobody signs up as one, full department or not.
 it("refuses a HOD sign-up before issuing a new OTP", async () => {
   profiles.hod.set("existing-hod", { id: "existing", userId: "existing-hod", institutionId: "institution-a", departmentId: "department-a" });
-  await assert.rejects(start({ institutionId: "institution-a", accountType: "hod" as never, localPart: "staff", firstName: "Staff", lastName: "Applicant", password: "test-password-only", collegeId: "college-a", departmentId: "department-a" }), /Choose Lecturer or DAPU/);
+  await assert.rejects(start({ institutionId: "institution-a", accountType: "hod" as never, localPart: "staff", firstName: "Staff", lastName: "Applicant", password: "test-password-only" }), /Choose Lecturer or DAPU/);
   assert.equal(issueCalls, 0); assert.equal(users.size, 0);
 });
 

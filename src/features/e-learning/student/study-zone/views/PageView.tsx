@@ -22,7 +22,7 @@ export default async function StudyZonePage() {
   return (
     <div className={`space-y-6 ${styles.study}`} >
       <div className="flex items-start gap-4">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#EEF4FF] text-[#185CFF] shadow-[0_2px_10px_rgba(24,92,255,0.08)]" aria-hidden>
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EEF4FF] text-[#185CFF] shadow-[0_2px_10px_rgba(24,92,255,0.08)]" aria-hidden>
           <Library size={24} />
         </span>
         <div>

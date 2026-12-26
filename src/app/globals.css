@@ -1,9 +1,13 @@
 @import "tailwindcss";
 @import "../components/dropdown.css";
+@import "../components/field-focus.css";
 
 :root {
+  /* Light only: the app has no dark theme, except the sign-in pages (auth.css) and the institution admin area (below). Without this, a device in
+     dark mode turned unstyled text near-white on the white cards. */
   --background: #ffffff;
   --foreground: #171717;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -14,16 +18,46 @@
 /*
  * The one typeface for the whole site: Plus Jakarta Sans, with Google Sans Code for delivery codes and code samples. Both are
  * loaded in src/app/layout.tsx. Everything else refers to these two variables; don't name fonts anywhere else.
+ * Normal text is 450, a touch heavier than the usual 400; `font-normal` follows.
  */
 @theme static {
   --font-sans: var(--font-jakarta-sans);
   --font-mono: var(--font-google-sans-code);
+  --font-weight-normal: 450;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/*
+ * Status badges ("Live", "Approved", "Paid") use their own green, made from #74c365: bg-badge-green, text-badge-green-ink
+ * and, for outlined badges, border-badge-green-line. Everything else that is green uses Tailwind's normal green.
+ */
+@theme static {
+  --color-badge-green: #e3f3e0;
+  --color-badge-green-line: #a1d697;
+  --color-badge-green-ink: #2f6b23;
+}
+
+/* The background of pages, cards, fields and menus in areas with a dark theme: bg-surface instead of bg-white there. */
+@theme static {
+  --color-surface: #ffffff;
+}
+
+/*
+ * One corner radius for the whole site: 8px on cards, panels, dialogs, buttons and fields, whichever of rounded-md to
+ * rounded-4xl they use. The .css files use 8px too. Round things (rounded-full) and tiny ones (rounded, rounded-sm) keep theirs.
+ */
+@theme static {
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
+  --radius-4xl: 8px;
+}
+
+/* Lines with no colour of their own (border, divide-y) are light grey, not the text colour (Tailwind 4's default). */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
   }
 }
 
@@ -31,6 +65,7 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  font-weight: var(--font-weight-normal);
 }
 
 /*
@@ -65,13 +100,6 @@ body {
   color: #6b7280;
   opacity: 1;
 }
-.elearning-shell input:focus,
-.elearning-shell select:focus,
-.elearning-shell textarea:focus {
-  outline: 2px solid #2563eb;
-  outline-offset: 1px;
-  border-color: #2563eb;
-}
 .elearning-shell input:disabled,
 .elearning-shell select:disabled,
 .elearning-shell textarea:disabled {
@@ -83,14 +111,74 @@ body {
   color: #374151;
 }
 
+/* The institution admin area's sticky top bar (72px) and the space under it, so a newly opened page starts below them. */
+html:has(.institution-admin) {
+  scroll-padding-top: 116px;
+}
+/* Its blue is the sign-in button's, as one flat colour: buttons, links, icons and focus rings, with the darker one on hover. */
+.institution-admin.admin-shell {
+  --color-blue-600: #386df7;
+  --color-blue-700: #2d5bf2;
+  --nav-active: #eaedf3;
+  letter-spacing: -0.25px;
+}
 /*
- * Admin area shape, matching the sign-in / sign-up screens (src/features/auth/shared/components/auth.css): inputs,
- * buttons and button-like links are 8px (--akv-control-radius there); cards, panels and dropdown menus are 12px (the
- * auth alerts). Deliberately round elements (rounded-full: badges, avatars, pills) keep their shape.
+ * Its dark theme, switched on in the Configuration Panel. The greys swap ends (gray-50 is the darkest, gray-900 nearly
+ * white), so the normal classes work in both; use bg-surface, not bg-white. Greys are neutral, with no blue in them.
  */
+.institution-admin.admin-shell[data-theme="dark"] {
+  --color-surface: #171717;
+  --color-gray-50: #1e1e1e;
+  --color-gray-100: #282828;
+  --color-gray-200: #353535;
+  --color-gray-300: #4a4a4a;
+  --color-gray-400: #8a8a8a;
+  --color-gray-500: #a6a6a6;
+  --color-gray-600: #bababa;
+  --color-gray-700: #d1d1d1;
+  --color-gray-800: #e4e4e4;
+  --color-gray-900: #f5f5f5;
+  --color-neutral-900: #4a4a4a;
+  --nav-active: #2e2e2e;
+  /* Blue and red as text are lighter here; filled buttons keep the light theme's (below). */
+  --color-blue-600: #82a3fb;
+  --color-blue-700: #a5bdfc;
+  --color-blue-50: #282828;
+  --color-red-600: #ff7b7d;
+  --color-red-700: #ffa2a3;
+  --color-orange-50: #3a2614;
+  --color-orange-600: #fb923c;
+  --color-orange-700: #fdba74;
+  --color-amber-50: #2e2614;
+  --color-amber-800: #f5d078;
+  --color-amber-900: #fbe3a4;
+  --color-badge-green: #21361c;
+  --color-badge-green-line: #3f6b34;
+  --color-badge-green-ink: #a1d697;
+  --dropdown-bg: #171717;
+  --dropdown-ink: #f5f5f5;
+  --dropdown-line: #4a4a4a;
+  --dropdown-line-hover: #6b6b6b;
+  --dropdown-list-line: #353535;
+  --dropdown-hover: #282828;
+  --dropdown-placeholder: #a6a6a6;
+  --dropdown-icon: #a6a6a6;
+  --dropdown-error: #ff7b7d;
+  color: var(--color-gray-900);
+  color-scheme: dark;
+}
+.institution-admin[data-theme="dark"] .bg-blue-600 { background-color: #386df7; }
+.institution-admin[data-theme="dark"] .bg-blue-600:hover { background-color: #2d5bf2; }
+.institution-admin[data-theme="dark"] .bg-red-600 { background-color: #d92d2d; }
+.institution-admin[data-theme="dark"] .bg-red-600:hover { background-color: #bf2323; }
+/* The page behind it, seen when scrolling past the end, and the scrollbar. */
+html:has(.institution-admin[data-theme="dark"]) {
+  --background: #171717;
+  color-scheme: dark;
+}
+/* Admin area fields and buttons share the site's radius even without a rounded-* class. Round ones (rounded-full) keep their shape. */
 .admin-shell {
   --admin-control-radius: 8px;
-  --admin-surface-radius: 12px;
 }
 .admin-shell button:not(.rounded-full),
 .admin-shell input:not([type="checkbox"], [type="radio"]),
@@ -98,10 +186,6 @@ body {
 .admin-shell textarea,
 .admin-shell a:is(.rounded, .rounded-md, .rounded-lg, .rounded-xl) {
   border-radius: var(--admin-control-radius);
-}
-.admin-shell :is(div, section, article, aside, form, ul, ol, li, dl, nav, header, details, dialog, p, table):is(.rounded-xl, .rounded-2xl, .rounded-3xl),
-.admin-shell a:is(.rounded-2xl, .rounded-3xl) {
-  border-radius: var(--admin-surface-radius);
 }
 
 /*

@@ -136,7 +136,7 @@ const Page = ({ initialModules = null }: { initialModules?: WorkspaceModules | n
         {/* Workspace Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full" aria-busy={!modulesReady}>
           {!modulesReady && [0, 1].map((n) => (
-            <div key={n} aria-hidden="true" className="min-h-[240px] sm:min-h-[260px] rounded-[20px] bg-gray-50 animate-pulse" />
+            <div key={n} aria-hidden="true" className="min-h-[240px] sm:min-h-[260px] rounded-2xl bg-gray-50 animate-pulse" />
           ))}
           {modulesReady && workspaces
             .filter((workspace) => stateOf(workspace.module) !== "off")
@@ -147,7 +147,7 @@ const Page = ({ initialModules = null }: { initialModules?: WorkspaceModules | n
                 <div
                   key={workspace.id}
                   aria-disabled="true"
-                  className="relative overflow-hidden p-6 sm:p-8 min-h-[240px] sm:min-h-[260px] rounded-[20px] border border-dashed border-gray-200 bg-gray-50"
+                  className="relative overflow-hidden p-6 sm:p-8 min-h-[240px] sm:min-h-[260px] rounded-2xl border border-dashed border-gray-200 bg-gray-50"
                 >
                   <div className="w-14 h-14 bg-gray-100 text-gray-400 rounded-xl flex items-center justify-center mb-6">
                     <Icon size={31} className="text-gray-400" />
@@ -164,7 +164,7 @@ const Page = ({ initialModules = null }: { initialModules?: WorkspaceModules | n
                 disabled={pending}
                 aria-busy={pending && destination === workspace.path}
                 onClick={() => { if (pending || navigationInFlight.current) return; navigationInFlight.current = true; setDestination(workspace.path); startTransition(() => router.push(workspace.path)); }}
-                className="workspace-entry text-left focus-visible:outline-2 focus-visible:outline-blue-600 relative overflow-hidden p-6 sm:p-8 min-h-[240px] sm:min-h-[260px] border border-transparent rounded-[20px] shadow-[0_2px_8px_rgba(16,24,40,0.07)] hover:border-transparent hover:shadow-[0_6px_14px_rgba(16,24,40,0.10)] transition-all cursor-pointer group"
+                className="workspace-entry text-left focus-visible:outline-2 focus-visible:outline-blue-600 relative overflow-hidden p-6 sm:p-8 min-h-[240px] sm:min-h-[260px] border border-transparent rounded-2xl shadow-[0_2px_8px_rgba(16,24,40,0.07)] hover:border-transparent hover:shadow-[0_6px_14px_rgba(16,24,40,0.10)] transition-all cursor-pointer group"
               >
                 <div className="pointer-events-none absolute top-3 right-4 opacity-0 group-hover:opacity-100 transition-all duration-300 transform group-hover:translate-x-2">
                   <Icon size={120} className="text-gray-200" />

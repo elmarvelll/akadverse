@@ -5,7 +5,7 @@
 export const CSV_HEADERS = ["college code", "college", "department code", "department", "programme code", "programme"] as const;
 export const CSV_MAX_BYTES = 1024 * 1024;
 export const CSV_MAX_ROWS = 2000;
-export const CSV_TEMPLATE = `${CSV_HEADERS.join(",")}\nCST,College of Science and Technology,CIS,Computer and Information Sciences,CSC,Computer Science\nCST,College of Science and Technology,CIS,Computer and Information Sciences,MIS,Management Information Systems\n`;
+export const CSV_TEMPLATE = `${CSV_HEADERS.join(",")}\nSCI,College of Science,MTH,Mathematics,STA,Statistics\nSCI,College of Science,MTH,Mathematics,IMT,Industrial Mathematics\n`;
 
 export interface CsvRow { line: number; collegeCode: string; college: string; departmentCode: string; department: string; programmeCode: string; programme: string }
 export interface CsvError { line: number; message: string }
@@ -38,26 +38,32 @@ export function parseCsv(text: string): string[][] {
 const CODE = /^[A-Z0-9][A-Z0-9-]{1,19}$/;
 const clean = (value: string | undefined) => (value ?? "").trim().replace(/\s+/g, " ");
 
-/** Checks the file's shape and every row on its own and against the other rows. Line numbers count the header as 1. */
-export function readStructureCsv(text: string): { rows: CsvRow[]; errors: CsvError[] } {
-  const errors: CsvError[] = [];
-  if (Buffer.byteLength(text, "utf8") > CSV_MAX_BYTES) return { rows: [], errors: [{ line: 0, message: "The file is larger than 1 MB. Split it into smaller files." }] };
+/** The filled rows under the header of a file with these columns, cells trimmed; or why it can't be read. Line numbers count the header as 1. */
+export function readTable(text: string, headers: readonly string[], rowIs: string): { body: { cells: string[]; line: number }[]; errors: CsvError[] } {
+  const refuse = (message: string, line = 0) => ({ body: [], errors: [{ line, message }] });
+  if (Buffer.byteLength(text, "utf8") > CSV_MAX_BYTES) return refuse("The file is larger than 1 MB. Split it into smaller files.");
   let table: string[][];
-  try { table = parseCsv(text); } catch (error) { return { rows: [], errors: [{ line: 0, message: (error as Error).message }] }; }
-  const nonEmpty = table.map((cells, index) => ({ cells, line: index + 1 })).filter(({ cells }) => cells.some((cell) => cell.trim() !== ""));
-  if (!nonEmpty.length) return { rows: [], errors: [{ line: 0, message: "The file is empty. Download the template and fill it in." }] };
-  const header = nonEmpty[0].cells.map((cell) => clean(cell).toLowerCase());
-  if (header.length !== CSV_HEADERS.length || CSV_HEADERS.some((name, i) => header[i] !== name)) {
-    return { rows: [], errors: [{ line: nonEmpty[0].line, message: `The first row must be the column names: ${CSV_HEADERS.join(", ")}. Download the template to start from.` }] };
+  try { table = parseCsv(text); } catch (error) { return refuse((error as Error).message); }
+  const filled = table.map((cells, index) => ({ cells: cells.map(clean), line: index + 1 })).filter(({ cells }) => cells.some(Boolean));
+  if (!filled.length) return refuse("The file is empty. Download the template and fill it in.");
+  const [header, ...rows] = filled;
+  if (header.cells.length !== headers.length || headers.some((name, i) => header.cells[i].toLowerCase() !== name)) {
+    return refuse(`The first row must be the column names: ${headers.join(", ")}. Download the template to start from.`, header.line);
   }
-  const body = nonEmpty.slice(1);
-  if (!body.length) return { rows: [], errors: [{ line: 0, message: "The file has column names but no rows. Add one row per programme." }] };
-  if (body.length > CSV_MAX_ROWS) return { rows: [], errors: [{ line: 0, message: `The file has ${body.length} rows; the most is ${CSV_MAX_ROWS}. Split it into smaller files.` }] };
+  if (!rows.length) return refuse(`The file has column names but no rows. Add one row per ${rowIs}.`);
+  if (rows.length > CSV_MAX_ROWS) return refuse(`The file has ${rows.length} rows; the most is ${CSV_MAX_ROWS}. Split it into smaller files.`);
+  const errors = rows.filter(({ cells }) => cells.length !== headers.length)
+    .map(({ cells, line }) => ({ line, message: `Expected ${headers.length} columns, found ${cells.length}. Check for a missing or extra comma.` }));
+  return { body: rows.filter(({ cells }) => cells.length === headers.length), errors };
+}
+
+/** Checks every row on its own and against the other rows. */
+export function readStructureCsv(text: string): { rows: CsvRow[]; errors: CsvError[] } {
+  const { body, errors } = readTable(text, CSV_HEADERS, "programme");
 
   const rows: CsvRow[] = [];
   for (const { cells, line } of body) {
-    if (cells.length !== CSV_HEADERS.length) { errors.push({ line, message: `Expected ${CSV_HEADERS.length} columns, found ${cells.length}. Check for a missing or extra comma.` }); continue; }
-    const [collegeCode, college, departmentCode, department, programmeCode, programme] = cells.map(clean);
+    const [collegeCode, college, departmentCode, department, programmeCode, programme] = cells;
     const row = { line, collegeCode: collegeCode.toUpperCase(), college, departmentCode: departmentCode.toUpperCase(), department, programmeCode: programmeCode.toUpperCase(), programme };
     const problems: string[] = [];
     for (const [value, what] of [[row.collegeCode, "college code"], [row.departmentCode, "department code"], [row.programmeCode, "programme code"]] as const) {

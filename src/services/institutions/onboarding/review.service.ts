@@ -24,8 +24,8 @@ export type ReviewStatus = (typeof STATUSES)[number];
 export const CHECK_KEYS = ["phoned", "letter", "staffId", "nucLicence", "notSchoolEmail"] as const;
 type Checks = Partial<Record<(typeof CHECK_KEYS)[number], boolean>>;
 const publicFields = {
-  id: true, status: true, email: true, fullName: true, jobTitle: true, phone: true, staffId: true, directoryKey: true, universityName: true,
-  isPrivate: true, checks: true, decisionReason: true, reviewedById: true, reviewedAt: true, submittedAt: true, submissions: true, institutionId: true, adminUserId: true,
+  id: true, status: true, email: true, firstName: true, lastName: true, jobTitle: true, phone: true, staffId: true, directoryKey: true, universityName: true,
+  isPrivate: true, website: true, countryCode: true, address: true, city: true, state: true, checks: true, decisionReason: true, reviewedById: true, reviewedAt: true, submittedAt: true, submissions: true, institutionId: true, adminUserId: true,
 } satisfies Prisma.InstitutionRequestSelect;
 
 export async function listRequests(status: unknown) {
@@ -46,26 +46,21 @@ async function documentLink(path: string | null, name: string): Promise<{ url: s
 
 /** One request, with short-lived links to its documents and the university's official websites to phone. */
 export async function requestDetail(id: string, directory: Directory = directoryDataset) {
-  const row = await prisma.institutionRequest.findUnique({ where: { id }, select: { ...publicFields, letterPath: true, staffIdPath: true, nucLicencePath: true } });
+  const row = await prisma.institutionRequest.findUnique({ where: { id }, select: { ...publicFields, logoPath: true, letterPath: true, staffIdPath: true, nucLicencePath: true } });
   if (!row || row.status === "DRAFT") throw notFound("Request not found.");
   const entry = row.directoryKey ? (await directory().catch(() => [])).find((item) => item.key === row.directoryKey) : undefined;
   const institution = row.directoryKey ? await prisma.institution.findUnique({ where: { identityKey: row.directoryKey }, select: { id: true, name: true, stage: true, isApproved: true } }) : null;
   // Storage paths stay on the server; reviewers get 60-second links instead.
-  const { letterPath, staffIdPath, nucLicencePath, ...rest } = row;
-  const [letter, staffIdCard, nucLicence] = await Promise.all([
-    documentLink(letterPath, "official-letter"), documentLink(staffIdPath, "staff-id"), documentLink(nucLicencePath, "nuc-licence"),
+  const { logoPath, letterPath, staffIdPath, nucLicencePath, ...rest } = row;
+  const [logo, letter, staffIdCard, nucLicence] = await Promise.all([
+    documentLink(logoPath, "logo"), documentLink(letterPath, "official-letter"), documentLink(staffIdPath, "staff-id"), documentLink(nucLicencePath, "nuc-licence"),
   ]);
-  return { ...rest, documents: { letter, staffId: staffIdCard, nucLicence }, websites: entry?.websites ?? [], domains: entry?.domains ?? [], existingInstitution: institution };
+  return { ...rest, documents: { logo, letter, staffId: staffIdCard, nucLicence }, websites: entry?.websites ?? [], domains: entry?.domains ?? [], existingInstitution: institution };
 }
 
 function readChecks(value: unknown): Checks {
   const input = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
   return Object.fromEntries(CHECK_KEYS.map((key) => [key, input[key] === true]));
-}
-
-function splitName(fullName: string) {
-  const [first, ...rest] = fullName.split(" ");
-  return { firstName: first.slice(0, 80), lastName: (rest.join(" ") || "Admin").slice(0, 80) };
 }
 
 type Actor = { id: string };
@@ -111,7 +106,7 @@ export async function decideRequest(actor: Actor, id: string, body: Record<strin
     if (!institution) {
       const slug = `${school.name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 140)}-${school.countryCode.toLowerCase()}`;
       institution = await tx.institution.create({ data: {
-        name: school.name, identityKey: school.key, slug, country: school.country, countryCode: school.countryCode, website: school.websites[0] ?? null,
+        name: school.name, identityKey: school.key, slug, country: school.country, countryCode: school.countryCode, website: school.websites[0] ?? (row.website || null), logoPath: row.logoPath,
         defaultDomain: school.domains[0], discoveredDomains: school.domains, isApproved: true, approvedAt: now, approvedByUserId: actor.id,
         stage: "SETUP", elearningEnabled: true, productivityEnabled: true, marketplaceEnabled: false,
       } });
@@ -120,7 +115,7 @@ export async function decideRequest(actor: Actor, id: string, body: Record<strin
       institution = await tx.institution.update({ where: { id: institution.id }, data: { isApproved: true, approvedAt: now, approvedByUserId: actor.id } });
     }
     const user = await tx.user.create({ data: {
-      ...splitName(row.fullName), email: row.email, password: await unusablePassword(), role: "institution_admin",
+      firstName: row.firstName, lastName: row.lastName, email: row.email, password: await unusablePassword(), role: "institution_admin",
       institutionMembership: { create: { institutionId: institution.id, requestedRole: "institution_admin", emailVerifiedAt: row.emailVerifiedAt ?? now } },
     }, select: { id: true } });
     const link = await issueAccountLink(tx, user.id, "set-password", actor.id);

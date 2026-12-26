@@ -182,7 +182,7 @@ export default function DeliveryScheduleSection({ businessId, onChanged }: { bus
                   <div className="min-w-[9rem] flex-1">
                     <p className="text-sm font-medium text-gray-900">
                       {formatDate(day.date)}{" "}
-                      <span className={`ml-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${day.available ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-600"}`}>
+                      <span className={`ml-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${day.available ? "bg-badge-green text-badge-green-ink" : "bg-gray-100 text-gray-600"}`}>
                         {day.available ? "Delivering" : "No delivery"}
                       </span>
                     </p>

@@ -13,7 +13,7 @@
 // server verifies the stored object's real size before it accepts the material.
 
 import { ServiceError } from "@/lib/service-error";
-import { isLocalStorage, localCreateSignedDownloadUrl, localCreateSignedUploadUrl, localEnsureBucket, localGetObjectSize, localRemoveObject } from "@/lib/storage/local-storage";
+import { isLocalStorage, localCreateSignedDownloadUrl, localCreateSignedUploadUrl, localEnsureBucket, localGetObjectSize, localRemoveFolder, localRemoveObject } from "@/lib/storage/local-storage";
 
 // STORAGE_DRIVER=local swaps every function below for a local-disk version (development only; see local-storage.ts).
 
@@ -59,6 +59,24 @@ export async function removeObject(bucket: string, path: string) {
   if (isLocalStorage()) return localRemoveObject(bucket, path);
   const { key, api } = config();
   await call(await fetch(`${api}/object/${encodeURIComponent(bucket)}`, { method: "DELETE", headers: { ...authHeaders(key), "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: [path] }) }), "delete file");
+}
+
+// Deletes every file directly inside a folder (not in folders within it). A folder with no files is fine.
+export async function removeFolder(bucket: string, folder: string) {
+  if (!folder || folder.includes("/") || folder.includes("..")) throw new ServiceError(400, "Invalid folder.");
+  if (isLocalStorage()) return localRemoveFolder(bucket, folder);
+  const { key, api } = config();
+  const headers = { ...authHeaders(key), "Content-Type": "application/json" };
+  const limit = 100;
+  // Deleting shortens the list, so always read its first page; the cap only guards against a file that won't delete.
+  for (let page = 0; page < 50; page++) {
+    const res = await call(await fetch(`${api}/object/list/${encodeURIComponent(bucket)}`, { method: "POST", headers, body: JSON.stringify({ prefix: folder, limit, offset: 0 }), cache: "no-store" }), "list files");
+    const names = ((await res.json()) as { name: string }[]).map((item) => `${folder}/${item.name}`);
+    if (!names.length) return;
+    await call(await fetch(`${api}/object/${encodeURIComponent(bucket)}`, { method: "DELETE", headers, body: JSON.stringify({ prefixes: names }) }), "delete files");
+    if (names.length < limit) return;
+  }
+  throw new ServiceError(502, "File storage failed (delete folder: files remain).");
 }
 
 // A short-lived link to view/download one object. Issued only after the caller has been authorized.

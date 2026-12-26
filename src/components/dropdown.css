@@ -27,9 +27,9 @@
   margin: 0;
   padding: 0 var(--dropdown-padding, 12px);
   border: 1px solid var(--dropdown-line, #d1d5db);
-  border-radius: 8px;
+  border-radius: var(--dropdown-radius, 8px);
   background: var(--dropdown-bg, #ffffff);
-  box-shadow: none;
+  box-shadow: var(--dropdown-shadow, none);
   color: var(--dropdown-ink, #171717);
   font-size: var(--dropdown-font, 14px);
   font-weight: 400;
@@ -57,15 +57,15 @@
   border-color: var(--dropdown-line-hover, #a3a3a3);
   background: var(--dropdown-bg, #ffffff);
 }
-.dropdown.dropdown.dropdown.dropdown .dropdown-button:is(:focus-visible, [aria-expanded="true"]) {
-  border-color: var(--dropdown-focus, #386df7);
-  box-shadow: inset 0 0 0 1px var(--dropdown-focus, #386df7);
+.dropdown.dropdown.dropdown.dropdown .dropdown-button:is(:focus, [aria-expanded="true"]) {
+  border-color: var(--field-focus-line);
+  box-shadow: var(--field-focus-ring);
 }
 .dropdown.dropdown.dropdown.dropdown .dropdown-button[data-invalid="true"] {
   border-color: #d64545;
 }
-.dropdown.dropdown.dropdown.dropdown .dropdown-button[data-invalid="true"]:is(:focus-visible, [aria-expanded="true"]) {
-  box-shadow: inset 0 0 0 1px #d64545;
+.dropdown.dropdown.dropdown.dropdown .dropdown-button[data-invalid="true"]:is(:focus, [aria-expanded="true"]) {
+  box-shadow: var(--field-error-ring);
 }
 .dropdown.dropdown.dropdown.dropdown .dropdown-button:disabled {
   border-color: var(--dropdown-line, #d1d5db);
@@ -142,6 +142,55 @@
 .dropdown-option > svg {
   flex: none;
 }
+.dropdown-option > .dropdown-option-icon {
+  flex: none;
+  margin-right: -6px;
+}
+.dropdown-option-icon + span {
+  flex: 1;
+}
+/* A searchable list scrolls without showing a scrollbar. */
+.dropdown.dropdown.dropdown.dropdown .dropdown-list:has(> .dropdown-search) {
+  scrollbar-width: none;
+}
+.dropdown.dropdown.dropdown.dropdown .dropdown-list:has(> .dropdown-search)::-webkit-scrollbar {
+  display: none;
+}
+/* The search box stays put while the options scroll under it. */
+.dropdown-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--dropdown-list-line, #e5e5e5);
+  background: var(--dropdown-bg, #ffffff);
+}
+.dropdown.dropdown.dropdown.dropdown .dropdown-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font-size: 14px;
+  outline: none;
+}
+.dropdown.dropdown.dropdown.dropdown .dropdown-search input::placeholder {
+  color: var(--dropdown-placeholder, #6b7280);
+}
+.dropdown.dropdown.dropdown.dropdown .dropdown-search + ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  outline: none;
+}
 .dropdown-group {
   padding: 8px 10px 4px;
   color: var(--dropdown-placeholder, #6b7280);
@@ -150,6 +199,10 @@
 @media (pointer: coarse) {
   .dropdown.dropdown.dropdown.dropdown .dropdown-option {
     padding-block: 10px;
+  }
+  /* Below 16px, iPhones zoom the page in when the box is tapped. */
+  .dropdown.dropdown.dropdown.dropdown .dropdown-search input {
+    font-size: 16px;
   }
 }
 

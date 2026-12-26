@@ -5,21 +5,20 @@
 // only a PendingSignup row (hashed OTP + the validated details).
 //
 // Nothing here trusts the browser: the email is rebuilt from the local part + the chosen account type's domain and
-// re-checked, and Faculty/HOD's College -> Department is re-validated against the E-Learning database. DAPU is
-// university-wide and has neither.
+// re-checked, and a lecturer must be on the staff list their university uploaded: their department comes from there, never
+// from the form. DAPU is university-wide and has no department.
 
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/database/prisma";
 import { badRequest, conflict } from "@/lib/service-error";
 import { isValidLocalPart } from "@/lib/account-domains";
-import { resolveDepartmentSelection } from "@/services/e-learning/student-management/signup-academics.service";
+import { findLecturerOnList } from "@/services/auth/staff-signup/create-staff-profile";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/services/auth/signup-otp/config";
 import { issueSignupOtp } from "@/services/auth/signup-otp/issue-signup-otp";
 import { sendSignupOtpEmail, type OtpSender } from "@/services/auth/signup-otp/send-otp-email";
 import { registrationInstitution } from "@/services/institutions/access";
 import { readSignupIdentity } from "@/services/auth/oauth-signup/read-signup-identity";
 import { emailMatchesDomain, institutionalEmail } from "@/services/institutions/policy";
-import { assertStaffProfileAvailable } from "@/services/auth/staff-signup/create-staff-profile";
 import { STAFF_ACCOUNT_TYPES, type StaffAccountType } from "@/services/auth/staff-signup/staff-role";
 
 export interface StartStaffSignupInput {
@@ -32,14 +31,16 @@ export interface StartStaffSignupInput {
   googleToken?: string;
   microsoftToken?: string;
   location?: string;
-  collegeId?: string;
-  departmentId?: string;
+  /** A lecturer's staff ID. Not needed while the school has E-Learning off. */
+  staffId?: string;
 }
 
 export interface StaffPayload {
   institutionId: string;
   accountType: StaffAccountType;
   departmentId: string | null;
+  /** The lecturer on the university's staff list. */
+  staffRecordId?: string | null;
   location: string | null;
 }
 
@@ -80,18 +81,19 @@ export async function startStaffSignup(input: StartStaffSignupInput, send: OtpSe
   if (!emailMatchesDomain(email, domain)) throw badRequest("Your verified email does not match the selected institution's domain for this staff role.");
   const location = String(input.location ?? "").trim().slice(0, 120) || null;
 
-  // Faculty and HOD choose a College and Department (re-validated, never trusted). DAPU is university-wide.
+  // The account gets the names and the department as the university has them.
   let departmentId: string | null = null;
-  if (academicAvailable && (accountType === "faculty" || accountType === "hod")) {
-    departmentId = (await resolveDepartmentSelection(institution.id, { collegeId: String(input.collegeId ?? ""), departmentId: String(input.departmentId ?? "") })).department.id;
-    await assertStaffProfileAvailable(institution.id, accountType, departmentId);
+  let staffRecordId: string | null = null;
+  if (academicAvailable && accountType === "faculty") {
+    const record = await findLecturerOnList(institution.id, { firstName, lastName, staffId: input.staffId });
+    ({ firstName, lastName, departmentId } = record);
+    staffRecordId = record.id;
   }
 
   if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) throw conflict("An account with that email already exists.");
-  // A HOD profile is unique per department: refuse up front (before any email is sent) when one would be created and can't be.
   // Email ownership grants no staff role, including in development.
 
-  const payload: StaffPayload = { institutionId: institution.id, accountType, departmentId, location };
+  const payload: StaffPayload = { institutionId: institution.id, accountType, departmentId, staffRecordId, location };
   return issueSignupOtp(
     email,
     { role: accountType, authMethod: identity?.authMethod ?? "credentials", passwordHash, firstName, lastName, payload: { ...payload } },

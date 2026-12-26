@@ -14,12 +14,12 @@ import panelPhoto from "../features/auth/shared/components/auth-panel.jpg";
 
 export function AuthVisualPanel({ isDarkMode }: { isDarkMode: boolean }) {
   return (
-    <div className="hidden lg:flex absolute top-0 bottom-0 right-0 w-[48.6%] rounded-l-[32px] shadow-2xl z-20 overflow-hidden bg-neutral-900">
+    <div className="hidden lg:flex absolute top-0 bottom-0 right-0 w-[48.6%] rounded-l-lg shadow-2xl z-20 overflow-hidden bg-neutral-900">
       {/* The photo is 3:2 and the panel is usually taller than that, so its drawn width follows the screen height. */}
       <Image src={panelPhoto} alt="" fill sizes="max(48.6vw, 150vh)" placeholder="blur" className="object-cover object-center" />
       {/* Inset by 1px so the thin white edge sits on the undimmed photo and stays bright. */}
-      <div className={`absolute inset-px rounded-l-[31px] ${isDarkMode ? "bg-black/25" : "bg-white/10"}`} />
-      <div className="absolute inset-0 rounded-l-[32px] border border-white/20" />
+      <div className={`absolute inset-px rounded-l-[7px] ${isDarkMode ? "bg-black/25" : "bg-white/10"}`} />
+      <div className="absolute inset-0 rounded-l-lg border border-white/20" />
       <div className="relative z-10 w-full h-full flex items-center justify-center">
         <div className="bg-white/30 backdrop-blur-sm rounded-full p-8 shadow-2xl">
           <BookGlyph />

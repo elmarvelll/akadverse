@@ -19,13 +19,14 @@ import { systemAcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { badRequest, conflict } from "@/lib/service-error";
 import { registrationInstitution, assertMembershipNotElsewhere, saveVerifiedMembership } from "@/services/institutions/access";
 import { emailMatchesDomain } from "@/services/institutions/policy";
-import { assertMatricAvailable, createStudentProfile, normalizeMatricNumber, type AcademicSelection } from "@/services/e-learning/student-management/signup-academics.service";
+import { createProfileFromRecord } from "@/services/e-learning/student-management/student-records";
 import { STUDENT_ROLE } from "@/services/auth/signup-otp/config";
 import { claimSignupOtp } from "@/services/auth/signup-otp/claim-signup-otp";
 
-interface Payload extends AcademicSelection {
+interface Payload {
   institutionId: string;
-  matricNumber: string;
+  /** The person on the university's student list, found in step 1. Null when the school has E-Learning off. */
+  studentRecordId: string | null;
 }
 
 export async function verifyStudentSignup(pendingId: string, code: string) {
@@ -37,19 +38,19 @@ export async function verifyStudentSignup(pendingId: string, code: string) {
     const payload = pending.payload as unknown as Payload;
     const { institution, domain, academicAvailable } = await registrationInstitution(payload?.institutionId, "student");
     if (pending.role !== "student" || !emailMatchesDomain(pending.email, domain)) throw badRequest("Institution or domain configuration changed. Please start again.");
-    const matricNumber = academicAvailable ? normalizeMatricNumber(payload.matricNumber) : "";
-    const selection: AcademicSelection = { collegeId: payload.collegeId, departmentId: payload.departmentId, programmeId: payload.programmeId, level: payload.level };
+    // E-Learning was switched on since step 1, or the code is from before the student list: the details are needed first.
+    if (academicAvailable && !payload.studentRecordId) throw badRequest("Your university's sign-up changed. Please start again.");
+    const academic = () => systemAcademicDatabase(institution.id, "sign-up");
 
     let user = await prisma.user.findUnique({ where: { email: pending.email }, select: { id: true, role: true } });
     if (user) await assertMembershipNotElsewhere(user.id, institution.id);
     if (user && user.role !== STUDENT_ROLE) throw conflict("An account with that email already exists.");
-    if (academicAvailable && user && (await systemAcademicDatabase(institution.id, "sign-up").studentProfile.findUnique({ where: { userId: user.id } }))) {
+    if (academicAvailable && user && (await academic().studentProfile.findUnique({ where: { userId: user.id } }))) {
       // Already fully registered (e.g. an earlier attempt finished): idempotent success, nothing more to write.
       await saveVerifiedMembership(user.id, institution.id, "student");
       await prisma.pendingSignup.deleteMany({ where: { id: pending.id } });
       return { email: pending.email, userId: user.id, created: false };
     }
-    if (academicAvailable) await assertMatricAvailable(institution.id, matricNumber, user?.id);
 
     if (!user) {
       const id = randomUUID();
@@ -73,7 +74,7 @@ export async function verifyStudentSignup(pendingId: string, code: string) {
     }
 
     await saveVerifiedMembership(user.id, institution.id, "student");
-    if (academicAvailable) await createStudentProfile(institution.id, user.id, selection, matricNumber);
+    if (academicAvailable) await createProfileFromRecord(academic(), payload.studentRecordId!, user.id);
     await prisma.pendingSignup.deleteMany({ where: { id: pending.id } });
     return { email: pending.email, userId: user.id, created: !!createdUserId };
   } catch (err) {

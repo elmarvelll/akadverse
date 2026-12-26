@@ -102,7 +102,7 @@ export default async function LevelAdviserApprovalsPage({ searchParams }: { sear
                           <td className="px-3 py-2 text-gray-900">{row.title}</td>
                           <td className="px-3 py-2"><CourseMeta units={row.creditUnits} /></td>
                           <td className="px-3 py-2">{row.courseType ? <CourseMeta type={row.courseType} /> : <span className="text-gray-800">—</span>}</td>
-                          <td className="px-3 py-2"><span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-bold ${row.status === "Not Selected" ? "bg-gray-100 text-gray-900 border-gray-400" : "bg-green-100 text-green-900 border-green-300"}`}>{row.status}</span></td>
+                          <td className="px-3 py-2"><span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-bold ${row.status === "Not Selected" ? "bg-gray-100 text-gray-900 border-gray-400" : "bg-badge-green text-badge-green-ink border-badge-green-line"}`}>{row.status}</span></td>
                         </tr>
                       ))}
                     </tbody>

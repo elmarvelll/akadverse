@@ -45,7 +45,7 @@ export default async function HodStaffPage({ searchParams }: { searchParams: Pro
                   <input type="hidden" name="userId" value={row.userId} />
                   <input type="hidden" name="action" value="reject" />
                   <label htmlFor={`reason-${row.userId}`} className="block text-sm font-medium text-gray-800">Reason they&apos;ll read</label>
-                  <textarea id={`reason-${row.userId}`} name="reason" required minLength={5} maxLength={500} rows={2} placeholder="For example: not a member of staff in this department."
+                  <textarea id={`reason-${row.userId}`} name="reason" required minLength={5} maxLength={500} rows={2} placeholder="e.g. Not a member of staff in this department."
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
                   <SubmitButton pendingLabel="Rejecting…" className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Reject</SubmitButton>
                 </form>

@@ -8,7 +8,7 @@ import { recordAudit } from "@/services/audit/record-audit";
 import { deliverEmail, enqueueEmail } from "@/services/marketplace/notifications/email-outbox";
 import { hasUsedAccountLink, issueAccountLink, unusablePassword } from "@/services/institutions/onboarding/account-links";
 import { adminInviteEmail } from "@/services/institutions/onboarding/emails";
-import { activeAdminCount, normalizeRequestEmail } from "@/services/institutions/onboarding/request.service";
+import { activeAdminCount, isSchoolAddress, normalizeRequestEmail } from "@/services/institutions/onboarding/request.service";
 import type { SchoolAdmin } from "@/services/e-learning/tenancy/school-admin";
 import type { Prisma } from "@prisma/client";
 
@@ -23,20 +23,6 @@ export async function listAdmins(admin: SchoolAdmin) {
     ...user, isYou: user.id === admin.userId,
     status: user.disabledAt ? "removed" as const : accountLinkTokens.length ? "active" as const : "invited" as const,
   }));
-}
-
-/** True when the address belongs to any university on AkadVerse (its domains, role domains, or a subdomain of one). */
-async function isSchoolAddress(email: string) {
-  const domain = email.slice(email.lastIndexOf("@") + 1);
-  const parts = domain.split(".");
-  // Every parent domain of the address, e.g. staff.cu.edu.ng -> staff.cu.edu.ng, cu.edu.ng, edu.ng.
-  const candidates = parts.slice(0, -1).map((_, index) => parts.slice(index).join("."));
-  const hit = await prisma.institution.findFirst({
-    where: { OR: [{ defaultDomain: { in: candidates } }, { discoveredDomains: { hasSome: candidates } }, { roleDomains: { some: { customDomain: { in: candidates } } } }] },
-    select: { id: true },
-  });
-  // A match on the address's own domain or any parent of it means it's that school's address or a subdomain of it.
-  return !!hit;
 }
 
 function readPersonName(value: unknown, what: string, example: string) {
@@ -54,8 +40,8 @@ async function lockSchool(tx: Prisma.TransactionClient, admin: SchoolAdmin) {
 
 export async function inviteAdmin(admin: SchoolAdmin, input: Record<string, unknown>) {
   const email = normalizeRequestEmail(input.email);
-  const firstName = readPersonName(input.firstName, "first name", "Chidi");
-  const lastName = readPersonName(input.lastName, "last name", "Eze");
+  const firstName = readPersonName(input.firstName, "first name", "Jane");
+  const lastName = readPersonName(input.lastName, "last name", "Doe");
   if (await isSchoolAddress(email)) throw badRequest("Use an email that isn't a university address, for example a Gmail or Outlook address. Admin accounts are separate from student and staff accounts.");
   const result = await prisma.$transaction(async (tx) => {
     await lockSchool(tx, admin);

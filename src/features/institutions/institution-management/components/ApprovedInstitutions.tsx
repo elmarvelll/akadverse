@@ -27,7 +27,7 @@ export function ApprovedInstitutions({ listing, page, busy, onPageChange, onEdit
                 <h3 className="font-semibold">{institution.name}</h3>
                 <p className="mt-1 text-sm text-gray-500">{institution.country}</p>
               </div>
-              <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${institution.isActive ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-800"}`}>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${institution.isActive ? "bg-badge-green text-badge-green-ink" : "bg-amber-50 text-amber-800"}`}>
                 {institution.isActive ? "Active" : "Suspended"}
               </span>
             </div>

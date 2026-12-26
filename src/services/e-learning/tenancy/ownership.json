@@ -312,6 +312,14 @@
           "to": []
         },
         {
+          "name": "staffRecords",
+          "type": "StaffRecord",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        },
+        {
           "name": "courses",
           "type": "Course",
           "list": true,
@@ -389,6 +397,14 @@
           "to": []
         },
         {
+          "name": "studentRecords",
+          "type": "StudentRecord",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        },
+        {
           "name": "curricula",
           "type": "Curriculum",
           "list": true,
@@ -411,6 +427,77 @@
           "required": true,
           "from": [],
           "to": []
+        }
+      ]
+    },
+    "StudentRecord": {
+      "group": "academic",
+      "table": "StudentRecord",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "firstName": "firstName",
+        "lastName": "lastName",
+        "otherNames": "otherNames",
+        "admissionYear": "admissionYear",
+        "programmeId": "programmeId",
+        "regNumber": "regNumber",
+        "matricNumber": "matricNumber",
+        "levelShift": "levelShift",
+        "userId": "userId",
+        "createdAt": "createdAt",
+        "updatedAt": "updatedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "programme",
+          "type": "Programme",
+          "list": false,
+          "required": true,
+          "from": [
+            "programmeId"
+          ],
+          "to": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "StaffRecord": {
+      "group": "academic",
+      "table": "StaffRecord",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "firstName": "firstName",
+        "lastName": "lastName",
+        "otherNames": "otherNames",
+        "staffId": "staffId",
+        "departmentId": "departmentId",
+        "userId": "userId",
+        "createdAt": "createdAt",
+        "updatedAt": "updatedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "department",
+          "type": "Department",
+          "list": false,
+          "required": true,
+          "from": [
+            "departmentId"
+          ],
+          "to": [
+            "id"
+          ]
         }
       ]
     },
@@ -3188,6 +3275,30 @@
     {
       "model": "Programme",
       "table": "Program",
+      "fields": [
+        "departmentId"
+      ],
+      "target": "Department",
+      "targetTable": "Department",
+      "references": [
+        "id"
+      ]
+    },
+    {
+      "model": "StudentRecord",
+      "table": "StudentRecord",
+      "fields": [
+        "programmeId"
+      ],
+      "target": "Programme",
+      "targetTable": "Program",
+      "references": [
+        "id"
+      ]
+    },
+    {
+      "model": "StaffRecord",
+      "table": "StaffRecord",
       "fields": [
         "departmentId"
       ],

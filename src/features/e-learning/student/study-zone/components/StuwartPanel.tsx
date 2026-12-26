@@ -395,7 +395,8 @@ export default function StuwartPanel({ context, threadKey, studyingLabel, classN
             e.preventDefault();
             send(draft);
           }}
-          className={`rounded-(--control-radius) border bg-white transition focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 ${tooLong ? "border-red-400" : "border-gray-300"}`}
+          data-invalid={tooLong || undefined}
+          className={`field-box rounded-(--control-radius) border bg-white transition ${tooLong ? "border-red-400" : "border-gray-300"}`}
         >
           <input
             ref={fileRef}

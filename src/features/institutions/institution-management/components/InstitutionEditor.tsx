@@ -63,7 +63,7 @@ export function InstitutionEditor({ institution, busy, error, notice, onClose, o
             <legend className="mb-3 font-semibold">Institution details</legend>
             <label className="block text-sm font-medium">Institution name<input className={inputClass} required maxLength={200} value={name} onChange={event => setName(event.target.value)} /></label>
             <label className="block text-sm font-medium">Default email domain<input className={inputClass} required maxLength={253} value={defaultDomain} onChange={event => setDefaultDomain(event.target.value)} autoCapitalize="none" spellCheck={false} /><span className="mt-1 block text-xs text-gray-500">Enter the domain only, without @ or https://.</span></label>
-            <label className="block text-sm font-medium">Official website<input className={inputClass} type="url" maxLength={500} value={website} onChange={event => setWebsite(event.target.value)} placeholder="https://university.edu" /></label>
+            <label className="block text-sm font-medium">Official website<input className={inputClass} type="url" maxLength={500} value={website} onChange={event => setWebsite(event.target.value)} placeholder="e.g. https://university.edu" /></label>
             <button type="submit" className={primaryButtonClass}>{busy ? "Saving…" : "Save details"}</button>
           </fieldset>
         </form>

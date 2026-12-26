@@ -73,6 +73,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // Exact service callback only. Its route independently requires service credentials
   // and an expiring, conversation-bound RS256 delegation (never a browser user ID).
   if (pathname === "/api/productivity/assistant/service") return NextResponse.next();
+  // Local file store (dev only): a signed upload link works without a session, like a Supabase signed upload URL,
+  // so a university on /onboard can attach its documents. The route itself refuses a missing or expired signature.
+  if (request.method === "PUT" && pathname.startsWith("/api/storage/local/upload/")) return NextResponse.next();
   const isPublicApi = PUBLIC_API_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   if (isPublicPage || isPublicApi) {
     return NextResponse.next();

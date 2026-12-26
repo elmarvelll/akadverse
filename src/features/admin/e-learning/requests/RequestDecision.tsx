@@ -63,7 +63,7 @@ export default function RequestDecision({ id, isPrivate, approved = false }: { i
           {!allTicked && <p className="text-xs text-gray-500">Tick every check to approve.</p>}
           <div className="border-t border-gray-100 pt-4">
             <label htmlFor="reject-reason" className="block text-sm font-medium">Reason for rejecting</label>
-            <textarea id="reject-reason" className={inputClass} rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="For example: the letter isn't signed by the Registrar or Vice-Chancellor." />
+            <textarea id="reject-reason" className={inputClass} rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. The letter isn't signed by the Registrar or Vice-Chancellor." />
             <p className="mt-1 text-xs text-gray-500">The requester reads this and can fix the request and send it again. 10 to 1,000 characters.</p>
             <button type="button" className={`${secondaryButtonClass} mt-3`} disabled={busy || reason.trim().length < 10} onClick={() => void send({ action: "reject", checks, reason }, "Rejected. The requester was emailed the reason.")}>Reject</button>
           </div>

@@ -14,7 +14,7 @@ it("the template reads back with no errors", () => {
   const { rows, errors } = readStructureCsv(CSV_TEMPLATE);
   assert.deepEqual(errors, []);
   assert.equal(rows.length, 2);
-  assert.equal(rows[0].programmeCode, "CSC");
+  assert.equal(rows[0].programmeCode, "STA");
 });
 
 it("needs the six column names first", () => {

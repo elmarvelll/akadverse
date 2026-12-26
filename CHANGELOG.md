@@ -14,6 +14,21 @@ section.
 
 ### Added
 
+- Institution admins can upload their student list and staff list as CSV files on the Students and Staff pages, with a template and a preview, and see who on them hasn't signed up yet. (Ysabel)
+- The institution admin area has a dark theme, switched on and off beside the title of the Configuration Panel. It is the same choice as on the sign-in and onboarding pages: changing it in one changes all three. (Ysabel)
+- Toast notifications: in the institution admin area, how a save or other action went now shows in a card at the top right for 5 seconds instead of inside the page. (Ysabel)
+- Institution admins have an Audit log page: every change recorded for their university, with who made it and when, and a filter. It and Team (the Admins page, renamed) are at the bottom of the sidebar. (Ysabel)
+- Institution admins have a Configuration Panel: the university's name, website and logo (shown in their sidebar), switches for E-Learning and Productivity, opening sign-up, and their own staff approval emails. A live university can now turn E-Learning on itself once its setup steps are done. Needs the Core migration `20261226120000_institution_settings` first. (Ysabel)
+- Institution admins have a Students page and a Staff page listing everyone who has joined, with search, and a role filter for staff. The number cards on the Overview open them. (Ysabel)
+- The setup card on the institution admin Overview has a striped progress bar with the percentage at the end of the green part. Under the greeting, the page says when its numbers were last updated and has a Refresh button. (Ysabel)
+- The institution admin area has its own frame: the university's name and "Admin Console" and sign-up stage at the top of the sidebar, and a top bar with a breadcrumb, search (pages, colleges, departments, programmes, admins, staff waiting), account menu, notifications for staff to approve and a button to the FAQs page (still being built). The Overview page says when staff and students can't use E-Learning yet and what opens it. (Ysabel)
+- "Back to sign in" in the /onboard sidebar. It asks first, then deletes the unfinished request with its files. (Ysabel)
+- After a request is sent, /onboard starts again at the email step, so another school can be added from the same browser. (Ysabel)
+- The phone field on /onboard has a country picker (flag and code) and starts with the school's country code. Beside the sidebar, only the form scrolls, not the whole panel. (Ysabel)
+- /onboard shows a tick or cross as soon as a school is chosen: one that already has an active admin, or a request under review, can't be added again. (Ysabel)
+- The country dropdown on /onboard lists the 16 West African countries, each with its flag, and has a search box. Any shared Dropdown can now use option icons and `search`. (Ysabel)
+- /onboard saves each finished step, so a university can close the page and finish later on any device. Requests that are started but never sent are deleted after 30 days untouched, with their files and code emails, by the new daily `/api/cron/onboarding-cleanup`. (Ysabel)
+- The institution admin area has a sidebar and an overview page: how many students, lecturers and DAPU have joined, who is waiting for approval, and the setup steps as a list. Email domains, colleges and departments, semester names, staff approvals and admins each have their own page. (Ysabel)
 - Browser tests for onboarding, staff approval, course registration, results and two-school separation (`npm run test:e2e:onboarding`), which use only the local test databases. (Ysabel)
 - HODs can send results back to the lecturer with a note, and approvals record who approved. DAPU sets how many years each programme takes (levels follow, everywhere including sign-up) and the dates of sessions and semesters. Institution admins can merge departments; DAPU completes the merge by choosing the HOD, and old results keep the old department name. (Ysabel)
 - A level can have several level advisers: any of them can review its registrations, and everyone sees who decided and why. Levels with no adviser send registrations straight to the HOD (marked "No level adviser"), the HOD is warned about them, and "Keep last year's advisers" copies the previous session's advisers after a preview. (Ysabel)
@@ -83,6 +98,20 @@ section.
   `--not-ready` closes it. (Ysabel)
 
 ### Changed
+
+- Students no longer choose their college, programme or level at sign-up, and lecturers no longer choose a department. They give their matric or registration number, or staff ID, and the rest comes from the list their university uploaded. A student's level is worked out from their year of admission. Nobody can sign up as a student or lecturer until that list is uploaded. (Ysabel)
+- The institution admin's bell keeps every notification (staff waiting for approval and every change made at the university) until the admin clears it, one at a time or with Clear all. (Ysabel)
+- One graduation cap icon across the app (institution admin, marketplace tutoring category, official classes in the schedule), and a new Students icon in the institution admin sidebar. (Ysabel)
+- Institution admins set any email domain their university uses, at any stage. Changing a saved one now needs a super admin's approval, in a new Domain changes tab under E-Learning; until then the current one stays in use. (Ysabel)
+- New icons for the four steps in the /onboard sidebar. (Ysabel)
+- Examples in form fields are written inside the field as "e.g. …" and no longer refer to Covenant University. (Ysabel)
+- Every page in the institution admin area now has the Overview's look: a big heading, cards with their main button at the top right, and rows with icons or initials. Recent staff decisions have their own card. Its blue matches the sign-in button, and buttons show a spinner while they save. (Ysabel)
+- Cards, panels, dialogs, buttons and fields all have the same 8px corners across the whole app. Circles, pills and very small elements keep their shape. (Ysabel)
+- Green status badges share one shade made from `#74c365`, set in `src/app/globals.css`. (Ysabel)
+- Normal text across the site is slightly heavier (weight 450 instead of 400). (Ysabel)
+- /onboard shows a green tick or a red cross as you type your email: it can't already have an account or be a university address. It ends on "Request sent successfully". (Ysabel)
+- Every text field and dropdown in the app now shows focus the same way: a blue edge with a light blue ring (`src/components/field-focus.css`). (Ysabel)
+- /onboard is simpler: one form with a sidebar and four steps (verify email, institution details, personal information, document uploads). It now also asks for the website, address and an optional logo, which super admins see on the request. Needs Core migration `20261224180000_request_institution_details`. (Ysabel)
 - Every new academic and AI record gets its school when it's saved, taken from
   the records it links to or the verified membership of the users it names;
   a save whose links point at two schools, or at none, is refused. Buddy
@@ -156,6 +185,9 @@ section.
   `docs/testing.md`. (Ysabel)
 
 ### Fixed
+- A student account with no programme or level sees in E-Learning how to add them, instead of an error page. Student sign-up says straight away when the university has no academic session yet, not after the emailed code. (Ysabel)
+- A university that is already live can fill in an email domain it never set. (Ysabel)
+- Locally, a university on the onboarding form can upload its documents; the local file store no longer asks for a sign-in on signed upload links. (Ysabel)
 - Login: when sign-in fails because of a server or database error, the page
   says "Something went wrong on our side. Please try again in a moment."
   instead of saying the email and password don't match. Wrong details,

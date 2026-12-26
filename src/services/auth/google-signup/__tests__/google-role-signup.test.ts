@@ -55,7 +55,7 @@ before(async () => {
 beforeEach(() => { users.clear(); members.clear(); institution = makeInstitution(); issued = null; pending = {}; issueCount = 0; });
 const identity = (role: Role) => ({ email: `verified@${domains[role]}`, firstName: "Google", lastName: "Identity" });
 async function start(role: Role, googleToken: string) {
-  if (role === "student") return startStudent({ institutionId: institution.id, firstName: "", lastName: "", googleToken, matricNumber: "", collegeId: "", departmentId: "", programmeId: "", level: 0 });
+  if (role === "student") return startStudent({ institutionId: institution.id, firstName: "", lastName: "", googleToken });
   return startStaff({ institutionId: institution.id, accountType: role, firstName: "", lastName: "", googleToken, localPart: "attacker", password: "must-not-be-used" });
 }
 for (const role of roles) it(`accepts a verified Google identity matching the selected ${role} domain`, async () => {

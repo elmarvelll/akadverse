@@ -230,7 +230,7 @@ export default function VendorOrdersPage({ params }: { params: Promise<{ id: str
                     <div className="flex items-center gap-2 mb-3">
                       <h2 className="font-semibold text-gray-900">{slot.label}</h2>
                       {allDelivered && (
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-green-50 text-green-700">All delivered</span>
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-badge-green text-badge-green-ink">All delivered</span>
                       )}
                       <span className="text-xs text-gray-500">
                         {slot.orders.length} order{slot.orders.length === 1 ? "" : "s"}

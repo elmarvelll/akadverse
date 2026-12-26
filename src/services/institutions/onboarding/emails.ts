@@ -53,3 +53,17 @@ export function adminInviteEmail(university: string, link: string) {
       <p style="margin:0;color:#555;font-size:14px;">This link works once and expires in 48 hours.</p>`),
   };
 }
+
+/** The decision on an email domain change. `reason` is set when it was rejected. */
+export function domainChangeEmail(university: string, group: string, domain: string, reason: string | null) {
+  const what = `<strong>${escapeHtml(university)}</strong>'s email domain for ${escapeHtml(group)} to <strong>${escapeHtml(domain)}</strong>`;
+  return {
+    subject: reason ? "Your email domain change wasn't approved" : "Your email domain change was approved",
+    html: reason
+      ? frame("Domain change not approved", `<p style="margin:0 0 16px;">We didn't change ${what}. The reason:</p>
+      <blockquote style="margin:0 0 16px;padding:12px 16px;background:#f3f4f6;border-radius:8px;">${escapeHtml(reason)}</blockquote>
+      <p style="margin:0;color:#555;font-size:14px;">The current domain is still in use.</p>`)
+      : frame("Domain change approved", `<p style="margin:0 0 16px;">We changed ${what}.</p>
+      <p style="margin:0;color:#555;font-size:14px;">New sign-ups use it from now on. Existing accounts keep working.</p>`),
+  };
+}

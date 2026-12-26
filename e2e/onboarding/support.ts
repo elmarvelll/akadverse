@@ -4,9 +4,9 @@
 // isn't akadverse_test* on localhost. Every person and school is fake: names contain the run's tag, and email domains
 // end in .test, which can never be a real mailbox. cleanUp(tag) removes what a spec made.
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
-import { createRequire } from "node:module";
 import { expect, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
+import { PrismaClient as ElearningClient } from "../../src/generated/prisma-elearning";
 import bcrypt from "bcryptjs";
 
 function testUrl(name: "E2E_CORE_URL" | "E2E_ELEARNING_URL") {
@@ -20,8 +20,6 @@ function testUrl(name: "E2E_CORE_URL" | "E2E_ELEARNING_URL") {
 }
 
 export const core = new PrismaClient({ datasourceUrl: testUrl("E2E_CORE_URL") });
-const require = createRequire(import.meta.url);
-const { PrismaClient: ElearningClient } = require("../../src/generated/prisma-elearning") as { PrismaClient: new (options: { datasourceUrl: string }) => import("../../src/generated/prisma-elearning").PrismaClient };
 export const academic = new ElearningClient({ datasourceUrl: testUrl("E2E_ELEARNING_URL") });
 
 export const newTag = () => randomUUID().slice(0, 8);
@@ -40,7 +38,8 @@ export async function setKnownCode(email: string) {
   await expect.poll(async () => {
     const [signups, requests] = await Promise.all([
       core.pendingSignup.updateMany({ where: { email: email.toLowerCase() }, data: { otpHash } }),
-      core.institutionRequest.updateMany({ where: { email: email.toLowerCase() }, data: { otpHash } }),
+      // The request's row exists a moment before its code does; a code set too early would be overwritten.
+      core.institutionRequest.updateMany({ where: { email: email.toLowerCase(), otpHash: { not: null } }, data: { otpHash } }),
     ]);
     return signups.count + requests.count;
   }).toBeGreaterThan(0);
@@ -74,6 +73,19 @@ export async function signIn(page: Page, email: string, password: string) {
 
 export async function signOut(page: Page) {
   await page.context().clearCookies();
+}
+
+/**
+ * Opens the sign-up page with every school listed. The app keeps its list of schools until one changes through the app,
+ * so a school a spec adds straight to the database would be missing: a super admin clears that list first.
+ */
+export async function openSignup(page: Page, tag: string) {
+  const admin = await seedUser(tag, "super_admin");
+  await signIn(page, admin.email, admin.password);
+  const origin = new URL(page.url()).origin;
+  expect((await page.request.post("/api/admin/signup-cache", { headers: { origin } })).ok()).toBe(true);
+  await signOut(page);
+  await page.goto("/signup");
 }
 
 type Role = "super_admin" | "institution_admin" | "dapu" | "faculty" | "student";
@@ -174,7 +186,7 @@ export async function appointAdviser(school: Awaited<ReturnType<typeof liveSchoo
 
 // E-Learning tables a school's rows live in, children first.
 const ACADEMIC_TABLES = [
-  "departmentMerge", "result", "courseRegistrationItem", "courseRegistration", "academicTimeFrame", "courseAssignment",
+  "studentRecord", "staffRecord", "departmentMerge", "result", "courseRegistrationItem", "courseRegistration", "academicTimeFrame", "courseAssignment",
   "curriculumCourse", "curriculum", "levelAdvisorAssignmentChange", "studentProfile", "hodProfile", "dapuProfile",
 ] as const;
 
@@ -184,7 +196,7 @@ export async function cleanUp(tag: string) {
   for (const { id: institutionId } of institutions) {
     const db = academic as unknown as Record<string, { deleteMany: (args: unknown) => Promise<unknown>; updateMany: (args: unknown) => Promise<unknown> }>;
     for (const table of ACADEMIC_TABLES) await db[table].deleteMany({ where: { institutionId } });
-    await academic.facultyProfile.updateMany({ where: { institutionId }, data: { levelAdvisorId: null } });
+    await academic.facultyProfile.updateMany({ where: { institutionId }, data: { levelAdvisorId: null, isLevelAdviser: false, levelAdviserOf: null } });
     await academic.levelAdvisorAssignment.deleteMany({ where: { institutionId } });
     await academic.facultyProfile.deleteMany({ where: { institutionId } });
     await academic.semester.deleteMany({ where: { institutionId } });

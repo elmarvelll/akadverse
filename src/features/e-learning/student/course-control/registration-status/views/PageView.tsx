@@ -21,7 +21,7 @@ const STATUS_LABELS: Record<string, string> = {
 const STATUS_COLORS: Record<string, string> = {
   PENDING_LEVEL_ADVISOR: "bg-amber-100 text-amber-900",
   PENDING_HOD: "bg-amber-100 text-amber-900",
-  APPROVED: "bg-green-100 text-green-900",
+  APPROVED: "bg-badge-green text-badge-green-ink",
   REJECTED: "bg-red-100 text-red-900",
 };
 const STEPS = [

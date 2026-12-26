@@ -14,7 +14,7 @@ mock.module("@/services/e-learning/tenancy/school-admin", { namedExports: { requ
   throw new ServiceError(result, result === 401 ? "Not signed in." : "Institution admin access required.");
 } } });
 mock.module("@/services/institutions/school-admin/overview.service", { namedExports: { readOverview: async (admin: { institutionId: string }) => ({ institution: { name: `School of ${admin.institutionId}` } }) } });
-mock.module("@/features/institution-admin/components/AdminArea", { defaultExport: ({ initial }: { initial: { institution: { name: string } } }) => <p>Setup checklist for {initial.institution.name}</p> });
+mock.module("@/features/institution-admin/components/AdminArea", { defaultExport: ({ initial, page }: { initial: { institution: { name: string } }; page: string }) => <p>{page} for {initial.institution.name}</p> });
 let Page: typeof import("@/features/institution-admin/views/PageView").default;
 before(async () => {
   ({ ServiceError } = await import("@/lib/service-error"));
@@ -23,12 +23,12 @@ before(async () => {
 
 it("shows the admin's own school only after the server check passes", async () => {
   result = "allowed";
-  assert.match(renderToStaticMarkup(await Page()), /Setup checklist for School of school-a/);
+  assert.match(renderToStaticMarkup(await Page({ page: "staff" })), /staff for School of school-a/);
   result = 403;
-  const denied = renderToStaticMarkup(await Page());
+  const denied = renderToStaticMarkup(await Page({ page: "overview" }));
   assert.match(denied, /Institution admin access required/);
-  assert.doesNotMatch(denied, /Setup checklist/);
+  assert.doesNotMatch(denied, /School of/);
   result = 401;
-  await assert.rejects(Page(), /NEXT_REDIRECT/);
+  await assert.rejects(Page({ page: "overview" }), /NEXT_REDIRECT/);
   assert.deepEqual(redirects, ["/login"]);
 });

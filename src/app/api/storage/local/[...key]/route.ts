@@ -2,7 +2,8 @@
 //
 // LOCAL DEVELOPMENT ONLY: serves the signed URLs issued by src/lib/storage/local-storage.ts (STORAGE_DRIVER=local).
 // PUT stores one uploaded file; GET returns one file. Both refuse anything without a valid, unexpired signature, so
-// this route grants nothing the server didn't already authorize (and src/proxy.ts still requires a signed-in user).
+// this route grants nothing the server didn't already authorize. src/proxy.ts lets a signed PUT through without a
+// session (as Supabase does, for /onboard); a GET still needs a signed-in user.
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";

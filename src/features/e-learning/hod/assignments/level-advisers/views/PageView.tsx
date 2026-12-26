@@ -114,7 +114,7 @@ export default async function LevelAdvisorsPage({ searchParams }: { searchParams
                       <p className="text-sm text-gray-900"><strong>{c.level} Level</strong> · Session <strong>{session.name}</strong></p>
                       <p className="text-xs text-gray-700">{c.sources.join(" · ")}</p>
                     </div>
-                    <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${c.advisers.length ? "bg-emerald-100 text-emerald-900" : "bg-red-100 text-red-900"}`}>{c.advisers.length ? `${c.advisers.length} adviser${c.advisers.length === 1 ? "" : "s"}` : "No adviser"}</span>
+                    <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${c.advisers.length ? "bg-badge-green text-badge-green-ink" : "bg-red-100 text-red-900"}`}>{c.advisers.length ? `${c.advisers.length} adviser${c.advisers.length === 1 ? "" : "s"}` : "No adviser"}</span>
                   </div>
 
                   {c.advisers.length === 0 ? (

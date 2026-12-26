@@ -15,17 +15,21 @@ interface OtpInputProps {
   id?: string;
   label?: string;
   autoFocus?: boolean;
+  // The page already shows the label beside the boxes.
+  hideLabel?: boolean;
 }
 
-export function OtpInput({ value, onChange, disabled, id = "signup-otp", label = "6-digit verification code", autoFocus = true }: OtpInputProps) {
+export function OtpInput({ value, onChange, disabled, id = "signup-otp", label = "6-digit verification code", autoFocus = true, hideLabel = false }: OtpInputProps) {
   const [focused, setFocused] = useState(false);
   const active = Math.min(value.length, 5);
 
   return (
     <div>
-      <label htmlFor={id} className="akv-label">
-        {label}
-      </label>
+      {!hideLabel && (
+        <label htmlFor={id} className="akv-label">
+          {label}
+        </label>
+      )}
       <div className="akv-otp" data-disabled={disabled ? "true" : undefined}>
         {Array.from({ length: 6 }, (_, i) => {
           const ch = value[i] ?? "";

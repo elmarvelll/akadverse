@@ -4,7 +4,8 @@
 // E-Learning database yet — only a PendingSignup row (hashed OTP + the validated details).
 //
 // Nothing here trusts the browser: the email is rebuilt from the local part + the STUDENT role's domain, the domain is
-// re-checked, and the College -> Department -> Programme chain is re-validated against the E-Learning database.
+// re-checked, and the student must be on the list their university uploaded: their programme and level come from there,
+// never from the form.
 // For Google sign-ups the identity comes from the server-signed token, never from a typed email.
 
 import bcrypt from "bcryptjs";
@@ -12,7 +13,8 @@ import { prisma } from "@/lib/database/prisma";
 import { systemAcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { badRequest, conflict } from "@/lib/service-error";
 import { isValidLocalPart } from "@/lib/account-domains";
-import { assertMatricAvailable, normalizeMatricNumber, resolveAcademicSelection } from "@/services/e-learning/student-management/signup-academics.service";
+import { assertMatricAvailable, requireCurrentSession } from "@/services/e-learning/student-management/signup-academics.service";
+import { findStudentRecord } from "@/services/e-learning/student-management/student-records";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, STUDENT_ROLE } from "@/services/auth/signup-otp/config";
 import { issueSignupOtp } from "@/services/auth/signup-otp/issue-signup-otp";
 import { readSignupIdentity } from "@/services/auth/oauth-signup/read-signup-identity";
@@ -29,11 +31,8 @@ export interface StartStudentSignupInput {
   password?: string;
   googleToken?: string;
   microsoftToken?: string;
-  matricNumber: string;
-  collegeId: string;
-  departmentId: string;
-  programmeId: string;
-  level: number;
+  /** Their matric or registration number. Not needed while the school has E-Learning off. */
+  studentNumber?: string;
 }
 
 const BCRYPT_ROUNDS = 10;
@@ -72,11 +71,12 @@ export async function startStudentSignup(input: StartStudentSignupInput, send: O
   // The one domain rule, applied to the final address whichever way it was produced.
   if (!emailMatchesDomain(email, domain)) throw badRequest("Use the selected institution’s student email domain.");
 
-  // ---- academic details ---------------------------------------------------------------------------------------------
-  const matricNumber = academicAvailable ? normalizeMatricNumber(input.matricNumber) : "";
-  const academic = academicAvailable ? await resolveAcademicSelection(institution.id, {
-    collegeId: input.collegeId, departmentId: input.departmentId, programmeId: input.programmeId, level: Number(input.level),
-  }) : null;
+  // ---- who they are on the university's list -------------------------------------------------------------------------
+  // Opened only when needed: a school with E-Learning off has nothing there.
+  const academic = () => systemAcademicDatabase(institution.id, "sign-up");
+  const record = academicAvailable ? await findStudentRecord(academic(), { firstName, lastName, studentNumber: input.studentNumber }) : null;
+  // The account gets the names as the university has them.
+  if (record) ({ firstName, lastName } = record);
 
   // ---- duplicates ---------------------------------------------------------------------------------------------------
   const existing = await prisma.user.findUnique({ where: { email }, select: { id: true, role: true } });
@@ -84,10 +84,17 @@ export async function startStudentSignup(input: StartStudentSignupInput, send: O
   if (existing) {
     await assertMembershipNotElsewhere(existing.id, institution.id);
     if (existing.role !== STUDENT_ROLE) throw conflict("An account with that email already exists.");
-    if (await systemAcademicDatabase(institution.id, "sign-up").studentProfile.findUnique({ where: { userId: existing.id } })) throw conflict("You're already registered. Please sign in instead.");
+    if (await academic().studentProfile.findUnique({ where: { userId: existing.id } })) throw conflict("You're already registered. Please sign in instead.");
     existingUserId = existing.id; // an older account with no student profile: the profile is attached to it, no second user
   }
-  if (academicAvailable) await assertMatricAvailable(institution.id, matricNumber, existingUserId ?? undefined);
+  if (record?.userId && record.userId !== existingUserId) {
+    if (await prisma.user.findUnique({ where: { id: record.userId }, select: { id: true } })) throw conflict("Someone has already signed up with these details. Sign in with that account, or contact your university if it wasn't you.");
+    // That account was deleted since, so the person can sign up again.
+    await academic().studentRecord.updateMany({ where: { id: record.id, userId: record.userId }, data: { userId: null } });
+  }
+  if (record?.matricNumber) await assertMatricAvailable(institution.id, record.matricNumber, existingUserId ?? undefined);
+
+  if (academicAvailable) await requireCurrentSession(institution.id);
 
   // ---- issue the OTP to this exact address (shared with every account type) ------------------------------------------
   const issued = await issueSignupOtp(
@@ -98,7 +105,7 @@ export async function startStudentSignup(input: StartStudentSignupInput, send: O
       passwordHash,
       firstName,
       lastName,
-      payload: { institutionId: institution.id, matricNumber, collegeId: academic?.college.id ?? "", departmentId: academic?.department.id ?? "", programmeId: academic?.programme.id ?? "", level: academic?.level ?? 0 },
+      payload: { institutionId: institution.id, studentRecordId: record?.id ?? null },
       existingUserId,
     },
     send,

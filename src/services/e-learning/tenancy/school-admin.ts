@@ -17,6 +17,7 @@ import type { AcademicScope } from "./context";
 
 export interface SchoolAdmin extends AcademicScope {
   userId: string;
+  name: string;
   institution: { id: string; name: string; stage: "SETUP" | "STAFF_OPEN" | "LIVE"; defaultDomain: string; discoveredDomains: string[]; elearningEnabled: boolean };
 }
 
@@ -30,7 +31,7 @@ export async function requireSchoolAdmin(): Promise<SchoolAdmin> {
   });
   if (!institution?.isActive || !institution.isApproved) throw forbidden("Your university's account is suspended. Contact AkadVerse.");
   const { id, name, stage, defaultDomain, discoveredDomains, elearningEnabled } = institution;
-  return { userId: session.user.id, institutionId, institution: { id, name, stage, defaultDomain, discoveredDomains, elearningEnabled }, db: scopeAcademicDatabase(institutionId) };
+  return { userId: session.user.id, name: session.user.name || "Admin", institutionId, institution: { id, name, stage, defaultDomain, discoveredDomains, elearningEnabled }, db: scopeAcademicDatabase(institutionId) };
 }
 
 // The workspace row has the school as its key, so it is read and written here, always by that key.

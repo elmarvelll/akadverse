@@ -18,7 +18,6 @@ import {
   Armchair,
   Ticket,
   Palette,
-  GraduationCap,
   FileText,
   Code,
   Camera,
@@ -28,6 +27,7 @@ import {
   Megaphone,
   HeartPulse,
 } from "lucide-react";
+import { GraduationCapIcon } from "@/components/graduation-cap-icon";
 import type { MarketplaceCategory } from "@/services/marketplace/shared/types";
 
 export const productCategories: MarketplaceCategory[] = [
@@ -45,7 +45,7 @@ export const productCategories: MarketplaceCategory[] = [
 
 export const skillCategories: MarketplaceCategory[] = [
   { id: "graphic-design", name: "Graphic Design", icon: Palette, subcategories: ["Logo Design", "Flyers & Posters", "Social Media Graphics"] },
-  { id: "tutoring", name: "Tutoring & Academic Help", icon: GraduationCap, subcategories: ["Exam Prep", "Assignment Help", "Project Guidance"] },
+  { id: "tutoring", name: "Tutoring & Academic Help", icon: GraduationCapIcon, subcategories: ["Exam Prep", "Assignment Help", "Project Guidance"] },
   { id: "writing", name: "Writing & Editing", icon: FileText, subcategories: ["Essay Writing", "Proofreading", "Copywriting"] },
   { id: "development", name: "Web & App Development", icon: Code, subcategories: ["Websites", "Mobile Apps", "Automation Scripts"] },
   { id: "photography", name: "Photography & Videography", icon: Camera, subcategories: ["Event Photography", "Portraits", "Video Editing"] },

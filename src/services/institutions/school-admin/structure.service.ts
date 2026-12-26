@@ -26,7 +26,7 @@ const readKind = (value: unknown): StructureKind => {
 /** { kind, code, name, parentId? }: parentId is the college for a department, the department for a programme. */
 export async function createStructureItem(admin: SchoolAdmin, input: Record<string, unknown>) {
   const kind = readKind(input.kind);
-  const examples = { college: ["CST", "College of Science and Technology"], department: ["CIS", "Computer and Information Sciences"], programme: ["CSC", "Computer Science"] } as const;
+  const examples = { college: ["SCI", "College of Science"], department: ["MTH", "Mathematics"], programme: ["STA", "Statistics"] } as const;
   const code = readCode(input.code, kind, examples[kind][0]);
   const name = readName(input.name, kind, examples[kind][1]);
   const parentId = typeof input.parentId === "string" ? input.parentId : "";
