@@ -41,7 +41,7 @@ function SlotRow({ slot, onSaved }: { slot: RosterSlot; onSaved: (m: string) => 
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-xs text-gray-500">
           Label
-          <input value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} className="block mt-0.5 w-40 px-2 py-1 border border-gray-400 bg-white rounded-lg text-sm text-gray-900" />
+          <input value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} className="block mt-0.5 w-48 px-2 py-1 border border-gray-400 bg-white rounded-lg text-sm text-gray-900" />
         </label>
         <label className="text-xs text-gray-500">
           Start
@@ -194,7 +194,7 @@ export default function RosterSettings({ operation, defaultMax, onSaved }: { ope
               <div className="flex flex-wrap items-end gap-2">
                 <label className="text-xs text-gray-500">
                   Label
-                  <input value={adding.label} placeholder="5:00 PM - 6:00 PM" onChange={(e) => setAdding({ ...adding, label: e.target.value })} className="block mt-0.5 w-40 px-2 py-1 border border-gray-400 bg-white rounded-lg text-sm text-gray-900" />
+                  <input value={adding.label} placeholder="e.g. 5:00 PM - 6:00 PM" onChange={(e) => setAdding({ ...adding, label: e.target.value })} className="block mt-0.5 w-48 px-2 py-1 border border-gray-400 bg-white rounded-lg text-sm text-gray-900" />
                 </label>
                 <label className="text-xs text-gray-500">
                   Start

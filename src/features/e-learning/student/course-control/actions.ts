@@ -14,6 +14,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireElearningRole, requireStudentProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { addCourse, registerCourses, removeCourse } from "@/services/e-learning/course-registration/student-registration.service";
 import { ServiceError } from "@/lib/service-error";
 
@@ -29,9 +30,9 @@ export type RegisterResult = { ok: true; courses: number; units: number } | { ok
 export async function registerCoursesAction(courseIds: string[]): Promise<RegisterResult> {
   const session = await requireElearningRole(["student"]);
   const profile = await requireStudentProfile(session);
-  const ctx = await getCurrentAcademicContext();
+  const ctx = await getCurrentAcademicContext(await requireAcademicContext());
   try {
-    const r = await registerCourses(profile, ctx, Array.isArray(courseIds) ? courseIds.map(String) : []);
+    const r = await registerCourses(await requireAcademicContext(), profile, ctx, Array.isArray(courseIds) ? courseIds.map(String) : []);
     for (const p of [REG, STATUS, DROP, "/student/e-learning", "/student/e-learning/my-learning"]) revalidatePath(p);
     return { ok: true, ...r };
   } catch (e) {
@@ -44,7 +45,7 @@ export async function registerCoursesAction(courseIds: string[]): Promise<Regist
 async function dropRun(work: (s: { userId: string; profile: Awaited<ReturnType<typeof requireStudentProfile>>; ctx: Awaited<ReturnType<typeof getCurrentAcademicContext>> }) => Promise<void>) {
   const session = await requireElearningRole(["student"]);
   const profile = await requireStudentProfile(session);
-  const ctx = await getCurrentAcademicContext();
+  const ctx = await getCurrentAcademicContext(await requireAcademicContext());
   let outcome = "";
   try {
     await work({ userId: session.user.id, profile, ctx });
@@ -58,9 +59,9 @@ async function dropRun(work: (s: { userId: string; profile: Awaited<ReturnType<t
 }
 
 export async function addCourseAction(fd: FormData) {
-  await dropRun(async ({ profile, ctx }) => addCourse(profile, ctx, field(fd, "courseId")));
+  await dropRun(async ({ profile, ctx }) => addCourse(await requireAcademicContext(), profile, ctx, field(fd, "courseId")));
 }
 
 export async function removeCourseAction(fd: FormData) {
-  await dropRun(async ({ userId, ctx }) => removeCourse(userId, ctx, field(fd, "itemId")));
+  await dropRun(async ({ userId, ctx }) => removeCourse(await requireAcademicContext(), userId, ctx, field(fd, "itemId")));
 }

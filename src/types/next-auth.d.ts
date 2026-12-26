@@ -24,6 +24,8 @@ declare module "next-auth" {
       firstName: string;
       role: Role;
       institutionId?: string | null;
+      /** Staff waiting for approval (or refused): they see only the waiting page. */
+      staffPending?: boolean;
     };
   }
 }
@@ -35,5 +37,6 @@ declare module "next-auth/jwt" {
     firstName: string;
     role: Role;
     authAt?: number;
+    staffPending?: boolean;
   }
 }

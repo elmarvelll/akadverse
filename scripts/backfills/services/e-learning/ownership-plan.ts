@@ -14,7 +14,7 @@
 //   evidence, but never change an academic group.
 // - A Buddy listing takes its creator's school.
 
-import type { ElearningGroup, Group, ModelSpec } from "./ownership-model";
+import type { ElearningGroup, Group, ModelSpec } from "@/services/e-learning/tenancy/ownership-model";
 
 export type Row = Record<string, unknown>;
 export interface BuddyRow { id: string; creatorId: string; institutionId: string | null }

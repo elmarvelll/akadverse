@@ -11,7 +11,7 @@
 import Link from "next/link";
 import { requireElearningRole } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
-import { elearningDb } from "@/lib/database/elearning";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { findRegistration } from "@/services/e-learning/course-registration/student-registration.service";
 import { getRegisteredCourses } from "@/services/e-learning/courses/registered-courses.service";
 
@@ -25,8 +25,8 @@ const STATUS_LABELS: Record<string, string> = {
 export default async function StudentDashboardPage() {
   const session = await requireElearningRole(["student"]);
   const [academicContext, profile] = await Promise.all([
-    getCurrentAcademicContext(),
-    elearningDb.studentProfile.findUnique({
+    getCurrentAcademicContext(await requireAcademicContext()),
+    (await requireAcademicContext()).db.studentProfile.findUnique({
       where: { userId: session.user.id },
       include: { department: true, programme: true },
     }),
@@ -34,8 +34,8 @@ export default async function StudentDashboardPage() {
 
   const [registration, registeredCourses] = profile
     ? await Promise.all([
-        findRegistration(session.user.id, academicContext),
-        academicContext ? getRegisteredCourses(session.user.id, academicContext, { includeLecturerNames: false }) : Promise.resolve([]),
+        findRegistration(await requireAcademicContext(), session.user.id, academicContext),
+        academicContext ? getRegisteredCourses(await requireAcademicContext(), session.user.id, academicContext, { includeLecturerNames: false }) : Promise.resolve([]),
       ])
     : [null, []];
 

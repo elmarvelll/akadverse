@@ -69,6 +69,9 @@ datasource db {
 model AcademicWorkspace {
   institutionId String   @id
   isReady       Boolean  @default(false)
+  // What the school calls its semesters, in order (e.g. "Alpha", "Omega"), set by the institution admin's
+  // checklist (roles plan, phase 4). DAPU's new sessions take their semester names from here.
+  semesterNames String[] @default([])
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
@@ -88,12 +91,13 @@ model AcademicWorkspace {
 // ===========================================================================
 
 model AcademicSession {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String           @id @default(cuid())
   // e.g. "2026/2027"
-  name              String           @unique
+  name              String
   // Optional: the session name (e.g. "2026/2027") is the academic year; dates aren't required.
   startDate         DateTime?
   endDate           DateTime?
@@ -129,8 +133,9 @@ model AcademicSession {
 }
 
 model Semester {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String          @id @default(cuid())
   academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)
@@ -180,12 +185,13 @@ model Semester {
 // ===========================================================================
 
 model College {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id          String       @id @default(cuid())
-  name        String       @unique
-  code        String       @unique
+  name        String
+  code        String
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   departments Department[]
@@ -200,14 +206,15 @@ model College {
 }
 
 model Department {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id        String   @id @default(cuid())
   college   College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
   collegeId String   @map("academicFacultyId")
   name      String
-  code      String   @unique
+  code      String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -215,7 +222,10 @@ model Department {
   studentProfiles StudentProfile[]
   facultyProfiles FacultyProfile[]
   hodProfiles     HodProfile[]
+  staffRecords    StaffRecord[]
   courses         Course[]
+  mergesFrom      DepartmentMerge[] @relation("MergeFrom")
+  mergesInto      DepartmentMerge[] @relation("MergeInto")
 
   @@unique([collegeId, name])
   @@unique([institutionId, id])
@@ -226,16 +236,20 @@ model Department {
 }
 
 model Programme {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
-  id           String     @id @default(cuid())
-  department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  departmentId String
-  name         String
-  code         String     @unique
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  id            String     @id @default(cuid())
+  department    Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  departmentId  String
+  name          String
+  code          String
+  // How many years the programme takes, 1 to 7 (DAPU sets it; roles plan, phase 7). Its levels are 100 up to
+  // durationYears × 100. Checked in the database by prisma/elearning/patches/20261224_programme_years.sql.
+  durationYears Int        @default(4)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 
   // Reference link chosen explicitly by DAPU — never inferred from names (spec §65).
   // Read-only pointer: CCMAS data cannot change this programme or its curricula.
@@ -243,6 +257,7 @@ model Programme {
   ccmasProgrammeId String?
 
   studentProfiles         StudentProfile[]
+  studentRecords          StudentRecord[]
   curricula               Curriculum[]
   levelAdvisorAssignments LevelAdvisorAssignment[]
   academicRules           AcademicRule[]
@@ -270,9 +285,65 @@ model Programme {
 // 04. Academic role profiles
 // ===========================================================================
 
+// The university's own list of its students, uploaded by the institution admin. A student signs up by being found here,
+// so they never type their programme or level. Their account's StudentProfile is filled in from it.
+model StudentRecord {
+  // The school this belongs to (set by the ownership guard from the programme).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
+
+  id            String    @id @default(cuid())
+  firstName     String
+  lastName      String
+  otherNames    String?
+  // The year their first session started: 2024 for 2024/2025.
+  admissionYear Int
+  programme     Programme @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  programmeId   String
+  // At least one of the two: a new student may have no matric number yet.
+  regNumber     String?
+  matricNumber  String?
+  // Levels ahead of (+) or behind (-) what the admission year gives, in years: 1 for direct entry into 200 Level.
+  // The level itself is worked out when needed (services/e-learning/student-management/student-records.ts).
+  levelShift    Int       @default(0)
+  // Core database User.id once the student has signed up.
+  userId        String?   @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, regNumber])
+  @@unique([institutionId, matricNumber])
+  @@index([institutionId, lastName, firstName])
+  @@index([programmeId])
+}
+
+// The university's staff list, uploaded by the institution admin. A lecturer's sign-up is checked against it.
+model StaffRecord {
+  // The school this belongs to (set by the ownership guard from the department).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
+
+  id           String     @id @default(cuid())
+  firstName    String
+  lastName     String
+  otherNames   String?
+  staffId      String
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  departmentId String
+  // Core database User.id once they have signed up.
+  userId       String?    @unique
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, staffId])
+  @@index([institutionId, lastName, firstName])
+  @@index([departmentId])
+}
+
 model StudentProfile {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                 String          @id @default(cuid())
   // Core database User.id — application-level reference only, see header.
@@ -282,7 +353,7 @@ model StudentProfile {
   programme          Programme?      @relation(fields: [programmeId], references: [id], onDelete: SetNull)
   programmeId        String?         @map("programId")
   level              Int
-  matricNumber       String?         @unique
+  matricNumber       String?
   // The session this student was admitted in — not necessarily their
   // *current* session (see AcademicSession.isCurrent for that).
   admissionSession   AcademicSession @relation("StudentAdmissionSession", fields: [admissionSessionId], references: [id], onDelete: Restrict)
@@ -313,14 +384,15 @@ model StudentProfile {
 // yet per AGENTS.md §39: building it before the workflow that uses it
 // would be guessing at its shape.
 model FacultyProfile {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                 String                   @id @default(cuid())
   userId             String                   @unique
   department         Department               @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   departmentId       String
-  staffId            String?                  @unique
+  staffId            String?
   // Level Advisor state is DERIVED from LevelAdvisorAssignment and kept in step by
   // services/e-learning/hod/level-advisors.ts (never edited directly):
   //   isLevelAdviser  = this faculty member has a Level Advisor assignment in the CURRENT session
@@ -356,8 +428,9 @@ model FacultyProfile {
 // historical assignment model alongside Phase 5 (HOD) if past HODs need to
 // stay queryable.
 model HodProfile {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id           String     @id @default(cuid())
   userId       String     @unique
@@ -374,8 +447,9 @@ model HodProfile {
 // DAPU is university-wide academic administration (AGENTS.md §25) — no
 // departmental scope, so nothing beyond the identity link is needed yet.
 model DapuProfile {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id        String   @id @default(cuid())
   userId    String   @unique
@@ -401,11 +475,12 @@ model DapuProfile {
 // ===========================================================================
 
 model Course {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id           String      @id @default(cuid())
-  code         String      @unique
+  code         String
   title        String
   description  String?
   creditUnits  Int         @map("creditUnit")
@@ -439,8 +514,9 @@ model Course {
 // Phase 5 (HOD) workflow; the model exists now because Phase 2's "My
 // Courses" (AGENTS.md §13) needs to display the lecturer.
 model CourseAssignment {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String          @id @default(cuid())
   course            Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -467,8 +543,9 @@ enum ResourceType {
 }
 
 model LearningResource {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String          @id @default(cuid())
   course            Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -495,8 +572,9 @@ model LearningResource {
 // LearningResource since it's a single canonical document per offering,
 // not an open-ended list of uploads.
 model Syllabus {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String          @id @default(cuid())
   course            Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -536,22 +614,31 @@ enum RegistrationStatus {
 // Add/Drop timeframe, APPROVED), never by creating a second registration
 // row for the same session/semester.
 model CourseRegistration {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
-  id                String             @id @default(cuid())
+  id                     String             @id @default(cuid())
   // Core database User.id of the student.
-  studentUserId     String
-  academicSession   AcademicSession    @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)
-  academicSessionId String
-  semester          Semester           @relation(fields: [semesterId], references: [id], onDelete: Cascade)
-  semesterId        String
-  status            RegistrationStatus @default(DRAFT)
-  submittedAt       DateTime?
-  decidedAt         DateTime?
-  decisionNote      String?
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
+  studentUserId          String
+  academicSession        AcademicSession    @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)
+  academicSessionId      String
+  semester               Semester           @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  semesterId             String
+  status                 RegistrationStatus @default(DRAFT)
+  submittedAt            DateTime?
+  decidedAt              DateTime?
+  decisionNote           String?
+  // Who decided at each step (roles plan, phase 6). Any adviser of the level may decide; once one has, the others
+  // see who and why, and can't decide again.
+  adviserDecidedByUserId String?
+  adviserDecidedAt       DateTime?
+  adviserNote            String?
+  hodDecidedByUserId     String?
+  // Sent straight to the HOD because the level had no adviser (at submission, or when its last adviser left).
+  noLevelAdviser         Boolean            @default(false)
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
 
   items CourseRegistrationItem[]
 
@@ -562,8 +649,9 @@ model CourseRegistration {
 }
 
 model CourseRegistrationItem {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                   String             @id @default(cuid())
   courseRegistration   CourseRegistration @relation(fields: [courseRegistrationId], references: [id], onDelete: Cascade)
@@ -589,8 +677,9 @@ enum ResultStatus {
 }
 
 model Result {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String          @id @default(cuid())
   // Core database User.id of the student.
@@ -614,6 +703,16 @@ model Result {
   status            ResultStatus    @default(DRAFT)
   // Core database User.id of the faculty member who entered it.
   enteredByUserId   String
+  // The HOD's decision on the sheet (roles plan, phase 7). Sent back: the result returns to DRAFT with the note,
+  // for the lecturer to correct and submit again. Approved: who and when; the HOD may approve courses they teach.
+  approvedByUserId  String?
+  approvedAt        DateTime?
+  returnedByUserId  String?
+  returnedAt        DateTime?
+  returnNote        String?
+  // The department's name when the result was published, or when its department was merged away, so old results
+  // keep the old name. Null means "use the course's current department".
+  departmentName    String?
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
@@ -645,8 +744,9 @@ enum TimeFrameType {
 }
 
 model AcademicTimeFrame {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String          @id @default(cuid())
   type              TimeFrameType
@@ -687,8 +787,9 @@ enum DayOfWeek {
 }
 
 model TimetableEntry {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String          @id @default(cuid())
   course            Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -760,8 +861,9 @@ enum CurriculumCourseSource {
 // Container/identity for "this Programme, in this Session + Semester".
 // Individual courses hang off CurriculumCourse, never off this row.
 model Curriculum {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String           @id @default(cuid())
   programme         Programme        @relation(fields: [programmeId], references: [id], onDelete: Restrict)
@@ -793,8 +895,9 @@ model Curriculum {
 }
 
 model CurriculumCourse {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                     String                 @id @default(cuid())
   curriculum             Curriculum             @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
@@ -822,8 +925,9 @@ model CurriculumCourse {
 
 // Credit-unit limits by units, not number of courses (spec §38).
 model AcademicRule {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id             String    @id @default(cuid())
   programme      Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
@@ -845,8 +949,9 @@ model AcademicRule {
 // → one faculty user (spec §27). Supersedes the "current only"
 // FacultyProfile.isLevelAdviser/levelAdviserOf flags.
 model LevelAdvisorAssignment {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String          @id @default(cuid())
   faculty           FacultyProfile  @relation("AdvisorAssignments", fields: [facultyUserId], references: [userId], onDelete: Restrict)
@@ -869,9 +974,12 @@ model LevelAdvisorAssignment {
   currentFor FacultyProfile?                @relation("CurrentAdvisorAssignment")
   changes    LevelAdvisorAssignmentChange[]
 
-  // One advisor per Programme + Level + Academic Session. Other sessions are separate rows, so history is kept.
-  @@unique([programmeId, level, academicSessionId])
+  // Several advisers may share one Programme + Level + Academic Session (roles plan, phase 6), but a lecturer
+  // advises one programme and level per session. Other sessions are separate rows, so history is kept.
+  // Patch: prisma/elearning/patches/20261224_several_advisers.sql.
+  @@unique([facultyUserId, academicSessionId])
   @@unique([institutionId, id])
+  @@index([programmeId, level, academicSessionId])
   @@index([facultyUserId])
   @@index([academicSessionId])
   @@index([institutionId])
@@ -879,8 +987,9 @@ model LevelAdvisorAssignment {
 
 // Who held an assignment and when it changed hands, so a change within a session never erases the past.
 model LevelAdvisorAssignmentChange {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String                 @id @default(cuid())
   assignment        LevelAdvisorAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
@@ -901,8 +1010,9 @@ model LevelAdvisorAssignmentChange {
 // ===========================================================================
 
 model CourseOffering {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                 String           @id @default(cuid())
   curriculumCourse   CurriculumCourse @relation(fields: [curriculumCourseId], references: [id], onDelete: Restrict)
@@ -931,8 +1041,9 @@ enum OfferingLecturerRole {
 // derives from `role` here (spec §23) — there is no separate coordinator
 // column on CourseOffering to drift out of sync.
 model CourseOfferingLecturer {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id               String               @id @default(cuid())
   courseOffering   CourseOffering       @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)
@@ -950,8 +1061,9 @@ model CourseOfferingLecturer {
 
 // Possible teaching days — not a timetable (spec §24).
 model CourseOfferingDay {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id               String         @id @default(cuid())
   courseOffering   CourseOffering @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)
@@ -978,8 +1090,9 @@ enum StudentRegistrationStatus {
 // Runs alongside the legacy CourseRegistration until the workflow is moved
 // over (see docs/features/e-learning/todo/roadmap.md).
 model StudentCourseRegistration {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                     String                    @id @default(cuid())
   studentUserId          String
@@ -1166,8 +1279,9 @@ enum AiIngestStatus {
 }
 
 model CourseMaterial {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                      String                      @id @default(cuid())
   courseOffering          CourseOffering              @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
@@ -1226,8 +1340,9 @@ enum ClassroomStatus {
 // services/e-learning/classroom/sessions.ts — Prisma can't express a partial
 // unique index).
 model ClassroomSession {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   lessonTopic      String?
   lessonWeekNumber Int?
@@ -1259,8 +1374,9 @@ enum ClassroomQuestionStatus {
 
 // A student's question (raised-hand then typed). Text only for the MVP.
 model ClassroomQuestion {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id            String                  @id @default(cuid())
   session       ClassroomSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -1280,8 +1396,9 @@ model ClassroomQuestion {
 
 // "Me too" on someone else's question, so the lecturer sees what most of the class is stuck on.
 model ClassroomQuestionVote {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   question      ClassroomQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
   questionId    String
@@ -1299,8 +1416,9 @@ enum ClassroomPollStatus {
 
 // The lecturer's "Do you understand?" check. Anonymous to other students; the lecturer sees counts.
 model ClassroomPoll {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id        String              @id @default(cuid())
   session   ClassroomSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -1322,8 +1440,9 @@ enum ClassroomPollAnswer {
 }
 
 model ClassroomPollResponse {
-  // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
-  institutionId String?
+  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
+  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
 
   poll          ClassroomPoll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
   pollId        String
@@ -1343,8 +1462,9 @@ model ClassroomPollResponse {
 // documentId survives material deletion so remote cleanup remains durable.
 model AiIngestTask {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId    String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId    String          @default(dbgenerated("ai_owner_required()"))
   id               String          @id @default(cuid())
   documentId       String          @unique
   materialId       String?         @unique
@@ -1374,8 +1494,9 @@ model AiIngestTask {
 
 model StewartAttachment {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId String    @default(dbgenerated("ai_owner_required()"))
   id            String    @id @default(cuid())
   userId        String
   sessionId     String
@@ -1409,8 +1530,9 @@ enum ChatMessageStatus {
 
 model ChatConversation {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId    String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId    String        @default(dbgenerated("ai_owner_required()"))
   id               String        @id @default(cuid())
   userId           String
   clientKey        String
@@ -1438,8 +1560,9 @@ model ChatConversation {
 
 model ChatMessage {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId  String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId  String            @default(dbgenerated("ai_owner_required()"))
   id             String            @id @default(cuid())
   conversationId String
   conversation   ChatConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
@@ -1462,8 +1585,9 @@ model ChatMessage {
 // Exact-byte revision delivery receipts. Keep in the same DB as canonical learning writes.
 model RevisionWebhookIdempotency {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId   String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId   String    @default(dbgenerated("ai_owner_required()"))
   id              String    @id @default(uuid())
   idempotencyKey  String    @unique
   teachingEventId String
@@ -1487,8 +1611,9 @@ model RevisionWebhookIdempotency {
 
 model RevisionConcept {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId     String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId     String                    @default(dbgenerated("ai_owner_required()"))
   id                String                    @id @default(uuid())
   materialId        String
   externalId        String
@@ -1516,8 +1641,9 @@ model RevisionConcept {
 
 model RevisionConceptAnalysisJob {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId String         @default(dbgenerated("ai_owner_required()"))
   id            String         @id @default(uuid())
   materialId    String         @unique
   learningV2    Boolean        @default(false)
@@ -1538,8 +1664,9 @@ model RevisionConceptAnalysisJob {
 
 model RevisionPracticeAttempt {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId   String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId   String                 @default(dbgenerated("ai_owner_required()"))
   id              String                 @id @default(uuid())
   studentId       String
   conceptId       String
@@ -1562,8 +1689,9 @@ model RevisionPracticeAttempt {
 
 model RevisionTeachingEvent {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId     String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId     String                       @default(dbgenerated("ai_owner_required()"))
   id                String                       @id @default(uuid())
   studentId         String
   conceptId         String
@@ -1583,8 +1711,9 @@ model RevisionTeachingEvent {
 
 model RevisionGenerationJob {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId   String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId   String                @default(dbgenerated("ai_owner_required()"))
   id              String                @id @default(uuid())
   teachingEventId String                @unique
   learningV2      Boolean               @default(false)
@@ -1616,8 +1745,9 @@ model RevisionGenerationJob {
 
 model RevisionQuestion {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId     String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId     String                       @default(dbgenerated("ai_owner_required()"))
   id                String                       @id @default(uuid())
   conceptId         String
   scopeKey          String
@@ -1649,7 +1779,6 @@ model RevisionQuestion {
   governance        RevisionQuestionGovernance?
   sessionItems      RevisionSessionItem[]
 
-  @@unique([scopeKey, canonicalHash])
   @@unique([institutionId, scopeKey, canonicalHash])
   @@index([scopeKey])
   @@index([institutionId])
@@ -1657,8 +1786,9 @@ model RevisionQuestion {
 
 model RevisionQuestionEmbedding {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId String                      @default(dbgenerated("ai_owner_required()"))
   questionId    String                      @id
   model         String
   version       String
@@ -1671,8 +1801,9 @@ model RevisionQuestionEmbedding {
 
 model RevisionStudentCard {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId    String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId    String                @default(dbgenerated("ai_owner_required()"))
   id               String                @id @default(uuid())
   studentId        String
   questionId       String
@@ -1693,8 +1824,9 @@ model RevisionStudentCard {
 
 model RevisionReviewLog {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId String               @default(dbgenerated("ai_owner_required()"))
   id            String               @id @default(uuid())
   studentCardId String
   studentId     String
@@ -1715,8 +1847,9 @@ model RevisionReviewLog {
 
 model RevisionQuestionProvenance {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId   String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId   String                @default(dbgenerated("ai_owner_required()"))
   id              String                @id @default(uuid())
   teachingEventId String
   questionId      String
@@ -1732,8 +1865,7 @@ model RevisionQuestionProvenance {
 }
 
 model RevisionAdminAlert {
-  // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  // The school this is about, when known. Stays optional: an alert about a job with no school has none.
   institutionId String?
   id            String    @id @default(uuid())
   dedupeKey     String    @unique
@@ -1752,8 +1884,9 @@ model RevisionAdminAlert {
 // Standalone Revisions extends the existing bank and shared memory; no second scheduler.
 model RevisionQuestionGovernance {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId     String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId     String           @default(dbgenerated("ai_owner_required()"))
   questionId        String           @id
   publicationStatus String           @default("UNVERIFIED")
   sourceFingerprint String
@@ -1768,8 +1901,9 @@ model RevisionQuestionGovernance {
 
 model RevisionSession {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId String                @default(dbgenerated("ai_owner_required()"))
   id            String                @id @default(uuid())
   studentId     String
   requestKey    String
@@ -1789,8 +1923,9 @@ model RevisionSession {
 
 model RevisionSessionItem {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId   String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId   String                @default(dbgenerated("ai_owner_required()"))
   id              String                @id @default(uuid())
   sessionId       String
   position        Int
@@ -1822,8 +1957,9 @@ model RevisionSessionItem {
 
 model RevisionLearningContext {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId   String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId   String    @default(dbgenerated("ai_owner_required()"))
   studentId       String    @id
   version         Int       @default(1)
   preparedVersion Int       @default(0)
@@ -1848,8 +1984,9 @@ model RevisionLearningContext {
 // Application-level references avoid cross-database identity FKs.
 model AiCallLog {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId   String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId   String    @default(dbgenerated("ai_owner_required()"))
   id              String    @id @default(uuid())
   requestId       String    @unique
   operation       String
@@ -1889,8 +2026,9 @@ model AiCallLog {
 // all durable learning/evidence rows are backend-only and never cascade deleted.
 model LearningMaterialVersion {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId String         @default(dbgenerated("ai_owner_required()"))
   id            String         @id @default(uuid())
   materialId    String
   offeringId    String
@@ -1905,8 +2043,9 @@ model LearningMaterialVersion {
 
 model LearningPlan {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId        String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId        String                  @default(dbgenerated("ai_owner_required()"))
   id                   String                  @id @default(uuid())
   materialVersionId    String                  @unique
   status               String                  @default("READY")
@@ -1922,8 +2061,9 @@ model LearningPlan {
 
 model LearningPlanConcept {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId String       @default(dbgenerated("ai_owner_required()"))
   id            String       @id @default(uuid())
   planId        String
   conceptId     String
@@ -1940,8 +2080,9 @@ model LearningPlanConcept {
 
 model LearningLessonRun {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId    String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId    String                 @default(dbgenerated("ai_owner_required()"))
   id               String                 @id @default(uuid())
   studentId        String
   courseId         String
@@ -1965,8 +2106,9 @@ model LearningLessonRun {
 
 model LearningLessonAction {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId String            @default(dbgenerated("ai_owner_required()"))
   id            String            @id @default(uuid())
   requestId     String            @unique
   requestHash   String
@@ -1996,8 +2138,9 @@ model LearningLessonAction {
 
 model LearningCoverage {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId String   @default(dbgenerated("ai_owner_required()"))
   id            String   @id @default(uuid())
   studentId     String
   offeringId    String
@@ -2014,8 +2157,9 @@ model LearningCoverage {
 
 model LearningMastery {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId        String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId        String   @default(dbgenerated("ai_owner_required()"))
   id                   String   @id @default(uuid())
   studentId            String
   planId               String
@@ -2032,8 +2176,9 @@ model LearningMastery {
 
 model LearningEvaluation {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId String   @default(dbgenerated("ai_owner_required()"))
   id            String   @id @default(uuid())
   actionId      String?  @unique
   reviewLogId   String?  @unique
@@ -2053,8 +2198,9 @@ model LearningEvaluation {
 
 model LearningHintEvent {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId String   @default(dbgenerated("ai_owner_required()"))
   id            String   @id @default(uuid())
   actionId      String   @unique
   studentId     String
@@ -2071,8 +2217,9 @@ model LearningHintEvent {
 
 model LearningSnapshot {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId   String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId   String    @default(dbgenerated("ai_owner_required()"))
   id              String    @id @default(uuid())
   studentId       String
   offeringId      String
@@ -2090,8 +2237,9 @@ model LearningSnapshot {
 
 model OrchestratorDecision {
   // The school this belongs to, from its academic record or the student (phase 2).
-  // Optional until every row has one; required in step 17 (alerts may stay empty).
-  institutionId  String?
+  // Required (phase 2 step 17): set from its academic record or the student; the default refuses a row saved
+  // without it (prisma/elearning/patches/20261224_ai_owner_required.sql).
+  institutionId  String   @default(dbgenerated("ai_owner_required()"))
   id             String   @id @default(uuid())
   actionId       String   @unique
   requestId      String
@@ -2107,4 +2255,39 @@ model OrchestratorDecision {
   createdAt      DateTime @default(now())
 
   @@index([institutionId])
+}
+
+enum DepartmentMergeStatus {
+  WAITING_FOR_HOD
+  COMPLETED
+  CANCELLED
+}
+
+// Merging one department into another (roles plan, phase 7). The institution admin starts it; it completes only
+// when DAPU chooses the merged department's HOD. Completing moves the programmes, students, lecturers and courses
+// into the kept department, records the old name on existing results, and removes the emptied department.
+// fromDepartmentId is set to null when that department is removed; fromDepartmentName keeps what it was called.
+model DepartmentMerge {
+  // The school this belongs to (set by the ownership guard from the departments).
+  institutionId String @default(dbgenerated("academic_owner_required()"))
+
+  id                 String                @id @default(cuid())
+  fromDepartment     Department?           @relation("MergeFrom", fields: [fromDepartmentId], references: [id], onDelete: SetNull)
+  fromDepartmentId   String?
+  fromDepartmentName String
+  intoDepartment     Department            @relation("MergeInto", fields: [intoDepartmentId], references: [id], onDelete: Restrict)
+  intoDepartmentId   String
+  intoDepartmentName String
+  status             DepartmentMergeStatus @default(WAITING_FOR_HOD)
+  // Core database User.ids. The institution admin isn't a member of the school, so theirs isn't checked as one.
+  startedByAdminId   String
+  hodUserId          String?
+  decidedByUserId    String?
+  createdAt          DateTime              @default(now())
+  decidedAt          DateTime?
+
+  @@unique([institutionId, id])
+  @@index([institutionId, status])
+  @@index([fromDepartmentId])
+  @@index([intoDepartmentId])
 }

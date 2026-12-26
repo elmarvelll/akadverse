@@ -1,17 +1,19 @@
 // src/services/e-learning/shared/level-advisor-state.ts
 //
 // FacultyProfile.isLevelAdviser / levelAdvisorId / levelAdviserOf are DERIVED from LevelAdvisorAssignment for the
-// CURRENT session. These two functions keep that derived state in step. They live in shared/ because both the HOD
+// CURRENT session of the lecturer's own school. These two functions keep that derived state in step. They live in shared/ because both the HOD
 // (assigning an adviser) and DAPU (changing the current session) must trigger them.
 
-import type { Prisma } from "@/generated/prisma-elearning";
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
+import type { AcademicDatabase } from "@/services/e-learning/tenancy/database";
 
-type Db = Prisma.TransactionClient;
+// The school's client, or a transaction on it.
+type Db = Pick<AcademicDatabase, "facultyProfile" | "academicSession" | "levelAdvisorAssignment">;
 
-// Bring one faculty member's Level Advisor flags in line with their assignment in the current session.
+// Bring one faculty member's Level Advisor flags in line with their assignment in their school's current session.
 export async function syncFacultyAdvisorState(db: Db, facultyUserId: string) {
-  const current = await db.academicSession.findFirst({ where: { isCurrent: true }, select: { id: true } });
+  const profile = await db.facultyProfile.findUniqueOrThrow({ where: { userId: facultyUserId }, select: { institutionId: true } });
+  const current = await db.academicSession.findFirst({ where: { isCurrent: true, institutionId: profile.institutionId }, select: { id: true } });
   const a = current
     ? await db.levelAdvisorAssignment.findFirst({ where: { facultyUserId, academicSessionId: current.id }, orderBy: { updatedAt: "desc" } })
     : null;
@@ -21,13 +23,14 @@ export async function syncFacultyAdvisorState(db: Db, facultyUserId: string) {
   });
 }
 
-// After the current session changes, every faculty member's derived state must be recomputed.
-export async function syncAllFacultyAdvisorState() {
-  await elearningDb.$transaction(async (tx) => {
-    const current = await tx.academicSession.findFirst({ where: { isCurrent: true }, select: { id: true } });
+// After a school's current session changes, its faculty members' derived state must be recomputed. The scoped
+// client only sees that school's sessions, assignments and profiles.
+export async function syncAllFacultyAdvisorState(scope: AcademicScope) {
+  await scope.db.$transaction(async (tx) => {
+    const current = await tx.academicSession.findMany({ where: { isCurrent: true }, select: { id: true } });
     const wanted = new Map<string, { id: string; level: number }>();
-    if (current) {
-      for (const a of await tx.levelAdvisorAssignment.findMany({ where: { academicSessionId: current.id }, orderBy: { updatedAt: "asc" } })) {
+    if (current.length) {
+      for (const a of await tx.levelAdvisorAssignment.findMany({ where: { academicSessionId: { in: current.map((c) => c.id) } }, orderBy: { updatedAt: "asc" } })) {
         wanted.set(a.facultyUserId, { id: a.id, level: a.level });
       }
     }

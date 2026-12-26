@@ -5,6 +5,7 @@
 
 import { requireElearningRole, requireHodProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { getResultsByCourse } from "@/services/e-learning/grading/department-results.service";
 import { getDepartmentCourses } from "@/services/e-learning/faculty-management/assignments.service";
 import { Dropdown } from "@/components/dropdown";
@@ -13,16 +14,17 @@ export default async function ResultsByCoursePage({ searchParams }: { searchPara
   const { courseId } = await searchParams;
   const session = await requireElearningRole(["hod"]);
   const hod = await requireHodProfile(session);
-  const academicContext = await getCurrentAcademicContext();
+  const scope = await requireAcademicContext(["hod"]);
+  const academicContext = await getCurrentAcademicContext(scope);
 
   if (!academicContext?.session || !academicContext.semester) {
     return <p className="text-sm text-gray-500">No current academic session/semester is set yet.</p>;
   }
 
-  const courses = await getDepartmentCourses(hod.departmentId);
+  const courses = await getDepartmentCourses(scope, hod.departmentId);
   const selectedCourseId = courseId ?? courses[0]?.id;
   const results = selectedCourseId
-    ? await getResultsByCourse(selectedCourseId, academicContext.session.id, academicContext.semester.id)
+    ? await getResultsByCourse(await requireAcademicContext(), selectedCourseId, academicContext.session.id, academicContext.semester.id)
     : [];
 
   return (

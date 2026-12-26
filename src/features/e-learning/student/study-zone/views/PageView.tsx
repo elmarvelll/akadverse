@@ -9,18 +9,20 @@ import { ArrowRight, Library } from "lucide-react";
 import CourseMeta from "@/features/e-learning/shared/components/CourseMeta";
 import { requireElearningRole, requireStudentProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { getStudyCourses } from "@/services/e-learning/learning-materials/study-zone.service";
 
 export default async function StudyZonePage() {
   const session = await requireElearningRole(["student"]);
   await requireStudentProfile(session);
-  const ctx = await getCurrentAcademicContext();
-  const courses = ctx?.session && ctx.semester ? await getStudyCourses(session.user.id, ctx) : null;
+  const scope = await requireAcademicContext(["student"]);
+  const ctx = await getCurrentAcademicContext(scope);
+  const courses = ctx?.session && ctx.semester ? await getStudyCourses(scope, session.user.id, ctx) : null;
 
   return (
     <div className={`space-y-6 ${styles.study}`} >
       <div className="flex items-start gap-4">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#EEF4FF] text-[#185CFF] shadow-[0_2px_10px_rgba(24,92,255,0.08)]" aria-hidden>
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EEF4FF] text-[#185CFF] shadow-[0_2px_10px_rgba(24,92,255,0.08)]" aria-hidden>
           <Library size={24} />
         </span>
         <div>

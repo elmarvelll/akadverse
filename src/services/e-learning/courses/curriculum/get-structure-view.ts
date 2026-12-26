@@ -3,16 +3,16 @@
 // Read model for the DAPU Course Structure page: the programme's CCMAS course list at one level, what is
 // already selected, and where else each course already sits (information only, never a block).
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import sourceReview from "../../../../lib/resources/ccmas/Engineering-CCMAS-2023-review.json";
 import { resolveContext, currentCurriculum, EDITABLE, type StructureContext } from "@/services/e-learning/courses/curriculum/context";
 
-export async function getStructureView(ctx: StructureContext) {
-  const { programme, semester, session } = await resolveContext(ctx);
-  const curriculum = await currentCurriculum(programme.id, session.id, semester.id);
+export async function getStructureView(scope: AcademicScope, ctx: StructureContext) {
+  const { programme, semester, session } = await resolveContext(scope, ctx);
+  const curriculum = await currentCurriculum(scope.db, programme.id, session.id, semester.id);
 
   const ccmasRows = programme.ccmasProgrammeId
-    ? await elearningDb.cCMASProgrammeCourse.findMany({
+    ? await scope.db.cCMASProgrammeCourse.findMany({
         where: { programmeId: programme.ccmasProgrammeId, level: ctx.level },
         include: { course: { select: { code: true } } },
         orderBy: { course: { code: "asc" } },
@@ -20,7 +20,7 @@ export async function getStructureView(ctx: StructureContext) {
     : [];
 
   const selected = curriculum
-    ? await elearningDb.curriculumCourse.findMany({
+    ? await scope.db.curriculumCourse.findMany({
         where: { curriculumId: curriculum.id },
         include: { course: true },
         orderBy: [{ level: "asc" }, { course: { code: "asc" } }],
@@ -32,7 +32,7 @@ export async function getStructureView(ctx: StructureContext) {
   // course elsewhere (another semester) is shown as information, never blocked.
   const codes = ccmasRows.map((r) => r.course.code);
   const elsewhere = codes.length
-    ? await elearningDb.curriculumCourse.findMany({
+    ? await scope.db.curriculumCourse.findMany({
         where: {
           course: { code: { in: codes } },
           curriculum: { programmeId: programme.id, status: { not: "ARCHIVED" }, ...(curriculum ? { id: { not: curriculum.id } } : {}) },

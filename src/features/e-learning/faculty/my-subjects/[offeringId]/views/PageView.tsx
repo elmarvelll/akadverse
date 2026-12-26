@@ -16,6 +16,7 @@ import { AI_INGEST_STALE_MS } from "@/services/e-learning/ai-ingest/ingest-mater
 import UploadMaterial from "@/features/e-learning/faculty/my-subjects/[offeringId]/UploadMaterial";
 import DeleteMaterialButton from "@/features/e-learning/faculty/my-subjects/[offeringId]/DeleteMaterialButton";
 import AiIngestBadge, { type AiBadgeState } from "@/features/e-learning/faculty/my-subjects/[offeringId]/AiIngestBadge";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 function aiBadge(m: { aiIngestStatus: string | null; aiIngestUpdatedAt: Date | null; aiIngestError: string | null; aiChunkCount: number | null }, now: number): { state: AiBadgeState; detail: string | null } {
   switch (m.aiIngestStatus) {
@@ -41,12 +42,12 @@ export default async function SubjectPage({ params, searchParams }: { params: Pr
   const session = await requireElearningRole(["faculty"]);
   let role;
   try {
-    role = await requireMySubject(session.user.id, offeringId);
+    role = await requireMySubject(await requireAcademicContext(["faculty"]), session.user.id, offeringId);
   } catch (e) {
     if (e instanceof ServiceError) notFound(); // don't reveal whether an offering exists
     throw e;
   }
-  const d = await getOfferingDetail(offeringId);
+  const d = await getOfferingDetail(await requireAcademicContext(), offeringId);
   const weeks = Array.from({ length: d.totalWeeks }, (_, i) => i + 1);
   const initialWeek = Number.isInteger(requestedWeek) && requestedWeek >= 1 && requestedWeek <= d.totalWeeks ? requestedWeek : 1;
   const documentsPerWeek = Object.fromEntries(weeks.map((w) => [w, d.materials.filter((m) => m.startWeek <= w && w <= m.endWeek).length]));

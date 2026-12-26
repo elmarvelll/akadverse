@@ -12,6 +12,9 @@ export type ManagedInstitution = {
   approvedAt: string | null;
   isActive: boolean;
   elearningEnabled: boolean;
+  productivityEnabled: boolean;
+  marketplaceEnabled: boolean;
+  stage: "SETUP" | "STAFF_OPEN" | "LIVE";
   roleDomains: { role: string; customDomain: string }[];
   _count: { memberships: number };
 };
@@ -26,5 +29,6 @@ export type DirectoryPage = { results: DiscoveredInstitution[]; total: number; p
 export type InstitutionUpdate =
   | { action: "details"; name: string; defaultDomain: string; website: string | null }
   | { action: "domain"; role: InstitutionRole; customDomain: string | null }
-  | { action: "status"; isActive: boolean };
+  | { action: "status"; isActive: boolean }
+  | { action: "modules"; elearningEnabled?: boolean; productivityEnabled?: boolean; marketplaceEnabled?: boolean };
 export type UpdatedInstitution = Omit<ManagedInstitution, "_count">;

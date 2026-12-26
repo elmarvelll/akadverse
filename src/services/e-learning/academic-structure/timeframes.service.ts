@@ -7,12 +7,13 @@
 // on one (student registration, faculty result submission) checks it
 // server-side already.
 
-import { elearningDb } from "@/lib/database/elearning";
 import { badRequest } from "@/lib/service-error";
 import type { TimeFrameType } from "@/generated/prisma-elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 
-export async function listTimeFrames(academicSessionId: string) {
-  return elearningDb.academicTimeFrame.findMany({
+// Within the DAPU's school (phase 2 step 7): another school's session or semester is "doesn't belong".
+export async function listTimeFrames(scope: AcademicScope, academicSessionId: string) {
+  return scope.db.academicTimeFrame.findMany({
     where: { academicSessionId },
     include: { semester: true },
     orderBy: { type: "asc" },
@@ -20,6 +21,7 @@ export async function listTimeFrames(academicSessionId: string) {
 }
 
 export async function upsertTimeFrame(
+  scope: AcademicScope,
   type: TimeFrameType,
   academicSessionId: string,
   semesterId: string,
@@ -28,10 +30,10 @@ export async function upsertTimeFrame(
 ) {
   if (endDate <= startDate) throw badRequest("The end must be after the start.");
   // One row per period type + session + semester (a unique key), so two periods can never overlap.
-  const sem = await elearningDb.semester.findUnique({ where: { id: semesterId }, select: { academicSessionId: true } });
+  const sem = await scope.db.semester.findUnique({ where: { id: semesterId }, select: { academicSessionId: true } });
   if (!sem || sem.academicSessionId !== academicSessionId) throw badRequest("That semester doesn't belong to the selected session.");
 
-  return elearningDb.academicTimeFrame.upsert({
+  return scope.db.academicTimeFrame.upsert({
     where: { type_academicSessionId_semesterId: { type, academicSessionId, semesterId } },
     update: { startDate, endDate },
     create: { type, academicSessionId, semesterId, startDate, endDate },

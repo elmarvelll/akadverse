@@ -7,6 +7,10 @@ import { ServiceError } from "@/lib/service-error";
 import { RevisionWebhookError } from "@/services/e-learning/revision-questions/errors";
 import { sourceFingerprint, sourceSnapshot, workspaceEnabled } from "@/services/e-learning/revision-questions/eligibility";
 import { elearningDb } from "@/lib/database/elearning";
+import { systemAcademicDatabase } from "@/services/e-learning/tenancy/database";
+import { schoolOfRow } from "@/services/e-learning/tenancy/system-lookups";
+// Super admins operate the platform: the read-only overview and the queue releases span schools (global client,
+// listed in scripts/architecture/elearning-access.json); publishing a question runs on that question's school.
 const headers = { "Cache-Control": "private, no-store" };
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,10 +47,13 @@ export async function POST(request: Request) {
     if (input.action === "publication") {
       if (!workspaceEnabled()) throw new ServiceError(503, "Revisions workspace is disabled.");
       if (typeof input.questionId !== "string" || !["PUBLISHED", "SUSPENDED", "RETIRED"].includes(input.status) || (input.status === "PUBLISHED" && input.confirmProvenanceReviewed !== true)) throw new ServiceError(400, "Provide a valid publication status and confirm provenance review before publication.");
-      const q = await elearningDb.revisionQuestion.findUnique({ where: { id: input.questionId }, include: { concept: { include: { material: true } } } });
+      const school = await schoolOfRow("revisionQuestion", input.questionId);
+      if (!school) throw new ServiceError(404, "Question unavailable.");
+      const db = systemAcademicDatabase(school, "question publication");
+      const q = await db.revisionQuestion.findUnique({ where: { id: input.questionId }, include: { concept: { include: { material: true } } } });
       if (!q) throw new ServiceError(404, "Question unavailable.");
       if (input.status === "PUBLISHED" && (!q.concept.active || q.concept.material.aiIngestStatus !== "INGESTED")) throw new ServiceError(409, "This question's source is not available for publication.");
-      return elearningDb.revisionQuestionGovernance.upsert({ where: { questionId: q.id }, create: { questionId: q.id, publicationStatus: input.status, sourceFingerprint: sourceFingerprint(q.concept.material), sourceSnapshot: sourceSnapshot(q.concept.material) }, update: { publicationStatus: input.status, ...(input.status === "PUBLISHED" ? { sourceFingerprint: sourceFingerprint(q.concept.material), sourceSnapshot: sourceSnapshot(q.concept.material) } : {}) } });
+      return db.revisionQuestionGovernance.upsert({ where: { questionId: q.id }, create: { questionId: q.id, publicationStatus: input.status, sourceFingerprint: sourceFingerprint(q.concept.material), sourceSnapshot: sourceSnapshot(q.concept.material) }, update: { publicationStatus: input.status, ...(input.status === "PUBLISHED" ? { sourceFingerprint: sourceFingerprint(q.concept.material), sourceSnapshot: sourceSnapshot(q.concept.material) } : {}) } });
     }
     if (input.action === "replay_delivery" && input.confirmReplay === true && typeof input.teachingEventId === "string") {
       const receipt = await elearningDb.revisionWebhookIdempotency.findUnique({ where: { idempotencyKey: `teach_${input.teachingEventId}` } });

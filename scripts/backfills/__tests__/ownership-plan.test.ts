@@ -2,18 +2,18 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
 import { Prisma } from "@/generated/prisma-elearning";
-import { buildElearningModels, NOT_LINKS, type ModelSpec } from "../services/e-learning/ownership-model";
+import { buildElearningModels, NOT_LINKS, type ModelSpec } from "@/services/e-learning/tenancy/ownership-model";
 import { blockingGroups, planOwnership, type Row, type Snapshot } from "../services/e-learning/ownership-plan";
 
 const col = (field: string) => ({ field, column: field });
 const id = [col("id")];
 // A small academic chain (Session <- Course <- Result) and two AI models.
 const specs: ModelSpec[] = [
-  { name: "Session", table: "Session", group: "academic", keys: id, links: [], users: [] },
-  { name: "Course", table: "Course", group: "academic", keys: id, links: [{ columns: [col("sessionId")], target: "Session", targetColumns: id }], users: [] },
-  { name: "Result", table: "Result", group: "academic", keys: id, links: [{ columns: [col("courseId")], target: "Course", targetColumns: id }], users: [col("studentUserId")] },
-  { name: "Chat", table: "Chat", group: "ai", keys: id, links: [{ columns: [col("courseId")], target: "Course", targetColumns: id }, { columns: [col("parentId")], target: "Chat", targetColumns: id }], users: [col("studentId")] },
-  { name: "Alert", table: "Alert", group: "ai", keys: id, links: [{ columns: [col("chatId")], target: "Chat", targetColumns: id, optional: true }], users: [], mayStayEmpty: true },
+  { name: "Session", table: "Session", group: "academic", keys: id, links: [], users: [], relations: [] },
+  { name: "Course", table: "Course", group: "academic", keys: id, links: [{ columns: [col("sessionId")], target: "Session", targetColumns: id }], users: [], relations: [] },
+  { name: "Result", table: "Result", group: "academic", keys: id, links: [{ columns: [col("courseId")], target: "Course", targetColumns: id }], users: [col("studentUserId")], relations: [] },
+  { name: "Chat", table: "Chat", group: "ai", keys: id, links: [{ columns: [col("courseId")], target: "Course", targetColumns: id }, { columns: [col("parentId")], target: "Chat", targetColumns: id }], users: [col("studentId")], relations: [] },
+  { name: "Alert", table: "Alert", group: "ai", keys: id, links: [{ columns: [col("chatId")], target: "Chat", targetColumns: id, optional: true }], users: [], mayStayEmpty: true, relations: [] },
 ];
 
 function snapshot(rows: Record<string, Row[]>, memberships: Record<string, string> = {}, extra: Partial<Snapshot> = {}): Snapshot {
@@ -119,9 +119,10 @@ it("gives a Buddy listing its creator's school, and stops without a membership o
   assert.equal(blockingGroups(plan, ["buddy"]).length, 2);
 });
 
-it("maps all 33 academic and 32 AI models, and accounts for every ID column", () => {
+it("maps all 34 academic and 32 AI models, and accounts for every ID column", () => {
   const models = buildElearningModels();
-  assert.equal(models.filter((m) => m.group === "academic").length, 33);
+  // 34 since department merges (roles plan, phase 7).
+  assert.equal(models.filter((m) => m.group === "academic").length, 34);
   assert.equal(models.filter((m) => m.group === "ai").length, 32);
   const names = new Set(models.map((m) => m.name));
   for (const spec of models) {

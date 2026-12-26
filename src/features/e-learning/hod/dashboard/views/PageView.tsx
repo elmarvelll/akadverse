@@ -7,19 +7,19 @@
 import Link from "next/link";
 import { requireElearningRole } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
-import { elearningDb } from "@/lib/database/elearning";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { getPendingRegistrationApprovals } from "@/services/e-learning/course-registration/hod-approvals.service";
 import { getPendingResultApprovals } from "@/services/e-learning/grading/hod-approvals.service";
 
 export default async function HodDashboardPage() {
   const session = await requireElearningRole(["hod"]);
   const [academicContext, profile] = await Promise.all([
-    getCurrentAcademicContext(),
-    elearningDb.hodProfile.findUnique({ where: { userId: session.user.id }, include: { department: true } }),
+    getCurrentAcademicContext(await requireAcademicContext()),
+    (await requireAcademicContext()).db.hodProfile.findUnique({ where: { userId: session.user.id }, include: { department: true } }),
   ]);
 
   const [pendingRegistrations, pendingResults] = profile
-    ? await Promise.all([getPendingRegistrationApprovals(profile, academicContext), getPendingResultApprovals(profile, academicContext)])
+    ? await Promise.all([getPendingRegistrationApprovals(await requireAcademicContext(), profile, academicContext), getPendingResultApprovals(await requireAcademicContext(), profile, academicContext)])
     : [[], []];
 
   return (

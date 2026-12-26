@@ -11,6 +11,7 @@ import { startClass, endClass } from "@/services/e-learning/classroom/sessions";
 import { askQuestion, toggleVote, resolveQuestion } from "@/services/e-learning/classroom/questions";
 import { startPoll, closePoll, respondToPoll } from "@/services/e-learning/classroom/polls";
 import { ServiceError } from "@/lib/service-error";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -26,34 +27,34 @@ async function guard<T extends object>(role: "faculty" | "student", fn: (userId:
 }
 
 export async function startClassAction(offeringId: string) {
-  return guard("faculty", async (id) => ({ sessionId: (await startClass(id, offeringId)).id }));
+  return guard("faculty", async (id) => ({ sessionId: (await startClass(await requireAcademicContext(), id, offeringId)).id }));
 }
 export async function endClassAction(sessionId: string) {
-  return guard("faculty", (id) => endClass(id, sessionId));
+  return guard("faculty", async (id) => endClass(await requireAcademicContext(), id, sessionId));
 }
 export async function startPollAction(sessionId: string) {
-  return guard("faculty", (id) => startPoll(id, sessionId));
+  return guard("faculty", async (id) => startPoll(await requireAcademicContext(), id, sessionId));
 }
 export async function closePollAction(sessionId: string, pollId: string) {
-  return guard("faculty", (id) => closePoll(id, sessionId, pollId));
+  return guard("faculty", async (id) => closePoll(await requireAcademicContext(), id, sessionId, pollId));
 }
 export async function resolveQuestionAction(sessionId: string, questionId: string, status: "ANSWERED" | "DISMISSED") {
-  return guard("faculty", (id) => resolveQuestion(id, sessionId, questionId, status));
+  return guard("faculty", async (id) => resolveQuestion(await requireAcademicContext(), id, sessionId, questionId, status));
 }
 
 export async function askQuestionAction(sessionId: string, body: string) {
-  return guard("student", (id) => askQuestion(id, sessionId, body));
+  return guard("student", async (id) => askQuestion(await requireAcademicContext(), id, sessionId, body));
 }
 export async function toggleVoteAction(sessionId: string, questionId: string) {
-  return guard("student", (id) => toggleVote(id, sessionId, questionId));
+  return guard("student", async (id) => toggleVote(await requireAcademicContext(), id, sessionId, questionId));
 }
 export async function respondToPollAction(sessionId: string, pollId: string, answer: "YES" | "NO") {
-  return guard("student", (id) => respondToPoll(id, sessionId, pollId, answer));
+  return guard("student", async (id) => respondToPoll(await requireAcademicContext(), id, sessionId, pollId, answer));
 }
 
 export async function lessonOptionsAction(sessionId: string) {
-  return guard("faculty", async (id) => ({ options: await (await import("@/services/e-learning/classroom/lesson")).lessonOptions(id, sessionId) }));
+  return guard("faculty", async (id) => ({ options: await (await import("@/services/e-learning/classroom/lesson")).lessonOptions(await requireAcademicContext(), id, sessionId) }));
 }
 export async function setLessonAction(sessionId: string, input: { topic: string; week: number; documentId: string; version: number }) {
-  return guard("faculty", (id) => import("@/services/e-learning/classroom/lesson").then(m => m.setLesson(id, sessionId, input)));
+  return guard("faculty", async (id) => (await import("@/services/e-learning/classroom/lesson")).setLesson(await requireAcademicContext(), id, sessionId, input));
 }

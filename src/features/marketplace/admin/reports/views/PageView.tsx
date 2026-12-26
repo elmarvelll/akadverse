@@ -105,7 +105,7 @@ export default function AdminReportsPage() {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {report.status === "REVIEWED" ? (
-                      <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-green-50 text-green-700">Reviewed</span>
+                      <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-badge-green text-badge-green-ink">Reviewed</span>
                     ) : (
                       <>
                         <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">Pending</span>

@@ -18,13 +18,15 @@ Previews are behind Vercel authentication, so only people with access to the Ver
 
 `npm install` (`postinstall`) and `npm run build` only generate the Prisma clients and build the app. **No deploy runs migrations, schema pushes or seeds.** Schema changes are a separate, manual step (below).
 
-The daily cron jobs are listed in `vercel.json`: deliverer inventory, delivery schedule, AI ingestion, revision generation and learning AI. They call `/api/cron/*` with `CRON_SECRET`. More frequent jobs, such as checkout reconciliation, aren't possible on the current Vercel plan; see [Payment lifecycle](features/marketplace/systems/payment-lifecycle.md#reconciliation-schedule).
+The daily cron jobs are listed in `vercel.json`: deliverer inventory, delivery schedule, AI ingestion, revision generation, learning AI and onboarding cleanup (deletes university requests that were started but never sent, 30 days after they were last touched). They call `/api/cron/*` with `CRON_SECRET`. More frequent jobs, such as checkout reconciliation, aren't possible on the current Vercel plan; see [Payment lifecycle](features/marketplace/systems/payment-lifecycle.md#reconciliation-schedule).
 
 ## Changing the production schema
 
 1. Back up the database you are changing.
-2. Core: `npx prisma migrate deploy` against production, **before** deploying code that needs the new schema. E-Learning: apply `prisma/elearning/patches/20261223_per_school_keys.sql` first (without it, push stops at its "unique constraint will be added" warning), then `prisma db push` with the E-Learning schema, then apply `prisma/elearning/constraints.sql`, `patches/20261213_academic_ownership.sql` and `patches/20261223_per_school_keys.sql`, in that order. The patches are safe to apply twice. Don't pass `--accept-data-loss`.
+2. Core: `npx prisma migrate deploy` against production, **before** deploying code that needs the new schema. E-Learning: apply `prisma/elearning/patches/20261223_per_school_keys.sql`, `patches/20261224_academic_owner_required.sql`, `patches/20261224_ai_owner_required.sql` and `patches/20261224_several_advisers.sql` first (without them, push stops at its "unique constraint will be added" warning, or fails on the missing default function), then `prisma db push` with the E-Learning schema, then apply `prisma/elearning/constraints.sql`, `patches/20261213_academic_ownership.sql`, `patches/20261223_per_school_keys.sql`, `patches/20261224_academic_owner_required.sql`, `patches/20261224_per_school_codes.sql`, `patches/20261224_revision_per_school.sql`, `patches/20261224_ai_owner_required.sql`, `patches/20261224_drop_duplicate_indexes.sql`, `patches/20261224_several_advisers.sql`, `patches/20261224_programme_years_and_merges.sql` and `patches/20261226_people_lists.sql`, in that order. The owner-required patches refuse, changing nothing, while any academic or AI record has no school, and the Core migration `20261224120000_buddy_listing_school_required` refuses while any Buddy listing has none: see [Filling in each record's school](#filling-in-each-records-school). The patches are safe to apply twice. Don't pass `--accept-data-loss`.
 3. Deploy the code.
+4. Right after the release that adds `20261224_revision_per_school.sql`: `ELEARNING_DATABASE_URL='<e-learning url>' npm run elearning:revision-scope-keys` shows how many revision questions need the school added to their key, and `-- --apply` does it (you type the host to confirm). Until then, those students' existing revision cards are hidden, not lost. Safe to run twice.
+5. Right after the release that adds `20261224150000_staff_approval`: `DATABASE_URL='<core url>' ELEARNING_DATABASE_URL='<e-learning url>' npm run elearning:hod-responsibility` shows which HOD accounts become lecturers who hold the HOD appointment, and which waiting HOD sign-ups wait as lecturers instead; `-- --apply` does it (you type both hosts to confirm). Until then old HOD accounts keep working as they are. It lists anything it can't convert safely for you to check. Safe to run twice. The migration itself moves staff who were waiting as students (they had student access by mistake) to their requested role, waiting for approval.
 
 Only the project owner does this. Never run `migrate dev`, `migrate reset`, `db push --force-reset` or any seed against a hosted database. Staging has its own databases: apply the same change there first, as a separate step.
 
@@ -41,6 +43,45 @@ Release to staging first and check it, then repeat the same steps for production
 5. Check that each super admin can sign in with their password. Converted accounts that only used Google or Microsoft have no password: they set one at `/forgot-password`.
 
 **Rolling back.** Rolling back an environment's code before its step 4 is safe. After step 4 the previous release can't read the `super_admin` and `institution_admin` roles, so those accounts can't sign in on it. Before rolling back, set each converted account's `role` back to the value in the `before` field of its `PLATFORM_ADMIN_CONVERTED` entry in `AdminActionLog`; their `isAdmin` flag is still set. Accounts made with `admin:create-super-admin` have no earlier role and stay unusable on the old release.
+
+## Filling in each record's school
+
+Every academic, AI and Buddy record is getting an `institutionId`, the school it belongs to. New records already get one when they're saved. Older records are filled in with `npm run elearning:ownership`, which works each record's school out from its links to other records and its users' school memberships, and never guesses. Release to staging first and check it, then repeat for production.
+
+Before you start, the environment needs the schema change from [Changing the production schema](#changing-the-production-schema): Core migration `20261223160000_buddy_listing_institution`, and the E-Learning per-school patch, push and patches.
+
+1. **Back up** that environment's Core and E-Learning databases.
+2. **Deploy** the code. From now on new records get their school when they're saved. A new record whose parent has no school yet stays empty too, and the command fills both in.
+3. **Preview.** Run the command with both database variables set to that environment for that one command; they take precedence over `.env`:
+
+   ```bash
+   DATABASE_URL='<core url>' ELEARNING_DATABASE_URL='<e-learning url>' npm run elearning:ownership
+   ```
+
+   It prints both hosts first, then for each group (academic, AI, Buddy) how many records already have a school, how many it will fill and with which school, and the uncertain groups. The preview writes nothing to either database. The full list is saved in `.local/ownership/preview-<time>.json` on your machine.
+4. **Create missing workspaces.** An uncertain group whose reason is "the school has no AcademicWorkspace" needs one first. For each school, using its Core institution ID from the preview:
+
+   ```bash
+   DATABASE_URL='<core url>' ELEARNING_DATABASE_URL='<e-learning url>' npm run elearning:ownership -- --workspace=<institutionId>
+   ```
+
+   The school must be approved and active in Core. The workspace starts as not ready, so the school's E-Learning stays closed until its onboarding is complete. Running it again changes nothing.
+5. **Resolve the other uncertain groups.** Each one lists its reasons, the schools with evidence, and record IDs. Nothing in an uncertain group is written. Fix the records the list points at (for example, a student whose membership is missing), then preview again. Use `--only=academic`, `--only=ai` or `--only=buddy` to look at one group.
+6. **Apply.** Add `-- --apply` (optionally with `--only=<group>`). For a host that isn't on your machine, it asks you to type the host before it writes anything. It refuses while anything in the chosen groups is uncertain, and fills `institutionId` only where it's still empty. Keep the undo files it saves in `.local/ownership/`.
+7. **Check.** Preview again: "to fill" and "uncertain" should be 0 in every group. Only revision admin alerts may stay empty.
+
+8. **Make it required.** Once step 7 shows 0 for academic records, apply `prisma/elearning/patches/20261224_academic_owner_required.sql` and push, as in [Changing the production schema](#changing-the-production-schema). It refuses, changing nothing, while any academic record has no school. From then on the database refuses an academic record without one.
+9. **Open the school's workspace.** For each school whose E-Learning is in use (Covenant):
+
+   ```bash
+   DATABASE_URL='<core url>' ELEARNING_DATABASE_URL='<e-learning url>' npm run elearning:ownership -- --ready=<institutionId>
+   ```
+
+   It refuses unless step 8 is done, no academic record lacks a school, and the school is approved and active. `--not-ready=<institutionId>` closes it again.
+
+**Undoing.** `npm run elearning:ownership -- --undo=.local/ownership/undo-<database>-<time>.json`, with the same database variables, empties `institutionId` again on exactly the records that apply filled, where they still hold that school. Records created since step 2 keep their school. After step 8, first apply `20261224_academic_owner_required.undo.sql` and roll the code back to before that release.
+
+A later release makes `institutionId` required on AI records and Buddy listings too, so run step 7 again before it.
 
 ## Environment variables
 

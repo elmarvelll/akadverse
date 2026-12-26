@@ -2,22 +2,25 @@ import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/database/prisma";
 import { badRequest, forbidden } from "@/lib/service-error";
 import { registrationInstitution } from "@/services/institutions/access";
+import { SIGNUP_STAGES, type SignupAudience } from "@/services/institutions/policy";
 import { getSignupOptionsSnapshot } from "@/services/e-learning/student-management/signup-academics.service";
 import { academicOptionsTag, institutionAcademicsTag, institutionConfigurationsTag, institutionConfigurationTag, institutionListTag, signupCacheScope } from "./tags.server";
 import type { AcademicSignupOptions, InstitutionConfiguration } from "./types";
 
-const readListPage = unstable_cache(async (page: number) => {
+const readListPage = unstable_cache(async (page: number, audience: SignupAudience) => {
   const rows = await prisma.institution.findMany({
-    where: { isApproved: true, isActive: true },
+    // Only schools whose stage accepts this audience (students: LIVE; staff: STAFF_OPEN or LIVE).
+    where: { isApproved: true, isActive: true, stage: { in: [...SIGNUP_STAGES[audience]] } },
     orderBy: [{ name: "asc" }, { id: "asc" }], skip: (page - 1) * 50, take: 51,
     select: { id: true, name: true, country: true },
   });
   return { institutions: rows.slice(0, 50), hasMore: rows.length > 50 };
-}, ["signup-institution-list-v1", signupCacheScope], { tags: [institutionListTag], revalidate: false });
+}, ["signup-institution-list-v2", signupCacheScope], { tags: [institutionListTag], revalidate: false });
 
-export function getCachedInstitutionListPage(page: number) {
+export function getCachedInstitutionListPage(page: number, audience: SignupAudience = "student") {
   if (!Number.isSafeInteger(page) || page < 1 || page > 1000) throw badRequest("Invalid institution page.");
-  return readListPage(page);
+  if (audience !== "student" && audience !== "staff") throw badRequest("Invalid sign-up audience.");
+  return readListPage(page, audience);
 }
 function validateId(id: string) {
   if (!id || id.length > 100 || id !== id.trim()) throw badRequest("Select an approved institution.");
@@ -29,8 +32,8 @@ export function getCachedInstitutionConfiguration(id: string): Promise<Instituti
     if (!row?.isApproved || !row.isActive) throw forbidden("This institution is not accepting registrations.");
     return { id: row.id, name: row.name, defaultDomain: row.defaultDomain,
       roleDomains: Object.fromEntries(row.roleDomains.map(item => [item.role, item.customDomain])),
-      academicAvailable: row.elearningEnabled === true };
-  }, ["signup-institution-config-v1", signupCacheScope, id], {
+      academicAvailable: row.elearningEnabled === true, stage: row.stage };
+  }, ["signup-institution-config-v2", signupCacheScope, id], {
     tags: [institutionConfigurationsTag, institutionConfigurationTag(id)], revalidate: false,
   })();
 }
@@ -47,7 +50,7 @@ export async function getCachedAcademicSignupOptions(id: string) {
       // current uncached legacy response until the ownership TODO is complete.
       if (!snapshot.cacheable) throw new UnownedAcademicOptions(snapshot.options);
       return snapshot.options;
-    }, ["signup-academic-options-v1", signupCacheScope, id], {
+    }, ["signup-academic-options-v2", signupCacheScope, id], {
       tags: [academicOptionsTag, institutionAcademicsTag(id)], revalidate: false,
     })();
     return { ...options, cacheable: true };

@@ -6,6 +6,7 @@ import { requireElearningRole, requireHodProfile } from "@/services/e-learning/s
 import { ServiceError } from "@/lib/service-error";
 import { hodApproveCurriculum, hodReturnCurriculum, getCurriculumForHod } from "@/services/e-learning/courses/curriculum-review.service";
 import { assignOrChangeLevelAdvisor } from "@/services/e-learning/level-advisory/appointments.service";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 const field = (fd: FormData, k: string) => String(fd.get(k) ?? "");
 
@@ -26,8 +27,8 @@ export async function assignLevelAdvisorAction(fd: FormData) {
   const hod = await requireElearningRole(["hod"]).then(requireHodProfile);
   await run(fd, async () => {
     // Programme and session come from the curriculum itself (department-checked), not from the form.
-    const c = await getCurriculumForHod(hod, field(fd, "curriculumId"));
-    await assignOrChangeLevelAdvisor(hod, { facultyUserId: field(fd, "facultyUserId"), programmeId: c.programmeId, level: Number(field(fd, "level")), academicSessionId: c.academicSessionId });
+    const c = await getCurriculumForHod(await requireAcademicContext(["hod"]), hod, field(fd, "curriculumId"));
+    await assignOrChangeLevelAdvisor(await requireAcademicContext(), hod, { facultyUserId: field(fd, "facultyUserId"), programmeId: c.programmeId, level: Number(field(fd, "level")), academicSessionId: c.academicSessionId });
     return "Level Advisor assigned.";
   });
 }
@@ -35,7 +36,7 @@ export async function assignLevelAdvisorAction(fd: FormData) {
 export async function returnCurriculumAction(fd: FormData) {
   const hod = await requireElearningRole(["hod"]).then(requireHodProfile);
   await run(fd, async () => {
-    await hodReturnCurriculum(hod, field(fd, "curriculumId"), field(fd, "note"));
+    await hodReturnCurriculum(await requireAcademicContext(["hod"]), hod, field(fd, "curriculumId"), field(fd, "note"));
     return "Returned to DAPU with your note.";
   });
 }
@@ -43,7 +44,7 @@ export async function returnCurriculumAction(fd: FormData) {
 export async function approveCurriculumAction(fd: FormData) {
   const hod = await requireElearningRole(["hod"]).then(requireHodProfile);
   await run(fd, async () => {
-    await hodApproveCurriculum(hod, field(fd, "curriculumId"));
+    await hodApproveCurriculum(await requireAcademicContext(["hod"]), hod, field(fd, "curriculumId"));
     return "Course structure approved and published — students can now see it.";
   });
 }

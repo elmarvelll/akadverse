@@ -11,6 +11,7 @@
 import { elearningDb } from "@/lib/database/elearning";
 import { isAiIngestConfigured } from "@/services/e-learning/ai-ingest/client";
 import { sendMaterialForIngestion } from "@/services/e-learning/ai-ingest/ingest-material";
+import { systemAcademicDatabase } from "@/services/e-learning/tenancy/database";
 
 async function main() {
   // The AI_SERVICE_* settings are read when called, so loading them here is early enough (real env vars win).
@@ -37,14 +38,14 @@ async function main() {
 
   const materials = await elearningDb.courseMaterial.findMany({
     where: { type: "NOTES", aiIngestStatus: null },
-    select: { id: true, title: true, aiIngestStatus: true },
+    select: { id: true, title: true, aiIngestStatus: true, institutionId: true },
     orderBy: { createdAt: "asc" },
   });
   console.log(`${materials.length} material(s) to send${dryRun ? " (dry run)" : ""}.`);
 
   const tally: Record<string, number> = {};
   for (const m of materials) {
-    const result = dryRun ? "would send" : ((await sendMaterialForIngestion(m.id)) ?? "skipped");
+    const result = dryRun ? "would send" : ((await sendMaterialForIngestion({ institutionId: m.institutionId, db: systemAcademicDatabase(m.institutionId, "material") }, m.id)) ?? "skipped");
     tally[result] = (tally[result] ?? 0) + 1;
     console.log(`  ${result.padEnd(10)} ${m.id}  ${m.title}`);
   }

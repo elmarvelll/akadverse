@@ -12,7 +12,7 @@
 //   now >= endAt              -> ENDED
 //   no row for the period     -> NOT_CONFIGURED (treated as closed — never "no deadline")
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import type { TimeFrameType } from "@/generated/prisma-elearning";
 
 export type TimeFramePhase = "NOT_CONFIGURED" | "UPCOMING" | "ACTIVE" | "ENDED";
@@ -23,19 +23,19 @@ export function phaseAt(now: Date, startAt: Date, endAt: Date): TimeFramePhase {
   return "ENDED";
 }
 
-export async function getTimeFrame(type: TimeFrameType, academicSessionId: string, semesterId: string, now: Date = new Date()) {
-  const row = await elearningDb.academicTimeFrame.findUnique({
+export async function getTimeFrame(scope: AcademicScope, type: TimeFrameType, academicSessionId: string, semesterId: string, now: Date = new Date()) {
+  const row = await scope.db.academicTimeFrame.findUnique({
     where: { type_academicSessionId_semesterId: { type, academicSessionId, semesterId } },
   });
   if (!row) return { phase: "NOT_CONFIGURED" as const, startAt: null, endAt: null, now };
   return { phase: phaseAt(now, row.startDate, row.endDate), startAt: row.startDate, endAt: row.endDate, now };
 }
 
-export async function getActiveTimeFrame(type: TimeFrameType, academicSessionId: string, semesterId: string) {
-  const t = await getTimeFrame(type, academicSessionId, semesterId);
+export async function getActiveTimeFrame(scope: AcademicScope, type: TimeFrameType, academicSessionId: string, semesterId: string) {
+  const t = await getTimeFrame(scope, type, academicSessionId, semesterId);
   return t.phase === "ACTIVE" ? t : null;
 }
 
-export async function isTimeFrameOpen(type: TimeFrameType, academicSessionId: string, semesterId: string): Promise<boolean> {
-  return (await getTimeFrame(type, academicSessionId, semesterId)).phase === "ACTIVE";
+export async function isTimeFrameOpen(scope: AcademicScope, type: TimeFrameType, academicSessionId: string, semesterId: string): Promise<boolean> {
+  return (await getTimeFrame(scope, type, academicSessionId, semesterId)).phase === "ACTIVE";
 }

@@ -7,6 +7,7 @@
 
 import { requireElearningRole, requireDapuProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { getTimeFrame } from "@/services/e-learning/shared/timeframes";
 import { saveTimeFrameAction } from "@/features/e-learning/dapu/timeframes/actions";
 import DateTimeRange, { LocalTime } from "@/features/e-learning/dapu/components/DateTimeRange";
@@ -22,12 +23,12 @@ const PHASE: Record<string, { label: string; cls: string }> = {
 
 export async function TimeFrameEditor({ type, title, error }: { type: TimeFrameType; title: string; error?: string }) {
   await requireElearningRole(["dapu"]).then(requireDapuProfile);
-  const academicContext = await getCurrentAcademicContext();
+  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
   if (!academicContext?.session || !academicContext.semester) {
     return <p className="text-sm text-gray-800">No current academic session and semester are set yet.</p>;
   }
-  const t = await getTimeFrame(type, academicContext.session.id, academicContext.semester.id);
+  const t = await getTimeFrame(await requireAcademicContext(), type, academicContext.session.id, academicContext.semester.id);
   const ph = PHASE[t.phase];
 
   return (

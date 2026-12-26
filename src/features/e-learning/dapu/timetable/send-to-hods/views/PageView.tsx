@@ -9,17 +9,18 @@
 
 import { requireElearningRole, requireDapuProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { listApprovedTimetableEntries } from "@/services/e-learning/academic-structure/timetable.service";
 
 export default async function SendTimetableToHodsPage() {
   await requireElearningRole(["dapu"]).then(requireDapuProfile);
-  const academicContext = await getCurrentAcademicContext();
+  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
   if (!academicContext?.session || !academicContext.semester) {
     return <p className="text-sm text-gray-500">No current academic session/semester is set yet.</p>;
   }
 
-  const approved = await listApprovedTimetableEntries(academicContext.session.id, academicContext.semester.id);
+  const approved = await listApprovedTimetableEntries(await requireAcademicContext(), academicContext.session.id, academicContext.semester.id);
 
   return (
     <div className="space-y-6">

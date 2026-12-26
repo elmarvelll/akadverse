@@ -9,6 +9,8 @@ mock.module("@/app/api/e-learning/stewart/shared", { namedExports: {
   requireStewartStudent: async () => { if (!authenticated) throw new ServiceError(401, "Sign in."); return "owned-student"; },
   boundedStewartRequest: async (request: Request, max: number) => { assert.equal(max, 16384); if (Number(request.headers.get("content-length")) > max) throw new ServiceError(413, "Too large."); return request; },
 } });
+// Lessons run on the student's own school, from their session (phase 2 step 15), never from the request.
+const scope = { institutionId: "owned-school", db: {} };
 let route: typeof import("@/app/api/e-learning/learning/route");
 before(async () => {
   const real = await import("@/services/e-learning/learning-ai/lessons");
@@ -18,6 +20,9 @@ before(async () => {
     queueLessonCommand: async (...args: unknown[]) => { calls.push(args); return { actionId: "queued" }; },
     acknowledgeDelivery: async (...args: unknown[]) => { calls.push(args); return { delivered: true }; },
   } });
+  mock.module("@/services/e-learning/tenancy/context", { namedExports: { requireAcademicContext: async (roles: string[]) => {
+    assert.deepEqual(roles, ["student"]); if (!authenticated) throw new ServiceError(401, "Sign in."); return scope;
+  } } });
   mock.module("@/services/e-learning/learning-ai/worker", { namedExports: { runLearningSweep: async (...args: unknown[]) => { calls.push(args); return {}; } } });
   route = await import("@/app/api/e-learning/learning/route");
 });
@@ -31,13 +36,13 @@ test("queued preparation uses authenticated identity and private no-store respon
   process.env.AI_V2_ENABLED = "true";
   const response = await route.POST(post({ action: "start", studentId: "attacker-supplied", courseId: "course" }));
   assert.equal(response.status, 200); assert.match(response.headers.get("cache-control")!, /private, no-store/);
-  assert.equal(calls[0][0], "owned-student"); assert.equal(background.length, 1);
+  assert.equal(calls[0][0], scope); assert.equal(calls[0][1], "owned-student"); assert.equal(background.length, 1);
   await background[0](); assert.deepEqual(calls[1], ["owned-student"]);
 });
 test("GET and delivery use owned service paths rather than browser identity", async () => {
   process.env.AI_V2_ENABLED = "true";
   assert.equal((await route.GET(new Request("https://akadverse.test/api/e-learning/learning?run=owned-run"))).status, 200);
-  assert.deepEqual(calls[0], ["owned-student", "owned-run"]);
+  assert.deepEqual(calls[0], [scope, "owned-student", "owned-run"]);
   assert.equal((await route.POST(post({ action: "deliver", runId: "owned-run", actionId: "action", studentId: "other" }))).status, 200);
-  assert.deepEqual(calls[1], ["owned-student", "owned-run", "action"]);
+  assert.deepEqual(calls[1], [scope, "owned-student", "owned-run", "action"]);
 });

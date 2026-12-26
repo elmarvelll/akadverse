@@ -150,7 +150,7 @@ export default function VendorSidesPage({ params }: { params: Promise<{ id: stri
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               disabled={creating}
-              placeholder="500"
+              placeholder="e.g. 500"
               className="w-full px-3 py-2.5 border border-gray-400 rounded-xl text-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition disabled:opacity-60"
             />
           </div>

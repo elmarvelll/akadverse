@@ -1,1 +1,5 @@
-export { default } from "@/features/institution-admin/views/PageView";
+import InstitutionAdminPage from "@/features/institution-admin/views/PageView";
+
+export default function Page() {
+  return <InstitutionAdminPage page="overview" />;
+}

@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
+import { systemAcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { createSignedDownloadUrl } from "@/lib/storage/supabase-storage";
 import { AiServiceError, aiIngestCallbackUrl, isAiIngestConfigured, requestDelete, requestIngest, requestDocumentStatus } from "@/services/e-learning/ai-ingest/client";
 import { buildIngestPayload, loadMaterialForIngestion } from "@/services/e-learning/ai-ingest/ingest-material";
@@ -8,6 +10,16 @@ import { eligibility, positiveSetting, retryDelay } from "@/services/e-learning/
 // A lease outlives our 15s HTTP timeout. Never resubmit an expired POST claim:
 // it may have committed remotely even when this process died before recording it.
 const LEASE_MS = 90_000;
+const NO_SCHOOL = "This task has no school, so it wasn't run. Run the ownership command for it.";
+
+// The queue is shared by every school (claims use the global client on AiIngestTask only); each task's own
+// work runs on its school's client. A task with no school is refused and flagged, never run unscoped.
+async function refuseWithoutSchool(task: { id: string; documentId: string; institutionId: string | null; updatedAt: Date }) {
+  if (task.institutionId) return false;
+  await elearningDb.aiIngestTask.updateMany({ where: { id: task.id, updatedAt: task.updatedAt }, data: { state: "ATTENTION", lastError: NO_SCHOOL, claimToken: null, leaseUntil: null } });
+  console.warn("[ai-ingest] task without a school refused", { documentId: task.documentId });
+  return true;
+}
 export async function runAiIngestSweep(limit = 10) {
   if (process.env.AI_INGEST_ENABLED !== "true") return { processed: 0, disabled: true };
   const now = new Date();
@@ -28,6 +40,8 @@ export async function runAiIngestSweep(limit = 10) {
   let processed = 0;
   for (const task of candidates) {
     if (Date.now() > deadline) break;
+    if (await refuseWithoutSchool(task)) continue;
+    const db = systemAcademicDatabase(task.institutionId, "AI ingestion task");
     const token = randomUUID();
     const claim = await elearningDb.aiIngestTask.updateMany({
       where: { id: task.id, operation: task.operation, state: task.state, updatedAt: task.updatedAt },
@@ -41,7 +55,7 @@ export async function runAiIngestSweep(limit = 10) {
       if (task.operation === "DELETE") {
         await requestDelete(task.documentId);
       } else {
-        const material = await loadMaterialForIngestion(task.documentId);
+        const material = await loadMaterialForIngestion(db, task.documentId);
         if (!material || eligibility(material) !== "eligible") throw new AiServiceError("Material is unavailable or ineligible.", 422);
         const callbackUrl = aiIngestCallbackUrl();
         if (!callbackUrl || new URL(callbackUrl).protocol !== "https:") throw new AiServiceError("Public HTTPS callback URL required.", 422);
@@ -49,7 +63,7 @@ export async function runAiIngestSweep(limit = 10) {
         const payload = buildIngestPayload(material, url);
         if (Object.values(payload.metadata).some((v) => v == null || v === "")) throw new AiServiceError("Required academic metadata missing.", 422);
         // Guard against deletion winning while preparing the signed URL.
-        const active = await elearningDb.$transaction(async (tx) => {
+        const active = await db.$transaction(async (tx) => {
           const result = await tx.aiIngestTask.updateMany({
             where: { id: task.id, claimToken: token, operation: "INGEST" }, data: { submittedAt: new Date() },
           });
@@ -79,7 +93,7 @@ export async function runAiIngestSweep(limit = 10) {
         : status === 401 || status === 403 ? "AI service credentials or configuration require administrator review."
         : status === 422 ? "Request metadata or integration configuration requires correction."
         : retry ? "Temporary integration failure; retry scheduled." : "Integration failed; administrator review required.";
-      await elearningDb.$transaction(async (tx) => {
+      await db.$transaction(async (tx) => {
         const changed = await tx.aiIngestTask.updateMany({ where: { id: task.id, claimToken: token, operation: task.operation },
           data: { state: retry ? "RETRY" : "ATTENTION", claimToken: null, leaseUntil: null, lastError: error,
             nextAttemptAt: new Date(Date.now() + retryDelay(attempts)),
@@ -98,8 +112,8 @@ export async function runAiIngestSweep(limit = 10) {
 }
 
 // DAPU action only. Existing remote identities cannot be reset under the v1 API.
-export async function retryReviewedTask(id: string) {
-  const changed = await elearningDb.aiIngestTask.updateMany({
+export async function retryReviewedTask(scope: AcademicScope, id: string) {
+  const changed = await scope.db.aiIngestTask.updateMany({
     where: { id, state: "ATTENTION", OR: [{ operation: "DELETE" }, { operation: "INGEST", submittedAt: null, callbackAt: null }] },
     data: { state: "READY", attempts: 0, nextAttemptAt: new Date(), lastError: null },
   });
@@ -117,6 +131,8 @@ export async function reconcileAiIngestion(limit = 10, deadline = Date.now() + 2
   let processed = 0;
   for (const task of tasks) {
     if (Date.now() > deadline) break;
+    if (await refuseWithoutSchool(task)) continue;
+    const db = systemAcademicDatabase(task.institutionId, "AI ingestion task");
     const token = randomUUID();
     const claim = await elearningDb.aiIngestTask.updateMany({ where: { id: task.id, updatedAt: task.updatedAt, operation: "INGEST", callbackAt: null },
       data: { claimToken: token, leaseUntil: new Date(Date.now() + LEASE_MS), lastAttemptAt: new Date() } });
@@ -125,7 +141,7 @@ export async function reconcileAiIngestion(limit = 10, deadline = Date.now() + 2
     try {
       const remote = await requestDocumentStatus(task.documentId);
       const terminal = remote.status === "done" || remote.status === "failed";
-      await elearningDb.$transaction(async (tx) => {
+      await db.$transaction(async (tx) => {
         const changed = await tx.aiIngestTask.updateMany({ where: { id: task.id, claimToken: token, operation: "INGEST", callbackAt: null }, data: {
           state: terminal ? "DONE" : "ACCEPTED", claimToken: null, leaseUntil: null,
           lastError: remote.status === "failed" ? "AI processing failed. Administrator review required." : null,

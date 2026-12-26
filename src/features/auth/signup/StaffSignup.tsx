@@ -1,23 +1,22 @@
 // src/features/auth/signup/StaffSignup.tsx
 //
 // Faculty / HOD / DAPU sign-up: details -> emailed 6-digit OTP to that exact address -> account created -> signed in.
-// Same verification as students (services/auth/signup-otp). Faculty and HOD also pick a College and Department (DAPU is
-// university-wide). Choosing a role here never grants it — see src/services/auth/staff-signup/staff-role.ts.
+// Same verification as students (services/auth/signup-otp). A lecturer gives their staff ID, and their department comes from
+// the staff list their university uploaded (DAPU is university-wide). Choosing a role here never grants it — see src/services/auth/staff-signup/staff-role.ts.
 
-import { clearInstitutionBrowserCache, clearRejectedSignupCache, getInstitutionSignupOptions, peekInstitutionSignupOptions } from "@/lib/cache/institutions/browser";
-import { useEffect, useMemo, useState } from "react";
+import { clearRejectedSignupCache } from "@/lib/cache/institutions/browser";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { isAxiosError } from "axios";
 import api from "@/lib/http/axios";
 import { PasswordInput } from "@/features/auth/shared/components/password-input";
 import { EmailDomainInput } from "@/components/email-domain-input";
-import { AuthSelect } from "@/components/auth-select";
 import { Alert, Button, Field, TextInput } from "@/features/auth/shared/components/ui";
-import { ArrowRightIcon, PinIcon, UserIcon } from "@/features/auth/shared/components/icons";
+import { ArrowRightIcon, IdCardIcon, PinIcon, UserIcon } from "@/features/auth/shared/components/icons";
 import { SignupOtpStep } from "@/features/auth/signup/SignupOtpStep";
 import { SignupFormStage } from "@/features/auth/signup/SignupFormStage";
-import { SignupFormLoading, SignupLoadError } from "@/features/auth/signup/SignupFormLoading";
+import { SignupFormLoading } from "@/features/auth/signup/SignupFormLoading";
 import type { InstitutionSelection } from "@/features/auth/signup/InstitutionPicker";
 import type { AccountTypeRole } from "@/lib/account-domains";
 import type { SignupStep } from "@/features/auth/signup/types";
@@ -49,26 +48,12 @@ export function StaffSignup({
   const oauth = signupOAuthProviders[oauthProvider];
   const [identity, setIdentity] = useState<{ email: string; firstName: string; lastName: string } | null>(null);
   const [identityError, setIdentityError] = useState("");
-  const [form, setForm] = useState({ firstName: "", lastName: "", password: "", location: "" });
+  const [form, setForm] = useState({ firstName: "", lastName: "", password: "", location: "", staffId: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState<{ id: string; email: string; cooldown: number } | null>(null);
 
-  // Faculty and HOD also choose a College and Department (dropdowns from the E-Learning database).
-  const needsDepartment = institution.academicAvailable && (accountType === "faculty" || accountType === "hod");
-  const [orgOptions, setOrgOptions] = useState<{ colleges: { id: string; code: string; name: string }[]; departments: { id: string; collegeId: string; name: string }[] } | null>(() => peekInstitutionSignupOptions(institution.id) ?? null);
-  const [orgError, setOrgError] = useState("");
-  const [orgAttempt, setOrgAttempt] = useState(0);
-  const [collegeId, setCollegeId] = useState("");
-  const [departmentId, setDepartmentId] = useState("");
-  useEffect(() => {
-    if (!needsDepartment) return;
-    let active = true;
-    getInstitutionSignupOptions(institution.id)
-      .then(data => { if (active) setOrgOptions({ colleges: data.colleges, departments: data.departments }); })
-      .catch(() => { if (active) setOrgError("We couldn't load your college and department options. Please try again."); });
-    return () => { active = false; };
-  }, [needsDepartment, institution.id, orgAttempt]);
+  const needsStaffId = institution.academicAvailable && accountType === "faculty";
   useEffect(() => {
     if (!oauthToken) return;
     const controller = new AbortController();
@@ -81,7 +66,6 @@ export function StaffSignup({
       .catch(error => { if (!controller.signal.aborted) setIdentityError(messageOf(error, `Your ${oauth.name} sign-up link expired. Please continue with ${oauth.name} again.`)); });
     return () => controller.abort();
   }, [oauthToken, oauth.contextPath, oauth.name, institution.id, accountType]);
-  const departmentsOfCollege = useMemo(() => orgOptions?.departments.filter((d) => d.collegeId === collegeId) ?? [], [orgOptions, collegeId]);
 
   const updateField = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((current) => ({ ...current, [key]: e.target.value }));
 
@@ -90,8 +74,8 @@ export function StaffSignup({
     setBusy(true);
     setError("");
     try {
-      const { password, ...details } = form;
-      const { data } = await api.post("/signup/staff/start", { ...details, institutionId: institution.id, accountType, ...(oauthToken ? { [oauth.tokenField]: oauthToken } : { localPart, password }), ...(needsDepartment ? { collegeId, departmentId } : {}) });
+      const { password, staffId, ...details } = form;
+      const { data } = await api.post("/signup/staff/start", { ...details, institutionId: institution.id, accountType, ...(oauthToken ? { [oauth.tokenField]: oauthToken } : { localPart, password }), ...(needsStaffId ? { staffId } : {}) });
       setPending({ id: data.pendingId, email: data.email, cooldown: data.resendAfterSeconds });
       onStepChange("otp");
     } catch (err) {
@@ -128,10 +112,10 @@ export function StaffSignup({
   }
 
   if (oauthToken && identityError) return <Alert>{identityError}</Alert>;
-  const loading = (needsDepartment && !orgOptions && !orgError) || (!!oauthToken && !identity);
+  const loading = !!oauthToken && !identity;
   return (
-    <SignupFormStage stage={loading ? "loading" : orgError ? "error" : "details"}>
-    {loading ? <SignupFormLoading academicFields={needsDepartment ? 2 : 0} message={oauthToken && !identity ? `Checking your ${oauth.name} account…` : "Loading your college and department options…"} /> : orgError ? <SignupLoadError message={orgError} onRetry={() => { clearInstitutionBrowserCache(institution.id); setOrgError(""); setOrgAttempt(n => n + 1); }} /> : (
+    <SignupFormStage stage={loading ? "loading" : "details"}>
+    {loading ? <SignupFormLoading message={`Checking your ${oauth.name} account…`} /> : (
     <form aria-busy={busy} onSubmit={sendDetails} className="space-y-4" data-testid="staff-form">
       <Alert tone="info">Your requested staff role requires administrator review. Verifying your email does not grant academic staff access.</Alert>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -145,19 +129,10 @@ export function StaffSignup({
       <Field label={<>Location <span className="akv-faint font-normal">(optional)</span></>} htmlFor="su-location">
         <TextInput id="su-location" icon={<PinIcon />} type="text" placeholder="Location" value={form.location} onChange={updateField("location")} />
       </Field>
-      {needsDepartment && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <AuthSelect
-            id="su-college" label="College" placeholder="Select college" loading={!orgOptions && !error}
-            value={collegeId} onChange={(v) => { setCollegeId(v); setDepartmentId(""); }}
-            options={(orgOptions?.colleges ?? []).map((c) => ({ value: c.id, label: `${c.code} — ${c.name}` }))}
-          />
-          <AuthSelect
-            id="su-department" label="Department" placeholder="Select department"
-            value={departmentId} onChange={setDepartmentId} disabled={!collegeId}
-            options={departmentsOfCollege.map((d) => ({ value: d.id, label: d.name }))}
-          />
-        </div>
+      {needsStaffId && (
+        <Field label="Staff ID" htmlFor="su-staff-id">
+          <TextInput id="su-staff-id" icon={<IdCardIcon />} type="text" placeholder="Staff ID" value={form.staffId} onChange={updateField("staffId")} required autoCapitalize="characters" autoCorrect="off" />
+        </Field>
       )}
       {oauthToken ? (
         <Field label={`Email (verified by ${oauth.name})`}><div className="akv-chip !mt-0"><span className="min-w-0 break-all" data-testid="full-email">{identity?.email}</span></div></Field>
@@ -170,7 +145,7 @@ export function StaffSignup({
       </Field>
       </>}
       {error && <Alert>{error}</Alert>}
-      <Button type="submit" disabled={busy || (needsDepartment && !orgOptions)} loading={busy} loadingText="Sending code…" className="!mt-6">
+      <Button type="submit" disabled={busy} loading={busy} loadingText="Sending code…" className="!mt-6">
         Send verification code <ArrowRightIcon size={18} />
       </Button>
     </form>

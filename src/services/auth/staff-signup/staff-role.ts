@@ -15,7 +15,9 @@ import { accountTypeForEmail } from "@/lib/account-domains";
 export const DEV_TEST_LOCAL_PART = "marvelousifezue31";
 
 export type StaffAccountType = "faculty" | "hod" | "dapu";
-export const STAFF_ACCOUNT_TYPES: readonly StaffAccountType[] = ["faculty", "hod", "dapu"];
+// Who can sign up as staff: lecturers and DAPU (roles plan). HOD is a responsibility DAPU gives a lecturer, so
+// nobody signs up as HOD; the "hod" type stays only for accounts created before that.
+export const STAFF_ACCOUNT_TYPES: readonly StaffAccountType[] = ["faculty", "dapu"];
 
 // The role to store on the new User, or null for "the schema default". Derived only from the already-validated email.
 export function roleGrantedAtSignup(email: string): StaffAccountType | null {

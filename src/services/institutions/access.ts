@@ -1,12 +1,17 @@
 import { prisma } from "@/lib/database/prisma";
 import { badRequest, forbidden } from "@/lib/service-error";
-import { assertAcademicMembership, effectiveDomain, institutionRole } from "@/services/institutions/policy";
+import { assertAcademicMembership, effectiveDomain, institutionRole, stageAcceptsRole } from "@/services/institutions/policy";
 
 export async function registrationInstitution(id: unknown, role: unknown) {
   const selectedRole = institutionRole(role);
   if (typeof id !== "string" || !id || id.length > 100) throw badRequest("Select an approved institution.");
   const institution = await prisma.institution.findUnique({ where: { id }, include: { roleDomains: true } });
   if (!institution?.isApproved || !institution.isActive) throw forbidden("This institution is not accepting registrations.");
+  if (!stageAcceptsRole(institution.stage, selectedRole)) {
+    throw forbidden(selectedRole === "student"
+      ? "Your school is still setting up Akadverse. Student sign-up opens once it is ready."
+      : "Your school is still setting up Akadverse. Staff sign-up opens once the school's admin opens it.");
+  }
   return { institution, role: selectedRole, domain: effectiveDomain(institution, selectedRole), academicAvailable: institution.elearningEnabled === true };
 }
 
@@ -26,10 +31,11 @@ export async function assertMembershipNotElsewhere(userId: string, institutionId
   if (membership && (membership.institutionId !== institutionId || !membership.isActive)) throw forbidden("This account already has an institutional membership. Contact support.");
 }
 
-export async function saveVerifiedMembership(userId: string, institutionId: string, requestedRole: "student" | "faculty" | "hod" | "dapu") {
+export async function saveVerifiedMembership(userId: string, institutionId: string, requestedRole: "student" | "faculty" | "hod" | "dapu", staffStatus: "PENDING" | "APPROVED" = requestedRole === "student" ? "APPROVED" : "PENDING") {
   await assertMembershipNotElsewhere(userId, institutionId);
+  // Staff memberships start PENDING: the institution admin or HOD approves them (roles plan, phase 5).
   const saved = await prisma.institutionMembership.upsert({ where: { userId },
-    create: { userId, institutionId, requestedRole, emailVerifiedAt: new Date() }, update: {} });
+    create: { userId, institutionId, requestedRole, emailVerifiedAt: new Date(), staffStatus }, update: {} });
   // The unique user constraint arbitrates concurrent links; recheck the winning row.
   if (saved.institutionId !== institutionId || !saved.isActive || saved.requestedRole !== requestedRole) throw forbidden("Institutional membership changed. Contact support.");
 }

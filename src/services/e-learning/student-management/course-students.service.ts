@@ -4,7 +4,7 @@
 // §18's "View students") — every student whose APPROVED registration for
 // the current session/semester includes this course.
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { resolveIdentities, fullName } from "@/services/e-learning/shared/identity";
 
 export interface RosterStudent {
@@ -14,8 +14,9 @@ export interface RosterStudent {
   level: number;
 }
 
-export async function getStudentsForCourse(courseId: string, academicSessionId: string, semesterId: string): Promise<RosterStudent[]> {
-  const items = await elearningDb.courseRegistrationItem.findMany({
+// Within the lecturer's school (phase 2 step 8).
+export async function getStudentsForCourse(scope: AcademicScope, courseId: string, academicSessionId: string, semesterId: string): Promise<RosterStudent[]> {
+  const items = await scope.db.courseRegistrationItem.findMany({
     where: {
       courseId,
       courseRegistration: {
@@ -31,7 +32,7 @@ export async function getStudentsForCourse(courseId: string, academicSessionId: 
   if (studentUserIds.length === 0) return [];
 
   const [profiles, identities] = await Promise.all([
-    elearningDb.studentProfile.findMany({ where: { userId: { in: studentUserIds } } }),
+    scope.db.studentProfile.findMany({ where: { userId: { in: studentUserIds } } }),
     resolveIdentities(studentUserIds),
   ]);
   const profileByUserId = new Map(profiles.map((p) => [p.userId, p]));

@@ -13,7 +13,7 @@ import path from "node:path";
 import type { Prisma as ElearningPrisma } from "@/generated/prisma-elearning";
 import { elearningDb } from "@/lib/database/elearning";
 import { prisma } from "@/lib/database/prisma";
-import { buildElearningModels, quote, type Group, type ModelSpec } from "./ownership-model";
+import { buildElearningModels, quote, type Group, type ModelSpec } from "@/services/e-learning/tenancy/ownership-model";
 import { blockingGroups, planOwnership, type BuddyRow, type Fill, type OwnershipPlan, type Row, type Snapshot } from "./ownership-plan";
 import type { UndoFile } from "./ownership-undo-file";
 
@@ -188,4 +188,45 @@ export async function undoOwnership(file: UndoFile, options: OwnershipOptions = 
     ? await prisma.$transaction((core) => run(core, `"BuddyListing"`), TX)
     : await elearningDb.$transaction((tx: ElearningTx) => run(tx, specs.map((s) => quote(s.table)).join(", ")), TX);
   return { planned, cleared };
+}
+
+/**
+ * Creates a school's AcademicWorkspace, not ready, so its academic records can be given an owner (the owner
+ * foreign key needs it). Core must hold the school, approved and active. Running it again changes nothing.
+ */
+export async function createWorkspace(institutionId: string) {
+  const school = await prisma.institution.findUnique({ where: { id: institutionId }, select: { isApproved: true, isActive: true } });
+  if (!school) throw new Error(`There's no institution ${institutionId} in the Core database. Check the ID and try again.`);
+  if (!school.isApproved || !school.isActive) throw new Error(`Institution ${institutionId} must be approved and active before it gets an E-Learning workspace.`);
+  const existing = await elearningDb.academicWorkspace.findUnique({ where: { institutionId }, select: { institutionId: true } });
+  if (existing) return { created: false };
+  await elearningDb.academicWorkspace.create({ data: { institutionId } });
+  return { created: true };
+}
+
+/**
+ * Opens a school's E-Learning workspace (isReady), only when every academic record has its school: the
+ * academic columns are required (20261224_academic_owner_required.sql) and none is empty. `ready: false`
+ * closes it again. Running it twice changes nothing.
+ */
+export async function setWorkspaceReady(institutionId: string, ready: boolean, specs: ModelSpec[] = buildElearningModels()) {
+  const workspace = await elearningDb.academicWorkspace.findUnique({ where: { institutionId }, select: { isReady: true } });
+  if (!workspace) throw new Error(`Institution ${institutionId} has no E-Learning workspace. Create it first with --workspace=${institutionId}.`);
+  if (ready) {
+    const school = await prisma.institution.findUnique({ where: { id: institutionId }, select: { isApproved: true, isActive: true } });
+    if (!school?.isApproved || !school.isActive) throw new Error(`Institution ${institutionId} must be approved and active in Core before its workspace opens.`);
+    const academic = specs.filter((s) => s.group === "academic");
+    const optional = await elearningDb.$queryRawUnsafe<{ table: string }[]>(
+      `SELECT table_name AS "table" FROM information_schema.columns WHERE table_schema = current_schema() AND column_name = 'institutionId' AND is_nullable = 'YES' AND table_name = ANY($1)`,
+      academic.map((s) => s.table),
+    );
+    if (optional.length) throw new Error(`The academic tables don't require a school yet (${optional.map((o) => o.table).join(", ")}). Apply prisma/elearning/patches/20261224_academic_owner_required.sql first.`);
+    for (const spec of academic) {
+      const [{ count }] = await elearningDb.$queryRawUnsafe<{ count: bigint }[]>(`SELECT count(*) AS count FROM ${quote(spec.table)} WHERE "institutionId" IS NULL`);
+      if (Number(count) > 0) throw new Error(`${spec.name} has ${count} records with no school. Run the ownership command with --apply first.`);
+    }
+  }
+  if (workspace.isReady === ready) return { changed: false };
+  await elearningDb.academicWorkspace.update({ where: { institutionId }, data: { isReady: ready } });
+  return { changed: true };
 }

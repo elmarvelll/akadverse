@@ -8,27 +8,28 @@
 // described in the spec to model, so Approve and "Send to HODs" are the
 // same action here rather than an invented extra step.
 
-import { elearningDb } from "@/lib/database/elearning";
 import { badRequest } from "@/lib/service-error";
 import type { DayOfWeek } from "@/generated/prisma-elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 
-export async function listPendingTimetableEntries(academicSessionId: string, semesterId: string) {
-  return elearningDb.timetableEntry.findMany({
+// Within the DAPU's school (phase 2 step 7): another school's course, session or entry is "not found".
+export async function listPendingTimetableEntries(scope: AcademicScope, academicSessionId: string, semesterId: string) {
+  return scope.db.timetableEntry.findMany({
     where: { academicSessionId, semesterId, isApproved: false },
     include: { course: { include: { department: true } } },
     orderBy: { dayOfWeek: "asc" },
   });
 }
 
-export async function listApprovedTimetableEntries(academicSessionId: string, semesterId: string) {
-  return elearningDb.timetableEntry.findMany({
+export async function listApprovedTimetableEntries(scope: AcademicScope, academicSessionId: string, semesterId: string) {
+  return scope.db.timetableEntry.findMany({
     where: { academicSessionId, semesterId, isApproved: true },
     include: { course: { include: { department: true } } },
     orderBy: { dayOfWeek: "asc" },
   });
 }
 
-export async function createTimetableEntry(params: {
+export async function createTimetableEntry(scope: AcademicScope, params: {
   courseId: string;
   academicSessionId: string;
   semesterId: string;
@@ -38,9 +39,9 @@ export async function createTimetableEntry(params: {
   venue: string;
 }) {
   if (!params.venue.trim()) throw badRequest("Venue is required.");
-  return elearningDb.timetableEntry.create({ data: params });
+  return scope.db.timetableEntry.create({ data: params });
 }
 
-export async function approveTimetableEntry(entryId: string) {
-  return elearningDb.timetableEntry.update({ where: { id: entryId }, data: { isApproved: true } });
+export async function approveTimetableEntry(scope: AcademicScope, entryId: string) {
+  return scope.db.timetableEntry.update({ where: { id: entryId }, data: { isApproved: true } });
 }

@@ -137,18 +137,28 @@
   min-width: 0;
   height: 48px;
   border-radius: var(--akv-control-radius);
-  border: 1px solid var(--akv-field-line);
+  border: 1px solid var(--akv-control-line, var(--akv-field-line));
+  box-shadow: var(--akv-control-shadow, none);
   background: var(--akv-field);
   transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .akv-control:hover {
   border-color: var(--akv-field-hover);
 }
-/* Active field, like Google's: the outline eases to 2px of blue. The extra pixel is an inset line, not a thicker border,
-   so nothing shifts. No glow, and the label keeps its colour. */
-.akv-control:focus-within {
-  border-color: var(--akv-focus);
-  box-shadow: inset 0 0 0 1px var(--akv-focus);
+/* Active field: the app's blue edge and light blue ring (components/field-focus.css). Nothing shifts, and the label
+   keeps its colour. */
+.akv-control:focus-within,
+.akv-phone:has([aria-expanded="true"]) {
+  border-color: var(--field-focus-line);
+  box-shadow: var(--field-focus-ring);
+}
+.akv-control-error,
+.akv-control-error:hover {
+  border-color: var(--akv-danger-ink);
+}
+.akv-control-error:focus-within {
+  border-color: var(--akv-danger-ink);
+  box-shadow: var(--field-error-ring);
 }
 .akv-control[data-disabled="true"] {
   opacity: 0.6;
@@ -209,11 +219,12 @@
   --dropdown-ink: var(--akv-ink);
   --dropdown-placeholder: var(--akv-ink-2);
   --dropdown-icon: var(--akv-ink-3);
-  --dropdown-line: var(--akv-field-line);
+  --dropdown-line: var(--akv-control-line, var(--akv-field-line));
+  --dropdown-shadow: var(--akv-control-shadow, none);
+  --dropdown-radius: var(--akv-control-radius);
   --dropdown-line-hover: var(--akv-field-hover);
   --dropdown-list-line: var(--akv-line);
   --dropdown-hover: var(--akv-secondary-hover);
-  --dropdown-focus: var(--akv-focus);
   --dropdown-error: var(--akv-danger-ink);
 }
 @media (min-width: 640px) {
@@ -262,7 +273,7 @@
   gap: 8px;
   margin-top: 8px;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--akv-chip);
   color: var(--akv-chip-ink);
   font-size: 14px;
@@ -282,7 +293,7 @@
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  transition: background 0.15s, border-color 0.15s, transform 0.05s, box-shadow 0.15s;
+  transition: background 0.15s, border-color 0.15s, transform 0.05s, box-shadow 0.15s, opacity 0.25s;
 }
 .akv-btn:active:not(:disabled) {
   transform: translateY(1px);
@@ -305,7 +316,8 @@
 .akv-btn-secondary {
   background: var(--akv-secondary);
   color: var(--akv-ink);
-  border: 1px solid var(--akv-field-line);
+  border: 1px solid var(--akv-control-line, var(--akv-field-line));
+  box-shadow: var(--akv-control-shadow, none);
 }
 /* Hover: plain grey, and the logo gives a small pop. */
 .akv-btn-secondary {
@@ -333,7 +345,7 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--akv-ink);
-  border-radius: 6px;
+  border-radius: 8px;
 }
 .akv-text-btn:disabled {
   color: var(--akv-ink-3);
@@ -350,7 +362,7 @@
   gap: 10px;
   align-items: flex-start;
   padding: 11px 13px;
-  border-radius: 12px;
+  border-radius: 8px;
   font-size: 14px;
   line-height: 1.45;
 }
@@ -400,7 +412,8 @@
   place-items: center;
   height: 58px;
   border-radius: var(--akv-control-radius);
-  border: 1px solid var(--akv-field-line);
+  border: 1px solid var(--akv-control-line, var(--akv-field-line));
+  box-shadow: var(--akv-control-shadow, none);
   background: var(--akv-field);
   font-size: 24px;
   font-weight: 600;
@@ -412,8 +425,8 @@
   border-color: var(--akv-field-hover);
 }
 .akv-otp-box[data-active="true"] {
-  border-color: var(--akv-focus);
-  box-shadow: inset 0 0 0 1px var(--akv-focus);
+  border-color: var(--field-focus-line);
+  box-shadow: var(--field-focus-ring);
 }
 .akv-otp-caret {
   width: 2px;
@@ -532,9 +545,360 @@
   color: #4ade80;
 }
 
+/* ---------- onboarding wizard (/onboard's three-step form) ---------- */
+/* Neutral greys here, not the blue-tinted ones the other auth pages use. */
+.akv-auth:not([data-theme="dark"]) .akv-wizard {
+  --akv-ink-2: #525252;
+  --akv-ink-3: #737373;
+  --akv-line: #e5e5e5;
+  --akv-field-line: #d4d4d4;
+}
+.akv-wizard-side,
+.akv-wizard-main {
+  border: 1px solid var(--akv-line);
+  border-radius: 8px;
+}
+.akv-wizard-side {
+  overflow: hidden;
+  padding: 28px 22px;
+  transition: width 0.2s ease-out;
+  background: repeating-linear-gradient(135deg, transparent 0 2.5px, color-mix(in srgb, var(--akv-line) 50%, transparent) 2.5px 3.5px);
+}
+.akv-dialog {
+  width: min(400px, calc(100vw - 32px));
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--akv-line);
+  border-radius: 8px;
+  background: var(--akv-surface);
+  color: var(--akv-ink);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+}
+.akv-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+.akv-wizard-main,
+.akv-wizard-scroll {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+.akv-wizard-scroll {
+  padding: 14px 18px 28px;
+}
+/* Beside the sidebar the panel stays put and the form scrolls inside it, below the theme button. Its top edge fades, so
+   rows don't look cut off there. */
+@media (min-width: 1024px) {
+  .akv-wizard-main {
+    min-height: 0;
+    padding-top: 56px;
+    overflow: hidden;
+  }
+  .akv-wizard-scroll {
+    min-height: 0;
+    padding: 16px 40px 40px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--akv-field-line) transparent;
+    mask-image: linear-gradient(transparent, #000 16px);
+  }
+}
+.akv-only-dark,
+.akv-auth[data-theme="dark"] .akv-only-light {
+  display: none;
+}
+.akv-auth[data-theme="dark"] .akv-only-dark {
+  display: inline;
+}
+.akv-wizard-step button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--akv-ink-3);
+}
+.akv-wizard-step button:disabled {
+  cursor: default;
+}
+.akv-wizard-step button:not(:disabled):hover,
+.akv-wizard-step button[aria-current] {
+  color: var(--akv-ink);
+}
+.akv-wizard-step button:focus-visible {
+  outline: 2px solid var(--akv-focus);
+  outline-offset: 3px;
+}
+.akv-wizard-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--akv-line);
+  border-radius: 8px;
+  background: var(--akv-field);
+}
+.akv-wizard-step button[aria-current] .akv-wizard-icon {
+  border-color: var(--akv-field-line);
+}
+/* The short line joining one step's box to the next. */
+.akv-wizard-step:not(:last-child)::after {
+  content: "";
+  display: block;
+  width: 2px;
+  height: 14px;
+  margin: 6px 0 6px 20px;
+  background: var(--akv-line);
+}
+.akv-wizard-art {
+  position: absolute;
+  bottom: -40px;
+  left: 28px;
+  display: none;
+  width: 520px;
+  max-width: none;
+  color: var(--akv-field-line);
+  pointer-events: none;
+}
+@media (min-width: 1024px) and (min-height: 700px) {
+  .akv-wizard-art {
+    display: block;
+  }
+}
+
+/* Below the sidebar's width the theme switch is in the wizard's menu instead. */
+@media (max-width: 1023px) {
+  .akv-auth:has(.akv-wizard) > .akv-theme-slot {
+    display: none;
+  }
+}
+
+/* Rows between dotted rules. */
+.akv-rows,
+.akv-row {
+  background: radial-gradient(circle, var(--akv-field-line) 0.8px, transparent 1.1px) 0 100% / 6px 3px repeat-x;
+}
+.akv-rows {
+  background-position: 0 0;
+}
+.akv-row {
+  display: grid;
+  gap: 8px;
+  align-items: center;
+  padding: 15px 0 16px;
+}
+@media (min-width: 640px) {
+  .akv-row {
+    grid-template-columns: minmax(0, 1fr) 324px;
+    gap: 24px;
+  }
+}
+.akv-row-label {
+  font-size: 15px;
+  font-weight: 500;
+}
+/* Boxes here have a lighter edge and a faint shadow; the other auth pages keep theirs. */
+.akv-wizard {
+  --akv-control-radius: 8px;
+  --akv-control-line: var(--akv-line);
+  --akv-control-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.akv-auth[data-theme="dark"] .akv-wizard {
+  --akv-control-line: var(--akv-field-line);
+}
+.akv-wizard .akv-control input {
+  padding-inline: 10px;
+}
+.akv-wizard .akv-dropdown {
+  --dropdown-padding: 10px;
+}
+/* The country field, laid out like the phone field: flag, arrow, a dividing line, then the name. */
+.akv-wizard :is(.akv-country, .akv-phone .akv-dropdown) {
+  --dropdown-padding: 12px;
+}
+.akv-wizard :is(.akv-country, .akv-phone) .dropdown.dropdown.dropdown.dropdown .dropdown-button,
+.akv-wizard .akv-country.dropdown.dropdown.dropdown.dropdown .dropdown-button {
+  gap: 8px;
+}
+.akv-country .dropdown-value {
+  order: 1;
+  align-self: stretch;
+  margin-left: 4px;
+  padding-left: 10px;
+  border-left: 1px solid var(--akv-control-line);
+  line-height: 46px;
+}
+/* The country picker inside the phone field: just the flag and arrow, then a dividing line. */
+.akv-phone .akv-dropdown {
+  --dropdown-height: 100%;
+  --dropdown-line: transparent;
+  --dropdown-line-hover: transparent;
+  --dropdown-shadow: none;
+  --dropdown-bg: transparent;
+  flex: none;
+  height: 100%;
+  border-right: 1px solid var(--akv-control-line);
+}
+.akv-phone .akv-dropdown .dropdown-list {
+  --dropdown-bg: var(--akv-field);
+}
+/* The ring goes around the whole field, not the picker. */
+.akv-wizard .akv-phone .dropdown.dropdown.dropdown.dropdown .dropdown-button:is(:focus, [aria-expanded="true"]) {
+  border-color: transparent;
+  box-shadow: none;
+}
+/* Still read out by screen readers. */
+.akv-phone .dropdown-value {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.akv-flag {
+  display: block;
+  width: 20px;
+  height: 14px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.akv-logo-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 8px;
+  overflow: hidden;
+  border: 1px solid var(--akv-field-line);
+  border-radius: 8px;
+  background: var(--akv-field);
+  box-shadow: inset 0 0 0 3px var(--akv-field), inset 0 0 0 4px var(--akv-line), 0 6px 12px -4px rgba(0, 0, 0, 0.18);
+  color: var(--akv-ink-3);
+}
+.akv-switch {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  appearance: none;
+  border-radius: 999px;
+  background: var(--akv-field-line);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.akv-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.15s;
+}
+.akv-switch:checked {
+  background: var(--akv-focus);
+}
+.akv-switch:checked::after {
+  transform: translateX(16px);
+}
+.akv-switch:focus-visible {
+  outline: 2px solid var(--akv-focus);
+  outline-offset: 2px;
+}
 @media (prefers-reduced-motion: reduce) {
   .akv-otp-caret,
   .akv-dropdown .dropdown-button:not([aria-busy]) :is(.dropdown-value, .dropdown-chevron) {
     animation: none;
+  }
+}
+
+/* Beside the sidebar everything on /onboard is a size smaller, so the page feels roomy. Phones and tablets keep the
+   sizes above: easy to tap, and no zoom when a field is focused. */
+@media (min-width: 1024px) {
+  .akv-wizard {
+    --akv-control-radius: 8px;
+  }
+  .akv-wizard-side {
+    padding: 24px 20px;
+  }
+  .akv-wizard-brand {
+    font-size: 16px;
+  }
+  .akv-wizard :is(.akv-only-light, .akv-only-dark) svg {
+    width: 26px;
+    height: auto;
+  }
+  .akv-wizard-step button {
+    gap: 14px;
+    font-size: 14px;
+  }
+  .akv-wizard-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+  }
+  .akv-wizard-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  .akv-wizard-step:not(:last-child)::after {
+    margin-left: 17px;
+  }
+  .akv-wizard-art {
+    width: 440px;
+  }
+  .akv-wizard-form {
+    max-width: 600px;
+  }
+  .akv-wizard-title {
+    font-size: 25px;
+  }
+  .akv-wizard-heading {
+    font-size: 16px;
+  }
+  .akv-wizard-sub,
+  .akv-wizard .akv-row-label,
+  .akv-wizard .akv-control > span,
+  .akv-wizard .akv-control input,
+  .akv-wizard h2.akv-row {
+    font-size: 13.5px;
+  }
+  .akv-wizard .akv-row {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+  .akv-wizard .akv-control {
+    height: 40px;
+  }
+  .akv-wizard .akv-country {
+    --dropdown-height: 40px;
+  }
+  .akv-wizard .akv-dropdown {
+    --dropdown-font: 13.5px;
+  }
+  .akv-country .dropdown-value {
+    line-height: 38px;
+  }
+  .akv-wizard .akv-btn {
+    height: 40px;
+    font-size: 14px;
+  }
+  .akv-wizard .akv-otp-box {
+    height: 46px;
+    font-size: 19px;
+  }
+  .akv-wizard .akv-logo-tile {
+    width: 54px;
+    height: 54px;
+    border-radius: 8px;
+  }
+  .akv-auth:has(.akv-wizard) > .akv-theme-slot button {
+    padding: 6px 12px;
+    font-size: 13px;
   }
 }

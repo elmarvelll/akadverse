@@ -12,24 +12,26 @@ import { resolveDownload } from "@/services/e-learning/shared/course-materials/r
 import { getStudyWorkspace, type StudyWeek } from "@/services/e-learning/learning-materials/study-zone.service";
 import { documentOptionLabels, initialWeek, resolveSelection } from "@/features/e-learning/student/study-zone/components/study-selection";
 import { ServiceError } from "@/lib/service-error";
+import { scopeAcademicDatabase } from "@/services/e-learning/tenancy/database";
 
 before(() => installFakeProviders());
 beforeEach(() => storage.reset());
 after(() => elearningDb.$disconnect());
 
 type Scenario = Awaited<ReturnType<typeof courseScenario>>;
+const scopeOf = (institutionId: string) => ({ institutionId, db: scopeAcademicDatabase(institutionId) });
 const status = (code: number) => (e: unknown) => e instanceof ServiceError && e.status === code;
 
 // What UploadMaterial.tsx does: ask for a signed URL, PUT the file to it, confirm.
 async function upload(s: Scenario, overrides: Partial<UploadMeta> & { bytes?: number; lecturer?: string } = {}) {
   const { bytes = 1200, lecturer = s.lecturerId, ...rest } = overrides;
   const meta: UploadMeta = { courseOfferingId: s.offering.id, type: "NOTES", title: "Main lecture note", startWeek: 2, endWeek: 2, fileName: "notes.pdf", size: bytes, mimeType: "application/pdf", ...rest };
-  const signed = await requestUpload(lecturer, meta);
+  const signed = await requestUpload(scopeOf(s.institutionId), lecturer, meta);
   const put = await fetch(signed.uploadUrl, { method: "PUT", headers: { "Content-Type": "application/pdf", "x-upsert": "false" }, body: new Uint8Array(bytes).fill(1) });
   assert.ok(put.ok, "browser PUT to the signed URL");
-  return confirmUpload(lecturer, { ...meta, path: signed.path });
+  return confirmUpload(scopeOf(s.institutionId), lecturer, { ...meta, path: signed.path });
 }
-const week = async (s: Scenario, n: number, studentId = s.studentId) => (await getStudyWorkspace(studentId, s.ctx, s.course.id))!.weeks.find((w) => w.weekNumber === n)!;
+const week = async (s: Scenario, n: number, studentId = s.studentId) => (await getStudyWorkspace({ institutionId: s.institutionId, db: scopeAcademicDatabase(s.institutionId) }, studentId, s.ctx, s.course.id))!.weeks.find((w) => w.weekNumber === n)!;
 
 describe("several documents in the same course week", () => {
   it("the database has no rule limiting a week to one document", async () => {
@@ -76,7 +78,7 @@ describe("several documents in the same course week", () => {
     assert.equal((await week(s, 3)).documents.length, 0, "and so does an empty week");
 
     for (const doc of [a, b, quiz]) {
-      const { url } = await resolveDownload({ id: s.studentId, role: "student" }, doc.id, { inline: true });
+      const { url } = await resolveDownload(scopeOf(s.institutionId), { id: s.studentId, role: "student" }, doc.id, { inline: true });
       assert.ok(url.includes(encodeURIComponent(doc.storagePath.split("/").pop()!)), "the signed URL is for that exact document's file");
     }
   });
@@ -88,40 +90,40 @@ describe("several documents in the same course week", () => {
     const pending = await s.makeStudent("PENDING_HOD");
     const unregistered = await s.makeStudent(null);
     for (const studentId of [pending, unregistered]) {
-      await assert.rejects(resolveDownload({ id: studentId, role: "student" }, doc.id), status(403));
-      assert.equal(await getStudyWorkspace(studentId, s.ctx, s.course.id), null, "the workspace doesn't exist for them");
+      await assert.rejects(resolveDownload(scopeOf(s.institutionId), { id: studentId, role: "student" }, doc.id), status(403));
+      assert.equal(await getStudyWorkspace({ institutionId: s.institutionId, db: scopeAcademicDatabase(s.institutionId) }, studentId, s.ctx, s.course.id), null, "the workspace doesn't exist for them");
     }
-    await assert.rejects(resolveDownload({ id: s.otherLecturerId, role: "faculty" }, doc.id), status(403));
-    await assert.rejects(resolveDownload({ id: s.studentId, role: "student" }, "no-such-document"), status(404));
-    assert.ok((await resolveDownload({ id: s.lecturerId, role: "faculty" }, doc.id)).url);
+    await assert.rejects(resolveDownload(scopeOf(s.institutionId), { id: s.otherLecturerId, role: "faculty" }, doc.id), status(403));
+    await assert.rejects(resolveDownload(scopeOf(s.institutionId), { id: s.studentId, role: "student" }, "no-such-document"), status(404));
+    assert.ok((await resolveDownload(scopeOf(s.institutionId), { id: s.lecturerId, role: "faculty" }, doc.id)).url);
   });
 
   it("deleting one document leaves the week's other documents intact", async () => {
     const s = await courseScenario();
     const a = await upload(s, { title: "Main lecture note" });
     const b = await upload(s, { title: "Supplementary reading" });
-    await assert.rejects(deleteMaterial(s.otherLecturerId, a.id), status(403));
-    await deleteMaterial(s.lecturerId, a.id);
+    await assert.rejects(deleteMaterial(scopeOf(s.institutionId), s.otherLecturerId, a.id), status(403));
+    await deleteMaterial(scopeOf(s.institutionId), s.lecturerId, a.id);
     assert.deepEqual((await week(s, 2)).documents.map((d) => d.id), [b.id]);
     assert.ok(!storage.objects.has(`course-materials/${a.storagePath}`), "its file is gone");
     assert.ok(storage.objects.has(`course-materials/${b.storagePath}`), "the other file is untouched");
-    await assert.rejects(resolveDownload({ id: s.studentId, role: "student" }, a.id), status(404));
+    await assert.rejects(resolveDownload(scopeOf(s.institutionId), { id: s.studentId, role: "student" }, a.id), status(404));
   });
 
   it("a failed upload leaves no orphan record or file", async () => {
     const s = await courseScenario();
     // 1) Storage refuses to issue an upload URL: nothing is created.
     storage.failNextSign = true;
-    await assert.rejects(requestUpload(s.lecturerId, { courseOfferingId: s.offering.id, type: "NOTES", title: "X", startWeek: 2, endWeek: 2, fileName: "x.pdf", size: 100 }));
+    await assert.rejects(requestUpload(scopeOf(s.institutionId), s.lecturerId, { courseOfferingId: s.offering.id, type: "NOTES", title: "X", startWeek: 2, endWeek: 2, fileName: "x.pdf", size: 100 }));
     // 2) The file never arrives: confirm is refused and no record is written.
     const meta: UploadMeta = { courseOfferingId: s.offering.id, type: "NOTES", title: "Never arrived", startWeek: 2, endWeek: 2, fileName: "x.pdf", size: 100 };
-    const signed = await requestUpload(s.lecturerId, meta);
-    await assert.rejects(confirmUpload(s.lecturerId, { ...meta, path: signed.path }), status(400));
+    const signed = await requestUpload(scopeOf(s.institutionId), s.lecturerId, meta);
+    await assert.rejects(confirmUpload(scopeOf(s.institutionId), s.lecturerId, { ...meta, path: signed.path }), status(400));
     // 3) The record can't be saved (path already recorded): the just-uploaded file is removed.
     const saved = await upload(s, { title: "Saved" });
-    await assert.rejects(confirmUpload(s.lecturerId, { ...meta, title: "Duplicate confirm", path: saved.storagePath }), status(409));
+    await assert.rejects(confirmUpload(scopeOf(s.institutionId), s.lecturerId, { ...meta, title: "Duplicate confirm", path: saved.storagePath }), status(409));
     // 4) A path outside this offering's folder is refused.
-    await assert.rejects(confirmUpload(s.lecturerId, { ...meta, path: `somewhere/else/${saved.storagePath.split("/").pop()}` }), status(403));
+    await assert.rejects(confirmUpload(scopeOf(s.institutionId), s.lecturerId, { ...meta, path: `somewhere/else/${saved.storagePath.split("/").pop()}` }), status(403));
 
     assert.equal(await elearningDb.courseMaterial.count({ where: { courseOfferingId: s.offering.id } }), 1);
     assert.equal(storage.objects.size, 0, "the duplicate-confirm cleanup removed the object it could not record");

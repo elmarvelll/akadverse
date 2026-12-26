@@ -28,6 +28,8 @@ enum Role {
 
 model User {
   institutionMembership InstitutionMembership?
+  clearedNotifications ClearedNotification[]
+  accountLinkTokens AccountLinkToken[]
   buddyListings BuddyListing[]
   buddyApplications BuddyApplication[]
   id                        String                  @id @default(uuid())
@@ -1989,10 +1991,9 @@ model BuddyListing {
   id String @id @default(uuid())
   creatorId String
   creator User @relation(fields: [creatorId], references: [id], onDelete: Cascade)
-  // The creator's school: listings are shown within one school only (phase 2).
-  // Optional until every listing has one; required in step 17.
-  institutionId String?
-  institution Institution? @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  // The creator's school: listings are shown within one school only (phase 2). Required since step 17.
+  institutionId String
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   kind BuddyKind
   title String @db.VarChar(160)
   description String @db.VarChar(4000)
@@ -2028,6 +2029,8 @@ model Institution {
   country            String
   countryCode        String
   website            String?
+  // In the private onboarding bucket. Set from the request to join, changed in the Configuration Panel.
+  logoPath           String?
   defaultDomain      String
   discoveredDomains  String[]
   isApproved         Boolean                 @default(false)
@@ -2036,13 +2039,108 @@ model Institution {
   approvedByUserId   String?
   // Feature availability is independent of approval. Enable only after academic setup.
   elearningEnabled   Boolean                 @default(false)
+  // Module switches (roles plan, phase 3). Off hides the module and its data; nothing is deleted.
+  productivityEnabled Boolean                @default(true)
+  // Marketplace isn't separated by university yet, so it starts on for Covenant only (the migration).
+  marketplaceEnabled Boolean                 @default(false)
+  // Where the school is in onboarding. Schools that were here before onboarding existed are LIVE.
+  stage              InstitutionStage        @default(LIVE)
   roleDomains        InstitutionRoleDomain[]
+  domainChanges      InstitutionDomainChange[]
+  requests           InstitutionRequest[]
   memberships        InstitutionMembership[]
   buddyListings      BuddyListing[]
   createdAt          DateTime                @default(now())
   updatedAt          DateTime                @updatedAt
 
   @@index([isApproved, isActive, name])
+}
+
+// SETUP: approved, the institution admin works through the checklist. STAFF_OPEN: lecturers and DAPU can sign
+// up. LIVE: students can sign up too.
+enum StaffStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum InstitutionStage {
+  SETUP
+  STAFF_OPEN
+  LIVE
+}
+
+// DRAFT until the email code is confirmed and the form is sent; REJECTED requests can be fixed and sent again.
+enum InstitutionRequestStatus {
+  DRAFT
+  REQUESTED
+  REJECTED
+  APPROVED
+}
+
+// A university's request to join (roles plan, HOW A UNIVERSITY JOINS). No account exists until a super admin
+// approves it. Documents live in a private bucket; only super admins open them, through short-lived links.
+model InstitutionRequest {
+  id              String                   @id @default(cuid())
+  status          InstitutionRequestStatus @default(DRAFT)
+  // The future institution admin's login email: confirmed with a code, never a school address.
+  email           String                   @unique
+  emailVerifiedAt DateTime?
+  otpHash         String?
+  otpExpiresAt    DateTime?
+  otpAttempts     Int                      @default(0)
+  otpLastSentAt   DateTime?
+  codesIssued     Int                      @default(0)
+  firstName       String                   @default("")
+  lastName        String                   @default("")
+  jobTitle        String                   @default("")
+  phone           String                   @default("")
+  staffId         String                   @default("")
+  // The university, from the directory (never typed in).
+  directoryKey    String?
+  universityName  String?
+  isPrivate       Boolean                  @default(false)
+  // As the requester gave them. Reviewers phone the number on the directory's website, never this one.
+  website         String                   @default("")
+  countryCode     String                   @default("NG")
+  address         String                   @default("")
+  city            String                   @default("")
+  state           String                   @default("")
+  logoPath        String?
+  letterPath      String?
+  // Deleted after the decision.
+  staffIdPath     String?
+  nucLicencePath  String?
+  // What the reviewer ticked: { phoned, letter, staffId, nucLicence, notSchoolEmail }.
+  checks          Json?
+  decisionReason  String?                  @db.Text
+  reviewedById    String?
+  reviewedAt      DateTime?
+  submittedAt     DateTime?
+  submissions     Int                      @default(0)
+  institutionId   String?
+  institution     Institution?             @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  adminUserId     String?
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  @@index([status, submittedAt])
+}
+
+// One-time account links: "set your password" for a new institution admin, and admin invites. Only a hash of the
+// token is stored; a link works once and expires (48 hours).
+model AccountLinkToken {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique
+  purpose     String
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, usedAt])
 }
 
 model InstitutionRoleDomain {
@@ -2057,6 +2155,45 @@ model InstitutionRoleDomain {
   @@unique([institutionId, role])
 }
 
+enum DomainChangeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+// An institution admin's request to change an email domain that is already saved. The saved one stays in use until a
+// super admin approves. At most one per role is PENDING (checked while the institution's row is locked).
+model InstitutionDomainChange {
+  id             String             @id @default(cuid())
+  institutionId  String
+  institution    Institution        @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  role           Role
+  fromDomain     String
+  toDomain       String
+  status         DomainChangeStatus @default(PENDING)
+  requestedById  String
+  decidedById    String?
+  decidedAt      DateTime?
+  decisionReason String?            @db.Text
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([institutionId, role, createdAt])
+  @@index([status, createdAt])
+}
+
+// A notification an institution admin cleared by itself. itemId is an AdminActionLog id, or "staff:<userId>" for a
+// sign-up waiting for approval. Only hides it for that admin: the audit log and the approvals list don't change.
+model ClearedNotification {
+  userId    String
+  itemId    String
+  clearedAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, itemId])
+}
+
 model InstitutionMembership {
   id              String      @id @default(cuid())
   userId          String      @unique
@@ -2064,10 +2201,22 @@ model InstitutionMembership {
   requestedRole   Role
   isActive        Boolean     @default(true)
   emailVerifiedAt DateTime?
+  // Staff (lecturers and DAPU) wait for approval (roles plan, phase 5): the institution admin approves DAPU, and
+  // lecturers while their department has no HOD; the HOD approves lecturers in their department. Students and
+  // admins are APPROVED. Nothing staff-only works until APPROVED.
+  staffStatus         StaffStatus @default(APPROVED)
+  staffDecidedAt      DateTime?
+  staffDecidedById    String?
+  staffDecisionReason String?     @db.Text
+  // Institution admins only: email them when staff are waiting for approval.
+  staffWaitingEmails  Boolean     @default(true)
+  // Institution admins only: "Clear all" in their notifications hides every recorded change up to this time.
+  notificationsClearedAt DateTime?
   user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
   @@index([institutionId, isActive])
+  @@index([institutionId, staffStatus])
 }

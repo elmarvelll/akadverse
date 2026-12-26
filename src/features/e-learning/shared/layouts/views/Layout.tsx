@@ -21,7 +21,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ServiceError } from "@/lib/service-error";
 import { requireElearningSession, isElearningRole } from "@/services/e-learning/shared/auth";
-import { elearningDb } from "@/lib/database/elearning";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import Shell from "@/features/e-learning/shared/components/Shell";
 import { SIDEBAR_COOKIE } from "@/features/e-learning/shared/components/nav-config";
 
@@ -44,9 +44,17 @@ export default async function ElearningLayout({ children }: { children: React.Re
   }
 
   const role = session.user.role;
+  // A student account with no academic record (its programme and level) can't use any page here, so say that instead of
+  // letting each page fail.
+  if (role === "student") {
+    const ctx = await requireAcademicContext(["student"]).catch((error) => { if (error instanceof ServiceError && error.status === 403) return null; throw error; });
+    const profile = await ctx?.db.studentProfile.findUnique({ where: { userId: session.user.id }, select: { id: true } });
+    if (ctx && !profile) return <ElearningUnavailable message="Your account has no programme or level at your university yet. To add them, sign out and sign up again with the same email. You keep this account and its password." />;
+  }
   const isLevelAdviser =
     role === "faculty"
-      ? ((await elearningDb.facultyProfile.findUnique({ where: { userId: session.user.id } }))?.isLevelAdviser ?? false)
+      // Without a ready school workspace there is no adviser menu to show.
+      ? ((await (await requireAcademicContext(["faculty"]).catch(() => null))?.db.facultyProfile.findUnique({ where: { userId: session.user.id } }))?.isLevelAdviser ?? false)
       : false;
 
   // The desktop sidebar's collapsed/expanded choice, read here so the first paint already matches it (no flash).

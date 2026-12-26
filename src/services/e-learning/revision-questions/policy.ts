@@ -10,7 +10,13 @@ export function teachingPassed(e: Evaluation) { return !!e && e.answer_correct =
 export const normalized = (text: string) => text.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
 export const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 export function conceptKey(context: { subject: string; curriculum: string; level: string; title: string; learningObjective: string }) { return hash([context.subject, context.curriculum, context.level, context.title, context.learningObjective].map(normalized)); }
-export function scopeKey(payload: RevisionPayload, question: RevisionQuestion, trustedConceptKey: string) { return hash([normalized(payload.context.subject), normalized(payload.context.curriculum), normalized(payload.context.level), payload.context.language.toLowerCase(), question.type, trustedConceptKey]); }
+type ScopeParts = { subject: string; curriculum: string; level: string; language: string; type: string; conceptKey: string };
+const scopeParts = (p: ScopeParts) => [normalized(p.subject), normalized(p.curriculum), normalized(p.level), p.language.toLowerCase(), p.type, p.conceptKey];
+/** Questions are shared, de-duplicated and scheduled only within one school (phase 2 plan): the school is part of the key. */
+export function scopeKey(institutionId: string, payload: RevisionPayload, question: RevisionQuestion, trustedConceptKey: string) { return schoolScopeKey(institutionId, { ...payload.context, type: question.type, conceptKey: trustedConceptKey }); }
+export function schoolScopeKey(institutionId: string, parts: ScopeParts) { return hash([institutionId, ...scopeParts(parts)]); }
+/** The key before phase 2 step 14, without the school. Only the one-time rehash (scope-keys.ts) uses it. */
+export function legacyScopeKey(parts: ScopeParts) { return hash(scopeParts(parts)); }
 export function canonicalQuestion(payload: RevisionPayload, q: RevisionQuestion, learningObjective: string) {
   const answer = q.type === "mcq" ? q.options!.find(o => o.key === q.correct_answer)!.text : String(q.correct_answer);
   // Option LABEL changes alone do not create new questions. Preserve numeric/semantic content.

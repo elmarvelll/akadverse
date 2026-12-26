@@ -9,13 +9,14 @@ import CourseMeta from "@/features/e-learning/shared/components/CourseMeta";
 import { addCourseAction } from "@/features/e-learning/dapu/add-course/actions";
 import SubmitButton from "@/features/e-learning/shared/components/SubmitButton";
 import { Dropdown } from "@/components/dropdown";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 const input = "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-900";
 
 export default async function AddCoursePage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   await requireElearningRole(["dapu"]).then(requireDapuProfile);
   const q = await searchParams;
-  const [tree, courses] = await Promise.all([getAcademicTree(), listCourses()]);
+  const [tree, courses] = await Promise.all([getAcademicTree(await requireAcademicContext()), listCourses(await requireAcademicContext())]);
   const departments = tree.flatMap((c) => c.departments.map((d) => ({ id: d.id, name: d.name, college: c.code })));
 
   return (

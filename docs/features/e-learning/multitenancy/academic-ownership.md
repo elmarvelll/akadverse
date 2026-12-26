@@ -15,31 +15,46 @@ The external AI changes are explicitly deferred by the user; see the
 
 ## Implemented
 
-33 private academic models now have nullable `institutionId` ownership: calendar,
+33 private academic models have a required `institutionId`: calendar,
 colleges, departments, programmes, four role profiles, courses/assignments,
 registrations, results, timeframes, timetables, curricula/rules, adviser assignments,
-offerings, materials and classroom interactions. Existing rows remain unassigned;
-no name/domain inference or automatic production backfill occurred.
+offerings, materials and classroom interactions. The column's default is a
+function that raises an error (`prisma/elearning/patches/20261224_academic_owner_required.sql`),
+so Prisma lets a create leave it out for the ownership guard to fill, and the
+database refuses any row that still arrives without one. That patch refuses to
+apply while any academic record has no school.
 
 `AcademicWorkspace.institutionId` mirrors the stable Core Institution ID in the
 academic database. There is no cross-database foreign key. A workspace starts
-with `isReady=false`, and no public API can change readiness. Existing global
-academic uniqueness remains in place during this additive phase; duplicate course
-codes are not yet enabled. Do not remove those indexes before migrating the old
-code-based lookups.
+with `isReady=false`, and no public API can change readiness: the ownership
+command's `--ready=<institutionId>` opens it only when every academic record has
+its school (and `--not-ready` closes it). Session names, college
+names and codes, department, programme and course codes, matric numbers and staff
+IDs are unique within a school only (`patches/20261224_per_school_codes.sql`), so
+two schools can use the same ones; every lookup by them includes the school.
+Revision questions keep their global `[scopeKey, canonicalHash]` key until the
+school becomes part of `scopeKey`.
 
 The reviewed SQL patch adds 54 tenant-qualified foreign keys, owner-workspace
 foreign keys and ownership indexes. These supplement existing relationships:
 scalar foreign-key writes cannot link two non-null, different institutional
 owners. Mapped database names (`AcademicFaculty`, `Program`, `academicFacultyId`,
 `programId`) and composite classroom primary keys are handled explicitly. The
-patch is transactional and rerunnable. Nullable owners preserve existing data;
-unassigned rows are invisible to the new scoped client.
+patch is transactional and rerunnable. Since owners became required, these keys
+check every academic row.
 
+Request code uses `requireAcademicContext()` (`src/services/e-learning/tenancy/context.ts`):
+one Core query and one E-Learning query, cached for the request, returning
+`{ userId, role, institutionId, db }` where `db` is the school's scoped client.
+Cron jobs, webhooks and the replay routes use `systemAcademicDatabase(institutionId)`
+with the school taken from the job or row; a job with no school is refused. ESLint
+allows that function, and the unscoped client, only in the files listed in
+`scripts/architecture/elearning-access.json`; its list of files not yet converted
+can only shrink (`npm run check:architecture`).
 `scopeAcademicDatabase(institutionId)` is an infrastructure factory for trusted
 migration/testing code, not an authorization API for a request body.
-`academicDatabaseForUser(userId, storedRole)` is the boundary for authenticated
-callers. It independently checks current role, verified active membership,
+`academicDatabaseForUser(userId, storedRole)` is the same boundary without the
+request cache. It independently checks current role, verified active membership,
 institution approval/status, and academic workspace readiness. The caller ID must
 come from the authenticated server session, never from submitted data. Resolve the
 client afresh for each request/job; do not cache membership-bearing clients across
@@ -50,8 +65,10 @@ aggregates, updates/deletes and bulk operations. It binds ownership on creates,
 scopes nested writes/connections/relation selections/counts and retains scope in
 Prisma callback and batch transactions. It uses immutable per-client scope with
 no shared mutable tenant state or result cache. Academic Core user references in
-writes must have verified active membership in the same institution. Raw SQL,
-unknown models, workspace administration and AI models/relations are rejected.
+writes must have verified active membership in the same institution. The 32 AI
+models are scoped the same way. Another school's record, a failed connect, a
+cross-school user reference or foreign key all give "not found" (404). Raw SQL,
+unknown models and workspace administration are rejected.
 CCMAS remains globally shared and read-only; reverse links cannot expose private
 academic programmes. Required to-one relationships rely on the SQL constraints;
 optional/inverse relations also filter unassigned records.
@@ -72,50 +89,20 @@ services must be migrated before any workspace is enabled.
    by `node scripts/backfills/generate-academic-ownership.mjs`. The generator only updates
    the reviewed model allowlist/relationship metadata; it never touches databases.
    SQL changes still require a separately reviewed patch.
-3. Prepare a private reviewed manifest, using complete logical primary keys:
-
-   ```json
-   {
-     "institutionId": "<approved-core-institution-id>",
-     "records": {
-       "College": [{ "id": "<reviewed-college-id>" }],
-       "Department": [{ "id": "<reviewed-department-id>" }],
-       "ClassroomQuestionVote": [
-         { "questionId": "<reviewed-question-id>", "studentUserId": "<reviewed-user-id>" }
-       ]
-     }
-   }
-   ```
-
-   This example demonstrates selector shape, not a complete graph. Include all
-   related private parents and dependants. Shared CCMAS and deferred AI models
-   cannot be assigned through this manifest. A batch is bounded to 10,000 records.
-4. Run dry-run first, with explicit disposable local database configuration:
-
-   ```sh
-   node --import tsx scripts/backfills/backfill-academic-ownership.ts --manifest=/private/reviewed-academic-records.json
-   node --import tsx scripts/backfills/backfill-academic-ownership.ts --manifest=/private/reviewed-academic-records.json --apply --confirm-ownership-review
-   ```
-
-   Apply refuses non-local database URLs and ready workspaces. The CLI verifies
-   institution approval, the controlled legacy-workspace key and existing verified
-   membership of referenced Core users.
-   Graph validation rejects missing parents/dependants, duplicate selectors,
-   missing records and conflicting ownership. Apply locks academic tables for the
-   reviewed transaction, validates again and changes only ownership columns. It
-   does not change IDs, credentials, academic content or workspace readiness.
-   Reapplying the same complete reviewed graph is idempotent. Output reports
-   counts only; private record IDs and credentials are not printed.
-5. Never apply a real backfill without reviewing the manifest and institution
-   ownership. No deployed backfill or migration was executed during this work.
-   Keep the existing admission gate in place through the call-site migration.
+3. Fill in the school of existing records with `npm run elearning:ownership`
+   (preview, then `--apply`; `--workspace=<institutionId>` creates a school's
+   workspace first). It works each record's owner out from its links and its
+   users' memberships, never guesses, and saves an undo file. See
+   [Filling in each record's school](../../../deployment.md#filling-in-each-records-school).
+4. New records get their school when they are saved: the ownership guard on the
+   E-Learning client (`src/services/e-learning/tenancy/ownership-guard.ts`) takes it
+   from their parents or the verified membership of the users they name, and
+   refuses a write whose evidence points at two schools or at none.
 
 ## Remaining before opening multiple academic workspaces
 
 - Convert existing src/services/pages/actions/API handlers and signup academic
   queries to authenticated scoped clients. Remove unscoped result/cache paths.
-- Change global session/catalogue/matric/staff uniqueness and corresponding
-  lookups to tenant-qualified keys, retaining reviewed treatment of null owners.
 - Complete all identity-reference and background-job paths and the existing
   resource/role permissions on top of institution scope.
 - Verify two tenants across the actual student/faculty/HOD/DAPU/adviser UI flows,
@@ -129,7 +116,7 @@ services must be migrated before any workspace is enabled.
 
 New tests exercise direct IDs, nested connections, scalar foreign keys, bulk
 writes, callback/batch transactions, parallel tenant clients, unassigned records,
-shared reference protection, AI rejection, current membership/readiness and
-idempotent graph backfill. Tests use synthetic local data. See the follow-up
+shared reference protection, AI rejection, current membership/readiness, the
+ownership command and the ownership guard. Tests use synthetic local data. See the follow-up
 results in `implementation-report.md`; these tests validate the new database
 layer and must not be described as completed UI/workflow tenant isolation.

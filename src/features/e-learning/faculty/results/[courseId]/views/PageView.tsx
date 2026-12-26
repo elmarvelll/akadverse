@@ -8,35 +8,37 @@
 import { notFound as notFoundPage } from "next/navigation";
 import { requireElearningRole } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { assertAssignedToCourse } from "@/services/e-learning/courses/assigned-courses.service";
 import { getStudentsForCourse } from "@/services/e-learning/student-management/course-students.service";
-import { ensureResultRows, getResultsForCourse } from "@/services/e-learning/grading/faculty-results.service";
-import { elearningDb } from "@/lib/database/elearning";
+import { ensureResultRows, getResultsForCourse, returnedSheet } from "@/services/e-learning/grading/faculty-results.service";
 import { updateResultAction, submitResultsAction } from "@/features/e-learning/faculty/results/[courseId]/actions";
 import SubmitButton from "@/features/e-learning/shared/components/SubmitButton";
 
 export default async function FacultyResultsEntryPage({ params }: { params: Promise<{ courseId: string }> }) {
   const { courseId } = await params;
   const session = await requireElearningRole(["faculty"]);
-  const academicContext = await getCurrentAcademicContext();
+  const scope = await requireAcademicContext(["faculty"]);
+  const academicContext = await getCurrentAcademicContext(scope);
 
   if (!academicContext?.session || !academicContext.semester) {
     return <p className="text-sm text-gray-500">No current academic session/semester is set yet.</p>;
   }
 
-  const course = await elearningDb.course.findUnique({ where: { id: courseId } });
+  const course = await scope.db.course.findUnique({ where: { id: courseId } });
   if (!course) notFoundPage();
 
-  await assertAssignedToCourse(session.user.id, courseId, academicContext.session.id, academicContext.semester.id);
-  await ensureResultRows(courseId, academicContext.session.id, academicContext.semester.id, session.user.id);
+  await assertAssignedToCourse(scope, session.user.id, courseId, academicContext.session.id, academicContext.semester.id);
+  await ensureResultRows(await requireAcademicContext(), courseId, academicContext.session.id, academicContext.semester.id, session.user.id);
 
   const [students, results] = await Promise.all([
-    getStudentsForCourse(courseId, academicContext.session.id, academicContext.semester.id),
-    getResultsForCourse(courseId, academicContext.session.id, academicContext.semester.id),
+    getStudentsForCourse(scope, courseId, academicContext.session.id, academicContext.semester.id),
+    getResultsForCourse(await requireAcademicContext(), courseId, academicContext.session.id, academicContext.semester.id),
   ]);
   const resultByStudent = new Map(results.map((r) => [r.studentUserId, r]));
   const anyDraft = results.some((r) => r.status === "DRAFT");
   const anySubmittedOrLater = results.some((r) => r.status !== "DRAFT");
+  const sentBack = returnedSheet(results);
 
   return (
     <div className="space-y-6">
@@ -44,6 +46,14 @@ export default async function FacultyResultsEntryPage({ params }: { params: Prom
         <p className="text-xs font-medium text-blue-600 uppercase tracking-wide mb-1">{course!.code}</p>
         <h1 className="text-2xl font-bold text-gray-900">{course!.title} — Results</h1>
       </div>
+
+      {sentBack && (
+        <div role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <p className="font-semibold">Your HOD sent these results back on {new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(sentBack.at)}</p>
+          <p className="mt-1">{sentBack.note}</p>
+          <p className="mt-1 text-xs">Correct the scores below, then submit again.</p>
+        </div>
+      )}
 
       {anySubmittedOrLater && !anyDraft && (
         <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">

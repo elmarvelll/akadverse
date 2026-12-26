@@ -3,15 +3,15 @@
 // HOD side of the Course Structure workflow: department-scoped reads, and approve (= publish) / return a structure.
 // DAPU's half lives in src/services/dapu/e-learning/curriculum/.
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { badRequest, conflict, forbidden, notFound } from "@/lib/service-error";
 import { notifyUsers } from "@/services/e-learning/shared/identity";
 import type { CurriculumStatus, HodProfile } from "@/generated/prisma-elearning";
 import { levelAdvisorChecklist } from "@/services/e-learning/shared/curriculum/level-advisor-checklist";
 
 // Department scope is enforced here, on the server, for every HOD read/write.
-export async function getCurriculumForHod(hod: HodProfile, curriculumId: string) {
-  const c = await elearningDb.curriculum.findUnique({
+export async function getCurriculumForHod(scope: AcademicScope, hod: HodProfile, curriculumId: string) {
+  const c = await scope.db.curriculum.findUnique({
     where: { id: curriculumId },
     include: { programme: { include: { department: true } }, semester: true, academicSession: true, courses: { include: { course: true }, orderBy: [{ level: "asc" }, { course: { code: "asc" } }] } },
   });
@@ -26,20 +26,20 @@ export async function getCurriculumForHod(hod: HodProfile, curriculumId: string)
 // database too, so a HOD only ever sees their own department's programmes and levels.
 const HOD_VISIBLE: CurriculumStatus[] = ["PENDING_HOD", "RETURNED", "APPROVED", "PUBLISHED"];
 
-export async function listCurriculaForHod(hod: HodProfile, filter: { programmeId?: string; level?: number } = {}) {
-  const scope = { programme: { departmentId: hod.departmentId }, status: { in: HOD_VISIBLE } };
+export async function listCurriculaForHod(scope: AcademicScope, hod: HodProfile, filter: { programmeId?: string; level?: number } = {}) {
+  const visible = { programme: { departmentId: hod.departmentId }, status: { in: HOD_VISIBLE } };
   const [rows, programmes, levelRows] = await Promise.all([
-    elearningDb.curriculum.findMany({
+    scope.db.curriculum.findMany({
       where: {
-        ...scope,
+        ...visible,
         ...(filter.programmeId ? { programmeId: filter.programmeId } : {}),
         ...(filter.level ? { courses: { some: { level: filter.level } } } : {}),
       },
       include: { programme: true, semester: true, academicSession: true, courses: { select: { level: true, creditUnits: true } } },
       orderBy: [{ passedToHodAt: "desc" }],
     }),
-    elearningDb.programme.findMany({ where: { departmentId: hod.departmentId }, orderBy: { name: "asc" }, select: { id: true, name: true, code: true } }),
-    elearningDb.curriculumCourse.findMany({ where: { curriculum: scope }, distinct: ["level"], select: { level: true }, orderBy: { level: "asc" } }),
+    scope.db.programme.findMany({ where: { departmentId: hod.departmentId }, orderBy: { name: "asc" }, select: { id: true, name: true, code: true } }),
+    scope.db.curriculumCourse.findMany({ where: { curriculum: visible }, distinct: ["level"], select: { level: true }, orderBy: { level: "asc" } }),
   ]);
   const structures = rows.map((c) => {
     const levels = [...new Set(c.courses.map((x) => x.level))].sort((a, b) => a - b);
@@ -61,13 +61,13 @@ export async function listCurriculaForHod(hod: HodProfile, filter: { programmeId
 // DAPU step. Every level needs a Level Advisor first (spec §25). One transaction: this structure
 // becomes PUBLISHED and any earlier published version of the same programme/session/semester is
 // archived (kept as history, never deleted). DAPU is told.
-export async function hodApproveCurriculum(hod: HodProfile, curriculumId: string) {
-  const c = await getCurriculumForHod(hod, curriculumId);
+export async function hodApproveCurriculum(scope: AcademicScope, hod: HodProfile, curriculumId: string) {
+  const c = await getCurriculumForHod(scope, hod, curriculumId);
   if (c.status !== "PENDING_HOD") throw conflict("This curriculum isn't awaiting HOD review.");
-  const missing = (await levelAdvisorChecklist(c.id)).filter((x) => !x.assigned);
+  const missing = (await levelAdvisorChecklist(scope, c.id)).filter((x) => !x.assigned);
   if (missing.length) throw badRequest(`Assign a Level Advisor for ${missing.map((m) => `${m.level} Level`).join(", ")} first.`);
   const now = new Date();
-  await elearningDb.$transaction(async (tx) => {
+  await scope.db.$transaction(async (tx) => {
     const { count } = await tx.curriculum.updateMany({
       where: { id: c.id, status: "PENDING_HOD" },
       data: { status: "PUBLISHED", approvedByUserId: hod.userId, approvedAt: now, publishedAt: now, hodNote: null },
@@ -88,12 +88,12 @@ export async function hodApproveCurriculum(hod: HodProfile, curriculumId: string
 
 // HOD sends the structure back to DAPU with a note (department-scoped). DAPU is told;
 // editing the structure makes it a draft again, then it is re-saved and re-published.
-export async function hodReturnCurriculum(hod: HodProfile, curriculumId: string, note: string) {
-  const c = await getCurriculumForHod(hod, curriculumId);
+export async function hodReturnCurriculum(scope: AcademicScope, hod: HodProfile, curriculumId: string, note: string) {
+  const c = await getCurriculumForHod(scope, hod, curriculumId);
   const text = note.trim();
   if (!text) throw badRequest("Tell DAPU what needs to change.");
   if (c.status !== "PENDING_HOD") throw conflict("This curriculum isn't awaiting HOD review.");
-  const { count } = await elearningDb.curriculum.updateMany({ where: { id: c.id, status: "PENDING_HOD" }, data: { status: "RETURNED", hodNote: text } });
+  const { count } = await scope.db.curriculum.updateMany({ where: { id: c.id, status: "PENDING_HOD" }, data: { status: "RETURNED", hodNote: text } });
   if (count !== 1) throw conflict("This curriculum was just updated by someone else.");
   await notifyUsers([c.createdByUserId], {
     type: "CURRICULUM_RETURNED",

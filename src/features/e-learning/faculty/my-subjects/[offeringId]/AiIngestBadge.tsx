@@ -16,7 +16,7 @@ const LOOK: Record<AiBadgeState, { text: string; className: string }> = {
   none: { text: "AI: not sent", className: "border-gray-300 bg-gray-50 text-gray-800" },
   pending: { text: "AI: queued", className: "border-amber-300 bg-amber-50 text-amber-900" },
   stuck: { text: "AI: no response", className: "border-amber-300 bg-amber-50 text-amber-900" },
-  ingested: { text: "AI: ready", className: "border-green-300 bg-green-50 text-green-900" },
+  ingested: { text: "AI: ready", className: "border-badge-green-line bg-badge-green text-badge-green-ink" },
   failed: { text: "AI: failed", className: "border-red-300 bg-red-50 text-red-900" },
 };
 

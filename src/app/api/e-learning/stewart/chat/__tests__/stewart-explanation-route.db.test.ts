@@ -2,7 +2,7 @@ import "@tests/helpers/env";
 import { signInAs } from "@tests/helpers/session";
 import { after, before, beforeEach, it, mock } from "node:test";
 import assert from "node:assert/strict";
-import { elearningDb } from "@/lib/database/elearning";
+import { elearningBaseClient, elearningDb } from "@/lib/database/elearning";
 import { courseScenario } from "@tests/helpers/elearning-fixtures";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 
@@ -102,25 +102,32 @@ it("answers chat without querying the Core database for lecturer display names",
     assert.equal(requests.length, 1);
   } finally { prisma.user.findMany = original; }
 });
+// Routes read through their school's client (phase 2), an extension of the base client: every one of them sends its
+// queries through the base client's request method, so the outage is simulated there, for one model and action.
+async function whileUnreachable(model: string, action: string, work: () => Promise<void>) {
+  const base = elearningBaseClient as unknown as { _request: (params: { model?: string; action: string }) => Promise<unknown> };
+  const own = Object.prototype.hasOwnProperty.call(base, "_request"), original = base._request;
+  base._request = function (this: unknown, params) {
+    if (params.model === model && params.action === action) return Promise.reject(Object.assign(new Error("Database unreachable"), { code: "P1001" }));
+    return original.call(this, params);
+  };
+  try { await work(); } finally { if (own) base._request = original; else delete (base as Partial<typeof base>)._request; }
+}
 it("returns 503 and never calls AI when the academic database is unavailable", async () => {
-  const original = elearningDb.studentProfile.findUnique;
-  elearningDb.studentProfile.findUnique = (async () => { throw Object.assign(new Error("Database unreachable"), { code: "P1001" }); }) as unknown as typeof original;
-  try {
+  await whileUnreachable("StudentProfile", "findUnique", async () => {
     const response = await send();
     assert.equal(response.status, 503);
     assert.match((await response.json()).error, /academic database/);
     assert.equal(requests.length, 0);
-  } finally { elearningDb.studentProfile.findUnique = original; }
+  });
 });
 it("returns 503 for document access when its academic lookup cannot connect", async () => {
   const { GET } = await import("@/app/api/e-learning/documents/[id]/access/route");
-  const original = elearningDb.courseMaterial.findUnique;
-  elearningDb.courseMaterial.findUnique = (async () => { throw Object.assign(new Error("Database unreachable"), { code: "P1001" }); }) as unknown as typeof original;
-  try {
+  await whileUnreachable("CourseMaterial", "findUnique", async () => {
     const response = await GET(new Request("https://app.test/api/e-learning/documents/test/access?inline=1"), { params: Promise.resolve({ id: "test" }) });
     assert.equal(response.status, 503);
     assert.match((await response.json()).error, /academic database/);
-  } finally { elearningDb.courseMaterial.findUnique = original; }
+  });
 });
 
 it("preserves ordinary microservice Markdown without changing answer content", async () => {

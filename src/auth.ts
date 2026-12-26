@@ -29,6 +29,7 @@ import { createGoogleSignupToken } from "@/services/auth/google-signup/google-si
 import { hasGoogleCredentials, hasMicrosoftCredentials } from "@/lib/oauth-provider-policy";
 import { isAdminRole, adminSessionIsCurrent } from "@/config/dashboard.config";
 import { reserveAdminLoginAttempt, lockIfLimitReached, clearAdminLoginFailures } from "@/services/auth/admin-login/lockout";
+import { sessionRole, staffAwaitingApproval } from "@/services/e-learning/tenancy/responsibilities";
 
 // Compared against when there is no usable account, so a missing or locked account
 // takes about as long to refuse as a wrong password. It matches no password.
@@ -165,7 +166,7 @@ export const authOptions: NextAuthOptions = {
             lastName: true,
             role: true,
             disabledAt: true,
-            institutionMembership: { select: { institutionId: true } },
+            institutionMembership: { select: { institutionId: true, isActive: true, staffStatus: true } },
           },
         });
 
@@ -182,8 +183,10 @@ export const authOptions: NextAuthOptions = {
           // Kept separately from `name` (which is "First Last") so the UI
           // can greet someone by first name alone without string-splitting.
           token.firstName = dbUser.firstName;
-          // Drives the role-based home-route redirect in src/proxy.ts.
-          token.role = dbUser.role;
+          // Drives the role-based home-route redirect in src/proxy.ts. An appointed HOD is a lecturer
+          // whose session acts as "hod" (src/services/e-learning/tenancy/responsibilities.ts).
+          token.role = await sessionRole(dbUser);
+          token.staffPending = staffAwaitingApproval(dbUser);
           // When this sign-in happened: admin sessions end 12 hours after it.
           token.authAt = Date.now();
         }
@@ -194,10 +197,11 @@ export const authOptions: NextAuthOptions = {
       // with no recorded sign-in time counts as before it), so re-enabling an account
       // never brings back a session from before the disable.
       if (!user?.email && token.id) {
-        const current = await prisma.user.findUnique({ where: { id: token.id }, select: { role: true, disabledAt: true, sessionsRevokedAt: true, institutionMembership: { select: { institutionId: true } } } });
+        const current = await prisma.user.findUnique({ where: { id: token.id }, select: { id: true, role: true, disabledAt: true, sessionsRevokedAt: true, institutionMembership: { select: { institutionId: true, isActive: true, staffStatus: true } } } });
         if (!current || current.disabledAt) throw new Error("SessionRequired");
         if (current.sessionsRevokedAt && !(typeof token.authAt === "number" && token.authAt > current.sessionsRevokedAt.getTime())) throw new Error("SessionRequired");
-        token.role = current.role;
+        token.role = await sessionRole(current);
+        token.staffPending = staffAwaitingApproval(current);
         token.institutionId = current.institutionMembership?.institutionId ?? null;
       }
       if (token.id && isAdminRole(token.role) && !adminSessionIsCurrent(token.authAt)) throw new Error("SessionRequired");
@@ -215,6 +219,7 @@ export const authOptions: NextAuthOptions = {
         session.user.name = token.name as string;
         session.user.firstName = token.firstName as string;
         session.user.role = token.role;
+        session.user.staffPending = token.staffPending === true;
         session.user.institutionId = token.institutionId ?? null;
       }
       return session;

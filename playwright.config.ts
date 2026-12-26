@@ -16,6 +16,8 @@ const port = new URL(baseURL).port || "80";
 export default defineConfig({
   testDir: "e2e",
   testMatch: "**/*.spec.ts",
+  // The onboarding specs seed their own data and must only ever run against the test databases: playwright.onboarding.config.ts.
+  testIgnore: "onboarding/**",
   // One worker: the specs share one app and its database.
   workers: 1,
   retries: ci ? 1 : 0,

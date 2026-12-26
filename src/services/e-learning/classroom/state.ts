@@ -7,7 +7,7 @@
 // anonymous questions, vote counts, and only their own poll answer.
 
 import { lessonView, type ClassroomLesson } from "@/services/e-learning/classroom/lesson";
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { requireClassroomRole, type ClassroomParticipant } from "@/services/e-learning/classroom/access";
 import { resolveIdentities, fullName } from "@/services/e-learning/shared/identity";
 
@@ -39,17 +39,17 @@ export interface ClassroomState {
   poll: ClassroomPollView | null;
 }
 
-export async function getClassroomState(user: ClassroomParticipant, sessionId: string): Promise<ClassroomState> {
-  const { classroom, role } = await requireClassroomRole(user, sessionId);
+export async function getClassroomState(scope: AcademicScope, user: ClassroomParticipant, sessionId: string): Promise<ClassroomState> {
+  const { classroom, role } = await requireClassroomRole(scope, user, sessionId);
   if (classroom.status !== "LIVE") return { live: false, questions: [], poll: null };
 
   const [questions, poll] = await Promise.all([
-    elearningDb.classroomQuestion.findMany({
+    scope.db.classroomQuestion.findMany({
       where: { sessionId, status: "OPEN" },
       include: { votes: { select: { studentUserId: true } } },
       orderBy: { createdAt: "asc" },
     }),
-    elearningDb.classroomPoll.findFirst({
+    scope.db.classroomPoll.findFirst({
       // The lecturer keeps seeing the latest result after closing it; students only ever see an open one.
       where: { sessionId, ...(role === "student" ? { status: "OPEN" as const } : {}) },
       include: { responses: { select: { studentUserId: true, answer: true } } },

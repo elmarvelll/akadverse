@@ -13,6 +13,7 @@ import CourseMeta from "@/features/e-learning/shared/components/CourseMeta";
 import PublishPanel, { PublishOne } from "@/features/e-learning/dapu/course-structure/review/PublishPanel";
 import { publishStructuresAction } from "@/features/e-learning/dapu/course-structure/review/actions";
 import { Dropdown } from "@/components/dropdown";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 type Params = { department?: string; programme?: string; session?: string; semester?: string; curriculum?: string; ok?: string; error?: string };
 
@@ -33,10 +34,10 @@ function editHref(s: { programme: { department: { collegeId: string }; departmen
 export default async function ReviewSavedCoursesPage({ searchParams }: { searchParams: Promise<Params> }) {
   await requireElearningRole(["dapu"]).then(requireDapuProfile);
   const q = await searchParams;
-  const [tree, sessions] = await Promise.all([getAcademicTree(), listSessions()]);
+  const [tree, sessions] = await Promise.all([getAcademicTree(await requireAcademicContext()), listSessions(await requireAcademicContext())]);
   const departments = tree.flatMap((c) => c.departments.map((d) => ({ ...d, college: c.code })));
   const programmes = departments.flatMap((d) => d.programmes.map((p) => ({ ...p, departmentId: d.id })));
-  const structures = await listStructuresForReview({ departmentId: q.department || undefined, programmeId: q.programme || undefined, academicSessionId: q.session || undefined, semesterId: q.semester || undefined });
+  const structures = await listStructuresForReview(await requireAcademicContext(), { departmentId: q.department || undefined, programmeId: q.programme || undefined, academicSessionId: q.session || undefined, semesterId: q.semester || undefined });
   const shown = q.curriculum ? structures.filter((s) => s.id === q.curriculum) : structures;
   const saved = structures.filter((s) => s.status === "SAVED");
 

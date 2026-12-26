@@ -9,6 +9,7 @@ import { courseScenario } from "@tests/helpers/elearning-fixtures";
 import { assignOrChangeLevelAdvisor, unassignLevelAdvisor } from "@/services/e-learning/level-advisory/appointments.service";
 import { ServiceError } from "@/lib/service-error";
 import { requireElearningRole, requireElearningSession, requireStudentProfile, requireFacultyProfile, requireHodProfile, requireDapuProfile, requireLevelAdviserProfile } from "@/services/e-learning/shared/auth";
+import { scopeAcademicDatabase } from "@/services/e-learning/tenancy/database";
 
 mock.module("next/cache", { namedExports: { revalidatePath() {} } });
 const roles = ["student", "faculty", "hod", "dapu"] as const;
@@ -57,12 +58,13 @@ it("resolves existing student, faculty, HOD and DAPU profiles and enforces advis
   await assert.rejects(requireLevelAdviserProfile(session), rejects(403));
   const student = await elearningDb.studentProfile.findUniqueOrThrow({ where: { userId: users.get("student")!.id } });
   const hod = await elearningDb.hodProfile.findUniqueOrThrow({ where: { userId: users.get("hod")!.id } });
-  const current = await elearningDb.academicSession.findFirst({ where: { isCurrent: true } });
-  const academicSession = current ?? await elearningDb.academicSession.create({ data: { name: `Role-adviser-${randomUUID()}`, isCurrent: true } });
-  const assigned = await assignOrChangeLevelAdvisor(hod, { programmeId: student.programmeId!, level: student.level, academicSessionId: academicSession.id, facultyUserId: session.user.id });
+  // The adviser role follows the current session of the lecturer's own school.
+  const current = await elearningDb.academicSession.findFirst({ where: { isCurrent: true, institutionId } });
+  const academicSession = current ?? await elearningDb.academicSession.create({ data: { institutionId, name: `Role-adviser-${randomUUID()}`, isCurrent: true } });
+  const assigned = await assignOrChangeLevelAdvisor({ institutionId, db: scopeAcademicDatabase(institutionId) }, hod, { programmeId: student.programmeId!, level: student.level, academicSessionId: academicSession.id, facultyUserId: session.user.id });
   try { assert.equal((await requireLevelAdviserProfile(session)).isLevelAdviser, true); }
   finally {
-    await unassignLevelAdvisor(hod, assigned.assignmentId, session.user.id);
+    await unassignLevelAdvisor({ institutionId, db: scopeAcademicDatabase(institutionId) }, hod, assigned.assignmentId, session.user.id);
     if (!current) await elearningDb.academicSession.update({ where: { id: academicSession.id }, data: { isCurrent: false } });
   }
 });

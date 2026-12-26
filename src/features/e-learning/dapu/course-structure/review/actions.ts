@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { requireElearningRole, requireDapuProfile } from "@/services/e-learning/shared/auth";
 import { ServiceError } from "@/lib/service-error";
 import { publishStructuresToHods } from "@/services/e-learning/courses/curriculum/publish-structures";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 const BASE = "/dapu/e-learning/course-structure/review";
 
@@ -29,7 +30,7 @@ export async function publishStructuresAction(fd: FormData) {
   const ids = fd.getAll("curriculumId").map(String).filter(Boolean);
   let text: string;
   try {
-    const r = await publishStructuresToHods(ids);
+    const r = await publishStructuresToHods(await requireAcademicContext(["dapu"]), ids);
     text = `Published ${r.published.length} course structure${r.published.length === 1 ? "" : "s"} to the HOD${r.published.length === 1 ? "" : "s"}.`;
     if (r.skipped.length) text += ` Skipped ${r.skipped.length}: ${r.skipped.map((s) => `${s.label} (${s.reason})`).join("; ")}`;
     if (r.published.length === 0) done("error", text);

@@ -13,6 +13,9 @@ if(spec){importCount++;const r=ts.resolveModuleName(spec,path.join(root,f),opts,
 const roleA=f.match(/^src\/features\/e-learning\/(student|faculty|hod|dapu|shared)\//)?.[1],roleB=target.match(/^src\/features\/e-learning\/(student|faculty|hod|dapu)\//)?.[1];if(!typeOnly&&roleA&&roleB&&roleA!==roleB)violations.push({from:f,to:target,reason:'cross-role dependency'});
 }else if(spec.startsWith('@/')||spec.startsWith('.')){if(!/\.(css|svg|png|jpg|jpeg|webp|ico)$/.test(spec))unresolved.push({from:f,specifier:spec})}}ts.forEachChild(n,visit)}visit(sf)}
 let state={},stack=[];function dfs(f){if(state[f]===1){cycles.push(stack.slice(stack.indexOf(f)).concat(f));return}if(state[f]===2)return;state[f]=1;stack.push(f);for(const d of graph[f]||[])dfs(d);stack.pop();state[f]=2}for(const f of files)dfs(f);
+// Phase 2: every reviewed queue file must still exist.
+const access=JSON.parse(fs.readFileSync('scripts/architecture/elearning-access.json','utf8'));
+for(const f of Object.keys(access.queueFiles??{}))if(!fs.existsSync(f))violations.push({from:f,reason:'listed in queueFiles but the file is gone: remove it from the list'});
 const result={sourceFiles:files.length,importCount,clientRoots:clientRoots.length,violations,unresolved,cycles};
 fs.mkdirSync('.local/architecture',{recursive:true});
 fs.writeFileSync('.local/architecture/current-import-graph.json',JSON.stringify(graph,null,2)+'\n');

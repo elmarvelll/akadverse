@@ -4,7 +4,7 @@
 // APPROVED CourseRegistration's items, for the current academic session/semester. Used by My Learning
 // and the dashboard. Lecturers/coordinator come from the CourseOffering the HOD assigned.
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { resolveIdentities, fullName } from "@/services/e-learning/shared/identity";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 
@@ -25,8 +25,8 @@ export interface RegisteredCourse {
   lecturerName: string | null;
 }
 
-export async function getRegisteredCourses(studentUserId: string, academicContext: CurrentAcademicContext, { includeLecturerNames = true }: { includeLecturerNames?: boolean } = {}): Promise<RegisteredCourse[]> {
-  const registration = await elearningDb.courseRegistration.findUnique({
+export async function getRegisteredCourses(scope: AcademicScope, studentUserId: string, academicContext: CurrentAcademicContext, { includeLecturerNames = true }: { includeLecturerNames?: boolean } = {}): Promise<RegisteredCourse[]> {
+  const registration = await scope.db.courseRegistration.findUnique({
     where: { studentUserId_academicSessionId_semesterId: { studentUserId, academicSessionId: academicContext.session!.id, semesterId: academicContext.semester!.id } },
     include: { items: { include: { course: { include: { department: true } } }, orderBy: { course: { code: "asc" } } } },
   });
@@ -35,7 +35,7 @@ export async function getRegisteredCourses(studentUserId: string, academicContex
   if (!registration || registration.status !== "APPROVED") return [];
 
   const courses = registration.items.map((item) => item.course);
-  const placements = await elearningDb.curriculumCourse.findMany({
+  const placements = await scope.db.curriculumCourse.findMany({
     where: {
       courseId: { in: courses.map((c) => c.id) },
       // The student's own programme only: another programme's offering of the same course is not theirs.

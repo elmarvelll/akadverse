@@ -7,9 +7,14 @@ mock.module("@/services/e-learning/shared/auth", { namedExports: {
   requireElearningRole: async (roles: string[]) => { assert.deepEqual(roles, ["student"]); if (!signedIn) throw unauthorized(); return { user: { id: "student" } }; },
   requireStudentProfile: async () => ({}),
 } });
+// The class runs on the student's own school, from their session (phase 2 step 12).
+const scope = { institutionId: "student-school", db: {} };
+mock.module("@/services/e-learning/tenancy/context", { namedExports: {
+  requireAcademicContext: async () => { if (!signedIn) throw unauthorized(); return scope; },
+} });
 mock.module("@/services/e-learning/classroom/stuwart", { namedExports: {
-  classroomHistory: async () => { calls++; return { messages: [], lesson: null }; },
-  askClassroomStuwart: async () => { calls++; return { answer: "Test answer" }; },
+  classroomHistory: async (given: unknown) => { assert.equal(given, scope); calls++; return { messages: [], lesson: null }; },
+  askClassroomStuwart: async (given: unknown) => { assert.equal(given, scope); calls++; return { answer: "Test answer" }; },
 } });
 let route: typeof import("@/app/api/e-learning/classroom/[sessionId]/stuwart/route");
 before(async () => { route = await import("@/app/api/e-learning/classroom/[sessionId]/stuwart/route"); });

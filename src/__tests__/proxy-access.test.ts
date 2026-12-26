@@ -32,6 +32,13 @@ it("keeps API authentication failures in JSON", async () => {
   assert.deepEqual(await response.json(), { error: "Not authenticated." });
 });
 
+it("lets a signed local upload through without a session, but not a local download", async () => {
+  token = null;
+  const upload = "/api/storage/local/upload/institution-requests/req-1/letter-x.pdf?exp=1&sig=x";
+  assert.equal((await proxy(new NextRequest(`https://example.test${upload}`, { method: "PUT" }))).headers.get("x-middleware-next"), "1");
+  assert.equal((await proxy(request(upload))).status, 401);
+  assert.equal((await proxy(request("/api/storage/local/download/institution-requests/req-1/letter-x.pdf?exp=1&sig=x"))).status, 401);
+});
 const NOW = () => Date.now();
 const superAdmin = (extra = {}) => ({ id: "super-admin", role: "super_admin", authAt: NOW() - 60_000, institutionId: null, firstName: "Synthetic", ...extra });
 const institutionAdmin = (extra = {}) => ({ id: "ict-admin", role: "institution_admin", authAt: NOW() - 60_000, institutionId: null, firstName: "Synthetic", ...extra });

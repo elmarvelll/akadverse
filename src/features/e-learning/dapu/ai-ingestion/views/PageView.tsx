@@ -1,15 +1,17 @@
 import { requireElearningRole } from "@/services/e-learning/shared/auth";
-import { elearningDb } from "@/lib/database/elearning";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { retryTaskAction } from "@/features/e-learning/dapu/ai-ingestion/actions";
 import { requestHealth } from "@/services/e-learning/ai-ingest/client";
 export default async function AiIngestionPage() {
   await requireElearningRole(["dapu"]);
+  // The DAPU's own school only.
+  const { db } = await requireAcademicContext(["dapu"]);
   const health = await requestHealth().catch(() => null);
   const [counts, tasks, eligible, unsupported] = await Promise.all([
-    elearningDb.aiIngestTask.groupBy({ by: ["operation", "state"], _count: true }),
-    elearningDb.aiIngestTask.findMany({ where: { state: { not: "DONE" } }, orderBy: { updatedAt: "desc" }, take: 100, include: { material: { select: { title: true } } } }),
-    elearningDb.courseMaterial.count({ where: { type: "NOTES" } }),
-    elearningDb.courseMaterial.count({ where: { aiIngestStatus: "UNSUPPORTED_FORMAT" } }),
+    db.aiIngestTask.groupBy({ by: ["operation", "state"], _count: true }),
+    db.aiIngestTask.findMany({ where: { state: { not: "DONE" } }, orderBy: { updatedAt: "desc" }, take: 100, include: { material: { select: { title: true } } } }),
+    db.courseMaterial.count({ where: { type: "NOTES" } }),
+    db.courseMaterial.count({ where: { aiIngestStatus: "UNSUPPORTED_FORMAT" } }),
   ]);
   return <div className="space-y-6">
     <h1 className="text-2xl font-bold">Lecture note AI processing</h1>

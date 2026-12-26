@@ -14,6 +14,7 @@ import { requireElearningRole, requireDapuProfile } from "@/services/e-learning/
 import { upsertTimeFrame } from "@/services/e-learning/academic-structure/timeframes.service";
 import { ServiceError, badRequest } from "@/lib/service-error";
 import type { TimeFrameType } from "@/generated/prisma-elearning";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 const PATH_BY_TYPE: Record<TimeFrameType, string> = {
   COURSE_REGISTRATION: "/dapu/e-learning/timeframes/course-registration",
@@ -39,7 +40,7 @@ export async function saveTimeFrameAction(formData: FormData) {
     if (!academicSessionId || !semesterId || Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
       throw badRequest("Start and end date & time are required — is a current semester set?");
     }
-    await upsertTimeFrame(type, academicSessionId, semesterId, startDate, endDate);
+    await upsertTimeFrame(await requireAcademicContext(), type, academicSessionId, semesterId, startDate, endDate);
   } catch (e) {
     if (!(e instanceof ServiceError)) throw e;
     error = e.message;

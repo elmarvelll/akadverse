@@ -1,17 +1,16 @@
 // src/hooks/use-theme-preference.ts
 //
-// Dark/light mode toggle shared by the login and signup pages. Both pages
-// had identical copies of this logic, but each read/wrote a *different*
-// localStorage key ("login-theme" vs "signup-theme") — meaning toggling
-// dark mode on one page wouldn't carry over to the other. Extracting one
-// hook with one shared key fixes that (and means this logic only needs to
-// be reasoned about, and tested, once).
+// Light or dark, one choice for every part of the app that has both: the sign-in pages, university onboarding and the
+// institution admin area. Changing it in one changes it in the others, also in other open tabs.
 //
 // Follows the device's light/dark setting. The toggle saves a choice only while
 // it differs from the device; toggling back to match forgets it, so the pages
 // follow the device again.
+//
+// The theme last shown is also kept in a cookie, only so the server can send a page already in the right colours.
 
-import { useCallback, useSyncExternalStore } from "react";
+import { createContext, use, useCallback, useEffect, useSyncExternalStore } from "react";
+import { THEME_COOKIE } from "@/utils/theme-cookie";
 
 const THEME_STORAGE_KEY = "akadverse-theme";
 const THEME_EVENT = "akadverse-theme-change";
@@ -42,11 +41,20 @@ function subscribe(onChange: () => void) {
   };
 }
 
-// The server render (and React's first client render while hydrating) always uses dark, so they are identical and there is no
-// hydration mismatch; the visitor's real preference is applied right after. Reading it with useSyncExternalStore instead of
+/** What the server sent, for components inside a page's frame that also use the hook (the onboarding steps). */
+export const ServerDarkContext = createContext(true);
+
+// The server render (and React's first client render while hydrating) uses what the server chose, so they are identical and there is no
+// hydration mismatch; the visitor's real preference is applied right after. A page that reads THEME_COOKIE on the server passes it. Reading it with useSyncExternalStore instead of
 // "setState inside an effect" also avoids a second render pass and stays correct if the preference changes elsewhere.
-export function useThemePreference() {
-  const isDarkMode = useSyncExternalStore(subscribe, readDark, () => true);
+export function useThemePreference(fromServer?: boolean) {
+  const inFrame = use(ServerDarkContext);
+  const serverDark = fromServer ?? inFrame;
+  const isDarkMode = useSyncExternalStore(subscribe, readDark, () => serverDark);
+
+  useEffect(() => {
+    document.cookie = `${THEME_COOKIE}=${readDark() ? "dark" : "light"}; path=/; max-age=31536000; samesite=lax`;
+  }, [isDarkMode]);
 
   // Same shape as a useState setter (a value or an updater), so callers are unchanged.
   const setIsDarkMode = useCallback((next: boolean | ((current: boolean) => boolean)) => {

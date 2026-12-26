@@ -8,10 +8,14 @@ type Application = { id: string; userId: string; status: string; contactDetails?
 function applications(row: Record<string, unknown>) { return row.applications as Application[]; }
 const tx = {
   async $queryRaw() { return []; },
+  // Every user here is a verified member of one school; listings take it.
+  institutionMembership: { async findUnique() { return { institutionId: "school-a", emailVerifiedAt: new Date() }; } },
   buddyListing: {
     async create({ data }: { data: Record<string, unknown> }) { const row: Record<string, unknown> & { id: string } = { id: `listing-${state.listings.length + 1}`, ...data }; row.applications = data.kind === "GROUP" ? [{ id: "creator", userId: data.creatorId, status: "ACCEPTED" }] : [];
       state.listings.push(row); return { id: row.id }; },
     async findUnique({ where }: { where: { id: string } }) { return state.listings.find(row => row.id === where.id) ?? null; },
+    // Listings are read only within the viewer's school (Buddy per school, phase 2 step 16).
+    async findFirst({ where }: { where: { id: string; institutionId: string } }) { return state.listings.find(row => row.id === where.id && row.institutionId === where.institutionId) ?? null; },
     async update({ where, data }: { where: { id: string }; data: Record<string, unknown> }) { const row = state.listings.find(row => row.id === where.id)!; Object.assign(row, data); return row; },
   },
   buddyApplication: {
@@ -90,7 +94,8 @@ it("uses listing ownership and application membership for confirmation snapshots
   let application: Record<string, unknown> | null = { id: "application-1", userId: "student-B", status: "PENDING" };
   const client = {
     $queryRaw: async () => [],
-    buddyListing: { findUnique: async () => listing },
+    institutionMembership: { findUnique: async () => ({ institutionId: "school-a", emailVerifiedAt: new Date() }) },
+    buddyListing: { findFirst: async ({ where }: { where: { institutionId: string } }) => where.institutionId === "school-a" ? listing : null },
     buddyApplication: { count: async () => 1, findFirst: async () => application, findUnique: async () => null },
   } as unknown as Parameters<typeof buddySnapshot>[0];
   await assert.rejects(buddySnapshot(client, "student-B", "close_buddy_listing", { listing_id: listing.id }));

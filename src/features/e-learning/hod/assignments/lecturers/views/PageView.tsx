@@ -11,13 +11,14 @@ import { listAssignableCourses } from "@/services/e-learning/courses/hod-offerin
 import { assignLecturerAction, removeLecturerAction, setCoordinatorAction } from "@/features/e-learning/hod/assignments/actions";
 import SubmitButton from "@/features/e-learning/shared/components/SubmitButton";
 import { Dropdown } from "@/components/dropdown";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 
 export default async function AssignLecturersPage({ searchParams }: { searchParams: Promise<{ session?: string; semester?: string; programme?: string; level?: string; ok?: string; error?: string }> }) {
   const hod = await requireElearningRole(["hod"]).then(requireHodProfile);
   const q = await searchParams;
   const level = Number(q.level);
-  const d = await listAssignableCourses(hod, { sessionId: q.session, semesterId: q.semester, programmeId: q.programme || undefined, level: Number.isInteger(level) && level > 0 ? level : undefined });
+  const d = await listAssignableCourses(await requireAcademicContext(["hod"]), hod, { sessionId: q.session, semesterId: q.semester, programmeId: q.programme || undefined, level: Number.isInteger(level) && level > 0 ? level : undefined });
   const filters = (
     <>
       <input type="hidden" name="f_session" value={d.session?.id ?? ""} />

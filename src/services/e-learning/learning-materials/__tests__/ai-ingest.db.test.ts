@@ -10,6 +10,7 @@ import { deleteMaterial } from "@/services/e-learning/learning-materials/delete-
 import { retryMaterialIngestion, sendMaterialForIngestion } from "@/services/e-learning/ai-ingest/ingest-material";
 import { runAiIngestSweep, retryReviewedTask, reconcileAiIngestion } from "@/services/e-learning/ai-ingest/worker";
 import { POST as callback } from "@/app/api/webhooks/ai-ingest/route";
+import { scopeAcademicDatabase } from "@/services/e-learning/tenancy/database";
 
 before(() => installFakeProviders());
 beforeEach(async () => {
@@ -25,13 +26,14 @@ beforeEach(async () => {
 });
 after(async () => { await elearningDb.$disconnect(); });
 type Scenario = Awaited<ReturnType<typeof courseScenario>>;
+const scopeOf = (institutionId: string) => ({ institutionId, db: scopeAcademicDatabase(institutionId) });
 const material = (id: string) => elearningDb.courseMaterial.findUniqueOrThrow({ where: { id } });
 const task = (id: string) => elearningDb.aiIngestTask.findUniqueOrThrow({ where: { documentId: id } });
 async function upload(s: Scenario, overrides: Partial<UploadMeta> = {}) {
   const meta: UploadMeta = { courseOfferingId: s.offering.id, type: "NOTES", title: "Lecture notes", startWeek: 3, endWeek: 5, fileName: "notes.pdf", size: 1200, mimeType: "application/pdf", ...overrides };
-  const signed = await requestUpload(s.lecturerId, meta);
+  const signed = await requestUpload(scopeOf(s.institutionId), s.lecturerId, meta);
   await fetch(signed.uploadUrl, { method: "PUT", body: new Uint8Array(meta.size).fill(1) });
-  return confirmUpload(s.lecturerId, { ...meta, path: signed.path });
+  return confirmUpload(scopeOf(s.institutionId), s.lecturerId, { ...meta, path: signed.path });
 }
 const notify = (body: unknown, secret = "cb-test-secret") => callback(new Request("https://akadverse.test/api/webhooks/ai-ingest", {
   method: "POST", headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -42,7 +44,7 @@ describe("durable AI ingestion", () => {
     const s = await courseScenario(); const m = await upload(s);
     assert.equal((await task(m.id)).state, "READY");
     assert.equal(aiService.requests.length, 0);
-    await sendMaterialForIngestion(m.id); await sendMaterialForIngestion(m.id);
+    await sendMaterialForIngestion(scopeOf(s.institutionId), m.id); await sendMaterialForIngestion(scopeOf(s.institutionId), m.id);
     assert.equal(await elearningDb.aiIngestTask.count({ where: { documentId: m.id } }), 1);
     await Promise.all([runAiIngestSweep(), runAiIngestSweep()]);
     assert.equal(aiService.requests.length, 1, "concurrent claims only submit once");
@@ -61,7 +63,7 @@ describe("durable AI ingestion", () => {
     for (const type of ["ASSIGNMENT", "QUIZ"]) {
       const m = await upload(s, { type });
       assert.equal(await elearningDb.aiIngestTask.count({ where: { documentId: m.id } }), 0);
-      assert.equal(await sendMaterialForIngestion(m.id), null);
+      assert.equal(await sendMaterialForIngestion(scopeOf(s.institutionId), m.id), null);
     }
     const zip = await upload(s, { fileName: "notes.zip", mimeType: "application/zip" });
     assert.equal(zip.aiIngestStatus, "UNSUPPORTED_FORMAT");
@@ -75,7 +77,7 @@ describe("durable AI ingestion", () => {
       await runAiIngestSweep();
       assert.equal((await task(m.id)).state, "ATTENTION");
       assert.equal((await material(m.id)).aiIngestStatus, "FAILED");
-      await assert.rejects(retryReviewedTask((await task(m.id)).id), /reconciliation/);
+      await assert.rejects(retryReviewedTask(scopeOf(s.institutionId), (await task(m.id)).id), /reconciliation/);
     }
     const n = aiService.requests.length; await runAiIngestSweep(); assert.equal(aiService.requests.length, n);
   });
@@ -102,7 +104,7 @@ describe("durable AI ingestion", () => {
   it("retries deletion durably after original removal and accepts 404", async () => {
     const s = await courseScenario(); const m = await upload(s); await runAiIngestSweep();
     await notify({ document_id: m.id, status: "ingested", chunk_count: 1 });
-    await deleteMaterial(s.lecturerId, m.id);
+    await deleteMaterial(scopeOf(s.institutionId), s.lecturerId, m.id);
     assert.equal(await elearningDb.courseMaterial.findUnique({ where: { id: m.id } }), null);
     assert.equal((await task(m.id)).materialId, null);
     assert.ok(!storage.objects.has(`course-materials/${m.storagePath}`));
@@ -114,13 +116,13 @@ describe("durable AI ingestion", () => {
     assert.equal((await (await notify({ document_id: m.id, status: "ingested", chunk_count: 1 })).json()).ignored, "unknown document_id");
   });
   it("cancels pending ingestion on deletion", async () => {
-    const s = await courseScenario(); const m = await upload(s); await deleteMaterial(s.lecturerId, m.id); await runAiIngestSweep();
+    const s = await courseScenario(); const m = await upload(s); await deleteMaterial(scopeOf(s.institutionId), s.lecturerId, m.id); await runAiIngestSweep();
     assert.ok(aiService.requests.every((r) => r.method === "DELETE"));
   });
   it("keeps upload permission checks and prevents unsafe lecturer resubmission", async () => {
     const s = await courseScenario(); const m = await upload(s);
-    await assert.rejects(retryMaterialIngestion(s.otherLecturerId, m.id), { status: 403 });
-    await assert.rejects(retryMaterialIngestion(s.lecturerId, m.id), { status: 409 });
+    await assert.rejects(retryMaterialIngestion(scopeOf(s.institutionId), s.otherLecturerId, m.id), { status: 403 });
+    await assert.rejects(retryMaterialIngestion(scopeOf(s.institutionId), s.lecturerId, m.id), { status: 409 });
   });
   it("pauses processing until explicitly enabled", async () => {
     const m = await upload(await courseScenario()); process.env.AI_INGEST_ENABLED = "false";
@@ -170,7 +172,7 @@ describe("database-backed missed callback reconciliation", () => {
     const fakeFetch = globalThis.fetch;
     globalThis.fetch = async (url, init) => String(url).includes("/storage/v1/object/") && init?.method === "DELETE"
       ? new Response(null, { status: 503 }) : fakeFetch(url, init);
-    try { await assert.rejects(deleteMaterial(s.lecturerId, m.id)); }
+    try { await assert.rejects(deleteMaterial(scopeOf(s.institutionId), s.lecturerId, m.id)); }
     finally { globalThis.fetch = fakeFetch; }
     assert.equal((await task(m.id)).operation, "INGEST");
     assert.ok(await material(m.id));

@@ -128,12 +128,7 @@ export const InfoIcon = (p: IconProps) => (
   </Icon>
 );
 
-export const SpinnerIcon = ({ size = 18, className = "", ...rest }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={`motion-safe:animate-spin ${className}`} {...rest}>
-    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
-    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-  </svg>
-);
+export { SpinnerIcon } from "./spinner";
 
 // ---- third-party marks (brand colours, not stroke icons) -------------------------------------------------------------
 
@@ -152,3 +147,15 @@ export function MicrosoftMark({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
+
+// Griddy Icons "hide-sidebar" and "expand-sidebar" (MIT, https://github.com/griddy-icons/griddy-icons): an arrow to a line.
+export const HideSidebarIcon = ({ size = 20 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+    <path fillRule="evenodd" clipRule="evenodd" d="M3 21V3h1.5v18zm6.31-9.75l4.97-4.97l-1.06-1.06l-5.897 5.896a1.25 1.25 0 0 0 0 1.768l5.897 5.896l1.06-1.06l-4.97-4.97H21v-1.5z" />
+  </svg>
+);
+export const ExpandSidebarIcon = ({ size = 20 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+    <path fillRule="evenodd" clipRule="evenodd" d="M21 21h-1.5V3H21zm-6.31-9.75L9.72 6.28l1.06-1.06l5.897 5.896a1.25 1.25 0 0 1 0 1.768L10.78 18.78l-1.06-1.06l4.97-4.97H3v-1.5z" />
+  </svg>
+);

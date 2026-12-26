@@ -1,11 +1,11 @@
-import type { Prisma } from "@/generated/prisma-elearning";
+import type { AcademicTransaction } from "@/services/e-learning/tenancy/database";
 import { learningAiFlags } from "@/services/e-learning/learning-ai/flags";
 import { computeMastery, misconceptionCode, type Evidence } from "@/services/e-learning/learning-ai/policy";
 import { json } from "@/services/e-learning/learning-ai/plans";
 import { dirtySnapshot } from "@/services/e-learning/learning-ai/snapshot";
 import { isObject } from "@/services/e-learning/learning-ai/capabilities";
 /** Evaluated revision results affect mastery; a student's FSRS self-rating never does. */
-export async function recordLearningRevision(tx: Prisma.TransactionClient, studentId: string, reviewLogId: string, itemId: string) {
+export async function recordLearningRevision(tx: AcademicTransaction, studentId: string, reviewLogId: string, itemId: string) {
   if (!learningAiFlags().AI_V2_ENABLED) return;
   const item = await tx.revisionSessionItem.findFirst({ where: { id: itemId, session: { studentId } }, include: { coverageEvent: true } });
   const context = item?.coverageEvent.context;

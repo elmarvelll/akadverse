@@ -5,19 +5,20 @@
 
 import { requireElearningRole, requireDapuProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { listPendingTimetableEntries } from "@/services/e-learning/academic-structure/timetable.service";
 import { approveTimetableEntryAction } from "@/features/e-learning/dapu/timetable/actions";
 import SubmitButton from "@/features/e-learning/shared/components/SubmitButton";
 
 export default async function TimetableApprovePage() {
   await requireElearningRole(["dapu"]).then(requireDapuProfile);
-  const academicContext = await getCurrentAcademicContext();
+  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
   if (!academicContext?.session || !academicContext.semester) {
     return <p className="text-sm text-gray-500">No current academic session/semester is set yet.</p>;
   }
 
-  const pending = await listPendingTimetableEntries(academicContext.session.id, academicContext.semester.id);
+  const pending = await listPendingTimetableEntries(await requireAcademicContext(), academicContext.session.id, academicContext.semester.id);
 
   return (
     <div className="space-y-6">

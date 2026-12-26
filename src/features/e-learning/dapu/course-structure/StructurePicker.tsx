@@ -8,11 +8,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Dropdown } from "@/components/dropdown";
 
-type Tree = { id: string; code: string; name: string; departments: { id: string; name: string; programmes: { id: string; code: string; name: string }[] }[] }[];
+type Tree = { id: string; code: string; name: string; departments: { id: string; name: string; programmes: { id: string; code: string; name: string; durationYears: number }[] }[] }[];
 type Sessions = { id: string; name: string; semesters: { id: string; name: string; sequence: number }[] }[];
 type Ctx = { collegeId: string; departmentId: string; programmeId: string; level: string; sessionId: string; semesterId: string };
 
-const LEVELS = [100, 200, 300, 400, 500, 600];
+// A programme's levels come from how many years it takes (DAPU sets that on Programme Length).
+const levelsFor = (years: number) => Array.from({ length: Math.min(7, Math.max(1, years)) }, (_, i) => (i + 1) * 100);
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
@@ -30,6 +31,8 @@ export default function StructurePicker({ tree, sessions, initial }: { tree: Tre
   const college = tree.find((x) => x.id === c.collegeId);
   const department = college?.departments.find((x) => x.id === c.departmentId);
   const session = sessions.find((x) => x.id === c.sessionId);
+  const programme = department?.programmes.find((x) => x.id === c.programmeId);
+  const levels = programme ? levelsFor(programme.durationYears) : [];
 
   const go = (next: Ctx) => {
     setC(next);
@@ -50,10 +53,10 @@ export default function StructurePicker({ tree, sessions, initial }: { tree: Tre
         <Dropdown value={c.departmentId} disabled={!college} placeholder={college ? "Select a department…" : "Choose a college first"} onChange={(value) => go({ ...c, departmentId: value, programmeId: "" })} options={(college?.departments ?? []).map((x) => ({ value: x.id, label: x.name }))} className="mt-1" />
       </Field>
       <Field label="Programme" hint={department && department.programmes.length === 0 ? "No programmes available yet." : undefined}>
-        <Dropdown value={c.programmeId} disabled={!department} placeholder={department ? "Select a programme…" : "Choose a department first"} onChange={(value) => go({ ...c, programmeId: value })} options={(department?.programmes ?? []).map((x) => ({ value: x.id, label: `${x.name} (${x.code})` }))} className="mt-1" />
+        <Dropdown value={c.programmeId} disabled={!department} placeholder={department ? "Select a programme…" : "Choose a department first"} onChange={(value) => go({ ...c, programmeId: value, level: "" })} options={(department?.programmes ?? []).map((x) => ({ value: x.id, label: `${x.name} (${x.code})` }))} className="mt-1" />
       </Field>
-      <Field label="Level">
-        <Dropdown value={c.level} placeholder="Select a level…" onChange={(value) => go({ ...c, level: value })} options={LEVELS.map((l) => ({ value: String(l), label: `${l} Level` }))} className="mt-1" />
+      <Field label="Level" hint={programme ? `${programme.name} runs for ${levels.length} year${levels.length === 1 ? "" : "s"}.` : undefined}>
+        <Dropdown value={c.level} disabled={!programme} placeholder={programme ? "Select a level…" : "Choose a programme first"} onChange={(value) => go({ ...c, level: value })} options={levels.map((l) => ({ value: String(l), label: `${l} Level` }))} className="mt-1" />
       </Field>
       <Field label="Academic Session" hint={sessions.length === 0 ? "No sessions yet — add one on the dashboard." : undefined}>
         <Dropdown value={c.sessionId} placeholder="Select a session…" onChange={(value) => go({ ...c, sessionId: value, semesterId: "" })} options={sessions.map((x) => ({ value: x.id, label: x.name }))} className="mt-1" />

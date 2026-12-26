@@ -5,6 +5,9 @@
 //   npm run elearning:ownership -- --apply             fill institutionId where it is empty
 //   npm run elearning:ownership -- --apply --only=ai   fill one group
 //   npm run elearning:ownership -- --undo=.local/ownership/undo-elearning-<time>.json
+//   npm run elearning:ownership -- --workspace=<institutionId>   create a school's E-Learning workspace (not ready)
+//   npm run elearning:ownership -- --ready=<institutionId>       open it, only when every academic record has a school
+//   npm run elearning:ownership -- --not-ready=<institutionId>   close it again
 //
 // Phase 2 step 2 (todo/phase-2-academic-separation.md §2). Works the owner of every academic, AI
 // and Buddy record out from links between records and users' school memberships, and never
@@ -12,11 +15,13 @@
 // any remain in the chosen groups. Output is model names, IDs and counts only; the full list goes
 // to .local/ownership/. Prints both database hosts first. For a host that isn't this machine,
 // --apply and --undo ask you to type it before anything is written (scripts/admin/guard.ts).
+// A school's academic records can only be owned once it has an AcademicWorkspace; --workspace creates
+// one for an approved, active Core institution (the preview lists schools without one).
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { askVisible, confirmDatabaseHost, readFlag } from "../admin/guard";
-import { GROUPS, type Group } from "./services/e-learning/ownership-model";
+import { GROUPS, type Group } from "@/services/e-learning/tenancy/ownership-model";
 import { REASON_TEXT, type OwnershipPlan } from "./services/e-learning/ownership-plan";
 import { readUndoFile } from "./services/e-learning/ownership-undo-file";
 
@@ -77,7 +82,13 @@ async function main() {
   const apply = args.includes("--apply");
   const undoPath = readFlag(args, "undo");
   const groups = parseGroups(readFlag(args, "only"));
-  if (apply && undoPath) throw new Error("Use --apply or --undo, not both.");
+  const workspace = readFlag(args, "workspace");
+  const ready = readFlag(args, "ready");
+  const notReady = readFlag(args, "not-ready");
+  if ([apply, undoPath, workspace, ready, notReady].filter(Boolean).length > 1) throw new Error("Use one of --apply, --undo, --workspace, --ready or --not-ready at a time.");
+  for (const flag of ["workspace", "ready", "not-ready"]) {
+    if (args.some((a) => a === `--${flag}` || a === `--${flag}=`) && !readFlag(args, flag)) throw new Error(`--${flag} takes a Core institution ID, e.g. --${flag}=cm1abc…`);
+  }
   const hosts = { core: hostOf("DATABASE_URL"), elearning: hostOf("ELEARNING_DATABASE_URL") };
   console.log(`Core database: ${hosts.core}\nE-Learning database: ${hosts.elearning}`);
   const interactive = Boolean(process.stdin.isTTY);
@@ -93,6 +104,27 @@ async function main() {
     databaseLoaded = true;
     const result = await undoOwnership(file);
     console.log(`Emptied ${result.cleared} of ${result.planned}.${result.cleared < result.planned ? " The rest were deleted or changed since." : ""}`);
+    return;
+  }
+
+  if (workspace) {
+    console.log(`Will create the E-Learning workspace for institution ${workspace} (not ready).`);
+    await confirmDatabaseHost(hosts.elearning, askVisible, interactive, "ELEARNING_DATABASE_URL");
+    const { createWorkspace } = await import("./services/e-learning/ownership-db");
+    databaseLoaded = true;
+    const result = await createWorkspace(workspace);
+    console.log(result.created ? "Workspace created. Run the preview again." : "That school already has a workspace. Nothing was changed.");
+    return;
+  }
+
+  if (ready || notReady) {
+    const institutionId = (ready ?? notReady)!;
+    console.log(`Will ${ready ? "open" : "close"} the E-Learning workspace of institution ${institutionId}.`);
+    await confirmDatabaseHost(hosts.elearning, askVisible, interactive, "ELEARNING_DATABASE_URL");
+    const { setWorkspaceReady } = await import("./services/e-learning/ownership-db");
+    databaseLoaded = true;
+    const result = await setWorkspaceReady(institutionId, Boolean(ready));
+    console.log(result.changed ? `Workspace ${ready ? "opened" : "closed"}.` : `It was already ${ready ? "open" : "closed"}. Nothing was changed.`);
     return;
   }
 

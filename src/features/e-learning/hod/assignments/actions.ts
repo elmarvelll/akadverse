@@ -11,14 +11,16 @@ import { revalidatePath } from "next/cache";
 import { requireElearningRole, requireHodProfile } from "@/services/e-learning/shared/auth";
 import { ServiceError } from "@/lib/service-error";
 import { assignLecturer, removeLecturer, setCoordinator } from "@/services/e-learning/courses/hod-offerings.service";
+import { requireAcademicContext, type AcademicContext } from "@/services/e-learning/tenancy/context";
 
 const PAGE = "/hod/e-learning/assignments/lecturers";
 const field = (fd: FormData, k: string) => String(fd.get(k) ?? "");
 
-async function run(fd: FormData, work: (hod: Awaited<ReturnType<typeof requireHodProfile>>) => Promise<string>) {
+async function run(fd: FormData, work: (hod: Awaited<ReturnType<typeof requireHodProfile>>, scope: AcademicContext) => Promise<string>) {
   const hod = await requireElearningRole(["hod"]).then(requireHodProfile);
+  const scope = await requireAcademicContext(["hod"]);
   let outcome: string;
-  try { outcome = `ok=${encodeURIComponent(await work(hod))}`; }
+  try { outcome = `ok=${encodeURIComponent(await work(hod, scope))}`; }
   catch (e) { if (!(e instanceof ServiceError)) throw e; outcome = `error=${encodeURIComponent(e.message)}`; }
   // Keep the HOD's filters after every change.
   const q = new URLSearchParams();
@@ -28,11 +30,11 @@ async function run(fd: FormData, work: (hod: Awaited<ReturnType<typeof requireHo
 }
 
 export async function assignLecturerAction(fd: FormData) {
-  await run(fd, async (hod) => { await assignLecturer(hod, field(fd, "curriculumCourseId"), field(fd, "facultyUserId")); return "Lecturer assigned."; });
+  await run(fd, async (hod, scope) => { await assignLecturer(scope, hod, field(fd, "curriculumCourseId"), field(fd, "facultyUserId")); return "Lecturer assigned."; });
 }
 export async function setCoordinatorAction(fd: FormData) {
-  await run(fd, async (hod) => { await setCoordinator(hod, field(fd, "curriculumCourseId"), field(fd, "facultyUserId")); return "Course coordinator set."; });
+  await run(fd, async (hod, scope) => { await setCoordinator(scope, hod, field(fd, "curriculumCourseId"), field(fd, "facultyUserId")); return "Course coordinator set."; });
 }
 export async function removeLecturerAction(fd: FormData) {
-  await run(fd, async (hod) => { await removeLecturer(hod, field(fd, "lecturerId")); return "Lecturer removed."; });
+  await run(fd, async (hod, scope) => { await removeLecturer(scope, hod, field(fd, "lecturerId")); return "Lecturer removed."; });
 }

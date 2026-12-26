@@ -16,11 +16,10 @@ import type { Role } from "@prisma/client";
 import { authOptions } from "@/auth";
 import { unauthorized, forbidden } from "@/lib/service-error";
 import { requireAcademicMembership } from "@/services/institutions/access";
-import { elearningDb } from "@/lib/database/elearning";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
-// The four academic roles. Admin access is a separate permission.
-export const ELEARNING_ROLES = ["student", "faculty", "hod", "dapu"] as const;
-export type ElearningRole = (typeof ELEARNING_ROLES)[number];
+import { ELEARNING_ROLES, type ElearningRole } from "@/services/e-learning/shared/roles";
+export { ELEARNING_ROLES, type ElearningRole };
 
 export function isElearningRole(role: Role): role is ElearningRole {
   return (ELEARNING_ROLES as readonly string[]).includes(role);
@@ -58,30 +57,40 @@ export async function requireElearningRole(allowed: readonly ElearningRole[]): P
 // department/level value the client sent.
 // ---------------------------------------------------------------------------
 
+// The signed-in user's school, from their verified, active membership in the database. Records
+// with no parent to take a school from (a session, a course outside any department) get this.
+export async function requireAcademicSchool(session: Session): Promise<string> {
+  void session; // The request's own session; requireAcademicContext() reads it (and caches it for the request).
+  return (await requireAcademicContext()).institutionId;
+}
+
+// Profiles are read through the request's school client (phase 2 step 8): a profile in another school isn't found.
+async function schoolDb(session: Session) {
+  const ctx = await requireAcademicContext();
+  if (ctx.userId !== session.user.id) throw forbidden("Your session changed. Please sign in again.");
+  return ctx.db;
+}
+
 export async function requireStudentProfile(session: Session) {
-  await requireAcademicMembership(session.user.id, session.user.role);
-  const profile = await elearningDb.studentProfile.findUnique({ where: { userId: session.user.id } });
+  const profile = await (await schoolDb(session)).studentProfile.findUnique({ where: { userId: session.user.id } });
   if (!profile) throw forbidden("No student profile found for this account.");
   return profile;
 }
 
 export async function requireFacultyProfile(session: Session) {
-  await requireAcademicMembership(session.user.id, session.user.role);
-  const profile = await elearningDb.facultyProfile.findUnique({ where: { userId: session.user.id } });
+  const profile = await (await schoolDb(session)).facultyProfile.findUnique({ where: { userId: session.user.id } });
   if (!profile) throw forbidden("No faculty profile found for this account.");
   return profile;
 }
 
 export async function requireHodProfile(session: Session) {
-  await requireAcademicMembership(session.user.id, session.user.role);
-  const profile = await elearningDb.hodProfile.findUnique({ where: { userId: session.user.id } });
+  const profile = await (await schoolDb(session)).hodProfile.findUnique({ where: { userId: session.user.id } });
   if (!profile) throw forbidden("No HOD profile found for this account.");
   return profile;
 }
 
 export async function requireDapuProfile(session: Session) {
-  await requireAcademicMembership(session.user.id, session.user.role);
-  const profile = await elearningDb.dapuProfile.findUnique({ where: { userId: session.user.id } });
+  const profile = await (await schoolDb(session)).dapuProfile.findUnique({ where: { userId: session.user.id } });
   if (!profile) throw forbidden("No DAPU profile found for this account.");
   return profile;
 }

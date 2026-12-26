@@ -5,23 +5,27 @@
 
 import { requireElearningRole, requireHodProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { getResultsByLevel } from "@/services/e-learning/grading/department-results.service";
 import { Dropdown } from "@/components/dropdown";
-
-const LEVELS = [100, 200, 300, 400, 500];
+import { levelsOfProgrammes } from "@/services/e-learning/shared/levels";
 
 export default async function ResultsByLevelPage({ searchParams }: { searchParams: Promise<{ level?: string }> }) {
   const { level: levelParam } = await searchParams;
   const session = await requireElearningRole(["hod"]);
   const hod = await requireHodProfile(session);
-  const academicContext = await getCurrentAcademicContext();
-  const level = Number(levelParam ?? "300");
+  const scope = await requireAcademicContext();
+  const academicContext = await getCurrentAcademicContext(scope);
+  // The department's levels come from its programmes' years (roles plan, phase 7).
+  const levels = levelsOfProgrammes(await scope.db.programme.findMany({ where: { departmentId: hod.departmentId }, select: { durationYears: true } }));
+  const requested = Number(levelParam);
+  const level = levels.includes(requested) ? requested : levels[0];
 
   if (!academicContext?.session || !academicContext.semester) {
     return <p className="text-sm text-gray-500">No current academic session/semester is set yet.</p>;
   }
 
-  const { courses, rows } = await getResultsByLevel(hod.departmentId, level, academicContext.session.id, academicContext.semester.id);
+  const { courses, rows } = await getResultsByLevel(await requireAcademicContext(), hod.departmentId, level, academicContext.session.id, academicContext.semester.id);
 
   return (
     <div className="space-y-6">
@@ -34,7 +38,7 @@ export default async function ResultsByLevelPage({ searchParams }: { searchParam
 
       <form className="flex items-center gap-2">
         <span id="results-level-label" className="text-sm text-gray-600">Level</span>
-        <Dropdown name="level" labelId="results-level-label" defaultValue={String(level)} options={LEVELS.map((l) => ({ value: String(l), label: `${l} Level` }))} className="w-40" />
+        <Dropdown name="level" labelId="results-level-label" defaultValue={String(level)} options={levels.map((l) => ({ value: String(l), label: `${l} Level` }))} className="w-40" />
         <button type="submit" className="px-3 py-2 rounded-lg bg-gray-900 text-white text-xs font-medium">
           Show
         </button>

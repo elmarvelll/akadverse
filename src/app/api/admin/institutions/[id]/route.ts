@@ -15,7 +15,7 @@ export async function GET(_request: Request, context: Context) {
 }
 export async function PATCH(request: Request, context: Context) {
   return runController(async () => {
-    await requireSuperAdmin(); assertSameOrigin(request);
-    return NextResponse.json(await updateInstitution((await context.params).id, await readJsonBody<Record<string, unknown>>(request)));
+    const session = await requireSuperAdmin(); assertSameOrigin(request);
+    return NextResponse.json(await updateInstitution((await context.params).id, await readJsonBody<Record<string, unknown>>(request), session.user.id));
   });
 }

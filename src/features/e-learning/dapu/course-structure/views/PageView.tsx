@@ -17,6 +17,7 @@ import StructureEditor from "@/features/e-learning/dapu/course-structure/Structu
 import { linkProgrammeAction, saveCoursesAction } from "@/features/e-learning/dapu/course-structure/actions";
 import SubmitButton from "@/features/e-learning/shared/components/SubmitButton";
 import { Dropdown } from "@/components/dropdown";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 type Params = { college?: string; department?: string; programme?: string; level?: string; session?: string; semester?: string; ok?: string; error?: string };
 
@@ -26,7 +27,7 @@ const STATUS_LABEL: Record<string, string> = { SAVED: "Saved", RETURNED: "Return
 export default async function CourseStructurePage({ searchParams }: { searchParams: Promise<Params> }) {
   await requireElearningRole(["dapu"]).then(requireDapuProfile);
   const q = await searchParams;
-  const [tree, sessions] = await Promise.all([getAcademicTree(), listSessions()]);
+  const [tree, sessions] = await Promise.all([getAcademicTree(await requireAcademicContext()), listSessions(await requireAcademicContext())]);
   const initial = { collegeId: q.college ?? "", departmentId: q.department ?? "", programmeId: q.programme ?? "", level: q.level ?? "", sessionId: q.session ?? "", semesterId: q.semester ?? "" };
   const complete = Object.values(initial).every(Boolean);
 
@@ -35,15 +36,15 @@ export default async function CourseStructurePage({ searchParams }: { searchPara
   let contextError: string | null = null;
   if (complete) {
     try {
-      view = await getStructureView({ collegeId: initial.collegeId, departmentId: initial.departmentId, programmeId: initial.programmeId, level: Number(initial.level), academicSessionId: initial.sessionId, semesterId: initial.semesterId });
+      view = await getStructureView(await requireAcademicContext(), { collegeId: initial.collegeId, departmentId: initial.departmentId, programmeId: initial.programmeId, level: Number(initial.level), academicSessionId: initial.sessionId, semesterId: initial.semesterId });
     } catch (e) {
       if (!(e instanceof ServiceError)) throw e;
       contextError = e.message;
     }
   }
 
-  const ccmasProgrammes = view && !view.programme.ccmasProgrammeId ? await listCcmasProgrammes() : [];
-  const electives = view ? await listElectiveCandidates() : [];
+  const ccmasProgrammes = view && !view.programme.ccmasProgrammeId ? await listCcmasProgrammes(await requireAcademicContext()) : [];
+  const electives = view ? await listElectiveCandidates(await requireAcademicContext()) : [];
   const context = { college: initial.collegeId, department: initial.departmentId, programme: initial.programmeId, level: initial.level, session: initial.sessionId, semester: initial.semesterId };
   const hidden = Object.entries(context).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />);
   const status = view?.curriculum?.status;

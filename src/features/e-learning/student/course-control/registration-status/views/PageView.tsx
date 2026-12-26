@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { requireElearningRole, requireStudentProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { findRegistration, getRegistrationHistory } from "@/services/e-learning/course-registration/student-registration.service";
 import CourseMeta from "@/features/e-learning/shared/components/CourseMeta";
 
@@ -20,7 +21,7 @@ const STATUS_LABELS: Record<string, string> = {
 const STATUS_COLORS: Record<string, string> = {
   PENDING_LEVEL_ADVISOR: "bg-amber-100 text-amber-900",
   PENDING_HOD: "bg-amber-100 text-amber-900",
-  APPROVED: "bg-green-100 text-green-900",
+  APPROVED: "bg-badge-green text-badge-green-ink",
   REJECTED: "bg-red-100 text-red-900",
 };
 const STEPS = [
@@ -32,13 +33,13 @@ const STEPS = [
 export default async function RegistrationStatusPage() {
   const session = await requireElearningRole(["student"]);
   const profile = await requireStudentProfile(session);
-  const academicContext = await getCurrentAcademicContext();
+  const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
   if (!academicContext?.session || !academicContext.semester) {
     return <p className="text-sm text-gray-800">Your academic information is not available yet.</p>;
   }
 
-  const [registration, history] = await Promise.all([findRegistration(session.user.id, academicContext), getRegistrationHistory(session.user.id)]);
+  const [registration, history] = await Promise.all([findRegistration(await requireAcademicContext(), session.user.id, academicContext), getRegistrationHistory(await requireAcademicContext(), session.user.id)]);
   const past = history.filter((h) => h.id !== registration?.id);
 
   return (

@@ -1,0 +1,55 @@
+{
+  "systemClientFiles": [
+    "src/app/api/cron/ai-ingest/route.ts",
+    "src/app/api/cron/learning-ai/route.ts",
+    "src/app/api/cron/revision-generation/route.ts",
+    "src/app/api/webhooks/ai-ingest/route.ts",
+    "src/app/api/webhooks/tutor/questions/route.ts",
+    "src/app/api/e-learning/admin/revision-generation/route.ts",
+    "src/app/api/e-learning/admin/learning/route.ts",
+    "src/services/auth/student-signup/verify-student-signup.ts",
+    "src/services/auth/student-signup/start-student-signup.ts",
+    "src/services/auth/staff-signup/create-staff-profile.ts",
+    "src/services/e-learning/student-management/signup-academics.service.ts",
+    "src/services/e-learning/ai-ingest/ingest-material.ts",
+    "src/services/e-learning/revision-questions/handler.ts",
+    "src/services/e-learning/revision-questions/worker.ts",
+    "src/services/e-learning/revision-questions/learning-context.ts",
+    "scripts/backfills/revision-scope-keys.ts",
+    "src/services/e-learning/learning-ai/worker.ts",
+    "src/services/e-learning/learning-ai/snapshot.ts",
+    "scripts/backfills/hod-responsibility.ts"
+  ],
+  "queueFiles": {
+    "src/services/e-learning/ai-ingest/worker.ts": [
+      "aiIngestTask"
+    ],
+    "src/services/e-learning/revision-questions/worker.ts": [
+      "$transaction",
+      "revisionAdminAlert"
+    ],
+    "src/services/e-learning/revision-questions/learning-context.ts": [
+      "$queryRaw",
+      "revisionLearningContext"
+    ],
+    "src/app/api/e-learning/admin/learning/route.ts": [
+      "learningLessonAction",
+      "learningMastery"
+    ],
+    "src/app/api/e-learning/admin/revision-generation/route.ts": [
+      "$queryRaw",
+      "revisionAdminAlert",
+      "revisionConceptAnalysisJob",
+      "revisionGenerationJob",
+      "revisionQuestion",
+      "revisionWebhookIdempotency"
+    ],
+    "src/services/e-learning/learning-ai/worker.ts": [
+      "$transaction"
+    ],
+    "src/services/e-learning/learning-ai/snapshot.ts": [
+      "learningSnapshot"
+    ]
+  },
+  "_about": "Phase 2 (todo/phase-2-academic-separation.md section 9). Read by eslint.config.mjs, scripts/check-architecture.mjs and src/services/e-learning/tenancy/__tests__/write-sources.test.ts. systemClientFiles may import systemAcademicDatabase (cron jobs, webhooks, workers, replays and scripts). queueFiles map each reviewed queue worker or super-admin overview to the only models it may use on the global client; everything else uses the request's or the job's school client."
+}

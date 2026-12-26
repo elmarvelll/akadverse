@@ -22,11 +22,11 @@ mock.module("@/components/auth-select", { namedExports: { AuthSelect: ({ id, opt
 } } });
 let Page: typeof import("@/features/auth/signup/views/PageView").default;
 before(async () => { ({ default: Page } = await import("@/features/auth/signup/views/PageView")); });
-it("offers all four role choices with and without a Google signup token", () => {
+it("offers student, lecturer and DAPU (no HOD: DAPU appoints HODs) with and without a Google signup token", () => {
   for (const value of ["", "google=identity-token"]) {
     query = value; choices = [];
     const html = renderToStaticMarkup(<Page />);
     assert.ok(html.includes('id="su-role"'));
-    assert.deepEqual(choices, ["student", "faculty", "hod", "dapu"]);
+    assert.deepEqual(choices, ["student", "faculty", "dapu"]);
   }
 });

@@ -1,6 +1,7 @@
 {
   "models": {
     "AcademicSession": {
+      "group": "academic",
       "table": "AcademicSession",
       "keys": [
         "id"
@@ -16,6 +17,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "semesters",
@@ -108,6 +110,7 @@
       ]
     },
     "Semester": {
+      "group": "academic",
       "table": "Semester",
       "keys": [
         "id"
@@ -125,6 +128,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "academicSession",
@@ -221,6 +225,7 @@
       ]
     },
     "College": {
+      "group": "academic",
       "table": "AcademicFaculty",
       "keys": [
         "id"
@@ -233,6 +238,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "departments",
@@ -245,6 +251,7 @@
       ]
     },
     "Department": {
+      "group": "academic",
       "table": "Department",
       "keys": [
         "id"
@@ -258,6 +265,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "college",
@@ -304,8 +312,32 @@
           "to": []
         },
         {
+          "name": "staffRecords",
+          "type": "StaffRecord",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        },
+        {
           "name": "courses",
           "type": "Course",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        },
+        {
+          "name": "mergesFrom",
+          "type": "DepartmentMerge",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        },
+        {
+          "name": "mergesInto",
+          "type": "DepartmentMerge",
           "list": true,
           "required": true,
           "from": [],
@@ -314,6 +346,7 @@
       ]
     },
     "Programme": {
+      "group": "academic",
       "table": "Program",
       "keys": [
         "id"
@@ -324,10 +357,12 @@
         "departmentId": "departmentId",
         "name": "name",
         "code": "code",
+        "durationYears": "durationYears",
         "createdAt": "createdAt",
         "updatedAt": "updatedAt",
         "ccmasProgrammeId": "ccmasProgrammeId"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "department",
@@ -362,6 +397,14 @@
           "to": []
         },
         {
+          "name": "studentRecords",
+          "type": "StudentRecord",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        },
+        {
           "name": "curricula",
           "type": "Curriculum",
           "list": true,
@@ -387,7 +430,79 @@
         }
       ]
     },
+    "StudentRecord": {
+      "group": "academic",
+      "table": "StudentRecord",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "firstName": "firstName",
+        "lastName": "lastName",
+        "otherNames": "otherNames",
+        "admissionYear": "admissionYear",
+        "programmeId": "programmeId",
+        "regNumber": "regNumber",
+        "matricNumber": "matricNumber",
+        "levelShift": "levelShift",
+        "userId": "userId",
+        "createdAt": "createdAt",
+        "updatedAt": "updatedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "programme",
+          "type": "Programme",
+          "list": false,
+          "required": true,
+          "from": [
+            "programmeId"
+          ],
+          "to": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "StaffRecord": {
+      "group": "academic",
+      "table": "StaffRecord",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "firstName": "firstName",
+        "lastName": "lastName",
+        "otherNames": "otherNames",
+        "staffId": "staffId",
+        "departmentId": "departmentId",
+        "userId": "userId",
+        "createdAt": "createdAt",
+        "updatedAt": "updatedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "department",
+          "type": "Department",
+          "list": false,
+          "required": true,
+          "from": [
+            "departmentId"
+          ],
+          "to": [
+            "id"
+          ]
+        }
+      ]
+    },
     "StudentProfile": {
+      "group": "academic",
       "table": "StudentProfile",
       "keys": [
         "id"
@@ -404,6 +519,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "department",
@@ -444,6 +560,7 @@
       ]
     },
     "FacultyProfile": {
+      "group": "academic",
       "table": "FacultyProfile",
       "keys": [
         "id"
@@ -460,6 +577,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "department",
@@ -504,6 +622,7 @@
       ]
     },
     "HodProfile": {
+      "group": "academic",
       "table": "HodProfile",
       "keys": [
         "id"
@@ -516,6 +635,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "department",
@@ -532,6 +652,7 @@
       ]
     },
     "DapuProfile": {
+      "group": "academic",
       "table": "DapuProfile",
       "keys": [
         "id"
@@ -543,9 +664,11 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": []
     },
     "Course": {
+      "group": "academic",
       "table": "Course",
       "keys": [
         "id"
@@ -562,6 +685,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "department",
@@ -634,6 +758,7 @@
       ]
     },
     "CourseAssignment": {
+      "group": "academic",
       "table": "CourseAssignment",
       "keys": [
         "id"
@@ -647,6 +772,7 @@
         "semesterId": "semesterId",
         "createdAt": "createdAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "course",
@@ -687,6 +813,7 @@
       ]
     },
     "LearningResource": {
+      "group": "academic",
       "table": "LearningResource",
       "keys": [
         "id"
@@ -704,6 +831,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "course",
@@ -744,6 +872,7 @@
       ]
     },
     "Syllabus": {
+      "group": "academic",
       "table": "Syllabus",
       "keys": [
         "id"
@@ -758,6 +887,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "course",
@@ -798,6 +928,7 @@
       ]
     },
     "CourseRegistration": {
+      "group": "academic",
       "table": "CourseRegistration",
       "keys": [
         "id"
@@ -812,9 +943,15 @@
         "submittedAt": "submittedAt",
         "decidedAt": "decidedAt",
         "decisionNote": "decisionNote",
+        "adviserDecidedByUserId": "adviserDecidedByUserId",
+        "adviserDecidedAt": "adviserDecidedAt",
+        "adviserNote": "adviserNote",
+        "hodDecidedByUserId": "hodDecidedByUserId",
+        "noLevelAdviser": "noLevelAdviser",
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "academicSession",
@@ -851,6 +988,7 @@
       ]
     },
     "CourseRegistrationItem": {
+      "group": "academic",
       "table": "CourseRegistrationItem",
       "keys": [
         "id"
@@ -862,6 +1000,7 @@
         "courseId": "courseId",
         "createdAt": "createdAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "courseRegistration",
@@ -890,6 +1029,7 @@
       ]
     },
     "Result": {
+      "group": "academic",
       "table": "Result",
       "keys": [
         "id"
@@ -910,9 +1050,16 @@
         "gradePoint": "gradePoint",
         "status": "status",
         "enteredByUserId": "enteredByUserId",
+        "approvedByUserId": "approvedByUserId",
+        "approvedAt": "approvedAt",
+        "returnedByUserId": "returnedByUserId",
+        "returnedAt": "returnedAt",
+        "returnNote": "returnNote",
+        "departmentName": "departmentName",
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "course",
@@ -953,6 +1100,7 @@
       ]
     },
     "AcademicTimeFrame": {
+      "group": "academic",
       "table": "AcademicTimeFrame",
       "keys": [
         "id"
@@ -968,6 +1116,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "academicSession",
@@ -996,6 +1145,7 @@
       ]
     },
     "TimetableEntry": {
+      "group": "academic",
       "table": "TimetableEntry",
       "keys": [
         "id"
@@ -1014,6 +1164,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "course",
@@ -1054,6 +1205,7 @@
       ]
     },
     "Curriculum": {
+      "group": "academic",
       "table": "Curriculum",
       "keys": [
         "id"
@@ -1077,6 +1229,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "programme",
@@ -1125,6 +1278,7 @@
       ]
     },
     "CurriculumCourse": {
+      "group": "academic",
       "table": "CurriculumCourse",
       "keys": [
         "id"
@@ -1143,6 +1297,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "curriculum",
@@ -1191,6 +1346,7 @@
       ]
     },
     "AcademicRule": {
+      "group": "academic",
       "table": "AcademicRule",
       "keys": [
         "id"
@@ -1206,6 +1362,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "programme",
@@ -1234,6 +1391,7 @@
       ]
     },
     "LevelAdvisorAssignment": {
+      "group": "academic",
       "table": "LevelAdvisorAssignment",
       "keys": [
         "id"
@@ -1250,6 +1408,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "faculty",
@@ -1318,6 +1477,7 @@
       ]
     },
     "LevelAdvisorAssignmentChange": {
+      "group": "academic",
       "table": "LevelAdvisorAssignmentChange",
       "keys": [
         "id"
@@ -1331,6 +1491,7 @@
         "changedByUserId": "changedByUserId",
         "changedAt": "changedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "assignment",
@@ -1347,6 +1508,7 @@
       ]
     },
     "CourseOffering": {
+      "group": "academic",
       "table": "CourseOffering",
       "keys": [
         "id"
@@ -1358,6 +1520,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "curriculumCourse",
@@ -1414,6 +1577,7 @@
       ]
     },
     "CourseOfferingLecturer": {
+      "group": "academic",
       "table": "CourseOfferingLecturer",
       "keys": [
         "id"
@@ -1427,6 +1591,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "courseOffering",
@@ -1443,6 +1608,7 @@
       ]
     },
     "CourseOfferingDay": {
+      "group": "academic",
       "table": "CourseOfferingDay",
       "keys": [
         "id"
@@ -1453,6 +1619,7 @@
         "courseOfferingId": "courseOfferingId",
         "dayOfWeek": "dayOfWeek"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "courseOffering",
@@ -1469,6 +1636,7 @@
       ]
     },
     "StudentCourseRegistration": {
+      "group": "academic",
       "table": "StudentCourseRegistration",
       "keys": [
         "id"
@@ -1486,6 +1654,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "courseOffering",
@@ -1502,6 +1671,7 @@
       ]
     },
     "CourseMaterial": {
+      "group": "academic",
       "table": "CourseMaterial",
       "keys": [
         "id"
@@ -1528,6 +1698,7 @@
         "createdAt": "createdAt",
         "updatedAt": "updatedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "courseOffering",
@@ -1580,6 +1751,7 @@
       ]
     },
     "ClassroomSession": {
+      "group": "academic",
       "table": "ClassroomSession",
       "keys": [
         "id"
@@ -1597,6 +1769,7 @@
         "startedAt": "startedAt",
         "endedAt": "endedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "courseOffering",
@@ -1629,6 +1802,7 @@
       ]
     },
     "ClassroomQuestion": {
+      "group": "academic",
       "table": "ClassroomQuestion",
       "keys": [
         "id"
@@ -1643,6 +1817,7 @@
         "createdAt": "createdAt",
         "resolvedAt": "resolvedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "session",
@@ -1667,6 +1842,7 @@
       ]
     },
     "ClassroomQuestionVote": {
+      "group": "academic",
       "table": "ClassroomQuestionVote",
       "keys": [
         "questionId",
@@ -1678,6 +1854,7 @@
         "studentUserId": "studentUserId",
         "createdAt": "createdAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "question",
@@ -1694,6 +1871,7 @@
       ]
     },
     "ClassroomPoll": {
+      "group": "academic",
       "table": "ClassroomPoll",
       "keys": [
         "id"
@@ -1706,6 +1884,7 @@
         "createdAt": "createdAt",
         "closedAt": "closedAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "session",
@@ -1730,6 +1909,7 @@
       ]
     },
     "ClassroomPollResponse": {
+      "group": "academic",
       "table": "ClassroomPollResponse",
       "keys": [
         "pollId",
@@ -1742,6 +1922,7 @@
         "answer": "answer",
         "createdAt": "createdAt"
       },
+      "ownerRequired": true,
       "relations": [
         {
           "name": "poll",
@@ -1750,6 +1931,1314 @@
           "required": true,
           "from": [
             "pollId"
+          ],
+          "to": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "AiIngestTask": {
+      "group": "ai",
+      "table": "AiIngestTask",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "documentId": "documentId",
+        "materialId": "materialId",
+        "operation": "operation",
+        "state": "state",
+        "attempts": "attempts",
+        "submittedAt": "submittedAt",
+        "callbackAt": "callbackAt",
+        "cleanupUncertain": "cleanupUncertain",
+        "nextAttemptAt": "nextAttemptAt",
+        "lastAttemptAt": "lastAttemptAt",
+        "leaseUntil": "leaseUntil",
+        "claimToken": "claimToken",
+        "lastError": "lastError",
+        "createdAt": "createdAt",
+        "updatedAt": "updatedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "material",
+          "type": "CourseMaterial",
+          "list": false,
+          "required": false,
+          "from": [
+            "materialId"
+          ],
+          "to": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "StewartAttachment": {
+      "group": "ai",
+      "table": "StewartAttachment",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "userId": "userId",
+        "sessionId": "sessionId",
+        "uploadKey": "uploadKey",
+        "attachmentId": "attachmentId",
+        "filename": "filename",
+        "mimeType": "mimeType",
+        "sizeBytes": "sizeBytes",
+        "status": "status",
+        "createdAt": "createdAt",
+        "expiresAt": "expiresAt",
+        "inUseUntil": "inUseUntil"
+      },
+      "ownerRequired": true,
+      "relations": []
+    },
+    "ChatConversation": {
+      "group": "ai",
+      "table": "ChatConversation",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "userId": "userId",
+        "clientKey": "clientKey",
+        "sessionId": "sessionId",
+        "title": "title",
+        "titleGenerated": "titleGenerated",
+        "courseId": "courseId",
+        "offeringId": "offeringId",
+        "courseCode": "courseCode",
+        "weekNumber": "weekNumber",
+        "documentId": "documentId",
+        "documentTitle": "documentTitle",
+        "pendingRequestId": "pendingRequestId",
+        "pendingToken": "pendingToken",
+        "pendingUntil": "pendingUntil",
+        "createdAt": "createdAt",
+        "updatedAt": "updatedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "messages",
+          "type": "ChatMessage",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        }
+      ]
+    },
+    "ChatMessage": {
+      "group": "ai",
+      "table": "ChatMessage",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "conversationId": "conversationId",
+        "requestId": "requestId",
+        "role": "role",
+        "status": "status",
+        "content": "content",
+        "metadata": "metadata",
+        "createdAt": "createdAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "conversation",
+          "type": "ChatConversation",
+          "list": false,
+          "required": true,
+          "from": [
+            "conversationId"
+          ],
+          "to": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "RevisionWebhookIdempotency": {
+      "group": "ai",
+      "table": "RevisionWebhookIdempotency",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "idempotencyKey": "idempotencyKey",
+        "teachingEventId": "teachingEventId",
+        "eventId": "eventId",
+        "bodyHash": "bodyHash",
+        "requestBody": "requestBody",
+        "status": "status",
+        "claimToken": "claimToken",
+        "leaseExpiresAt": "leaseExpiresAt",
+        "attempts": "attempts",
+        "responsePayload": "responsePayload",
+        "lastFailureCode": "lastFailureCode",
+        "createdAt": "createdAt",
+        "updatedAt": "updatedAt",
+        "completedAt": "completedAt"
+      },
+      "ownerRequired": true,
+      "relations": []
+    },
+    "RevisionConcept": {
+      "group": "ai",
+      "table": "RevisionConcept",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "materialId": "materialId",
+        "externalId": "externalId",
+        "title": "title",
+        "description": "description",
+        "learningObjective": "learningObjective",
+        "conceptKey": "conceptKey",
+        "subject": "subject",
+        "curriculum": "curriculum",
+        "level": "level",
+        "topic": "topic",
+        "language": "language",
+        "active": "active",
+        "createdAt": "createdAt",
+        "updatedAt": "updatedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "material",
+          "type": "CourseMaterial",
+          "list": false,
+          "required": true,
+          "from": [
+            "materialId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "attempts",
+          "type": "RevisionPracticeAttempt",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        },
+        {
+          "name": "teachingEvents",
+          "type": "RevisionTeachingEvent",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        },
+        {
+          "name": "questions",
+          "type": "RevisionQuestion",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        }
+      ]
+    },
+    "RevisionConceptAnalysisJob": {
+      "group": "ai",
+      "table": "RevisionConceptAnalysisJob",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "materialId": "materialId",
+        "learningV2": "learningV2",
+        "status": "status",
+        "attempts": "attempts",
+        "claimToken": "claimToken",
+        "leaseUntil": "leaseUntil",
+        "nextAttemptAt": "nextAttemptAt",
+        "lastErrorCode": "lastErrorCode",
+        "completedAt": "completedAt",
+        "createdAt": "createdAt",
+        "updatedAt": "updatedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "material",
+          "type": "CourseMaterial",
+          "list": false,
+          "required": true,
+          "from": [
+            "materialId"
+          ],
+          "to": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "RevisionPracticeAttempt": {
+      "group": "ai",
+      "table": "RevisionPracticeAttempt",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "studentId": "studentId",
+        "conceptId": "conceptId",
+        "requestKey": "requestKey",
+        "requestHash": "requestHash",
+        "question": "question",
+        "evaluation": "evaluation",
+        "answerHash": "answerHash",
+        "evaluationToken": "evaluationToken",
+        "evaluationLease": "evaluationLease",
+        "createdAt": "createdAt",
+        "evaluatedAt": "evaluatedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "concept",
+          "type": "RevisionConcept",
+          "list": false,
+          "required": true,
+          "from": [
+            "conceptId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "teachingEvent",
+          "type": "RevisionTeachingEvent",
+          "list": false,
+          "required": false,
+          "from": [],
+          "to": []
+        }
+      ]
+    },
+    "RevisionTeachingEvent": {
+      "group": "ai",
+      "table": "RevisionTeachingEvent",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "studentId": "studentId",
+        "conceptId": "conceptId",
+        "practiceAttemptId": "practiceAttemptId",
+        "context": "context",
+        "taughtSummary": "taughtSummary",
+        "passedAt": "passedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "concept",
+          "type": "RevisionConcept",
+          "list": false,
+          "required": true,
+          "from": [
+            "conceptId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "practiceAttempt",
+          "type": "RevisionPracticeAttempt",
+          "list": false,
+          "required": true,
+          "from": [
+            "practiceAttemptId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "generation",
+          "type": "RevisionGenerationJob",
+          "list": false,
+          "required": false,
+          "from": [],
+          "to": []
+        },
+        {
+          "name": "provenance",
+          "type": "RevisionQuestionProvenance",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        },
+        {
+          "name": "sessionItems",
+          "type": "RevisionSessionItem",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        }
+      ]
+    },
+    "RevisionGenerationJob": {
+      "group": "ai",
+      "table": "RevisionGenerationJob",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "teachingEventId": "teachingEventId",
+        "learningV2": "learningV2",
+        "status": "status",
+        "attempts": "attempts",
+        "claimToken": "claimToken",
+        "leaseUntil": "leaseUntil",
+        "nextAttemptAt": "nextAttemptAt",
+        "submittedAt": "submittedAt",
+        "startedAt": "startedAt",
+        "completedAt": "completedAt",
+        "lastAttemptAt": "lastAttemptAt",
+        "generatedCount": "generatedCount",
+        "acceptedCount": "acceptedCount",
+        "rejectedCount": "rejectedCount",
+        "createdCount": "createdCount",
+        "reusedCount": "reusedCount",
+        "cardsCreated": "cardsCreated",
+        "webhookStatus": "webhookStatus",
+        "needsReview": "needsReview",
+        "errorCode": "errorCode",
+        "createdAt": "createdAt",
+        "updatedAt": "updatedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "teachingEvent",
+          "type": "RevisionTeachingEvent",
+          "list": false,
+          "required": true,
+          "from": [
+            "teachingEventId"
+          ],
+          "to": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "RevisionQuestion": {
+      "group": "ai",
+      "table": "RevisionQuestion",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "conceptId": "conceptId",
+        "scopeKey": "scopeKey",
+        "canonicalHash": "canonicalHash",
+        "canonicalText": "canonicalText",
+        "type": "type",
+        "stem": "stem",
+        "options": "options",
+        "correctAnswer": "correctAnswer",
+        "explanation": "explanation",
+        "difficulty": "difficulty",
+        "bloomLevel": "bloomLevel",
+        "tags": "tags",
+        "subject": "subject",
+        "curriculum": "curriculum",
+        "level": "level",
+        "topic": "topic",
+        "language": "language",
+        "conceptTitle": "conceptTitle",
+        "learningObjective": "learningObjective",
+        "variantOfId": "variantOfId",
+        "createdAt": "createdAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "concept",
+          "type": "RevisionConcept",
+          "list": false,
+          "required": true,
+          "from": [
+            "conceptId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "variantOf",
+          "type": "RevisionQuestion",
+          "list": false,
+          "required": false,
+          "from": [
+            "variantOfId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "variants",
+          "type": "RevisionQuestion",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        },
+        {
+          "name": "embedding",
+          "type": "RevisionQuestionEmbedding",
+          "list": false,
+          "required": false,
+          "from": [],
+          "to": []
+        },
+        {
+          "name": "cards",
+          "type": "RevisionStudentCard",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        },
+        {
+          "name": "provenance",
+          "type": "RevisionQuestionProvenance",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        },
+        {
+          "name": "governance",
+          "type": "RevisionQuestionGovernance",
+          "list": false,
+          "required": false,
+          "from": [],
+          "to": []
+        },
+        {
+          "name": "sessionItems",
+          "type": "RevisionSessionItem",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        }
+      ]
+    },
+    "RevisionQuestionEmbedding": {
+      "group": "ai",
+      "table": "RevisionQuestionEmbedding",
+      "keys": [
+        "questionId"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "questionId": "questionId",
+        "model": "model",
+        "version": "version",
+        "dimensions": "dimensions"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "question",
+          "type": "RevisionQuestion",
+          "list": false,
+          "required": true,
+          "from": [
+            "questionId"
+          ],
+          "to": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "RevisionStudentCard": {
+      "group": "ai",
+      "table": "RevisionStudentCard",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "studentId": "studentId",
+        "questionId": "questionId",
+        "schedulerVersion": "schedulerVersion",
+        "state": "state",
+        "dueAt": "dueAt",
+        "version": "version",
+        "createdAt": "createdAt",
+        "updatedAt": "updatedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "question",
+          "type": "RevisionQuestion",
+          "list": false,
+          "required": true,
+          "from": [
+            "questionId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "reviews",
+          "type": "RevisionReviewLog",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        },
+        {
+          "name": "sessionItems",
+          "type": "RevisionSessionItem",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        }
+      ]
+    },
+    "RevisionReviewLog": {
+      "group": "ai",
+      "table": "RevisionReviewLog",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "studentCardId": "studentCardId",
+        "studentId": "studentId",
+        "requestKey": "requestKey",
+        "requestHash": "requestHash",
+        "rating": "rating",
+        "previousState": "previousState",
+        "nextState": "nextState",
+        "schedulerLog": "schedulerLog",
+        "reviewedAt": "reviewedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "card",
+          "type": "RevisionStudentCard",
+          "list": false,
+          "required": true,
+          "from": [
+            "studentCardId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "sessionItem",
+          "type": "RevisionSessionItem",
+          "list": false,
+          "required": false,
+          "from": [],
+          "to": []
+        }
+      ]
+    },
+    "RevisionQuestionProvenance": {
+      "group": "ai",
+      "table": "RevisionQuestionProvenance",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "teachingEventId": "teachingEventId",
+        "questionId": "questionId",
+        "clientRef": "clientRef",
+        "outcome": "outcome",
+        "dedupMetadata": "dedupMetadata",
+        "createdAt": "createdAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "teachingEvent",
+          "type": "RevisionTeachingEvent",
+          "list": false,
+          "required": true,
+          "from": [
+            "teachingEventId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "question",
+          "type": "RevisionQuestion",
+          "list": false,
+          "required": true,
+          "from": [
+            "questionId"
+          ],
+          "to": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "RevisionAdminAlert": {
+      "group": "ai",
+      "table": "RevisionAdminAlert",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "dedupeKey": "dedupeKey",
+        "category": "category",
+        "correlationId": "correlationId",
+        "status": "status",
+        "attempts": "attempts",
+        "nextAttemptAt": "nextAttemptAt",
+        "createdAt": "createdAt",
+        "deliveredAt": "deliveredAt"
+      },
+      "ownerRequired": false,
+      "relations": []
+    },
+    "RevisionQuestionGovernance": {
+      "group": "ai",
+      "table": "RevisionQuestionGovernance",
+      "keys": [
+        "questionId"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "questionId": "questionId",
+        "publicationStatus": "publicationStatus",
+        "sourceFingerprint": "sourceFingerprint",
+        "sourceSnapshot": "sourceSnapshot",
+        "note": "note",
+        "updatedAt": "updatedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "question",
+          "type": "RevisionQuestion",
+          "list": false,
+          "required": true,
+          "from": [
+            "questionId"
+          ],
+          "to": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "RevisionSession": {
+      "group": "ai",
+      "table": "RevisionSession",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "studentId": "studentId",
+        "requestKey": "requestKey",
+        "requestHash": "requestHash",
+        "mode": "mode",
+        "offeringId": "offeringId",
+        "status": "status",
+        "createdAt": "createdAt",
+        "updatedAt": "updatedAt",
+        "completedAt": "completedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "items",
+          "type": "RevisionSessionItem",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        }
+      ]
+    },
+    "RevisionSessionItem": {
+      "group": "ai",
+      "table": "RevisionSessionItem",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "sessionId": "sessionId",
+        "position": "position",
+        "questionId": "questionId",
+        "coverageEventId": "coverageEventId",
+        "cardId": "cardId",
+        "cardVersion": "cardVersion",
+        "introduction": "introduction",
+        "status": "status",
+        "answer": "answer",
+        "reasoning": "reasoning",
+        "answerHash": "answerHash",
+        "evaluation": "evaluation",
+        "evaluationToken": "evaluationToken",
+        "evaluationLease": "evaluationLease",
+        "evaluatedAt": "evaluatedAt",
+        "reviewLogId": "reviewLogId"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "session",
+          "type": "RevisionSession",
+          "list": false,
+          "required": true,
+          "from": [
+            "sessionId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "question",
+          "type": "RevisionQuestion",
+          "list": false,
+          "required": true,
+          "from": [
+            "questionId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "coverageEvent",
+          "type": "RevisionTeachingEvent",
+          "list": false,
+          "required": true,
+          "from": [
+            "coverageEventId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "card",
+          "type": "RevisionStudentCard",
+          "list": false,
+          "required": true,
+          "from": [
+            "cardId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "review",
+          "type": "RevisionReviewLog",
+          "list": false,
+          "required": false,
+          "from": [
+            "reviewLogId"
+          ],
+          "to": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "RevisionLearningContext": {
+      "group": "ai",
+      "table": "RevisionLearningContext",
+      "keys": [
+        "studentId"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "studentId": "studentId",
+        "version": "version",
+        "preparedVersion": "preparedVersion",
+        "preparedAt": "preparedAt",
+        "snapshot": "snapshot",
+        "dirty": "dirty",
+        "claimToken": "claimToken",
+        "leaseUntil": "leaseUntil",
+        "attempts": "attempts",
+        "nextAttemptAt": "nextAttemptAt",
+        "updatedAt": "updatedAt"
+      },
+      "ownerRequired": true,
+      "relations": []
+    },
+    "AiCallLog": {
+      "group": "ai",
+      "table": "AiCallLog",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "requestId": "requestId",
+        "operation": "operation",
+        "studentId": "studentId",
+        "courseId": "courseId",
+        "status": "status",
+        "requestHash": "requestHash",
+        "httpStatus": "httpStatus",
+        "latencyMs": "latencyMs",
+        "usageReported": "usageReported",
+        "model": "model",
+        "inputTokens": "inputTokens",
+        "outputTokens": "outputTokens",
+        "embeddingTokens": "embeddingTokens",
+        "modelCalls": "modelCalls",
+        "cached": "cached",
+        "creditsCharged": "creditsCharged",
+        "errorCode": "errorCode",
+        "responseRef": "responseRef",
+        "capabilities": "capabilities",
+        "schemaVersion": "schemaVersion",
+        "promptVersion": "promptVersion",
+        "modelVersion": "modelVersion",
+        "createdAt": "createdAt",
+        "completedAt": "completedAt"
+      },
+      "ownerRequired": true,
+      "relations": []
+    },
+    "LearningMaterialVersion": {
+      "group": "ai",
+      "table": "LearningMaterialVersion",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "materialId": "materialId",
+        "offeringId": "offeringId",
+        "fingerprint": "fingerprint",
+        "source": "source",
+        "createdAt": "createdAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "plans",
+          "type": "LearningPlan",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        }
+      ]
+    },
+    "LearningPlan": {
+      "group": "ai",
+      "table": "LearningPlan",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "materialVersionId": "materialVersionId",
+        "status": "status",
+        "sections": "sections",
+        "missingPrerequisites": "missingPrerequisites",
+        "createdAt": "createdAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "version",
+          "type": "LearningMaterialVersion",
+          "list": false,
+          "required": true,
+          "from": [
+            "materialVersionId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "concepts",
+          "type": "LearningPlanConcept",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        },
+        {
+          "name": "runs",
+          "type": "LearningLessonRun",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        }
+      ]
+    },
+    "LearningPlanConcept": {
+      "group": "ai",
+      "table": "LearningPlanConcept",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "planId": "planId",
+        "conceptId": "conceptId",
+        "sourceLocalId": "sourceLocalId",
+        "position": "position",
+        "prerequisites": "prerequisites",
+        "sourceChunks": "sourceChunks"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "plan",
+          "type": "LearningPlan",
+          "list": false,
+          "required": true,
+          "from": [
+            "planId"
+          ],
+          "to": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "LearningLessonRun": {
+      "group": "ai",
+      "table": "LearningLessonRun",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "studentId": "studentId",
+        "courseId": "courseId",
+        "offeringId": "offeringId",
+        "materialId": "materialId",
+        "week": "week",
+        "planId": "planId",
+        "currentConceptId": "currentConceptId",
+        "status": "status",
+        "version": "version",
+        "busy": "busy",
+        "createdAt": "createdAt",
+        "updatedAt": "updatedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "plan",
+          "type": "LearningPlan",
+          "list": false,
+          "required": true,
+          "from": [
+            "planId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "actions",
+          "type": "LearningLessonAction",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
+        }
+      ]
+    },
+    "LearningLessonAction": {
+      "group": "ai",
+      "table": "LearningLessonAction",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "requestId": "requestId",
+        "requestHash": "requestHash",
+        "runId": "runId",
+        "runVersion": "runVersion",
+        "conceptId": "conceptId",
+        "command": "command",
+        "trigger": "trigger",
+        "action": "action",
+        "status": "status",
+        "input": "input",
+        "result": "result",
+        "privateResult": "privateResult",
+        "attemptId": "attemptId",
+        "leaseToken": "leaseToken",
+        "leaseUntil": "leaseUntil",
+        "errorCode": "errorCode",
+        "deliveredAt": "deliveredAt",
+        "createdAt": "createdAt",
+        "completedAt": "completedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "run",
+          "type": "LearningLessonRun",
+          "list": false,
+          "required": true,
+          "from": [
+            "runId"
+          ],
+          "to": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "LearningCoverage": {
+      "group": "ai",
+      "table": "LearningCoverage",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "studentId": "studentId",
+        "offeringId": "offeringId",
+        "conceptId": "conceptId",
+        "planId": "planId",
+        "actionId": "actionId",
+        "sources": "sources",
+        "deliveredAt": "deliveredAt"
+      },
+      "ownerRequired": true,
+      "relations": []
+    },
+    "LearningMastery": {
+      "group": "ai",
+      "table": "LearningMastery",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "studentId": "studentId",
+        "planId": "planId",
+        "conceptId": "conceptId",
+        "status": "status",
+        "policyVersion": "policyVersion",
+        "pendingReview": "pendingReview",
+        "consecutiveReinforce": "consecutiveReinforce",
+        "updatedAt": "updatedAt"
+      },
+      "ownerRequired": true,
+      "relations": []
+    },
+    "LearningEvaluation": {
+      "group": "ai",
+      "table": "LearningEvaluation",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "actionId": "actionId",
+        "reviewLogId": "reviewLogId",
+        "studentId": "studentId",
+        "planId": "planId",
+        "conceptId": "conceptId",
+        "attemptId": "attemptId",
+        "answer": "answer",
+        "reasoning": "reasoning",
+        "evidence": "evidence",
+        "evaluation": "evaluation",
+        "createdAt": "createdAt"
+      },
+      "ownerRequired": true,
+      "relations": []
+    },
+    "LearningHintEvent": {
+      "group": "ai",
+      "table": "LearningHintEvent",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "actionId": "actionId",
+        "studentId": "studentId",
+        "attemptId": "attemptId",
+        "level": "level",
+        "content": "content",
+        "rationale": "rationale",
+        "attemptDraft": "attemptDraft",
+        "createdAt": "createdAt"
+      },
+      "ownerRequired": true,
+      "relations": []
+    },
+    "LearningSnapshot": {
+      "group": "ai",
+      "table": "LearningSnapshot",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "studentId": "studentId",
+        "offeringId": "offeringId",
+        "snapshot": "snapshot",
+        "version": "version",
+        "preparedVersion": "preparedVersion",
+        "dirty": "dirty",
+        "preparedAt": "preparedAt",
+        "updatedAt": "updatedAt"
+      },
+      "ownerRequired": true,
+      "relations": []
+    },
+    "OrchestratorDecision": {
+      "group": "ai",
+      "table": "OrchestratorDecision",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "actionId": "actionId",
+        "requestId": "requestId",
+        "mode": "mode",
+        "trigger": "trigger",
+        "allowed": "allowed",
+        "decision": "decision",
+        "signals": "signals",
+        "status": "status",
+        "guardReason": "guardReason",
+        "fallbackUsed": "fallbackUsed",
+        "executedAction": "executedAction",
+        "createdAt": "createdAt"
+      },
+      "ownerRequired": true,
+      "relations": []
+    },
+    "DepartmentMerge": {
+      "group": "academic",
+      "table": "DepartmentMerge",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "institutionId": "institutionId",
+        "id": "id",
+        "fromDepartmentId": "fromDepartmentId",
+        "fromDepartmentName": "fromDepartmentName",
+        "intoDepartmentId": "intoDepartmentId",
+        "intoDepartmentName": "intoDepartmentName",
+        "status": "status",
+        "startedByAdminId": "startedByAdminId",
+        "hodUserId": "hodUserId",
+        "decidedByUserId": "decidedByUserId",
+        "createdAt": "createdAt",
+        "decidedAt": "decidedAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "fromDepartment",
+          "type": "Department",
+          "list": false,
+          "required": false,
+          "from": [
+            "fromDepartmentId"
+          ],
+          "to": [
+            "id"
+          ]
+        },
+        {
+          "name": "intoDepartment",
+          "type": "Department",
+          "list": false,
+          "required": true,
+          "from": [
+            "intoDepartmentId"
           ],
           "to": [
             "id"
@@ -1786,6 +3275,30 @@
     {
       "model": "Programme",
       "table": "Program",
+      "fields": [
+        "departmentId"
+      ],
+      "target": "Department",
+      "targetTable": "Department",
+      "references": [
+        "id"
+      ]
+    },
+    {
+      "model": "StudentRecord",
+      "table": "StudentRecord",
+      "fields": [
+        "programmeId"
+      ],
+      "target": "Programme",
+      "targetTable": "Program",
+      "references": [
+        "id"
+      ]
+    },
+    {
+      "model": "StaffRecord",
+      "table": "StaffRecord",
       "fields": [
         "departmentId"
       ],
@@ -2403,6 +3916,30 @@
       ],
       "target": "ClassroomPoll",
       "targetTable": "ClassroomPoll",
+      "references": [
+        "id"
+      ]
+    },
+    {
+      "model": "DepartmentMerge",
+      "table": "DepartmentMerge",
+      "fields": [
+        "fromDepartmentId"
+      ],
+      "target": "Department",
+      "targetTable": "Department",
+      "references": [
+        "id"
+      ]
+    },
+    {
+      "model": "DepartmentMerge",
+      "table": "DepartmentMerge",
+      "fields": [
+        "intoDepartmentId"
+      ],
+      "target": "Department",
+      "targetTable": "Department",
       "references": [
         "id"
       ]

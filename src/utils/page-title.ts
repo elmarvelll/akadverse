@@ -71,6 +71,16 @@ const TITLES: Record<string, string> = {
   "/marketplace/vendor-dashboard/*/products/*/edit": "Edit Product",
   "/marketplace/vendor-dashboard/*/sides": "Vendor Sides",
 
+  "/institution-admin": "Institution Admin",
+  "/institution-admin/structure": "Colleges & Departments",
+  "/institution-admin/semesters": "Semester Names",
+  "/institution-admin/students": "Students",
+  "/institution-admin/staff-directory": "Staff",
+  "/institution-admin/staff": "Staff Approvals",
+  "/institution-admin/audit-log": "Audit Log",
+  "/institution-admin/team": "Team",
+  "/institution-admin/configuration": "Configuration Panel",
+
   "/super-admin/marketplace": "Marketplace Admin",
   "/super-admin/marketplace/businesses/*": "Business",
   "/super-admin/marketplace/businesses/*/pricing": "Delivery & Pricing",

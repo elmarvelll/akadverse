@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { requestLearningAi, isLearningAiConfigured } from "@/services/e-learning/ai-ingest/client";
 import { learningAiFlags } from "@/services/e-learning/learning-ai/flags";
 import { isObject, responseMetadata, type JsonObject } from "@/services/e-learning/learning-ai/capabilities";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 
 const endpoints = {
   NEXT_ACTION: ["/next-action", 10_000], EXPLAIN: ["/explain", 150_000],
@@ -116,9 +117,10 @@ export function createLearningAiClient(deps: ClientDependencies) {
   };
 }
 /** Lazy import keeps database initialization out of disabled paths. */
-export async function callAi(operation: Operation, payload: JsonObject, options?: CallOptions) {
+/** `scope`: the school the call is for; its call log is saved there. */
+export async function callAi(scope: AcademicScope, operation: Operation, payload: JsonObject, options?: CallOptions) {
   if (!learningAiFlags().AI_V2_ENABLED) throw new LearningAiError("FEATURE_DISABLED");
   if (!isLearningAiConfigured()) throw new LearningAiError("AI_NOT_CONFIGURED");
   const { learningCallStore } = await import("@/services/e-learning/learning-ai/metering");
-  return createLearningAiClient({ store: learningCallStore })(operation, payload, options);
+  return createLearningAiClient({ store: learningCallStore(scope.db) })(operation, payload, options);
 }

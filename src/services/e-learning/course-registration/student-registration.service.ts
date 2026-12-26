@@ -7,7 +7,7 @@
 //   (DAPU is NOT in this chain: it only controls the registration period.)
 //
 // Nothing about selecting or removing a course reaches the server or the database — the browser
-// keeps `selectedCourses` in memory and sends the whole selection once, in registerCourses().
+// keeps `selectedCourses` in memory and sends the whole selection once, in registerCourses(scope).
 // Everything below is derived from the authenticated student's profile and the SERVER clock;
 // no id, status or time from the browser is trusted:
 //   * every course must be in the PUBLISHED curriculum for the student's programme + level +
@@ -18,7 +18,7 @@
 //     may be registered again,
 //   * viewing never writes.
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { badRequest, conflict, forbidden, notFound } from "@/lib/service-error";
 import { getTimeFrame } from "@/services/e-learning/shared/timeframes";
 import { notifyUsers } from "@/services/e-learning/shared/identity";
@@ -30,9 +30,9 @@ type FullCtx = { session: { id: string }; semester: { id: string } };
 const hasContext = (c: Ctx | null): c is FullCtx => !!c?.session && !!c.semester;
 
 // Read-only: never creates a row.
-export async function findRegistration(studentUserId: string, academicContext: Ctx | null) {
+export async function findRegistration(scope: AcademicScope, studentUserId: string, academicContext: Ctx | null) {
   if (!hasContext(academicContext)) return null;
-  return elearningDb.courseRegistration.findUnique({
+  return scope.db.courseRegistration.findUnique({
     where: { studentUserId_academicSessionId_semesterId: { studentUserId, academicSessionId: academicContext.session.id, semesterId: academicContext.semester.id } },
     include: { items: { include: { course: true }, orderBy: { course: { code: "asc" } } } },
   });
@@ -40,8 +40,8 @@ export async function findRegistration(studentUserId: string, academicContext: C
 
 // Every registration this student has ever made, any session/semester, newest first. Approved ones are
 // history that stays available after the period closes, the session changes, or the level changes.
-export async function getRegistrationHistory(studentUserId: string) {
-  return elearningDb.courseRegistration.findMany({
+export async function getRegistrationHistory(scope: AcademicScope, studentUserId: string) {
+  return scope.db.courseRegistration.findMany({
     where: { studentUserId },
     include: { academicSession: { select: { name: true } }, semester: { select: { name: true } }, items: { include: { course: true }, orderBy: { course: { code: "asc" } } } },
     orderBy: [{ academicSession: { name: "desc" } }, { semester: { sequence: "desc" } }],
@@ -49,9 +49,9 @@ export async function getRegistrationHistory(studentUserId: string) {
 }
 
 // The student's real course list: PUBLISHED curriculum for programme + level + session + semester.
-async function curriculumCourses(profile: Pick<StudentProfile, "programmeId" | "level">, ctx: FullCtx) {
+async function curriculumCourses(scope: AcademicScope, profile: Pick<StudentProfile, "programmeId" | "level">, ctx: FullCtx) {
   if (!profile.programmeId) return [];
-  const rows = await elearningDb.curriculumCourse.findMany({
+  const rows = await scope.db.curriculumCourse.findMany({
     where: {
       level: profile.level,
       curriculum: { programmeId: profile.programmeId, academicSessionId: ctx.session.id, semesterId: ctx.semester.id, status: "PUBLISHED" },
@@ -63,28 +63,28 @@ async function curriculumCourses(profile: Pick<StudentProfile, "programmeId" | "
 }
 
 // Courses the student may still add (used by Add/Drop).
-export async function getEligibleCourses(profile: { programmeId: string | null; level: number }, academicContext: Ctx, excludeCourseIds: string[]) {
+export async function getEligibleCourses(scope: AcademicScope, profile: { programmeId: string | null; level: number }, academicContext: Ctx, excludeCourseIds: string[]) {
   if (!hasContext(academicContext)) return [];
-  const all = await curriculumCourses(profile, academicContext);
+  const all = await curriculumCourses(scope, profile, academicContext);
   const skip = new Set(excludeCourseIds);
   return all.filter((c) => !skip.has(c.id));
 }
 
-async function creditRule(profile: Pick<StudentProfile, "programmeId" | "level">, semesterId: string) {
+async function creditRule(scope: AcademicScope, profile: Pick<StudentProfile, "programmeId" | "level">, semesterId: string) {
   if (!profile.programmeId) return null;
-  return elearningDb.academicRule.findUnique({ where: { programmeId_level_semesterId: { programmeId: profile.programmeId, level: profile.level, semesterId } } });
+  return scope.db.academicRule.findUnique({ where: { programmeId_level_semesterId: { programmeId: profile.programmeId, level: profile.level, semesterId } } });
 }
 
 // Everything the registration page needs, in one server call. `state` drives what the UI may show.
 // `courses` is the full applicable list; what is "selected" lives only in the browser.
-export async function getRegistrationView(profile: StudentProfile, academicContext: CurrentAcademicContext | null) {
+export async function getRegistrationView(scope: AcademicScope, profile: StudentProfile, academicContext: CurrentAcademicContext | null) {
   if (!hasContext(academicContext) || !profile.programmeId) return { state: "NO_CONTEXT" as const };
 
   const [period, registration, courses, rule] = await Promise.all([
-    getTimeFrame("COURSE_REGISTRATION", academicContext.session.id, academicContext.semester.id),
-    findRegistration(profile.userId, academicContext),
-    curriculumCourses(profile, academicContext),
-    creditRule(profile, academicContext.semester.id),
+    getTimeFrame(scope, "COURSE_REGISTRATION", academicContext.session.id, academicContext.semester.id),
+    findRegistration(scope, profile.userId, academicContext),
+    curriculumCourses(scope, profile, academicContext),
+    creditRule(scope, profile, academicContext.semester.id),
   ]);
   const byId = new Map(courses.map((c) => [c.id, c]));
   const registered = (registration?.items ?? []).map((i) => ({
@@ -104,8 +104,8 @@ export async function getRegistrationView(profile: StudentProfile, academicConte
   };
 }
 
-async function assertPeriodActive(type: "COURSE_REGISTRATION" | "CHANGE_OF_COURSE", ctx: FullCtx) {
-  const t = await getTimeFrame(type, ctx.session.id, ctx.semester.id);
+async function assertPeriodActive(scope: AcademicScope, type: "COURSE_REGISTRATION" | "CHANGE_OF_COURSE", ctx: FullCtx) {
+  const t = await getTimeFrame(scope, type, ctx.session.id, ctx.semester.id);
   if (t.phase === "ACTIVE") return;
   const what = type === "COURSE_REGISTRATION" ? "Course registration" : "The change-of-course window";
   throw forbidden(t.phase === "UPCOMING" ? `${what} hasn't opened yet.` : t.phase === "ENDED" ? `${what} is closed.` : `${what} is not currently available.`);
@@ -113,40 +113,45 @@ async function assertPeriodActive(type: "COURSE_REGISTRATION" | "CHANGE_OF_COURS
 
 // "Register Courses": the ONE request that persists a registration. It takes the student's whole
 // selection, validates it, and creates the registration + its items atomically as
-// PENDING_LEVEL_ADVISOR, then notifies the Level Advisor.
-export async function registerCourses(profile: StudentProfile, academicContext: CurrentAcademicContext | null, courseIds: string[]) {
+// PENDING_LEVEL_ADVISOR, then notifies the level's advisers. A level with no adviser goes straight to the HOD
+// (PENDING_HOD, marked noLevelAdviser).
+export async function registerCourses(scope: AcademicScope, profile: StudentProfile, academicContext: CurrentAcademicContext | null, courseIds: string[]) {
   if (!hasContext(academicContext)) throw badRequest("Your academic information is not available yet.");
   if (!profile.programmeId) throw badRequest("Your programme isn't set on your academic profile.");
-  await assertPeriodActive("COURSE_REGISTRATION", academicContext);
+  await assertPeriodActive(scope, "COURSE_REGISTRATION", academicContext);
 
   const ids = [...new Set(courseIds.map(String))];
   if (ids.length === 0) throw badRequest("Select at least one course before registering.");
 
-  const existing = await findRegistration(profile.userId, academicContext);
+  const existing = await findRegistration(scope, profile.userId, academicContext);
   if (existing && existing.status !== "REJECTED") throw forbidden("You have already registered for this semester.");
 
   // Every course must be in THIS student's published curriculum — an id from the browser proves nothing.
-  const eligible = await curriculumCourses(profile, academicContext);
+  const eligible = await curriculumCourses(scope, profile, academicContext);
   const byId = new Map(eligible.map((c) => [c.id, c]));
   if (ids.some((id) => !byId.has(id))) throw forbidden("One or more selected courses aren't part of your published course structure.");
 
   const total = ids.reduce((n, id) => n + byId.get(id)!.creditUnits, 0);
-  const rule = await creditRule(profile, academicContext.semester.id);
+  const rule = await creditRule(scope, profile, academicContext.semester.id);
   if (rule && total > rule.maxCreditUnits) throw badRequest(`Credit limit exceeded: ${total} of a maximum ${rule.maxCreditUnits} units.`);
   if (rule && total < rule.minCreditUnits) throw badRequest(`You've selected ${total} units; the minimum is ${rule.minCreditUnits}.`);
 
-  const advisor = await elearningDb.levelAdvisorAssignment.findUnique({
-    where: { programmeId_level_academicSessionId: { programmeId: profile.programmeId, level: profile.level, academicSessionId: academicContext.session.id } },
+  // Several advisers may share a level (roles plan, phase 6). With none, the registration goes straight to the HOD.
+  const advisers = await scope.db.levelAdvisorAssignment.findMany({
+    where: { programmeId: profile.programmeId, level: profile.level, academicSessionId: academicContext.session.id },
+    select: { facultyUserId: true },
   });
-  if (!advisor) throw conflict("No Level Advisor has been assigned for your level yet, so your registration can't be reviewed. Please contact your HOD.");
+  const noLevelAdviser = advisers.length === 0;
+  const status = noLevelAdviser ? "PENDING_HOD" : "PENDING_LEVEL_ADVISOR";
+  const fresh = { status, submittedAt: new Date(), decidedAt: null, decisionNote: null, adviserDecidedByUserId: null, adviserDecidedAt: null, adviserNote: null, hodDecidedByUserId: null, noLevelAdviser } as const;
 
   try {
-    await elearningDb.$transaction(async (tx) => {
+    await scope.db.$transaction(async (tx) => {
       if (existing) {
         // Registering again after a rejection: same record, new items, back to the start of the chain.
         const { count } = await tx.courseRegistration.updateMany({
           where: { id: existing.id, status: "REJECTED" },
-          data: { status: "PENDING_LEVEL_ADVISOR", submittedAt: new Date(), decidedAt: null, decisionNote: null },
+          data: fresh,
         });
         if (count !== 1) throw conflict("Your registration just changed — refresh and try again.");
         await tx.courseRegistrationItem.deleteMany({ where: { courseRegistrationId: existing.id } });
@@ -157,8 +162,9 @@ export async function registerCourses(profile: StudentProfile, academicContext: 
             studentUserId: profile.userId,
             academicSessionId: academicContext.session.id,
             semesterId: academicContext.semester.id,
-            status: "PENDING_LEVEL_ADVISOR",
+            status,
             submittedAt: new Date(),
+            noLevelAdviser,
             items: { create: ids.map((courseId) => ({ courseId })) },
           },
         });
@@ -170,12 +176,26 @@ export async function registerCourses(profile: StudentProfile, academicContext: 
     throw e;
   }
 
-  await notifyUsers([advisor.facultyUserId], {
-    type: "REGISTRATION_SUBMITTED",
-    title: "Course registration awaiting your review",
-    message: `A ${profile.level} Level student registered ${ids.length} course${ids.length === 1 ? "" : "s"} (${total} units) and needs your review.`,
-    link: "/faculty/e-learning/level-adviser/approvals",
-  });
+  const summary = `A ${profile.level} Level student registered ${ids.length} course${ids.length === 1 ? "" : "s"} (${total} units)`;
+  if (noLevelAdviser) {
+    const programme = await scope.db.programme.findUnique({ where: { id: profile.programmeId }, select: { departmentId: true } });
+    const hod = programme ? await scope.db.hodProfile.findUnique({ where: { departmentId: programme.departmentId }, select: { userId: true } }) : null;
+    if (hod) {
+      await notifyUsers([hod.userId], {
+        type: "REGISTRATION_SUBMITTED",
+        title: "Course registration with no level adviser",
+        message: `${summary}. ${profile.level} Level has no level adviser, so it came straight to you.`,
+        link: "/hod/e-learning/approvals/course-registration",
+      });
+    }
+  } else {
+    await notifyUsers(advisers.map((a) => a.facultyUserId), {
+      type: "REGISTRATION_SUBMITTED",
+      title: "Course registration awaiting your review",
+      message: `${summary} and needs a level adviser's review.`,
+      link: "/faculty/e-learning/level-adviser/approvals",
+    });
+  }
   return { courses: ids.length, units: total };
 }
 
@@ -183,23 +203,23 @@ export async function registerCourses(profile: StudentProfile, academicContext: 
 // Add/Drop (a separate feature): only for an already APPROVED registration, inside the DAPU
 // change-of-course window. Not part of Register Courses.
 // ---------------------------------------------------------------------------
-export async function addCourse(profile: StudentProfile, academicContext: CurrentAcademicContext | null, courseId: string) {
+export async function addCourse(scope: AcademicScope, profile: StudentProfile, academicContext: CurrentAcademicContext | null, courseId: string) {
   if (!hasContext(academicContext)) throw badRequest("No current academic session/semester is set.");
-  const reg = await findRegistration(profile.userId, academicContext);
+  const reg = await findRegistration(scope, profile.userId, academicContext);
   if (!reg || reg.status !== "APPROVED") throw forbidden("Add/Drop is only available once your registration has been approved.");
-  await assertPeriodActive("CHANGE_OF_COURSE", academicContext);
-  const course = (await curriculumCourses(profile, academicContext)).find((c) => c.id === courseId);
+  await assertPeriodActive(scope, "CHANGE_OF_COURSE", academicContext);
+  const course = (await curriculumCourses(scope, profile, academicContext)).find((c) => c.id === courseId);
   if (!course) throw forbidden("That course isn't part of your published course structure.");
   if (reg.items.some((i) => i.courseId === courseId)) throw conflict("That course is already on your registration.");
-  await elearningDb.courseRegistrationItem.create({ data: { courseRegistrationId: reg.id, courseId } });
+  await scope.db.courseRegistrationItem.create({ data: { courseRegistrationId: reg.id, courseId } });
 }
 
-export async function removeCourse(studentUserId: string, academicContext: CurrentAcademicContext | null, itemId: string) {
+export async function removeCourse(scope: AcademicScope, studentUserId: string, academicContext: CurrentAcademicContext | null, itemId: string) {
   if (!hasContext(academicContext)) throw badRequest("No current academic session/semester is set.");
-  const reg = await findRegistration(studentUserId, academicContext);
+  const reg = await findRegistration(scope, studentUserId, academicContext);
   if (!reg || reg.status !== "APPROVED") throw forbidden("Add/Drop is only available once your registration has been approved.");
-  await assertPeriodActive("CHANGE_OF_COURSE", academicContext);
+  await assertPeriodActive(scope, "CHANGE_OF_COURSE", academicContext);
   // The item must belong to THIS student's registration — the id alone isn't trusted.
   if (!reg.items.some((i) => i.id === itemId)) throw notFound("That course isn't on your registration.");
-  await elearningDb.courseRegistrationItem.delete({ where: { id: itemId } });
+  await scope.db.courseRegistrationItem.delete({ where: { id: itemId } });
 }

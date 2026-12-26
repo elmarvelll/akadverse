@@ -131,12 +131,12 @@ export default function ApplyDelivererPage() {
             step from admin approval.
           </p>
           <div className="flex gap-2 mb-2">
-            <div className="flex-1 flex items-center border border-gray-200 rounded-xl overflow-hidden">
+            <div className="field-box flex-1 flex items-center border border-gray-200 rounded-xl overflow-hidden">
               <input
                 value={localPart}
                 onChange={(e) => setLocalPart(e.target.value)}
                 disabled={otpState === "verified" || otpState === "sending"}
-                placeholder="marvelousifezue15"
+                placeholder="e.g. jane.doe"
                 className="flex-1 px-4 py-3 text-sm text-gray-900 focus:outline-none disabled:opacity-60"
               />
               <span className="px-3 text-xs text-gray-500 whitespace-nowrap">@stu.cu.edu.ng</span>

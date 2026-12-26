@@ -8,11 +8,14 @@
 //   PENDING_LEVEL_ADVISOR --(approve / approve all)--> PENDING_HOD   (HOD is notified)
 //   PENDING_LEVEL_ADVISOR --(reject)-->               REJECTED       (student is notified)
 //
+// Several advisers may share a level (roles plan, phase 6): any of them may decide, the first decision wins, and
+// the others then see who decided and why (adviserDecidedByUserId / adviserDecidedAt / adviserNote).
+//
 // The DAPU-controlled Course Registration period also governs the adviser: once it has ended (or
 // before it starts) every adviser decision is refused, on the server. The next step is the HOD's
 // (hod/registration-approvals.ts) — there is no DAPU step.
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { conflict, forbidden, notFound } from "@/lib/service-error";
 import { resolveIdentities, fullName, notifyUsers } from "@/services/e-learning/shared/identity";
 import { getTimeFrame } from "@/services/e-learning/shared/timeframes";
@@ -20,14 +23,14 @@ import type { CurrentAcademicContext } from "@/services/e-learning/shared/academ
 import type { FacultyProfile } from "@/generated/prisma-elearning";
 
 // The adviser's current assignment (Programme + Level), only if it's for this session.
-async function adviserScope(adviser: FacultyProfile, sessionId: string) {
+async function adviserScope(scope: AcademicScope, adviser: FacultyProfile, sessionId: string) {
   if (!adviser.levelAdvisorId) return null;
-  const a = await elearningDb.levelAdvisorAssignment.findUnique({ where: { id: adviser.levelAdvisorId } });
+  const a = await scope.db.levelAdvisorAssignment.findUnique({ where: { id: adviser.levelAdvisorId } });
   return a && a.academicSessionId === sessionId ? { programmeId: a.programmeId, level: a.level } : null;
 }
 
-async function assertPeriodActive(sessionId: string, semesterId: string) {
-  const t = await getTimeFrame("COURSE_REGISTRATION", sessionId, semesterId);
+async function assertPeriodActive(scope: AcademicScope, sessionId: string, semesterId: string) {
+  const t = await getTimeFrame(scope, "COURSE_REGISTRATION", sessionId, semesterId);
   if (t.phase === "ACTIVE") return;
   throw forbidden(
     t.phase === "UPCOMING" ? "Course registration hasn't opened yet, so registrations can't be reviewed." : t.phase === "ENDED" ? "Course registration is closed, so registrations can no longer be approved or rejected." : "Course registration is not currently available."
@@ -36,18 +39,18 @@ async function assertPeriodActive(sessionId: string, semesterId: string) {
 
 type Status = "PENDING_LEVEL_ADVISOR" | "PENDING_HOD" | "APPROVED" | "REJECTED";
 
-async function scopedRegistrations(adviser: FacultyProfile, academicContext: CurrentAcademicContext | null, statuses: Status[]) {
+async function scopedRegistrations(scope: AcademicScope, adviser: FacultyProfile, academicContext: CurrentAcademicContext | null, statuses: Status[]) {
   if (!academicContext?.session || !academicContext.semester) return [];
-  const scope = await adviserScope(adviser, academicContext.session.id);
-  if (!scope) return [];
+  const assigned = await adviserScope(scope, adviser, academicContext.session.id);
+  if (!assigned) return [];
 
-  const studentsInScope = await elearningDb.studentProfile.findMany({
-    where: { programmeId: scope.programmeId, level: scope.level },
+  const studentsInScope = await scope.db.studentProfile.findMany({
+    where: { programmeId: assigned.programmeId, level: assigned.level },
     select: { userId: true, matricNumber: true },
   });
   if (studentsInScope.length === 0) return [];
 
-  const registrations = await elearningDb.courseRegistration.findMany({
+  const registrations = await scope.db.courseRegistration.findMany({
     where: {
       studentUserId: { in: studentsInScope.map((s) => s.userId) },
       academicSessionId: academicContext.session.id,
@@ -57,18 +60,23 @@ async function scopedRegistrations(adviser: FacultyProfile, academicContext: Cur
     include: { items: { include: { course: true } } },
     orderBy: { submittedAt: "asc" },
   });
-  const identities = await resolveIdentities(registrations.map((r) => r.studentUserId));
+  const identities = await resolveIdentities([...registrations.map((r) => r.studentUserId), ...registrations.flatMap((r) => (r.adviserDecidedByUserId ? [r.adviserDecidedByUserId] : []))]);
   const matric = new Map(studentsInScope.map((s) => [s.userId, s.matricNumber]));
-  return registrations.map((r) => ({ ...r, studentName: fullName(identities.get(r.studentUserId)), matricNumber: matric.get(r.studentUserId) ?? null }));
+  return registrations.map((r) => ({
+    ...r,
+    studentName: fullName(identities.get(r.studentUserId)),
+    matricNumber: matric.get(r.studentUserId) ?? null,
+    adviserDecidedByName: r.adviserDecidedByUserId ? fullName(identities.get(r.adviserDecidedByUserId)) : null,
+  }));
 }
 
 // Every registration in scope, any status — the "Course Registrations" view.
-export async function getRegistrationsInScope(adviser: FacultyProfile, academicContext: CurrentAcademicContext | null) {
-  return scopedRegistrations(adviser, academicContext, ["PENDING_LEVEL_ADVISOR", "PENDING_HOD", "APPROVED", "REJECTED"]);
+export async function getRegistrationsInScope(scope: AcademicScope, adviser: FacultyProfile, academicContext: CurrentAcademicContext | null) {
+  return scopedRegistrations(scope, adviser, academicContext, ["PENDING_LEVEL_ADVISOR", "PENDING_HOD", "APPROVED", "REJECTED"]);
 }
 
-export async function getPendingApprovals(adviser: FacultyProfile, academicContext: CurrentAcademicContext | null) {
-  return scopedRegistrations(adviser, academicContext, ["PENDING_LEVEL_ADVISOR"]);
+export async function getPendingApprovals(scope: AcademicScope, adviser: FacultyProfile, academicContext: CurrentAcademicContext | null) {
+  return scopedRegistrations(scope, adviser, academicContext, ["PENDING_LEVEL_ADVISOR"]);
 }
 
 // ---------------------------------------------------------------------------
@@ -77,26 +85,26 @@ export async function getPendingApprovals(adviser: FacultyProfile, academicConte
 // OPTIONAL are respected: only an unselected CORE course counts as "missing required"; an
 // unselected elective or optional course is simply "Not Selected".
 // ---------------------------------------------------------------------------
-export async function getReviewQueue(adviser: FacultyProfile, academicContext: CurrentAcademicContext | null) {
+export async function getReviewQueue(scope: AcademicScope, adviser: FacultyProfile, academicContext: CurrentAcademicContext | null) {
   if (!academicContext?.session || !academicContext.semester) return { state: "NO_CONTEXT" as const };
-  const scope = await adviserScope(adviser, academicContext.session.id);
-  if (!scope) return { state: "NO_SCOPE" as const };
+  const assigned = await adviserScope(scope, adviser, academicContext.session.id);
+  if (!assigned) return { state: "NO_SCOPE" as const };
 
   const [programme, period, curriculumRows, rule] = await Promise.all([
-    elearningDb.programme.findUniqueOrThrow({ where: { id: scope.programmeId }, include: { department: true } }),
-    getTimeFrame("COURSE_REGISTRATION", academicContext.session.id, academicContext.semester.id),
-    elearningDb.curriculumCourse.findMany({
-      where: { level: scope.level, curriculum: { programmeId: scope.programmeId, academicSessionId: academicContext.session.id, semesterId: academicContext.semester.id, status: "PUBLISHED" } },
+    scope.db.programme.findUniqueOrThrow({ where: { id: assigned.programmeId }, include: { department: true } }),
+    getTimeFrame(scope, "COURSE_REGISTRATION", academicContext.session.id, academicContext.semester.id),
+    scope.db.curriculumCourse.findMany({
+      where: { level: assigned.level, curriculum: { programmeId: assigned.programmeId, academicSessionId: academicContext.session.id, semesterId: academicContext.semester.id, status: "PUBLISHED" } },
       include: { course: true },
       orderBy: { course: { code: "asc" } },
     }),
-    elearningDb.academicRule.findUnique({ where: { programmeId_level_semesterId: { programmeId: scope.programmeId, level: scope.level, semesterId: academicContext.semester.id } } }),
+    scope.db.academicRule.findUnique({ where: { programmeId_level_semesterId: { programmeId: assigned.programmeId, level: assigned.level, semesterId: academicContext.semester.id } } }),
   ]);
   const curriculum = curriculumRows.map((r) => ({ courseId: r.courseId, code: r.course.code, title: r.course.title, creditUnits: r.creditUnits, courseType: r.courseType }));
   const requiredCore = curriculum.filter((c) => c.courseType === "CORE");
 
-  const pending = await getPendingApprovals(adviser, academicContext);
-  const profiles = await elearningDb.studentProfile.findMany({ where: { userId: { in: pending.map((p) => p.studentUserId) } }, select: { userId: true, level: true } });
+  const pending = await getPendingApprovals(scope, adviser, academicContext);
+  const profiles = await scope.db.studentProfile.findMany({ where: { userId: { in: pending.map((p) => p.studentUserId) } }, select: { userId: true, level: true } });
   const levelOf = new Map(profiles.map((p) => [p.userId, p.level]));
 
   const registrations = pending.map((r) => {
@@ -113,7 +121,7 @@ export async function getReviewQueue(adviser: FacultyProfile, academicContext: C
       id: r.id,
       studentName: r.studentName,
       matricNumber: r.matricNumber,
-      level: levelOf.get(r.studentUserId) ?? scope.level,
+      level: levelOf.get(r.studentUserId) ?? assigned.level,
       submittedAt: r.submittedAt,
       rows,
       summary: {
@@ -131,7 +139,7 @@ export async function getReviewQueue(adviser: FacultyProfile, academicContext: C
 
   return {
     state: "READY" as const,
-    context: { department: programme.department.name, programme: `${programme.name} (${programme.code})`, level: scope.level, session: academicContext.session.name ?? "", semester: academicContext.semester.name ?? "" },
+    context: { department: programme.department.name, programme: `${programme.name} (${programme.code})`, level: assigned.level, session: academicContext.session.name ?? "", semester: academicContext.semester.name ?? "" },
     period: { phase: period.phase, startAt: period.startAt, endAt: period.endAt },
     rule: rule ? { min: rule.minCreditUnits, max: rule.maxCreditUnits } : null,
     registrations,
@@ -141,26 +149,40 @@ export async function getReviewQueue(adviser: FacultyProfile, academicContext: C
 // ---------------------------------------------------------------------------
 // Decisions
 // ---------------------------------------------------------------------------
-async function inScope(adviser: FacultyProfile, registrationId: string) {
-  const registration = await elearningDb.courseRegistration.findUnique({ where: { id: registrationId } });
-  if (!registration) throw notFound("Registration not found.");
-  if (registration.status !== "PENDING_LEVEL_ADVISOR") throw forbidden("This registration isn't awaiting Level Advisor review.");
+// "Already decided" names the adviser who did, so a second adviser of the level knows what happened.
+async function alreadyDecided(scope: AcademicScope, registrationId: string) {
+  const current = await scope.db.courseRegistration.findUnique({ where: { id: registrationId }, select: { status: true, adviserDecidedByUserId: true } });
+  if (!current?.adviserDecidedByUserId) return conflict("This registration was just updated by someone else. Refresh to see it.");
+  const who = fullName((await resolveIdentities([current.adviserDecidedByUserId])).get(current.adviserDecidedByUserId));
+  return conflict(`${who} already ${current.status === "REJECTED" ? "rejected" : "approved"} this registration.`);
+}
 
-  const scope = await adviserScope(adviser, registration.academicSessionId);
-  const studentProfile = await elearningDb.studentProfile.findUnique({ where: { userId: registration.studentUserId } });
-  if (!scope || !studentProfile || studentProfile.programmeId !== scope.programmeId || studentProfile.level !== scope.level) {
+async function inScope(scope: AcademicScope, adviser: FacultyProfile, registrationId: string) {
+  const registration = await scope.db.courseRegistration.findUnique({ where: { id: registrationId } });
+  if (!registration) throw notFound("Registration not found.");
+  if (registration.status !== "PENDING_LEVEL_ADVISOR") {
+    if (registration.adviserDecidedByUserId && registration.adviserDecidedByUserId !== adviser.userId) throw await alreadyDecided(scope, registrationId);
+    throw forbidden("This registration isn't awaiting Level Advisor review.");
+  }
+
+  const assigned = await adviserScope(scope, adviser, registration.academicSessionId);
+  const studentProfile = await scope.db.studentProfile.findUnique({ where: { userId: registration.studentUserId } });
+  if (!assigned || !studentProfile || studentProfile.programmeId !== assigned.programmeId || studentProfile.level !== assigned.level) {
     throw forbidden("This student isn't in your Level Advisor scope.");
   }
   return { registration, studentProfile };
 }
 
-export async function approveRegistration(adviser: FacultyProfile, registrationId: string) {
-  const { registration, studentProfile } = await inScope(adviser, registrationId);
-  await assertPeriodActive(registration.academicSessionId, registration.semesterId);
+export async function approveRegistration(scope: AcademicScope, adviser: FacultyProfile, registrationId: string) {
+  const { registration, studentProfile } = await inScope(scope, adviser, registrationId);
+  await assertPeriodActive(scope, registration.academicSessionId, registration.semesterId);
   // Conditional update: a concurrent decision can't be applied twice.
-  const { count } = await elearningDb.courseRegistration.updateMany({ where: { id: registrationId, status: "PENDING_LEVEL_ADVISOR" }, data: { status: "PENDING_HOD" } });
-  if (count !== 1) throw conflict("This registration was just updated by someone else.");
-  const hod = await elearningDb.hodProfile.findUnique({ where: { departmentId: studentProfile.departmentId } });
+  const { count } = await scope.db.courseRegistration.updateMany({
+    where: { id: registrationId, status: "PENDING_LEVEL_ADVISOR" },
+    data: { status: "PENDING_HOD", adviserDecidedByUserId: adviser.userId, adviserDecidedAt: new Date(), adviserNote: null },
+  });
+  if (count !== 1) throw await alreadyDecided(scope, registrationId);
+  const hod = await scope.db.hodProfile.findUnique({ where: { departmentId: studentProfile.departmentId } });
   if (hod) {
     await notifyUsers([hod.userId], {
       type: "REGISTRATION_PENDING_HOD",
@@ -174,31 +196,31 @@ export async function approveRegistration(adviser: FacultyProfile, registrationI
 
 // Approve every eligible registration in this adviser's scope, now. The set is computed on the server
 // from the adviser's own assignment (never from ids the browser sends), and updated atomically.
-export async function approveAll(adviser: FacultyProfile, academicContext: CurrentAcademicContext | null) {
+export async function approveAll(scope: AcademicScope, adviser: FacultyProfile, academicContext: CurrentAcademicContext | null) {
   if (!academicContext?.session || !academicContext.semester) throw forbidden("Your academic session isn't set up yet.");
-  const scope = await adviserScope(adviser, academicContext.session.id);
-  if (!scope) throw forbidden("You have no Level Advisor assignment for the current session.");
-  await assertPeriodActive(academicContext.session.id, academicContext.semester.id);
+  const assigned = await adviserScope(scope, adviser, academicContext.session.id);
+  if (!assigned) throw forbidden("You have no Level Advisor assignment for the current session.");
+  await assertPeriodActive(scope, academicContext.session.id, academicContext.semester.id);
 
-  const students = await elearningDb.studentProfile.findMany({ where: { programmeId: scope.programmeId, level: scope.level }, select: { userId: true, departmentId: true } });
-  const pending = await elearningDb.courseRegistration.findMany({
+  const students = await scope.db.studentProfile.findMany({ where: { programmeId: assigned.programmeId, level: assigned.level }, select: { userId: true, departmentId: true } });
+  const pending = await scope.db.courseRegistration.findMany({
     where: { studentUserId: { in: students.map((s) => s.userId) }, academicSessionId: academicContext.session.id, semesterId: academicContext.semester.id, status: "PENDING_LEVEL_ADVISOR" },
     select: { id: true },
   });
   if (pending.length === 0) return { approved: 0 };
 
-  const { count } = await elearningDb.courseRegistration.updateMany({
+  const { count } = await scope.db.courseRegistration.updateMany({
     where: { id: { in: pending.map((p) => p.id) }, status: "PENDING_LEVEL_ADVISOR" },
-    data: { status: "PENDING_HOD" },
+    data: { status: "PENDING_HOD", adviserDecidedByUserId: adviser.userId, adviserDecidedAt: new Date(), adviserNote: null },
   });
   if (count > 0) {
     const deptId = students[0]?.departmentId;
-    const hod = deptId ? await elearningDb.hodProfile.findUnique({ where: { departmentId: deptId } }) : null;
+    const hod = deptId ? await scope.db.hodProfile.findUnique({ where: { departmentId: deptId } }) : null;
     if (hod) {
       await notifyUsers([hod.userId], {
         type: "REGISTRATION_PENDING_HOD",
         title: "Course registrations awaiting HOD approval",
-        message: `The Level Advisor approved ${count} ${scope.level} Level registration${count === 1 ? "" : "s"}; they need your approval.`,
+        message: `The Level Advisor approved ${count} ${assigned.level} Level registration${count === 1 ? "" : "s"}; they need your approval.`,
         link: "/hod/e-learning/approvals/course-registration",
       });
     }
@@ -206,11 +228,15 @@ export async function approveAll(adviser: FacultyProfile, academicContext: Curre
   return { approved: count };
 }
 
-export async function rejectRegistration(adviser: FacultyProfile, registrationId: string, note: string | null) {
-  const { registration } = await inScope(adviser, registrationId);
-  await assertPeriodActive(registration.academicSessionId, registration.semesterId);
-  const { count } = await elearningDb.courseRegistration.updateMany({ where: { id: registrationId, status: "PENDING_LEVEL_ADVISOR" }, data: { status: "REJECTED", decidedAt: new Date(), decisionNote: note } });
-  if (count !== 1) throw conflict("This registration was just updated by someone else.");
+export async function rejectRegistration(scope: AcademicScope, adviser: FacultyProfile, registrationId: string, note: string | null) {
+  const { registration } = await inScope(scope, adviser, registrationId);
+  await assertPeriodActive(scope, registration.academicSessionId, registration.semesterId);
+  const now = new Date();
+  const { count } = await scope.db.courseRegistration.updateMany({
+    where: { id: registrationId, status: "PENDING_LEVEL_ADVISOR" },
+    data: { status: "REJECTED", decidedAt: now, decisionNote: note, adviserDecidedByUserId: adviser.userId, adviserDecidedAt: now, adviserNote: note },
+  });
+  if (count !== 1) throw await alreadyDecided(scope, registrationId);
   await notifyUsers([registration.studentUserId], {
     type: "REGISTRATION_REJECTED",
     title: "Course registration rejected",

@@ -13,6 +13,7 @@ import { ServiceError } from "@/lib/service-error";
 import { saveCourseSelection } from "@/services/e-learning/courses/curriculum/save-course-selection";
 import { type StructureContext } from "@/services/e-learning/courses/curriculum/context";
 import { linkCcmasProgramme } from "@/services/e-learning/academic-structure/ccmas-reference.service";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 const BASE = "/dapu/e-learning/course-structure";
 const field = (fd: FormData, k: string) => String(fd.get(k) ?? "");
@@ -41,11 +42,13 @@ async function dapuOnly() {
 // structure for this programme + session + semester) and opens Review Saved Courses.
 // Nothing is sent to the HOD or students.
 export async function saveCoursesAction(fd: FormData) {
-  const userId = await dapuOnly();
+  const session = await requireElearningRole(["dapu"]);
+  await requireDapuProfile(session);
+  const userId = session.user.id;
   let id: string;
   let message = "Courses saved. Review them, then publish to the HOD when ready.";
   try {
-    const r = await saveCourseSelection(userId, contextFrom(fd), {
+    const r = await saveCourseSelection(await requireAcademicContext(["dapu"]), userId, contextFrom(fd), {
       ccmasCourseIds: fd.getAll("ccmasCourseId").map(String),
       electiveCourseIds: fd.getAll("electiveCourseId").map(String),
     });
@@ -64,7 +67,7 @@ export async function linkProgrammeAction(fd: FormData) {
   await dapuOnly();
   let extra: Record<string, string>;
   try {
-    await linkCcmasProgramme(field(fd, "programme"), field(fd, "ccmasProgrammeId") || null);
+    await linkCcmasProgramme(await requireAcademicContext(), field(fd, "programme"), field(fd, "ccmasProgrammeId") || null);
     extra = { ok: "Programme linked to the CCMAS reference." };
   } catch (e) {
     if (!(e instanceof ServiceError)) throw e;

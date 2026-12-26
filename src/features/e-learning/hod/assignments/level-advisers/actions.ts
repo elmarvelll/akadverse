@@ -8,7 +8,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireElearningRole, requireHodProfile } from "@/services/e-learning/shared/auth";
 import { ServiceError } from "@/lib/service-error";
-import { assignOrChangeLevelAdvisor, unassignLevelAdvisor } from "@/services/e-learning/level-advisory/appointments.service";
+import { addLevelAdvisor, applyCarryOver, unassignLevelAdvisor } from "@/services/e-learning/level-advisory/appointments.service";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 const PAGE = "/hod/e-learning/assignments/level-advisers";
 const field = (fd: FormData, k: string) => String(fd.get(k) ?? "");
@@ -18,13 +19,13 @@ export async function assignLevelAdvisorAction(fd: FormData) {
   const sessionId = field(fd, "session");
   let outcome: string;
   try {
-    const r = await assignOrChangeLevelAdvisor(hod, {
+    const r = await addLevelAdvisor(await requireAcademicContext(), hod, {
       programmeId: field(fd, "programme"),
       level: Number(field(fd, "level")),
       academicSessionId: sessionId,
       facultyUserId: field(fd, "facultyUserId"),
     });
-    outcome = `ok=${encodeURIComponent(r.changed ? "Level Advisor saved." : "No change — that person is already the Level Advisor.")}`;
+    outcome = `ok=${encodeURIComponent(r.changed ? "Level adviser added." : "No change: that lecturer already advises this level.")}`;
   } catch (e) {
     if (!(e instanceof ServiceError)) throw e;
     outcome = `error=${encodeURIComponent(e.message)}`;
@@ -41,8 +42,9 @@ export async function unassignLevelAdvisorAction(fd: FormData) {
   const hod = await requireElearningRole(["hod"]).then(requireHodProfile);
   let outcome: string;
   try {
-    await unassignLevelAdvisor(hod, field(fd, "assignmentId"), field(fd, "expectedFacultyUserId"));
-    outcome = `ok=${encodeURIComponent("Level Advisor unassigned. The lecturer account and course assignments are unchanged.")}`;
+    const r = await unassignLevelAdvisor(await requireAcademicContext(), hod, field(fd, "assignmentId"), field(fd, "expectedFacultyUserId"));
+    const moved = r.movedToHod ? ` This level now has no adviser, so ${r.movedToHod} waiting registration${r.movedToHod === 1 ? "" : "s"} moved to you.` : "";
+    outcome = `ok=${encodeURIComponent(`Level adviser removed. Their lecturer account and course assignments are unchanged.${moved}`)}`;
   } catch (e) {
     if (!(e instanceof ServiceError)) throw e;
     outcome = `error=${encodeURIComponent(e.message)}`;
@@ -53,4 +55,20 @@ export async function unassignLevelAdvisorAction(fd: FormData) {
   if (field(fd, "fProgramme")) q.set("programme", field(fd, "fProgramme"));
   if (field(fd, "fLevel")) q.set("level", field(fd, "fLevel"));
   redirect(`${PAGE}?${q.toString()}&${outcome}`);
+}
+
+export async function applyCarryOverAction(fd: FormData) {
+  const hod = await requireElearningRole(["hod"]).then(requireHodProfile);
+  const sessionId = field(fd, "session");
+  let outcome: string;
+  try {
+    const r = await applyCarryOver(await requireAcademicContext(), hod, sessionId);
+    outcome = `ok=${encodeURIComponent(`Kept ${r.carried} adviser${r.carried === 1 ? "" : "s"} from last session.${r.skipped ? ` ${r.skipped} couldn't carry over.` : ""}`)}`;
+  } catch (e) {
+    if (!(e instanceof ServiceError)) throw e;
+    outcome = `error=${encodeURIComponent(e.message)}`;
+  }
+  revalidatePath(PAGE);
+  revalidatePath("/faculty/e-learning");
+  redirect(`${PAGE}?${new URLSearchParams({ session: sessionId })}&${outcome}`);
 }

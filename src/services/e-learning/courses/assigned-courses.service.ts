@@ -6,15 +6,15 @@
 // timetable, materials) checks against this instead of trusting a courseId/offeringId the client
 // sends: a faculty member can only touch courses they are authorized to teach.
 
-import { elearningDb } from "@/lib/database/elearning";
-import { forbidden } from "@/lib/service-error";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
+import { forbidden, notFound } from "@/lib/service-error";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 
 const inSemester = (sessionId: string, semesterId: string) => ({ curriculumCourse: { curriculum: { academicSessionId: sessionId, semesterId } } });
 
-export async function getAssignedCourses(facultyUserId: string, academicContext: CurrentAcademicContext | null) {
+export async function getAssignedCourses(scope: AcademicScope, facultyUserId: string, academicContext: CurrentAcademicContext | null) {
   if (!academicContext?.session || !academicContext.semester) return [];
-  const rows = await elearningDb.courseOfferingLecturer.findMany({
+  const rows = await scope.db.courseOfferingLecturer.findMany({
     where: { facultyUserId, courseOffering: inSemester(academicContext.session.id, academicContext.semester.id) },
     include: { courseOffering: { include: { curriculumCourse: { include: { course: { include: { department: true } } } } } } },
   });
@@ -23,10 +23,13 @@ export async function getAssignedCourses(facultyUserId: string, academicContext:
 
 // Throws unless `facultyUserId` is actually assigned (as lecturer or coordinator) to an offering of `courseId`
 // in the given session/semester.
-export async function assertAssignedToCourse(facultyUserId: string, courseId: string, academicSessionId: string, semesterId: string) {
-  const row = await elearningDb.courseOfferingLecturer.findFirst({
+export async function assertAssignedToCourse(scope: AcademicScope, facultyUserId: string, courseId: string, academicSessionId: string, semesterId: string) {
+  const row = await scope.db.courseOfferingLecturer.findFirst({
     where: { facultyUserId, courseOffering: { curriculumCourse: { courseId, curriculum: { academicSessionId, semesterId } } } },
     select: { id: true },
   });
-  if (!row) throw forbidden("You're not assigned to teach this course this semester.");
+  if (row) return;
+  // Another school's course (or none) is "not found", never "forbidden".
+  if (!(await scope.db.course.count({ where: { id: courseId } }))) throw notFound("Course not found.");
+  throw forbidden("You're not assigned to teach this course this semester.");
 }

@@ -8,6 +8,7 @@
 // /api/e-learning/documents/[id]/access, which re-authorizes every request.
 
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { getOfferingDetail } from "@/services/e-learning/shared/offering-detail";
 import { getRegisteredCourses, type RegisteredCourse } from "@/services/e-learning/courses/registered-courses.service";
 import { CANONICAL_MIME, MATERIAL_LABELS, MATERIAL_TYPES, weekRangeLabel } from "@/lib/course-materials/config";
@@ -73,19 +74,19 @@ const toStudyCourse = (c: RegisteredCourse): StudyCourse => ({
   semesterName: c.semesterName,
 });
 
-export async function getStudyCourses(studentUserId: string, ctx: CurrentAcademicContext): Promise<StudyCourse[]> {
-  return (await getRegisteredCourses(studentUserId, ctx)).map(toStudyCourse);
+export async function getStudyCourses(scope: AcademicScope, studentUserId: string, ctx: CurrentAcademicContext): Promise<StudyCourse[]> {
+  return (await getRegisteredCourses(scope, studentUserId, ctx)).map(toStudyCourse);
 }
 
 // null when the course isn't one of this student's approved courses (the caller renders a 404).
-export async function getStudyWorkspace(studentUserId: string, ctx: CurrentAcademicContext, courseId: string, options: { includeLecturerNames?: boolean } = {}): Promise<StudyWorkspaceData | null> {
-  const registered = (await getRegisteredCourses(studentUserId, ctx, options)).find((c) => c.id === courseId);
+export async function getStudyWorkspace(scope: AcademicScope, studentUserId: string, ctx: CurrentAcademicContext, courseId: string, options: { includeLecturerNames?: boolean } = {}): Promise<StudyWorkspaceData | null> {
+  const registered = (await getRegisteredCourses(scope, studentUserId, ctx, options)).find((c) => c.id === courseId);
   if (!registered) return null;
   const course = toStudyCourse(registered);
   if (!registered.offeringId) return { course, weeks: [] };
 
   // Course display names already came from registration; the workspace only needs materials and weeks.
-  const detail = await getOfferingDetail(registered.offeringId, { includeLecturerNames: false });
+  const detail = await getOfferingDetail(scope, registered.offeringId, { includeLecturerNames: false });
   const typeOrder = (t: string) => MATERIAL_TYPES.indexOf(t as (typeof MATERIAL_TYPES)[number]);
   const weeks = Array.from({ length: detail.totalWeeks }, (_, i): StudyWeek => {
     const weekNumber = i + 1;

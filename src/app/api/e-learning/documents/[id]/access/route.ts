@@ -11,6 +11,7 @@
 import { NextResponse } from "next/server";
 import { requireElearningSession } from "@/services/e-learning/shared/auth";
 import { resolveDownload } from "@/services/e-learning/shared/course-materials/resolve-download";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { isDatabaseUnavailable } from "@/lib/database/availability";
 import { ServiceError } from "@/lib/service-error";
 
@@ -19,7 +20,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const inline = new URL(req.url).searchParams.get("inline") === "1";
   try {
     const session = await requireElearningSession();
-    const { url, fileName } = await resolveDownload({ id: session.user.id, role: session.user.role }, id, { inline });
+    const { url, fileName } = await resolveDownload(await requireAcademicContext(), { id: session.user.id, role: session.user.role }, id, { inline });
     return NextResponse.json({ url, fileName }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     if (e instanceof ServiceError) return NextResponse.json({ error: e.message }, { status: e.status });

@@ -16,6 +16,7 @@
 import { getServerSession, type Session } from "next-auth";
 import { authOptions } from "@/auth";
 import { unauthorized, forbidden } from "@/lib/service-error";
+import { prisma } from "@/lib/database/prisma";
 
 export async function requireStudent(): Promise<Session> {
   const session = await getServerSession(authOptions);
@@ -23,5 +24,8 @@ export async function requireStudent(): Promise<Session> {
   if (session.user.role !== "student") {
     throw forbidden("Marketplace is only available to students.");
   }
+  // Module switch: refused when the student's university has Marketplace off.
+  const membership = await prisma.institutionMembership.findUnique({ where: { userId: session.user.id }, select: { institution: { select: { marketplaceEnabled: true } } } });
+  if (membership && !membership.institution.marketplaceEnabled) throw forbidden("Marketplace isn't available for your university yet.");
   return session;
 }

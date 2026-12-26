@@ -13,6 +13,7 @@ import { confirmUpload, requestUpload, type UploadMeta } from "@/services/e-lear
 import { deleteMaterial } from "@/services/e-learning/learning-materials/delete-material";
 import { retryMaterialIngestion } from "@/services/e-learning/ai-ingest/ingest-material";
 import { ServiceError } from "@/lib/service-error";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -28,12 +29,12 @@ async function guard<T>(fn: (userId: string) => Promise<T>): Promise<Result<T ex
 }
 
 export async function requestUploadAction(meta: UploadMeta) {
-  return guard((id) => requestUpload(id, meta));
+  return guard(async (id) => requestUpload(await requireAcademicContext(), id, meta));
 }
 
 export async function confirmUploadAction(meta: UploadMeta & { path: string }) {
   const res = await guard(async (id) => {
-    await confirmUpload(id, meta);
+    await confirmUpload(await requireAcademicContext(), id, meta);
     return {};
   });
   if (res.ok) revalidatePath(`/faculty/e-learning/my-subjects/${meta.courseOfferingId}`);
@@ -41,14 +42,14 @@ export async function confirmUploadAction(meta: UploadMeta & { path: string }) {
 }
 
 export async function retryIngestAction(offeringId: string, materialId: string) {
-  const res = await guard(async (id) => ({ status: await retryMaterialIngestion(id, materialId) }));
+  const res = await guard(async (id) => ({ status: await retryMaterialIngestion(await requireAcademicContext(), id, materialId) }));
   if (res.ok) revalidatePath(`/faculty/e-learning/my-subjects/${offeringId}`);
   return res;
 }
 
 export async function deleteMaterialAction(offeringId: string, materialId: string) {
   const res = await guard(async (id) => {
-    return deleteMaterial(id, materialId);
+    return deleteMaterial(await requireAcademicContext(), id, materialId);
   });
   if (res.ok) revalidatePath(`/faculty/e-learning/my-subjects/${offeringId}`);
   return res;

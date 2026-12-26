@@ -106,7 +106,7 @@ function LoginForm() {
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              placeholder="you@university.edu"
+              placeholder="e.g. you@university.edu"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required

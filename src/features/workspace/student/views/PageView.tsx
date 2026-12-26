@@ -22,10 +22,13 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { Zap, BookOpen, ShoppingBag, Loader2 } from "lucide-react";
 import DashboardNavbar from "@/features/workspace/shared/components/student/DashboardNavbar";
+import api from "@/lib/http/axios";
+import type { ModuleState, WorkspaceModules } from "@/services/institutions/modules";
 
 const workspaces = [
   {
     id: 1,
+    module: "productivity" as const,
     title: "Productivity Layer",
     description: "Plan your day, allocate time to tasks, manage your schedule, and build habits.",
     icon: Zap,
@@ -35,6 +38,7 @@ const workspaces = [
   },
   {
     id: 3,
+    module: "marketplace" as const,
     title: "Marketplace",
     description: "Buy, sell, and hire within your campus community — browse products, list your own, and manage orders.",
     icon: ShoppingBag,
@@ -44,6 +48,7 @@ const workspaces = [
   },
   {
     id: 4,
+    module: "elearning" as const,
     title: "E-Learning",
     description: "Access courses, learning materials, and track academic progress. Includes learning dashboard, my courses, and learning resources.",
     icon: BookOpen,
@@ -67,7 +72,7 @@ const getTimeOfDayGreeting = () => {
   return "evening";
 };
 
-const Page = () => {
+const Page = ({ initialModules = null }: { initialModules?: WorkspaceModules | null }) => {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [destination, setDestination] = useState("");
@@ -77,6 +82,21 @@ const Page = () => {
   // of the server HTML and can't mismatch (facultydashboard does the same).
   const timeOfDay = getTimeOfDayGreeting();
   const { user, isAuthenticated, isLoading } = useAuth();
+  // Module switches per university (roles plan, phase 3). The page brings them from the server, so a card never
+  // shows as ready and then changes. Only if that failed are they fetched here; until then, nothing is shown in
+  // the cards' place rather than a card that may be wrong. The server refuses switched-off modules anyway.
+  const [modules, setModules] = useState<WorkspaceModules | null>(initialModules);
+  const [modulesFailed, setModulesFailed] = useState(false);
+  useEffect(() => {
+    if (!isAuthenticated || initialModules) return;
+    let active = true;
+    api.get<WorkspaceModules>("/workspace/modules", { timeout: 10000 })
+      .then(({ data }) => { if (active) setModules(data); })
+      .catch(() => { if (active) setModulesFailed(true); /* show the default cards; each module checks its own switch */ });
+    return () => { active = false; };
+  }, [isAuthenticated, initialModules]);
+  const modulesReady = modules !== null || modulesFailed;
+  const stateOf = (module: keyof WorkspaceModules): ModuleState => modules?.[module] ?? "ready";
 
   useEffect(() => {
     // Defensive fallback only: src/proxy.ts already blocks unauthenticated
@@ -114,10 +134,29 @@ const Page = () => {
         </div>
 
         {/* Workspace Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
-          {workspaces
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full" aria-busy={!modulesReady}>
+          {!modulesReady && [0, 1].map((n) => (
+            <div key={n} aria-hidden="true" className="min-h-[240px] sm:min-h-[260px] rounded-2xl bg-gray-50 animate-pulse" />
+          ))}
+          {modulesReady && workspaces
+            .filter((workspace) => stateOf(workspace.module) !== "off")
             .map((workspace) => {
             const Icon = workspace.icon;
+            if (stateOf(workspace.module) === "setting-up") {
+              return (
+                <div
+                  key={workspace.id}
+                  aria-disabled="true"
+                  className="relative overflow-hidden p-6 sm:p-8 min-h-[240px] sm:min-h-[260px] rounded-2xl border border-dashed border-gray-200 bg-gray-50"
+                >
+                  <div className="w-14 h-14 bg-gray-100 text-gray-400 rounded-xl flex items-center justify-center mb-6">
+                    <Icon size={31} className="text-gray-400" />
+                  </div>
+                  <h3 className="text-2xl font-semibold text-gray-700 mb-3">{workspace.title}</h3>
+                  <p className="text-md text-gray-500 leading-relaxed">Your school is still setting this up. You&apos;ll be able to open it once your school is ready.</p>
+                </div>
+              );
+            }
             return (
               <button
                 type="button"
@@ -125,7 +164,7 @@ const Page = () => {
                 disabled={pending}
                 aria-busy={pending && destination === workspace.path}
                 onClick={() => { if (pending || navigationInFlight.current) return; navigationInFlight.current = true; setDestination(workspace.path); startTransition(() => router.push(workspace.path)); }}
-                className="workspace-entry text-left focus-visible:outline-2 focus-visible:outline-blue-600 relative overflow-hidden p-6 sm:p-8 min-h-[240px] sm:min-h-[260px] border border-transparent rounded-[20px] shadow-[0_2px_8px_rgba(16,24,40,0.07)] hover:border-transparent hover:shadow-[0_6px_14px_rgba(16,24,40,0.10)] transition-all cursor-pointer group"
+                className="workspace-entry text-left focus-visible:outline-2 focus-visible:outline-blue-600 relative overflow-hidden p-6 sm:p-8 min-h-[240px] sm:min-h-[260px] border border-transparent rounded-2xl shadow-[0_2px_8px_rgba(16,24,40,0.07)] hover:border-transparent hover:shadow-[0_6px_14px_rgba(16,24,40,0.10)] transition-all cursor-pointer group"
               >
                 <div className="pointer-events-none absolute top-3 right-4 opacity-0 group-hover:opacity-100 transition-all duration-300 transform group-hover:translate-x-2">
                   <Icon size={120} className="text-gray-200" />

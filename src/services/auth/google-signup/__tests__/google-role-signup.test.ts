@@ -6,12 +6,13 @@ import type { Profile } from "next-auth";
 
 type Role = "student" | "faculty" | "hod" | "dapu";
 const googleProfile = (verified: boolean): Profile & { email_verified: boolean } => ({ email_verified: verified });
-const roles: Role[] = ["student", "faculty", "hod", "dapu"];
+// The roles people sign up as. HOD is a responsibility DAPU gives a lecturer (roles plan, phase 5); see the HOD test below.
+const roles: Role[] = ["student", "faculty", "dapu"];
 const domains = { student: "students.example.test", faculty: "faculty.example.test", hod: "hod.example.test", dapu: "dapu.example.test" };
 const users = new Map<string, Record<string, unknown>>();
 const members = new Map<string, Record<string, unknown>>();
 let institution = makeInstitution();
-function makeInstitution() { return { id: "institution-a", isApproved: true, isActive: true, elearningEnabled: false, defaultDomain: "university.example.test", roleDomains: roles.map(role => ({ role, customDomain: domains[role] })) }; }
+function makeInstitution() { return { id: "institution-a", isApproved: true, isActive: true, stage: "LIVE", elearningEnabled: false, defaultDomain: "university.example.test", roleDomains: roles.map(role => ({ role, customDomain: domains[role] })) }; }
 let issued: Record<string, unknown> | null = null;
 let pending: Record<string, unknown> = {};
 let issueCount = 0;
@@ -54,7 +55,7 @@ before(async () => {
 beforeEach(() => { users.clear(); members.clear(); institution = makeInstitution(); issued = null; pending = {}; issueCount = 0; });
 const identity = (role: Role) => ({ email: `verified@${domains[role]}`, firstName: "Google", lastName: "Identity" });
 async function start(role: Role, googleToken: string) {
-  if (role === "student") return startStudent({ institutionId: institution.id, firstName: "", lastName: "", googleToken, matricNumber: "", collegeId: "", departmentId: "", programmeId: "", level: 0 });
+  if (role === "student") return startStudent({ institutionId: institution.id, firstName: "", lastName: "", googleToken });
   return startStaff({ institutionId: institution.id, accountType: role, firstName: "", lastName: "", googleToken, localPart: "attacker", password: "must-not-be-used" });
 }
 for (const role of roles) it(`accepts a verified Google identity matching the selected ${role} domain`, async () => {
@@ -68,6 +69,10 @@ it("rejects every incompatible email/role combination before issuing an OTP", as
   for (const emailRole of roles) for (const selectedRole of roles) if (emailRole !== selectedRole) {
     await assert.rejects(start(selectedRole, await createToken(identity(emailRole))));
   }
+  assert.equal(issueCount, 0); assert.equal(users.size, 0);
+});
+it("refuses a HOD sign-up even with a verified Google identity on the HOD domain", async () => {
+  await assert.rejects(start("hod", await createToken(identity("hod"))), /Choose Lecturer or DAPU/);
   assert.equal(issueCount, 0); assert.equal(users.size, 0);
 });
 it("uses the current default domain when a role has no override", async () => {
@@ -96,13 +101,19 @@ it("rechecks domain changes during OTP verification", async () => {
   institution.roleDomains = institution.roleDomains.map(item => item.role === "faculty" ? { ...item, customDomain: "changed.example.test" } : item);
   await assert.rejects(verifyStaff("pending-a", "123456")); assert.equal(users.size, 0);
 });
-for (const role of ["faculty", "hod", "dapu"] as const) it(`completes ${role} Google OTP signup without a password or automatic staff approval`, async () => {
+for (const role of ["faculty", "dapu"] as const) it(`completes ${role} Google OTP signup without a password or automatic staff approval`, async () => {
   await start(role, await createToken(identity(role)));
   const result = await verifyStaff("pending-a", "123456");
   const user = users.get(result.userId)!;
   assert.equal(user.email, identity(role).email); assert.equal(user.password, "");
-  assert.equal(user.role, "student"); assert.equal(user.isAdmin ?? false, false);
+  // The staff role they asked for, waiting for approval: never student access (roles plan, phase 5).
+  assert.equal(user.role, role); assert.equal(user.isAdmin ?? false, false);
   assert.equal(members.get(result.userId)!.requestedRole, role);
+  assert.equal(members.get(result.userId)!.staffStatus, "PENDING");
+});
+it("refuses a HOD sign-up: HODs are lecturers appointed by DAPU", async () => {
+  await assert.rejects(start("hod", await createToken(identity("hod"))), /Choose Lecturer or DAPU/);
+  assert.equal(users.size, 0);
 });
 it("allows existing users of all roles to sign in with verified Google email", async () => {
   for (const role of roles) {

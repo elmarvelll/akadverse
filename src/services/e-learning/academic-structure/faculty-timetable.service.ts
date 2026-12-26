@@ -7,19 +7,19 @@
 // approves it; that approval screen is Phase 6, so for now an entry has to
 // be marked approved directly, e.g. by the seed script).
 
-import { elearningDb } from "@/lib/database/elearning";
+import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { getAssignedCourses } from "@/services/e-learning/courses/assigned-courses.service";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 
 const DAY_ORDER = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
 
-export async function getFacultyTimetable(facultyUserId: string, academicContext: CurrentAcademicContext | null) {
+export async function getFacultyTimetable(scope: AcademicScope, facultyUserId: string, academicContext: CurrentAcademicContext | null) {
   if (!academicContext?.session || !academicContext.semester) return [];
 
-  const courses = await getAssignedCourses(facultyUserId, academicContext);
+  const courses = await getAssignedCourses(scope, facultyUserId, academicContext);
   if (courses.length === 0) return [];
 
-  const entries = await elearningDb.timetableEntry.findMany({
+  const entries = await scope.db.timetableEntry.findMany({
     where: {
       courseId: { in: courses.map((c) => c.id) },
       academicSessionId: academicContext.session.id,

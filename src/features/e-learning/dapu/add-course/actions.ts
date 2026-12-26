@@ -5,13 +5,15 @@ import { revalidatePath } from "next/cache";
 import { requireElearningRole, requireDapuProfile } from "@/services/e-learning/shared/auth";
 import { ServiceError } from "@/lib/service-error";
 import { createCourse } from "@/services/e-learning/courses/course-structure.service";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 // Creates a reusable Course only — no curriculum is created or changed.
 export async function addCourseAction(fd: FormData) {
-  await requireElearningRole(["dapu"]).then(requireDapuProfile);
+  const session = await requireElearningRole(["dapu"]);
+  await requireDapuProfile(session);
   let outcome: string;
   try {
-    const r = await createCourse({
+    const r = await createCourse(await requireAcademicContext(["dapu"]), {
       code: String(fd.get("code") ?? ""),
       title: String(fd.get("title") ?? ""),
       creditUnits: Number(fd.get("creditUnits") ?? "0"),

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { requireElearningRole, requireHodProfile } from "@/services/e-learning/shared/auth";
 import { listCurriculaForHod } from "@/services/e-learning/courses/curriculum-review.service";
 import { Dropdown } from "@/components/dropdown";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   PENDING_HOD: { label: "Pending your review", cls: "bg-amber-100 text-amber-900" },
@@ -17,7 +18,7 @@ export default async function ViewCourseStructuresPage({ searchParams }: { searc
   const hod = await requireElearningRole(["hod"]).then(requireHodProfile);
   const q = await searchParams;
   const level = Number(q.level);
-  const { structures, programmes, levels } = await listCurriculaForHod(hod, {
+  const { structures, programmes, levels } = await listCurriculaForHod(await requireAcademicContext(["hod"]), hod, {
     programmeId: q.programme || undefined,
     level: Number.isInteger(level) && level > 0 ? level : undefined,
   });

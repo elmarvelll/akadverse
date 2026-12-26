@@ -6,7 +6,7 @@ type Entry = { value: unknown; tags: string[] };
 const entries = new Map<string, Entry>();
 let listReads = 0, configReads = 0, academicReads = 0;
 let owned = true;
-const institutions = new Map<string, { id: string; name: string; defaultDomain: string; isApproved: boolean; isActive: boolean; elearningEnabled: boolean; roleDomains: { role: string; customDomain: string }[] }>();
+const institutions = new Map<string, { id: string; name: string; defaultDomain: string; isApproved: boolean; isActive: boolean; stage: string; elearningEnabled: boolean; roleDomains: { role: string; customDomain: string }[] }>();
 mock.module("next/cache", { namedExports: {
   unstable_cache: (fn: (...args: unknown[]) => Promise<unknown>, parts: string[], options: { tags: string[]; revalidate: false }) => async (...args: unknown[]) => {
     assert.equal(options.revalidate, false);
@@ -23,10 +23,16 @@ mock.module("@/lib/database/prisma", { namedExports: { prisma: { institution: {
   findMany: async ({ skip }: { skip: number }) => { listReads++; return Array.from({ length: 53 }, (_, i) => ({ id: String(i), name: "University", country: "Nigeria" })).slice(skip, skip + 51); },
   findUnique: async ({ where }: { where: { id: string } }) => { configReads++; return institutions.get(where.id) ?? null; },
 } } } });
-mock.module("@/lib/database/elearning", { namedExports: { elearningDb: {
-  college: { findMany: async () => { academicReads++; return [{ id: "college", code: "CoE", name: "College", institutionId: owned ? "a" : null }]; } },
-  department: { findMany: async () => { academicReads++; return [{ id: "department", collegeId: "college", code: "EIENG", name: "Department", institutionId: owned ? "a" : null }]; } },
-  programme: { findMany: async () => { academicReads++; return [{ id: "programme", departmentId: "department", code: "EEE", name: "Programme", institutionId: owned ? "a" : null }]; } },
+// Sign-up options are read on the chosen school's client (phase 2 step 8), which only ever returns that school's
+// rows: here school "a" owns them, unless `owned` is off, when they belong to no school and aren't returned.
+mock.module("@/services/e-learning/tenancy/database", { namedExports: { systemAcademicDatabase: (institutionId: string) => {
+  const visible = <T extends { institutionId: string | null }>(rows: T[]) => rows.filter(row => row.institutionId === institutionId);
+  const school = () => owned ? "a" : null;
+  return {
+    college: { findMany: async () => { academicReads++; return visible([{ id: "college", code: "CoE", name: "College", institutionId: school() }]); } },
+    department: { findMany: async () => { academicReads++; return visible([{ id: "department", collegeId: "college", code: "EIENG", name: "Department", institutionId: school() }]); } },
+    programme: { findMany: async () => { academicReads++; return visible([{ id: "programme", departmentId: "department", code: "EEE", name: "Programme", durationYears: 4, institutionId: school() }]); } },
+  };
 } } });
 let cache: typeof import("@/lib/cache/institutions/server");
 let invalidate: typeof import("@/lib/cache/institutions/invalidation.server").invalidateInstitutionSignupCache;
@@ -36,7 +42,7 @@ before(async () => {
 });
 beforeEach(() => {
   entries.clear(); institutions.clear(); listReads = 0; configReads = 0; academicReads = 0; owned = true;
-  for (const id of ["a", "b"]) institutions.set(id, { id, name: `University ${id}`, defaultDomain: "university.example.test", isApproved: true, isActive: true, elearningEnabled: true, roleDomains: [{ role: "student", customDomain: "students.example.test" }, { role: "faculty", customDomain: "staff.example.test" }] });
+  for (const id of ["a", "b"]) institutions.set(id, { id, name: `University ${id}`, defaultDomain: "university.example.test", isApproved: true, isActive: true, stage: "LIVE", elearningEnabled: true, roleDomains: [{ role: "student", customDomain: "students.example.test" }, { role: "faculty", customDomain: "staff.example.test" }] });
 });
 it("keys list pages separately and avoids repeat database reads", async () => {
   assert.equal((await cache.getCachedInstitutionListPage(1)).institutions.length, 50);
@@ -73,9 +79,13 @@ it("caches owned academic data but observes current permission and domain change
   assert.equal((await cache.getCachedStudentSignupOptions("a")).academicAvailable, false);
   institutions.get("a")!.isActive = false; await assert.rejects(cache.getCachedStudentSignupOptions("a")); assert.equal(academicReads, 3);
 });
-it("preserves unowned choices without caching them as institution-owned data", async () => {
+// Since phase 2 a school's sign-up shows only its own structure: choices that belong to no school (or another
+// school) are never offered, and an empty list is read fresh each time rather than cached.
+it("never offers or caches choices that aren't the school's own", async () => {
   owned = false;
-  for (let n = 0; n < 2; n++) { const result = await cache.getCachedAcademicSignupOptions("a"); assert.equal(result.cacheable, false); assert.equal(result.colleges.length, 1); }
+  for (let n = 0; n < 2; n++) { const result = await cache.getCachedAcademicSignupOptions("a"); assert.equal(result.cacheable, false); assert.equal(result.colleges.length, 0); }
   assert.equal(academicReads, 6);
-  assert.equal((await cache.getCachedAcademicSignupOptions("b")).cacheable, false);
+  owned = true;
+  const other = await cache.getCachedAcademicSignupOptions("b");
+  assert.equal(other.cacheable, false); assert.equal(other.colleges.length, 0, "school b never sees school a's colleges");
 });

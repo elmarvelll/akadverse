@@ -8,6 +8,7 @@
 
 import { requireElearningRole, requireLevelAdviserProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { getReviewQueue } from "@/services/e-learning/course-registration/level-adviser.service";
 import CourseMeta from "@/features/e-learning/shared/components/CourseMeta";
 import ConfirmSubmitButton from "@/features/e-learning/faculty/components/ConfirmSubmitButton";
@@ -24,7 +25,7 @@ export default async function LevelAdviserApprovalsPage({ searchParams }: { sear
   const session = await requireElearningRole(["faculty"]);
   const adviser = await requireLevelAdviserProfile(session);
   const q = await searchParams;
-  const review = await getReviewQueue(adviser, await getCurrentAcademicContext());
+  const review = await getReviewQueue(await requireAcademicContext(), adviser, await getCurrentAcademicContext(await requireAcademicContext()));
 
   if (review.state === "NO_CONTEXT") return <p className="text-sm text-gray-800">No current academic session and semester are set yet.</p>;
   if (review.state === "NO_SCOPE") return <p className="text-sm text-gray-800">You have no Level Advisor assignment for the current session.</p>;
@@ -101,7 +102,7 @@ export default async function LevelAdviserApprovalsPage({ searchParams }: { sear
                           <td className="px-3 py-2 text-gray-900">{row.title}</td>
                           <td className="px-3 py-2"><CourseMeta units={row.creditUnits} /></td>
                           <td className="px-3 py-2">{row.courseType ? <CourseMeta type={row.courseType} /> : <span className="text-gray-800">—</span>}</td>
-                          <td className="px-3 py-2"><span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-bold ${row.status === "Not Selected" ? "bg-gray-100 text-gray-900 border-gray-400" : "bg-green-100 text-green-900 border-green-300"}`}>{row.status}</span></td>
+                          <td className="px-3 py-2"><span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-bold ${row.status === "Not Selected" ? "bg-gray-100 text-gray-900 border-gray-400" : "bg-badge-green text-badge-green-ink border-badge-green-line"}`}>{row.status}</span></td>
                         </tr>
                       ))}
                     </tbody>

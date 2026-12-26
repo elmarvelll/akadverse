@@ -5,6 +5,7 @@ import { WorkspaceButton, useWorkspaceNavigation } from "@/features/productivity
 import { Icon, ProdButton } from "@/features/productivity-layer/workspace/Design";
 import { Timetable } from "@/features/productivity-layer/schedule/ScheduleTimetable";
 import { scheduleDates, taskTimetableEntries, selectTimetableEvents, slotTouchesDates, timetableSourceDates, type TimetableEntry } from "@/services/productivity-layer/shared/schedule/timetable";
+import { GraduationCapIcon } from "@/components/graduation-cap-icon";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useWorkspaceSnapshot, useSectionActive } from "@/features/productivity-layer/workspace/queries";
@@ -309,7 +310,7 @@ export function ScheduleManager({ initialEventId, initialDate }: { initialEventI
                   <div className="event-info">
                     <div className="badges">
                       <span className="badge blue">
-                        🎓 Official class
+                        <GraduationCapIcon size={14} className="shrink-0" />Official class
                       </span>
                       <span className="badge">Read-only</span>
                     </div>

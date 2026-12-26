@@ -16,11 +16,14 @@ mock.module("@/lib/database/prisma", { namedExports: { prisma: {
 } } });
 mock.module("@/services/productivity-layer/auth", { namedExports: { requireProductivityActor: async () => ({}) } });
 mock.module("@/services/productivity-layer/academics", { namedExports: { officialClasses: async () => [] } });
-mock.module("@/lib/database/elearning", { namedExports: { elearningDb: {
+const fakeElearningDb = {
   chatConversation: { findFirst: async () => owned ? { id: "conversation", userId: "student", sessionId: "session", clientKey: "test", pendingUntil: null } : null },
   chatMessage: { findMany: (q: Record<string, unknown>) => read("messages", q, []) },
   stewartAttachment: { findMany: (q: Record<string, unknown>) => read("attachments", q, []) },
-} } });
+};
+mock.module("@/lib/database/elearning", { namedExports: { elearningDb: fakeElearningDb } });
+// Stewart reads go through the school's client since phase 2 step 13.
+const school = { institutionId: "school", db: fakeElearningDb } as unknown as import("@/services/e-learning/tenancy/context").AcademicScope;
 let workspaceView: typeof import("@/services/productivity-layer/views").workspaceView;
 let assertTurn: typeof import("@/services/productivity-layer/assistant/store").assertTurn;
 let getConversation: typeof import("@/services/e-learning/stuwart/conversations").getConversation;
@@ -53,14 +56,14 @@ it("starts both PIP turn-fencing reads before either settles and still rejects e
   expired = false; missing = true; await assert.rejects(assertTurn(tx, scope), /no longer active/);
 });
 it("overlaps Stewart message and attachment history only after ownership succeeds", async () => {
-  const pending = getConversation("student", "conversation");
+  const pending = getConversation(school, "student", "conversation");
   await Promise.resolve(); await Promise.resolve();
   assert.deepEqual(reads.map(r => r.name), ["messages", "attachments"]);
   assert.equal((reads[1].query.where as { userId: string }).userId, "student");
   assert.equal((reads[1].query.where as { sessionId: string }).sessionId, "session");
   release(); assert.deepEqual((await pending).messages, []);
   reads = []; owned = false;
-  await assert.rejects(getConversation("other", "conversation"), /isn't available/);
+  await assert.rejects(getConversation(school, "other", "conversation"), /isn't available/);
   assert.equal(reads.length, 0);
 });
 it("Stewart timing preserves results and failures without logging content", async () => {

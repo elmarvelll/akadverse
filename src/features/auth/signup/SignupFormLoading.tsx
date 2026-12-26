@@ -3,7 +3,7 @@
 import { Alert } from "@/features/auth/shared/components/ui";
 import { SpinnerIcon } from "@/features/auth/shared/components/icons";
 
-export function SignupFormLoading({ message = "Getting your form ready…", academicFields = 0 }: { message?: string; academicFields?: number }) {
+export function SignupFormLoading({ message = "Getting your form ready…" }: { message?: string }) {
   const field = (key?: number) => (
     <div key={key}>
       <div className="akv-skeleton mb-2 h-3 w-20" />
@@ -19,7 +19,6 @@ export function SignupFormLoading({ message = "Getting your form ready…", acad
       <div aria-hidden="true" className="space-y-4 motion-safe:animate-pulse">
         <div className="grid grid-cols-2 gap-4">{field(0)}{field(1)}</div>
         {field()}
-        {academicFields > 0 && <div className="grid grid-cols-2 gap-4">{Array.from({ length: academicFields }, (_, i) => field(i))}</div>}
         {field()}
         <div className="akv-skeleton h-12" />
       </div>

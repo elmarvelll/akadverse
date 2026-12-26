@@ -25,7 +25,7 @@ Access rules, how secrets are handled, and known open issues.
 - Admin roles can't open student, faculty, HOD or DAPU workspaces, and those roles can't open admin areas.
 - `User.isAdmin` is a legacy column kept in step with `super_admin` until a later migration drops it. Never read it for permission.
 
-**Institution admin.** The `institution_admin` role opens `/institution-admin`, checked by `requireInstitutionAdmin()` against the database. For now it is a placeholder page; what it can do comes in later phases of `todo/roles-and-onboarding.md`.
+**Institution admin.** The `institution_admin` role opens `/institution-admin`, checked by `requireInstitutionAdmin()` against the database. The layout and every page make that check. An admin sees and changes only their own school: its email domains (changing a saved one needs a super admin's approval), colleges, departments and programmes, semester names, staff approvals, other admins, its name, website and logo, and whether E-Learning and Productivity are on. Only a super admin can switch the Marketplace, because it isn't separated by university. They can also look up, but not change, their school's students and approved staff: name, email, date joined, department, and for students the programme, level and matric number. Their audit log page lists the changes recorded for their school; a super admin's changes show as "AkadVerse", without a name.
 
 **Admin audit log.** Every admin change is recorded in `AdminActionLog` in the same database transaction as the change, so a change is never saved without its record, or a record without its change.
 

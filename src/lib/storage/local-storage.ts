@@ -83,6 +83,10 @@ export async function localRemoveObject(bucket: string, objectPath: string) {
   await rm(localFilePath(bucket, objectPath), { force: true });
 }
 
+export async function localRemoveFolder(bucket: string, folder: string) {
+  await rm(localFilePath(bucket, folder), { recursive: true, force: true });
+}
+
 export async function localCreateSignedDownloadUrl(bucket: string, objectPath: string, downloadName: string | null, expiresInSeconds = 60) {
   // Same behaviour as Supabase when the record exists but the file doesn't.
   if ((await localGetObjectSize(bucket, objectPath)) === null) throw new ServiceError(404, "This file is no longer available. Please contact your lecturer.");
