@@ -4,8 +4,8 @@
 // sections (Pending / Accepted-Processing / Ready for Pickup / Completed /
 // Rejected), with the accept/reject/ready/drop-off actions and the
 // drop-off deadline + late-delivery fine banner. See
-// documentation/features/marketplace/systems/seller-order-system.md and
-// documentation/features/marketplace/systems/seller-response-system.md.
+// docs/features/marketplace/systems/seller-order-system.md and
+// docs/features/marketplace/systems/seller-response-system.md.
 
 "use client";
 

@@ -6,12 +6,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
 import { badRequest } from "@/lib/service-error";
-import { requireAdmin } from "@/lib/marketplace-admin";
+import { requireSuperAdmin } from "@/lib/marketplace-admin";
 import { listRosterForDate, assignDelivererToRoster } from "@/services/marketplace/admin/roster/manage-roster";
 
 export async function getRoster(request: NextRequest): Promise<NextResponse> {
   return runController(async () => {
-    await requireAdmin();
+    await requireSuperAdmin();
     const date = request.nextUrl.searchParams.get("date");
     if (!date) throw badRequest("date query param is required.");
     const roster = await listRosterForDate(date);
@@ -21,7 +21,7 @@ export async function getRoster(request: NextRequest): Promise<NextResponse> {
 
 export async function postRosterAssignment(request: NextRequest): Promise<NextResponse> {
   return runController(async () => {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
     const body = await readJsonBody<{ date?: string; slotId?: string; delivererId?: string }>(request);
     if (!body.date || !body.slotId || !body.delivererId) throw badRequest("date, slotId, and delivererId are required.");
     const assignment = await assignDelivererToRoster(body.date, body.slotId, body.delivererId, admin.user.id);

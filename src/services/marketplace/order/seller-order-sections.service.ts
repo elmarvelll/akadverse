@@ -2,7 +2,7 @@
 //
 // Classifies an order into the seller dashboard's five sections (Pending,
 // Accepted/Processing, Ready for Pickup, Completed, Rejected — see
-// documentation/features/marketplace/systems/seller-order-system.md). One place, so the
+// docs/features/marketplace/systems/seller-order-system.md). One place, so the
 // dashboard route and any future summary/count endpoint agree on the same
 // rule.
 

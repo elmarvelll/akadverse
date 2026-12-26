@@ -1,0 +1,227 @@
+# Changelog
+
+Notable changes to AkadVerse, newest first. Dates are when the work was
+committed, not when it was deployed. The name in brackets is who made the
+change.
+
+**Adding an entry:** in the same pull request as your change, add a line under
+`Unreleased` in the right group (Added, Changed, Fixed, Removed), ending with
+your name. Write what changed for someone using or working on the app, not the
+commit message. When a batch is released, move `Unreleased` into a dated
+section.
+
+## Unreleased
+
+### Added
+- CI: a weekly `npm audit` that also runs when `package.json` or
+  `package-lock.json` changes, and the Productivity AI service's Python tests
+  (`pytest` on Python 3.13). (Ysabel)
+- Admin area: responsive layout with a mobile menu, collapsible sidebar in
+  the E-Learning style, and the notification bell in the top bar. (Ysabel)
+- Institutions: browse the full directory A–Z, 12 at a time, with search and
+  paging. (Ysabel)
+- `CHANGELOG.md`. (Ysabel)
+- Documentation rules in `AGENTS.md` (people write `docs/`, scripts write
+  `.local/`), enforced by a new "Check docs rule" step in Repository CI.
+  (Ysabel)
+- Playwright end-to-end tests in `e2e/` (`npm run test:e2e`): route
+  protection, sign-in errors, sign-up, password reset, the student portal,
+  Marketplace back links, E-Learning access and the admin institutions page.
+  They run in CI on pull requests into `staging` and `main`. Signed-in tests
+  use accounts you create yourself; see `docs/testing.md`. (Ysabel)
+- `super_admin` and `institution_admin` roles. Super admins are separate
+  accounts with no institution, created only with
+  `npm run admin:create-super-admin`; `npm run admin:convert-platform-admins`
+  converts existing admins (preview first, `--apply` to change). For a
+  database that isn't local, the admin commands show the host and ask you to
+  type it before writing anything. (Ysabel)
+- Admin sign-in rules: password only (no Google or Microsoft), 12-hour
+  sessions, and 5 wrong passwords in 15 minutes lock an admin account for 15
+  minutes. Each attempt is counted before the password is compared, so no
+  more than 5 are checked per 15 minutes however many arrive at once. A
+  password reset clears the lock. (Ysabel)
+- Super admins can disable another super admin's account from the Users page.
+  A disabled account can't sign in and its sessions end. Nobody can disable
+  themselves or the last active super admin.
+  `npm run admin:enable-super-admin` undoes it, with an audit record. (Ysabel)
+- `User.sessionsRevokedAt`: set when an account is disabled and when an
+  admin's password is reset, and never cleared. Sessions that signed in at or
+  before it are refused, so re-enabling an account never brings back an old
+  session. Signing in again works normally. (Ysabel)
+- A placeholder `/institution-admin` page for institution admins. (Ysabel)
+- Admin notification routes (`/api/marketplace/admin/notifications/stream`
+  and `.../[id]/read`), so the admin bell no longer calls student-only
+  routes. (Ysabel)
+- Keeping each university's academic data separate, step 1: per-school
+  unique codes, names, matric numbers and staff IDs next to the global ones;
+  at most one current session and semester per school; an optional
+  `institutionId` on the 32 E-Learning AI models and on Buddy listings.
+  Nothing uses them yet. On an existing database, apply
+  `prisma/elearning/patches/20261223_per_school_keys.sql` before `db push`
+  (see `docs/deployment.md`). (Ysabel)
+- `npm run elearning:ownership`: works out which school owns each academic,
+  AI and Buddy record from how records link and users' memberships, lists
+  anything uncertain instead of guessing, and with `--apply` fills
+  `institutionId` where it is empty and saves an undo file (`--undo`).
+  Preview by default; for a database that isn't local it asks you to type the
+  host before writing. (Ysabel)
+
+### Changed
+- `.env.example` is grouped by feature with one short comment per group.
+  (Ysabel)
+- Admin access is the `super_admin` role, re-checked in the database on every
+  request (`requireAdmin()` is now `requireSuperAdmin()`), instead of the
+  `User.isAdmin` flag, which is kept in step until a later migration drops it.
+  Super admins go straight to the admin area and can't open member
+  workspaces. Every admin must sign in again after this release; see
+  `docs/deployment.md`. (Ysabel)
+- Every admin audit record is written in the same transaction as the change
+  it describes, and records the actor's role and, where useful, before and
+  after. (Ysabel)
+- Moved the admin dashboard's open gaps to `todo/admin-dashboard.md`.
+  (Ysabel)
+- Students whose institution doesn't have E-Learning see a message instead of
+  being sent back to sign-up. (Ysabel)
+- Database tests run against a separate local test database and create their
+  own clearly fake data, which they delete afterwards. (Ysabel)
+- Renamed `documentation/` to `docs/`. (Ysabel)
+- Restructured `docs/` into `setup.md`, `architecture.md`, `deployment.md`,
+  `security.md`, `decisions/` and `features/`, with outdated facts corrected
+  (Node 24, the full list of environment variables, admin URLs, staging
+  sharing production's databases). Marketplace payment rules moved to
+  `docs/features/marketplace/systems/payment-lifecycle.md`. (Ysabel)
+- Moved scripts out of `dev/`: build, CI, deployment, setup, reset and
+  backfill scripts to `scripts/`, and local database tools to
+  `scripts/local/`. (Ysabel)
+- Tests now live in a `__tests__` folder next to the code they cover:
+  `*.test.ts` for unit tests, `*.db.test.ts` for tests that need the test
+  databases. Shared helpers are in `tests/`, imported as `@tests/...`. `npm run test:unit` and `npm run test:db` run each kind, and
+  `npm test -- all <folder>` runs one area. The testing guide is now
+  `docs/testing.md`. (Ysabel)
+
+### Fixed
+- Login: when sign-in fails because of a server or database error, the page
+  says "Something went wrong on our side. Please try again in a moment."
+  instead of saying the email and password don't match. Wrong details,
+  disabled and locked accounts still share one message. (Ysabel)
+- CI: the main-branch check no longer puts the branch name straight into a
+  shell command, and Repository CI runs once per pull request instead of twice.
+  The e2e job prepares the Marketplace schema and uploads its report. (Ysabel)
+- Queued Marketplace emails and revision learning contexts take their first
+  due time from the app's clock, so they are sent or refreshed straight away
+  instead of occasionally waiting for the next retry. (Ysabel)
+- Repository CI now names its databases `akadverse_test` and
+  `akadverse_test_elearning` and runs `test:marketplace:setup`, so the
+  Marketplace tests have their schema. (Ysabel)
+- `npm run ai:productivity:setup` and `npm run sync:vercel-env` find the repo
+  root again; both broke when the scripts moved into `dev/`. (Ysabel)
+
+### Removed
+- "Grant admin" / "Remove admin" in the admin Users page, with their promote
+  and revoke-admin routes, and the Admin links in the student and faculty
+  dashboards, the Marketplace navbar and the E-Learning header. (Ysabel)
+- Finished one-time scripts: the E-Learning reset (`scripts/elearning-reset/`,
+  `db:elearning:inventory`, `db:elearning:reset:plan`, `db:elearning:reset`,
+  `test:elearning:reset`), the academic reset (`scripts/academic-reset/`) and
+  the clean-up scripts for fake academy data and test accounts. They are in Git
+  history. (Ysabel)
+- The three module workflows and their shared Snyk template. They never ran:
+  GitHub doesn't load reusable workflows from a subfolder. (Ysabel)
+- Unused `turbo.json`, root `docker-compose.yml` (the local database uses
+  `scripts/local/docker-compose.yml`) and `src/lib/admin-identity.ts`. The
+  Next.js tracing test moved to `tests/`, which `npm test` now includes, and
+  `portable-postgres.ps1` finds the repo root again. (Ysabel)
+- The development seed and its demo accounts (`db:local:seed`,
+  `db:elearning:seed`). Local databases start empty; add data through the app
+  or Prisma Studio (`npm run db:core:studio`, `npm run db:elearning:studio`),
+  see `docs/setup.md`. (Ysabel)
+- `dev/`, including the old browser verification and measurement scripts
+  (`verify-*`, `measure-*`) and their npm scripts (`*:browser`,
+  `test:productivity:performance`, `test:productivity:http`,
+  `test:revision:live`). They remain in Git history. (Ysabel)
+- Three tests that couldn't fail or checked only history or class names: the
+  test-runner smoke test, the upgrade test for the institution migration
+  (applied 13 December), and a Marketplace shell class-name check. (Ysabel)
+- Old `schedule-manager/` prototype. The live version is in
+  `src/features/productivity-layer`. (Ysabel)
+- Old reports, audits, logs, productivity notes and the October 2026
+  implementation changelog from `docs/` (about 200 files). They remain in
+  Git history under `documentation/`. (Ysabel)
+- Outdated Study Zone note (`memory.txt`) and the empty placeholder folders
+  under `src/services/e-learning/student/study-zone`. Study Zone itself is in
+  `src/services/e-learning/learning-materials/study-zone.service.ts`.
+  (Ysabel)
+
+## December 2026
+
+### Added
+- Multi-institution support: approval, memberships and role domains (13 Dec).
+  (Marvelous)
+- Forgot password (13 Dec). (Ysabel)
+- Per-institution switch for E-Learning (21 Dec). (Marvelous)
+
+### Changed
+- Redesigned the login and sign-up pages (13–15 Dec). (Ysabel)
+- Restructured the app: UI in `src/features`, business logic in
+  `src/services`, tests and scripts in `dev/` (21 Dec). (Marvelous)
+- Dashboards now live at role-based URLs such as `/student/dashboard`.
+  Old links redirect (21 Dec). (Marvelous)
+- Admin access now depends only on `User.isAdmin`. Existing `super_admin`
+  users became `student`, with their admin flag unchanged (21 Dec).
+  (Marvelous)
+
+### Fixed
+- Multi-institution, file storage and production issues (15–21 Dec).
+  (Marvelous)
+
+### Removed
+- Old checkpoints and empty placeholder folders (13 Dec). (Ysabel)
+- Browser profile files committed by mistake (13 Dec). (Marvelous)
+
+## November 2026
+
+### Added
+- Stewart, the AI study assistant: document questions and saved
+  conversations (4–12 Nov). (Marvelous)
+- AI ingestion of course materials (4 Nov). (Marvelous)
+- Live classroom for students and faculty (7 Nov). (Ysabel)
+- Productivity Layer: schedule, tasks and habits, using AkadVerse login
+  and database (12–15 Nov). (Robert)
+- CCMAS curriculum import and reset tools (13 Nov). (Marvelous)
+- Productivity Assistant, with a separate Python AI service (16 Nov).
+  (Marvelous)
+- Voice input and revision questions (16 Nov). (Marvelous)
+- Buddy system, picture-in-picture and guided AI lessons (17 Nov).
+  (Marvelous)
+
+### Changed
+- Checkout reserves stock and verifies payment before creating an order
+  (4 Nov). (Marvelous)
+- Vendors can set delivery days and close individual dates (4 Nov).
+  (Marvelous)
+
+## October 2026
+
+### Added
+- Staff sign-up and the first Study Zone pages (9 Oct). (Marvelous)
+
+### Fixed
+- Paystack test checkout (9 Oct). (Marvelous)
+
+## September 2026
+
+### Added
+- School vendors: shops, cart, checkout and delivery (8–9 Sep). (Marvelous)
+- E-Learning portals for students, faculty, HODs and DAPU (21 Sep).
+  (Marvelous)
+- Student sign-up with email codes (21 Sep). (Marvelous)
+- Repository CI and secret scanning (23–25 Sep). (Stephen)
+- Study Zone development plan (25 Sep). (Stephen)
+
+## August 2026
+
+### Added
+- Initial project structure (26 Aug). (Stephen, Marvelous)
+- Marketplace: businesses, products, orders, deliverers, payouts and admin
+  (31 Aug). (Marvelous)
+- Scheduled background jobs (31 Aug). (Marvelous)

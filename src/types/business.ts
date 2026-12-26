@@ -12,9 +12,9 @@
 // bank dropdown + account resolution flow (lib/external/paystack.ts).
 // bankCode is persisted (needed by the seller-payout system to create a
 // Paystack transfer recipient) — see
-// documentation/features/marketplace/decisions/business-bank-code-reintroduced.md.
+// docs/features/marketplace/decisions/business-bank-code-reintroduced.md.
 // One of the 7 days of the week a business can select as a delivery day —
-// see documentation/features/marketplace/data/delivery-days.md. Up to 4 may be selected; 1-2
+// see docs/features/marketplace/data/delivery-days.md. Up to 4 may be selected; 1-2
 // is recommended so the business has enough lead time to prepare orders.
 export type DeliveryDay = "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
 
@@ -41,7 +41,7 @@ export interface BusinessFormValues {
 
 export type BusinessApprovalStatus = "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "SUSPENDED";
 export type VerificationRequestStatus = "NOT_REQUESTED" | "PENDING" | "APPROVED" | "REJECTED";
-// "BUSINESS" | "SCHOOL_VENDOR" — see documentation/features/marketplace/decisions/vendor-extends-business.md.
+// "BUSINESS" | "SCHOOL_VENDOR" — see docs/features/marketplace/decisions/vendor-extends-business.md.
 export type BusinessType = "BUSINESS" | "SCHOOL_VENDOR";
 
 // Minimal shape used by the navbar's "My Businesses" dropdown — just

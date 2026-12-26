@@ -33,7 +33,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
-import { dashboardForRole, academicRoleForPath, workspaceRoleForPath, isAdminWorkspacePath, isAdminApiPath } from "@/config/dashboard.config";
+import { dashboardForRole, academicRoleForPath, workspaceRoleForPath, isAdminWorkspacePath, isAdminApiPath, isInstitutionAdminPath, isMemberWorkspacePage, isAdminRole, adminSessionIsCurrent } from "@/config/dashboard.config";
 
 // Page routes that must stay reachable without being signed in.
 const PUBLIC_PAGE_PATHS = ["/login", "/signup", "/forgot-password"];
@@ -47,8 +47,8 @@ const PUBLIC_PAGE_PATHS = ["/login", "/signup", "/forgot-password"];
 // src/lib/cron-auth.ts.
 const PUBLIC_API_PREFIXES = ["/api/auth", "/api/register", "/api/signup", "/api/password-reset", "/api/webhooks", "/api/cron"];
 
-// Admin workspace access is an independent database-backed permission.
-// The JWT flag is an initial routing gate; server guards recheck the database.
+// Admin areas belong to the super_admin and institution_admin roles. The role on
+// the JWT is only a routing gate; server guards recheck the database every time.
 
 // Marketplace is students-only (AGENTS.md §9) — this is the routing layer
 // of that three-level enforcement (nav hides the card; this blocks direct
@@ -92,13 +92,26 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const homePath = dashboardForRole(token?.role);
   if (token && !homePath) token = null;
 
-  // A role name never substitutes for the independent admin flag.
+  // Admin sessions last 12 hours from a password sign-in made by this release.
+  if (token && isAdminRole(token.role) && !adminSessionIsCurrent(token.authAt)) token = null;
+
   if (token && homePath) {
+    // The super admin area and admin APIs: super admins only.
     if (isAdminWorkspacePath(pathname) || isAdminApiPath(pathname)) {
-      if (token.isAdmin !== true) {
+      if (token.role !== "super_admin") {
         return NextResponse.json({ error: "Admin access required." }, { status: 403 });
       }
       return NextResponse.next();
+    }
+    // The institution admin area: institution admins only.
+    if (isInstitutionAdminPath(pathname)) {
+      if (token.role === "institution_admin") return NextResponse.next();
+      if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Institution admin access required." }, { status: 403 });
+      return NextResponse.redirect(new URL(homePath, request.url));
+    }
+    // Admins have no student or staff workspace: "/" and workspace pages go to their own area.
+    if (isAdminRole(token.role) && (pathname === "/" || isMemberWorkspacePage(pathname))) {
+      return NextResponse.redirect(new URL(homePath, request.url));
     }
   }
 

@@ -5,7 +5,7 @@
 // from CartLineItem (src/types/cart.ts) even though both read the same
 // table, since a vendor line can be a Side (no product at all) and the
 // Business cart deliberately never sees vendor lines (see
-// documentation/features/marketplace/decisions/vendor-extends-business.md).
+// docs/features/marketplace/decisions/vendor-extends-business.md).
 
 export interface VendorCartLineItem {
   id: string;

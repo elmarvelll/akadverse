@@ -5,13 +5,13 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
-import { requireAdmin } from "@/lib/marketplace-admin";
+import { requireSuperAdmin } from "@/lib/marketplace-admin";
 import { reissueHandoverCode } from "@/services/marketplace/vendor-delivery/handover/handover-code";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ bookingId: string }> }) {
   const { bookingId } = await params;
   return runController(async () => {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
     const body = await readJsonBody<{ reason?: string }>(request);
     return NextResponse.json(await reissueHandoverCode(bookingId, admin.user.id, body.reason));
   });

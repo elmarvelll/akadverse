@@ -1,7 +1,7 @@
 // src/services/marketplace/payout/run-payout-sweep.ts
 //
 // Runs from the seller-payout cron (every 5 hours — see
-// documentation/features/marketplace/systems/cron-system.md). Processes every item eligible
+// docs/features/marketplace/systems/cron-system.md). Processes every item eligible
 // for payout, plus a bounded retry pass for previously failed items.
 // Called by src/app/api/cron/seller-payout/route.ts.
 

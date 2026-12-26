@@ -3,7 +3,7 @@
 // Processes one (deliverer, vendor) handoff's payout to the deliverer's
 // bank account via Paystack Transfers — direct structural mirror of
 // src/services/marketplace/payout/process-item-payout.ts (see
-// documentation/features/marketplace/decisions/vendor-extends-business.md: reuse the shape,
+// docs/features/marketplace/decisions/vendor-extends-business.md: reuse the shape,
 // not a parallel payment system). Only ever acts on a handoff currently
 // PAYOUT_PENDING — same idempotency guard, so a cron run overlapping a
 // previous one (or a retried FAILED handoff re-entering PAYOUT_PENDING)

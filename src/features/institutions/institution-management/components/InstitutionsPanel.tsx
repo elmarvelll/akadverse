@@ -18,7 +18,7 @@ const tabs = [
 export default function InstitutionsPanel() {
   const management = useInstitutionManagement();
   const [editing, setEditing] = useState<ManagedInstitution | null>(null);
-  const { view, query, page, stats, listing, results, busy, loading, requestError, mutationError, notice } = management;
+  const { view, query, page, stats, listing, directory, busy, loading, requestError, mutationError, notice } = management;
 
   function navigateTabs(event: KeyboardEvent<HTMLButtonElement>, current: InstitutionView) {
     let next: InstitutionView;
@@ -46,7 +46,7 @@ export default function InstitutionsPanel() {
       <div className={cardClass}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div><h2 className="text-lg font-semibold">Institution management</h2><p className="mt-1 text-sm text-gray-500">Approve universities, manage registration domains, and review access status.</p></div>
-          <button type="button" className={secondaryButtonClass} disabled={busy || loading || (view === "discover" && query.trim().length < 2)} onClick={management.refresh}>Refresh</button>
+          <button type="button" className={secondaryButtonClass} disabled={busy || loading} onClick={management.refresh}>Refresh</button>
         </div>
         <div role="tablist" aria-label="Institution views" className="mt-5 flex flex-wrap gap-2">
           {tabs.map(tab => (
@@ -65,7 +65,7 @@ export default function InstitutionsPanel() {
         ) : requestError ? (
           <div className={cardClass}><p role="alert" className="text-sm text-red-700">{requestError}</p><button type="button" className={`${secondaryButtonClass} mt-3`} onClick={management.refresh}>Try again</button></div>
         ) : view === "discover" ? (
-          <InstitutionDiscovery results={results} query={query} busy={busy} onApprove={(institution, domain) => {
+          directory && <InstitutionDiscovery directory={directory} query={query} page={page} busy={busy} onPageChange={management.setPage} onApprove={(institution, domain) => {
             void management.mutate(() => approveInstitution(institution.key, domain), `${institution.name} approved.`);
           }} />
         ) : listing ? (

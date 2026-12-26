@@ -3,7 +3,7 @@
 // The E-Learning system's own Prisma schema, backed by its own Postgres
 // database (ELEARNING_DATABASE_URL) — deliberately separate from
 // prisma/schema.prisma (the AkadVerse Core/Marketplace database). See
-// documentation/features/e-learning/ for the architecture write-up.
+// docs/features/e-learning/ for the architecture write-up.
 //
 // Generated with a custom `output` (below) so this produces its own
 // Prisma Client, distinct from `@prisma/client` (the Marketplace one) —
@@ -122,6 +122,8 @@ model AcademicSession {
   levelAdvisorAssignments LevelAdvisorAssignment[]
 
   @@unique([institutionId, id])
+  // Per school (phase 2). The global unique above goes in step 6.
+  @@unique([institutionId, name])
   @@index([isCurrent])
   @@index([institutionId])
 }
@@ -189,6 +191,9 @@ model College {
   departments Department[]
 
   @@unique([institutionId, id])
+  // Per school (phase 2). The global unique above goes in step 6.
+  @@unique([institutionId, name])
+  @@unique([institutionId, code])
   @@index([institutionId])
   // Table kept as "AcademicFaculty" — renamed at the Prisma level only, so no data moves.
   @@map("AcademicFaculty")
@@ -214,6 +219,8 @@ model Department {
 
   @@unique([collegeId, name])
   @@unique([institutionId, id])
+  // Per school (phase 2). The global unique above goes in step 6.
+  @@unique([institutionId, code])
   @@index([collegeId])
   @@index([institutionId])
 }
@@ -242,6 +249,8 @@ model Programme {
 
   @@unique([departmentId, name])
   @@unique([institutionId, id])
+  // Per school (phase 2). The global unique above goes in step 6.
+  @@unique([institutionId, code])
   @@index([departmentId])
   @@index([institutionId])
   @@map("Program")
@@ -283,6 +292,8 @@ model StudentProfile {
 
   @@unique([institutionId, id])
   @@unique([institutionId, userId])
+  // Per school (phase 2). The global unique above goes in step 6.
+  @@unique([institutionId, matricNumber])
   @@index([departmentId])
   @@index([programmeId])
   @@index([institutionId])
@@ -332,6 +343,8 @@ model FacultyProfile {
 
   @@unique([institutionId, id])
   @@unique([institutionId, userId])
+  // Per school (phase 2). The global unique above goes in step 6.
+  @@unique([institutionId, staffId])
   @@index([departmentId])
   @@index([isLevelAdviser])
   @@index([institutionId])
@@ -414,6 +427,8 @@ model Course {
   curriculumCourses CurriculumCourse[]
 
   @@unique([institutionId, id])
+  // Per school (phase 2). The global unique above goes in step 6.
+  @@unique([institutionId, code])
   @@index([departmentId])
   @@index([institutionId])
 }
@@ -961,7 +976,7 @@ enum StudentRegistrationStatus {
 // A student's registration for one specific CourseOffering — preserves
 // history (offering → curriculum → session + semester) per spec §36/§37.
 // Runs alongside the legacy CourseRegistration until the workflow is moved
-// over (see documentation/features/e-learning/todo/roadmap.md).
+// over (see docs/features/e-learning/todo/roadmap.md).
 model StudentCourseRegistration {
   // Nullable during reviewed ownership backfill; tenant-scoped access excludes unowned rows.
   institutionId String?
@@ -1140,7 +1155,7 @@ enum CourseMaterialType {
 }
 
 // Where a material stands with the AI microservice that chunks/embeds it for Stewart
-// (documentation/features/e-learning/systems/ai-ingestion-contract.md). Null on CourseMaterial = never sent
+// (docs/features/e-learning/systems/ai-ingestion-contract.md). Null on CourseMaterial = never sent
 // (service not configured yet, or uploaded before ingestion existed).
 enum AiIngestStatus {
   PENDING
@@ -1327,6 +1342,9 @@ model ClassroomPollResponse {
 // AkadVerse integration outbox only; never contains AI chunks or service-owned jobs.
 // documentId survives material deletion so remote cleanup remains durable.
 model AiIngestTask {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId    String?
   id               String          @id @default(cuid())
   documentId       String          @unique
   materialId       String?         @unique
@@ -1346,6 +1364,7 @@ model AiIngestTask {
   updatedAt        DateTime        @updatedAt
 
   @@index([state, nextAttemptAt])
+  @@index([institutionId])
 }
 
 // Temporary Stewart upload metadata only. Binaries expire upstream after six hours.
@@ -1354,22 +1373,26 @@ model AiIngestTask {
 // ===========================================================================
 
 model StewartAttachment {
-  id           String    @id @default(cuid())
-  userId       String
-  sessionId    String
-  uploadKey    String
-  attachmentId String?   @unique
-  filename     String
-  mimeType     String
-  sizeBytes    Int
-  status       String    @default("uploading")
-  createdAt    DateTime  @default(now())
-  expiresAt    DateTime
-  inUseUntil   DateTime?
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId String?
+  id            String    @id @default(cuid())
+  userId        String
+  sessionId     String
+  uploadKey     String
+  attachmentId  String?   @unique
+  filename      String
+  mimeType      String
+  sizeBytes     Int
+  status        String    @default("uploading")
+  createdAt     DateTime  @default(now())
+  expiresAt     DateTime
+  inUseUntil    DateTime?
 
   @@unique([sessionId, uploadKey])
   @@index([sessionId, expiresAt])
   @@index([expiresAt])
+  @@index([institutionId])
 }
 
 // Chat identity references Core userId at the application layer, like StudentProfile.
@@ -1385,6 +1408,9 @@ enum ChatMessageStatus {
 }
 
 model ChatConversation {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId    String?
   id               String        @id @default(cuid())
   userId           String
   clientKey        String
@@ -1407,9 +1433,13 @@ model ChatConversation {
   @@unique([userId, clientKey])
   @@index([userId, updatedAt, id])
   @@index([userId, courseId, updatedAt, id])
+  @@index([institutionId])
 }
 
 model ChatMessage {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId  String?
   id             String            @id @default(cuid())
   conversationId String
   conversation   ChatConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
@@ -1422,6 +1452,7 @@ model ChatMessage {
 
   @@unique([conversationId, requestId, role])
   @@index([conversationId, createdAt, id])
+  @@index([institutionId])
 }
 
 // ===========================================================================
@@ -1430,6 +1461,9 @@ model ChatMessage {
 
 // Exact-byte revision delivery receipts. Keep in the same DB as canonical learning writes.
 model RevisionWebhookIdempotency {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId   String?
   id              String    @id @default(uuid())
   idempotencyKey  String    @unique
   teachingEventId String
@@ -1448,9 +1482,13 @@ model RevisionWebhookIdempotency {
 
   @@index([status, leaseExpiresAt])
   @@index([teachingEventId])
+  @@index([institutionId])
 }
 
 model RevisionConcept {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId     String?
   id                String                    @id @default(uuid())
   materialId        String
   externalId        String
@@ -1473,9 +1511,13 @@ model RevisionConcept {
 
   @@unique([materialId, externalId])
   @@index([conceptKey])
+  @@index([institutionId])
 }
 
 model RevisionConceptAnalysisJob {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId String?
   id            String         @id @default(uuid())
   materialId    String         @unique
   learningV2    Boolean        @default(false)
@@ -1491,9 +1533,13 @@ model RevisionConceptAnalysisJob {
   material      CourseMaterial @relation(fields: [materialId], references: [id], onDelete: Cascade)
 
   @@index([status, nextAttemptAt])
+  @@index([institutionId])
 }
 
 model RevisionPracticeAttempt {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId   String?
   id              String                 @id @default(uuid())
   studentId       String
   conceptId       String
@@ -1511,9 +1557,13 @@ model RevisionPracticeAttempt {
 
   @@unique([studentId, requestKey])
   @@index([studentId, createdAt])
+  @@index([institutionId])
 }
 
 model RevisionTeachingEvent {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId     String?
   id                String                       @id @default(uuid())
   studentId         String
   conceptId         String
@@ -1528,9 +1578,13 @@ model RevisionTeachingEvent {
   sessionItems      RevisionSessionItem[]
 
   @@index([studentId, passedAt])
+  @@index([institutionId])
 }
 
 model RevisionGenerationJob {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId   String?
   id              String                @id @default(uuid())
   teachingEventId String                @unique
   learningV2      Boolean               @default(false)
@@ -1557,9 +1611,13 @@ model RevisionGenerationJob {
   teachingEvent   RevisionTeachingEvent @relation(fields: [teachingEventId], references: [id], onDelete: Restrict)
 
   @@index([status, nextAttemptAt])
+  @@index([institutionId])
 }
 
 model RevisionQuestion {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId     String?
   id                String                       @id @default(uuid())
   conceptId         String
   scopeKey          String
@@ -1592,19 +1650,29 @@ model RevisionQuestion {
   sessionItems      RevisionSessionItem[]
 
   @@unique([scopeKey, canonicalHash])
+  @@unique([institutionId, scopeKey, canonicalHash])
   @@index([scopeKey])
+  @@index([institutionId])
 }
 
 model RevisionQuestionEmbedding {
-  questionId String                      @id
-  model      String
-  version    String
-  dimensions Int
-  vector     Unsupported("vector(1536)")
-  question   RevisionQuestion            @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId String?
+  questionId    String                      @id
+  model         String
+  version       String
+  dimensions    Int
+  vector        Unsupported("vector(1536)")
+  question      RevisionQuestion            @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([institutionId])
 }
 
 model RevisionStudentCard {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId    String?
   id               String                @id @default(uuid())
   studentId        String
   questionId       String
@@ -1620,9 +1688,13 @@ model RevisionStudentCard {
 
   @@unique([studentId, questionId])
   @@index([studentId, dueAt])
+  @@index([institutionId])
 }
 
 model RevisionReviewLog {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId String?
   id            String               @id @default(uuid())
   studentCardId String
   studentId     String
@@ -1638,9 +1710,13 @@ model RevisionReviewLog {
 
   @@unique([studentId, requestKey])
   @@index([studentCardId, reviewedAt])
+  @@index([institutionId])
 }
 
 model RevisionQuestionProvenance {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId   String?
   id              String                @id @default(uuid())
   teachingEventId String
   questionId      String
@@ -1652,9 +1728,13 @@ model RevisionQuestionProvenance {
   question        RevisionQuestion      @relation(fields: [questionId], references: [id], onDelete: Restrict)
 
   @@unique([teachingEventId, clientRef])
+  @@index([institutionId])
 }
 
 model RevisionAdminAlert {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId String?
   id            String    @id @default(uuid())
   dedupeKey     String    @unique
   category      String
@@ -1666,10 +1746,14 @@ model RevisionAdminAlert {
   deliveredAt   DateTime?
 
   @@index([status, nextAttemptAt])
+  @@index([institutionId])
 }
 
 // Standalone Revisions extends the existing bank and shared memory; no second scheduler.
 model RevisionQuestionGovernance {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId     String?
   questionId        String           @id
   publicationStatus String           @default("UNVERIFIED")
   sourceFingerprint String
@@ -1679,26 +1763,34 @@ model RevisionQuestionGovernance {
   question          RevisionQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
 
   @@index([publicationStatus])
+  @@index([institutionId])
 }
 
 model RevisionSession {
-  id          String                @id @default(uuid())
-  studentId   String
-  requestKey  String
-  requestHash String
-  mode        String
-  offeringId  String?
-  status      String                @default("ACTIVE")
-  createdAt   DateTime              @default(now())
-  updatedAt   DateTime              @updatedAt
-  completedAt DateTime?
-  items       RevisionSessionItem[]
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId String?
+  id            String                @id @default(uuid())
+  studentId     String
+  requestKey    String
+  requestHash   String
+  mode          String
+  offeringId    String?
+  status        String                @default("ACTIVE")
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  completedAt   DateTime?
+  items         RevisionSessionItem[]
 
   @@unique([studentId, requestKey])
   @@index([studentId, status, updatedAt])
+  @@index([institutionId])
 }
 
 model RevisionSessionItem {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId   String?
   id              String                @id @default(uuid())
   sessionId       String
   position        Int
@@ -1725,9 +1817,13 @@ model RevisionSessionItem {
   @@unique([sessionId, position])
   @@unique([sessionId, questionId])
   @@index([sessionId, status, position])
+  @@index([institutionId])
 }
 
 model RevisionLearningContext {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId   String?
   studentId       String    @id
   version         Int       @default(1)
   preparedVersion Int       @default(0)
@@ -1741,6 +1837,7 @@ model RevisionLearningContext {
   updatedAt       DateTime  @updatedAt
 
   @@index([dirty, nextAttemptAt])
+  @@index([institutionId])
 }
 
 // ===========================================================================
@@ -1750,6 +1847,9 @@ model RevisionLearningContext {
 // Backend-only AI trace/replay state. No raw request payloads or credentials.
 // Application-level references avoid cross-database identity FKs.
 model AiCallLog {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId   String?
   id              String    @id @default(uuid())
   requestId       String    @unique
   operation       String
@@ -1778,6 +1878,7 @@ model AiCallLog {
 
   @@index([studentId, createdAt])
   @@index([operation, status, createdAt])
+  @@index([institutionId])
 }
 
 // ===========================================================================
@@ -1787,18 +1888,25 @@ model AiCallLog {
 // Additive personalized learning. Identity references are application-owned;
 // all durable learning/evidence rows are backend-only and never cascade deleted.
 model LearningMaterialVersion {
-  id          String         @id @default(uuid())
-  materialId  String
-  offeringId  String
-  fingerprint String
-  source      Json
-  createdAt   DateTime       @default(now())
-  plans       LearningPlan[]
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId String?
+  id            String         @id @default(uuid())
+  materialId    String
+  offeringId    String
+  fingerprint   String
+  source        Json
+  createdAt     DateTime       @default(now())
+  plans         LearningPlan[]
 
   @@unique([materialId, fingerprint])
+  @@index([institutionId])
 }
 
 model LearningPlan {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId        String?
   id                   String                  @id @default(uuid())
   materialVersionId    String                  @unique
   status               String                  @default("READY")
@@ -1808,9 +1916,14 @@ model LearningPlan {
   version              LearningMaterialVersion @relation(fields: [materialVersionId], references: [id], onDelete: Restrict)
   concepts             LearningPlanConcept[]
   runs                 LearningLessonRun[]
+
+  @@index([institutionId])
 }
 
 model LearningPlanConcept {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId String?
   id            String       @id @default(uuid())
   planId        String
   conceptId     String
@@ -1822,9 +1935,13 @@ model LearningPlanConcept {
 
   @@unique([planId, conceptId])
   @@unique([planId, position])
+  @@index([institutionId])
 }
 
 model LearningLessonRun {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId    String?
   id               String                 @id @default(uuid())
   studentId        String
   courseId         String
@@ -1843,9 +1960,13 @@ model LearningLessonRun {
 
   @@unique([studentId, planId])
   @@index([studentId, courseId, updatedAt])
+  @@index([institutionId])
 }
 
 model LearningLessonAction {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId String?
   id            String            @id @default(uuid())
   requestId     String            @unique
   requestHash   String
@@ -1870,23 +1991,31 @@ model LearningLessonAction {
 
   @@unique([runId, runVersion])
   @@index([status, createdAt])
+  @@index([institutionId])
 }
 
 model LearningCoverage {
-  id          String   @id @default(uuid())
-  studentId   String
-  offeringId  String
-  conceptId   String
-  planId      String
-  actionId    String
-  sources     Json
-  deliveredAt DateTime @default(now())
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId String?
+  id            String   @id @default(uuid())
+  studentId     String
+  offeringId    String
+  conceptId     String
+  planId        String
+  actionId      String
+  sources       Json
+  deliveredAt   DateTime @default(now())
 
   @@unique([studentId, planId, conceptId])
   @@index([offeringId, conceptId])
+  @@index([institutionId])
 }
 
 model LearningMastery {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId        String?
   id                   String   @id @default(uuid())
   studentId            String
   planId               String
@@ -1898,40 +2027,52 @@ model LearningMastery {
   updatedAt            DateTime @updatedAt
 
   @@unique([studentId, planId, conceptId])
+  @@index([institutionId])
 }
 
 model LearningEvaluation {
-  id          String   @id @default(uuid())
-  actionId    String?  @unique
-  reviewLogId String?  @unique
-  studentId   String
-  planId      String
-  conceptId   String
-  attemptId   String
-  answer      String
-  reasoning   String
-  evidence    Json
-  evaluation  Json
-  createdAt   DateTime @default(now())
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId String?
+  id            String   @id @default(uuid())
+  actionId      String?  @unique
+  reviewLogId   String?  @unique
+  studentId     String
+  planId        String
+  conceptId     String
+  attemptId     String
+  answer        String
+  reasoning     String
+  evidence      Json
+  evaluation    Json
+  createdAt     DateTime @default(now())
 
   @@index([studentId, planId, conceptId, createdAt])
+  @@index([institutionId])
 }
 
 model LearningHintEvent {
-  id           String   @id @default(uuid())
-  actionId     String   @unique
-  studentId    String
-  attemptId    String
-  level        Int
-  content      String
-  rationale    String
-  attemptDraft String
-  createdAt    DateTime @default(now())
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId String?
+  id            String   @id @default(uuid())
+  actionId      String   @unique
+  studentId     String
+  attemptId     String
+  level         Int
+  content       String
+  rationale     String
+  attemptDraft  String
+  createdAt     DateTime @default(now())
 
   @@index([studentId, attemptId, createdAt])
+  @@index([institutionId])
 }
 
 model LearningSnapshot {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId   String?
   id              String    @id @default(uuid())
   studentId       String
   offeringId      String
@@ -1944,9 +2085,13 @@ model LearningSnapshot {
 
   @@unique([studentId, offeringId])
   @@index([dirty, updatedAt])
+  @@index([institutionId])
 }
 
 model OrchestratorDecision {
+  // The school this belongs to, from its academic record or the student (phase 2).
+  // Optional until every row has one; required in step 17 (alerts may stay empty).
+  institutionId  String?
   id             String   @id @default(uuid())
   actionId       String   @unique
   requestId      String
@@ -1960,4 +2105,6 @@ model OrchestratorDecision {
   fallbackUsed   Boolean  @default(false)
   executedAction String?
   createdAt      DateTime @default(now())
+
+  @@index([institutionId])
 }

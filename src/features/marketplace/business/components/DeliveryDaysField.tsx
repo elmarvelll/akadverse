@@ -1,7 +1,7 @@
 // src/app/business/_components/DeliveryDaysField.tsx
 //
 // The delivery-days dropdown for the business onboarding/edit form — see
-// documentation/features/marketplace/data/delivery-days.md. "Delivery days" means days of
+// docs/features/marketplace/data/delivery-days.md. "Delivery days" means days of
 // the week the business accepts deliveries on, NOT "N days from today."
 // Up to MAX_DELIVERY_DAYS may be selected; RECOMMENDED_MAX_DELIVERY_DAYS
 // is called out so businesses don't over-commit and run short on prep time.

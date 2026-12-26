@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { handleRevisionWebhook } from "@/services/e-learning/revision-questions/handler";
 import { boundedStewartRequest } from "@/app/api/e-learning/stewart/shared";
-import { requireAdmin } from "@/lib/admin";
+import { requireSuperAdmin } from "@/lib/admin";
 import { revisionReadiness } from "@/services/e-learning/revision-questions/readiness";
 import { ServiceError } from "@/lib/service-error";
 import { RevisionWebhookError } from "@/services/e-learning/revision-questions/errors";
@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 async function respond(work: () => Promise<unknown>) {
-  try { await requireAdmin(); return Response.json({ result: await work() }, { headers }); }
+  try { await requireSuperAdmin(); return Response.json({ result: await work() }, { headers }); }
   catch (error) { const known = error instanceof ServiceError || error instanceof RevisionWebhookError; return Response.json({ error: known ? error.message : "Operational status is unavailable." }, { status: known ? error.status : 503, headers }); }
 }
 export async function GET(request: Request) {

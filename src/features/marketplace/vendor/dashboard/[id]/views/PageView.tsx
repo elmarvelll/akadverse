@@ -6,7 +6,7 @@
 // Range" (spec §3) — the vendor's own per-timeframe order capacity. This
 // is the ONLY place that capacity control exists; it must never appear on
 // the Business profile (spec §2) — see
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md.
+// docs/features/marketplace/decisions/vendor-independent-architecture.md.
 //
 // ImageUploadField/BankDetailsFields are reused from
 // business/_components/ — they're generic presentational form fields with

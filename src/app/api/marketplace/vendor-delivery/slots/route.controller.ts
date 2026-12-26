@@ -8,7 +8,7 @@
 // roster numbers (VendorDeliverySlot.delivererCapacity /
 // DelivererRosterAssignment) — completely unrelated to any vendor's own
 // order-fulfillment capacity, which is never exposed by this route. See
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md.
+// docs/features/marketplace/decisions/vendor-independent-architecture.md.
 
 import { NextResponse } from "next/server";
 import { runController, requireSession } from "@/lib/marketplace-controller-helpers";

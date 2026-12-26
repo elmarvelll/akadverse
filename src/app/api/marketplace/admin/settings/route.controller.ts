@@ -5,7 +5,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
-import { requireAdmin } from "@/lib/marketplace-admin";
+import { requireSuperAdmin } from "@/lib/marketplace-admin";
 import { getMarketplaceSettings, updateMarketplaceSettings } from "@/services/marketplace/admin/shared/marketplace-settings";
 
 interface UpdateSettingsBody {
@@ -25,7 +25,7 @@ interface UpdateSettingsBody {
 
 export async function getAdminSettings(): Promise<NextResponse> {
   return runController(async () => {
-    await requireAdmin();
+    await requireSuperAdmin();
     const settings = await getMarketplaceSettings();
     return NextResponse.json(settings);
   });
@@ -33,7 +33,7 @@ export async function getAdminSettings(): Promise<NextResponse> {
 
 export async function updateAdminSettings(request: NextRequest): Promise<NextResponse> {
   return runController(async () => {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
     const body = await readJsonBody<UpdateSettingsBody>(request);
     const settings = await updateMarketplaceSettings(body, admin.user.id);
     return NextResponse.json(settings);

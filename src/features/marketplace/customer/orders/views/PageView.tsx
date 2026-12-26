@@ -3,8 +3,8 @@
 // Buyer order tracking — item-level status per order, since different
 // items in the same order can be in completely different states
 // (delivered / out for delivery / still processing / rejected). See
-// documentation/features/marketplace/data/order-data-flow.md and
-// documentation/features/marketplace/systems/order-history-system.md.
+// docs/features/marketplace/data/order-data-flow.md and
+// docs/features/marketplace/systems/order-history-system.md.
 
 "use client";
 

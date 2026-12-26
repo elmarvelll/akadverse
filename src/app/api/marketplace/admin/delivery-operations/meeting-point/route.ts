@@ -7,21 +7,21 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
-import { requireAdmin } from "@/lib/marketplace-admin";
+import { requireSuperAdmin } from "@/lib/marketplace-admin";
 import { getCheckInLocation, setCheckInLocation } from "@/services/marketplace/vendor-delivery/handover/shift";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   return runController(async () => {
-    await requireAdmin();
+    await requireSuperAdmin();
     return NextResponse.json({ location: await getCheckInLocation() });
   });
 }
 
 export async function PUT(request: NextRequest) {
   return runController(async () => {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
     const body = await readJsonBody<{ location?: unknown }>(request);
     return NextResponse.json(await setCheckInLocation(admin.user.id, body.location ?? ""));
   });

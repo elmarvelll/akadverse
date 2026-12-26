@@ -73,9 +73,10 @@ export async function createCentralSlot(input: CentralSlotInput, adminUserId: st
   const data = validateCentralSlot(input);
   const slot = await prisma.$transaction(async (tx) => {
     await lockRosterOperation(tx, "MARKETPLACE");
-    return tx.centralDeliverySlot.create({ data });
+    const created = await tx.centralDeliverySlot.create({ data });
+    await logAdminAction(tx, { adminId: adminUserId, action: "CENTRAL_SLOT_CREATED", targetType: "central_delivery_slot", targetId: created.id, message: `${created.label} ${created.windowStart}-${created.windowEnd}` });
+    return created;
   });
-  await logAdminAction({ adminId: adminUserId, action: "CENTRAL_SLOT_CREATED", targetType: "central_delivery_slot", targetId: slot.id, message: `${slot.label} ${slot.windowStart}-${slot.windowEnd}` });
   return { ...data, id: slot.id };
 }
 
@@ -87,13 +88,13 @@ export async function updateCentralSlot(slotId: string, input: CentralSlotInput,
   await prisma.$transaction(async (tx) => {
     await lockRosterOperation(tx, "MARKETPLACE");
     await tx.centralDeliverySlot.update({ where: { id: slotId }, data });
-  });
-  await logAdminAction({
-    adminId: adminUserId,
-    action: "CENTRAL_SLOT_UPDATED",
-    targetType: "central_delivery_slot",
-    targetId: slotId,
-    message: `${data.label} ${data.windowStart}-${data.windowEnd} positions=${data.staffPositions} active=${data.active}`,
+    await logAdminAction(tx, {
+      adminId: adminUserId,
+      action: "CENTRAL_SLOT_UPDATED",
+      targetType: "central_delivery_slot",
+      targetId: slotId,
+      message: `${data.label} ${data.windowStart}-${data.windowEnd} positions=${data.staffPositions} active=${data.active}`,
+    });
   });
   return { ...data, id: slotId };
 }

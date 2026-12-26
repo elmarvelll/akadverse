@@ -25,6 +25,9 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@tests/*": [
+        "./tests/*"
       ]
     }
   },
@@ -38,10 +41,8 @@
   ],
   "exclude": [
     "node_modules",
-    "schedule-manager",
     "checkpoints",
     ".local",
-    ".local-development",
-    ".elearning-reset"
+    ".local-development"
   ]
 }

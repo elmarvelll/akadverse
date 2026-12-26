@@ -2,7 +2,7 @@
 //
 // Vendor-owned product/variant/image management — its own service layer
 // and (via the routes that call it) its own API routes, per
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md, rather
+// docs/features/marketplace/decisions/vendor-independent-architecture.md, rather
 // than living inside Business's product API handlers.
 //
 // The actual field-parsing/variant/image logic is NOT duplicated here:

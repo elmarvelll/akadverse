@@ -1,7 +1,7 @@
 // src/services/marketplace/delivery/confirm-seller-dropoff.ts
 //
 // Step 2 of the Seller -> Delivery Coordinator handoff: the coordinator
-// (an admin — requireAdmin()) enters the OTP the seller showed them in
+// (an admin — requireSuperAdmin()) enters the OTP the seller showed them in
 // person. On success, the package is now officially in the coordinator's
 // custody: sellerDroppedOffAt and coordinatorReceivedAt are set together
 // (there is no state where one is set without the other), the drop-off

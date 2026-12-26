@@ -17,14 +17,25 @@
 // Client Components").
 
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ServiceError } from "@/lib/service-error";
 import { requireElearningSession, isElearningRole } from "@/services/e-learning/shared/auth";
 import { elearningDb } from "@/lib/database/elearning";
 import Shell from "@/features/e-learning/shared/components/Shell";
 import { SIDEBAR_COOKIE } from "@/features/e-learning/shared/components/nav-config";
 
 export default async function ElearningLayout({ children }: { children: React.ReactNode }) {
-  const session = await requireElearningSession().catch(() => null);
+  // Signed out -> /login. Signed in but without E-Learning access (e.g. the institution hasn't had E-Learning switched on
+  // yet, or the membership/role no longer matches) -> say so, instead of bouncing a signed-in user to the login page.
+  let session: Awaited<ReturnType<typeof requireElearningSession>> | null = null;
+  let unavailable: string | null = null;
+  try {
+    session = await requireElearningSession();
+  } catch (error) {
+    if (error instanceof ServiceError && error.status === 403) unavailable = error.message;
+  }
+  if (unavailable) return <ElearningUnavailable message={unavailable} />;
   // requireElearningSession already throws unless isElearningRole(role) —
   // this re-check just narrows the type for TypeScript below rather than
   // asserting anything new.
@@ -42,8 +53,23 @@ export default async function ElearningLayout({ children }: { children: React.Re
   const sidebarCollapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === "collapsed";
 
   return (
-    <Shell isAdmin={session.user.isAdmin === true} role={role} name={session.user.firstName || session.user.name} isLevelAdviser={isLevelAdviser} initialCollapsed={sidebarCollapsed}>
+    <Shell role={role} name={session.user.firstName || session.user.name} isLevelAdviser={isLevelAdviser} initialCollapsed={sidebarCollapsed}>
       {children}
     </Shell>
+  );
+}
+
+function ElearningUnavailable({ message }: { message: string }) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-6">
+      <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-8 text-center">
+        <h1 className="text-xl font-semibold text-gray-900">E-Learning isn&apos;t available yet</h1>
+        <p className="mt-3 text-sm text-gray-500">{message}</p>
+        {/* "/" is dispatched by src/proxy.ts to the signed-in user's own dashboard. */}
+        <Link href="/" prefetch={false} className="mt-6 inline-flex rounded-lg bg-[#386df7] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#2d5bf2]">
+          Back to your dashboard
+        </Link>
+      </div>
+    </main>
   );
 }

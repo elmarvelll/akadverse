@@ -31,10 +31,7 @@ export interface AuthUser {
   name: string;
   firstName: string;
   role: Role;
-  // Marketplace admin access — independent of `role` (a student, faculty,
-  // HOD, or DAPU account can independently also be an admin). See
-  // prisma/schema.prisma's comment on User.isAdmin.
-  isAdmin: boolean;
+  institutionId?: string | null;
 }
 
 export interface UseAuthResult {

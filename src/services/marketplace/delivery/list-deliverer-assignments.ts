@@ -5,7 +5,7 @@
 // still-valid pickupOtp, since a coordinator may need to re-read it hours
 // after assign-delivery.ts first issued it — see
 // src/services/marketplace/delivery/assign-delivery.ts and
-// documentation/features/marketplace/security/otp-security.md) and their currently-active
+// docs/features/marketplace/security/otp-security.md) and their currently-active
 // delivery items. Called by
 // src/app/api/marketplace/admin/deliverers/assignments/route.controller.ts.
 

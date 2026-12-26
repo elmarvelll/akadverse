@@ -3,7 +3,7 @@
 // The vendor dashboard's Products tab — this vendor's own products via
 // the vendor's own API (GET /marketplace/vendor/[id]/products), separate
 // from Business's products tab/API — see
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md.
+// docs/features/marketplace/decisions/vendor-independent-architecture.md.
 // DashboardProductCard is reused from business/_components/ — it's a
 // generic product-card presentational component with no Business-specific
 // branding or endpoints baked in, so this is genuine shared-component

@@ -2,8 +2,8 @@
 
 // src/features/e-learning/dapu/actions.ts
 //
-// DAPU's academic calendar controls (AGENTS.md §31) — the real admin path
-// for what used to only be settable via dev/scripts/elearning-seed.ts.
+// DAPU's academic calendar controls (AGENTS.md §31) — the admin path for
+// creating sessions and semesters and choosing the current ones.
 
 import { revalidatePath } from "next/cache";
 import { requireElearningRole, requireDapuProfile } from "@/services/e-learning/shared/auth";

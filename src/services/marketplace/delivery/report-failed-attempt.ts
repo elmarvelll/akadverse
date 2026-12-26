@@ -3,7 +3,7 @@
 // Deliverer reports a failed delivery attempt. First failure schedules a
 // 24h retry; second failure cancels the item and refunds it. Called by
 // src/app/api/marketplace/deliverer/deliveries/[deliveryItemId]/fail-attempt/route.controller.ts.
-// See documentation/features/marketplace/decisions/second-failed-delivery-cancels.md.
+// See docs/features/marketplace/decisions/second-failed-delivery-cancels.md.
 
 import type { DeliveryStatus } from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";

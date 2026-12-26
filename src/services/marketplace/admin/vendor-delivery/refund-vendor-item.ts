@@ -30,14 +30,13 @@ export async function refundVendorItem(orderId: string, orderItemId: string, rea
     throw badRequest("This action is for School Vendor orders only — use the Business dispute/refund flow instead.");
   }
 
-  await refundOrderItem(orderItemId, reason.trim(), "admin", adminUserId);
-  await logAdminAction({
+  await refundOrderItem(orderItemId, reason.trim(), "admin", adminUserId, (tx) => logAdminAction(tx, {
     adminId: adminUserId,
     action: "VENDOR_ITEM_REFUNDED",
     targetType: "order_item",
     targetId: orderItemId,
     message: reason.trim(),
-  });
+  }));
 
   const itemName = item.product?.name ?? item.side?.name ?? "an item";
   await createNotification({

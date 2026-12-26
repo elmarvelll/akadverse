@@ -11,7 +11,7 @@ export async function notifyOverflowAssignments(tx: Db, orderIds: string[]) {
   const plans = await tx.scheduledDelivery.findMany({ where: { operation: "MARKETPLACE", isOverflow: true, orderId: { in: orderIds } } });
   if (!plans.length) return;
   const [admins, people, orders] = await Promise.all([
-    tx.user.findMany({ where: { isAdmin: true }, select: { id: true } }),
+    tx.user.findMany({ where: { role: "super_admin", disabledAt: null }, select: { id: true } }),
     tx.deliverer.findMany({ where: { status: "APPROVED", id: { in: plans.map((p) => p.plannedDelivererId).filter((id): id is string => !!id) } } }),
     tx.order.findMany({ where: { ...liveOrderWhere(), id: { in: orderIds }, paymentStatus: "paid" }, select: { id: true, business: { select: { name: true } } } }),
   ]);

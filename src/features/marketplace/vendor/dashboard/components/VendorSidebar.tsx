@@ -4,7 +4,7 @@
 // (vendor-dashboard/[id]/layout.tsx wraps every tab in this): Profile,
 // Products, Sides, Orders. Deliberately a vendor-owned file, not a shared
 // instance of business/_components/BusinessSidebar.tsx — see
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md (Vendor
+// docs/features/marketplace/decisions/vendor-independent-architecture.md (Vendor
 // is a structurally independent feature, not a conditional inside the
 // Business dashboard).
 

@@ -29,7 +29,7 @@ export interface ProductBrowseDetail {
   // get-public-product-detail.ts's own comment.
   estimatedDeliveryDate: string;
   deliveryWindow: string;
-  // "BUSINESS" | "SCHOOL_VENDOR" — see documentation/features/marketplace/decisions/vendor-extends-business.md.
+  // "BUSINESS" | "SCHOOL_VENDOR" — see docs/features/marketplace/decisions/vendor-extends-business.md.
   // Drives the modal's Sides section and (until the Vendor cart ships in a
   // later phase) whether "Add to Cart" is offered at all.
   businessType: "BUSINESS" | "SCHOOL_VENDOR";

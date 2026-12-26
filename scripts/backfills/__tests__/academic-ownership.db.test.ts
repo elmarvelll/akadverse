@@ -1,0 +1,139 @@
+// `npm run elearning:ownership` against the test databases (phase 2 step 2): preview, apply, rerun,
+// refusal, one group at a time, and undo. Two synthetic schools; the snapshot is kept to this file's
+// own records, because other test files leave unowned rows behind.
+import "@tests/helpers/env";
+import { after, before, it } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { elearningDb } from "@/lib/database/elearning";
+import { prisma } from "@/lib/database/prisma";
+import { createTestInstitution, removeTestData, testDomain, testTag } from "@tests/helpers/institution-fixtures";
+import { applyOwnership, OwnershipRefused, previewOwnership, undoOwnership, type Include } from "../services/e-learning/ownership-db";
+import { readUndoFile } from "../services/e-learning/ownership-undo-file";
+
+const tag = testTag();
+const hosts = { core: "localhost", elearning: "localhost" };
+const undoDir = mkdtempSync(path.join(tmpdir(), "ownership-undo-"));
+const mine = new Set<string>();
+const include: Include = (_model, row) => mine.has(String(row.id));
+const keep = <T extends { id: string }>(row: T) => { mine.add(row.id); return row; };
+
+let schoolA: string, schoolB: string, studentA: string, studentB: string;
+let sessionA: string, departmentA: string, courseA: string, profileA: string, sessionB: string, departmentB: string, profileB: string, callLog: string, listing: string;
+
+async function student(label: string, institutionId: string) {
+  const user = await prisma.user.create({ data: { firstName: "Synthetic", lastName: `Owner ${label}`, email: `owner-${label}-${tag}@${testDomain(`university-${label}`, tag)}`, password: "unused", role: "student", institutionMembership: { create: { institutionId, requestedRole: "student", emailVerifiedAt: new Date() } } } });
+  return user.id;
+}
+
+async function academicRecords(label: string, userId: string) {
+  const session = keep(await elearningDb.academicSession.create({ data: { name: `${label} session ${tag}` } }));
+  const college = keep(await elearningDb.college.create({ data: { name: `${label} college ${tag}`, code: `${label}C-${tag}` } }));
+  const department = keep(await elearningDb.department.create({ data: { name: `${label} dept ${tag}`, code: `${label}D-${tag}`, collegeId: college.id } }));
+  const course = keep(await elearningDb.course.create({ data: { code: `${label} ${tag}`, title: "Synthetic", creditUnits: 2, departmentId: department.id } }));
+  const profile = keep(await elearningDb.studentProfile.create({ data: { userId, departmentId: department.id, level: 100, admissionSessionId: session.id } }));
+  return { session: session.id, department: department.id, course: course.id, profile: profile.id };
+}
+
+const owner = async (id: string) => (await elearningDb.$queryRawUnsafe<{ institutionId: string | null }[]>(
+  `SELECT "institutionId" FROM "Course" WHERE id = $1 UNION ALL SELECT "institutionId" FROM "StudentProfile" WHERE id = $1 UNION ALL SELECT "institutionId" FROM "AcademicSession" WHERE id = $1 UNION ALL SELECT "institutionId" FROM "Department" WHERE id = $1 UNION ALL SELECT "institutionId" FROM "AiCallLog" WHERE id = $1`, id))[0]?.institutionId;
+
+before(async () => {
+  schoolA = (await createTestInstitution(tag, "A")).id;
+  schoolB = (await createTestInstitution(tag, "B")).id;
+  for (const institutionId of [schoolA, schoolB]) await elearningDb.academicWorkspace.create({ data: { institutionId } });
+  studentA = await student("a", schoolA);
+  studentB = await student("b", schoolB);
+  ({ session: sessionA, department: departmentA, course: courseA, profile: profileA } = await academicRecords("A", studentA));
+  ({ session: sessionB, department: departmentB, profile: profileB } = await academicRecords("B", studentB));
+  callLog = keep(await elearningDb.aiCallLog.create({ data: { requestId: `owner-${tag}`, operation: "test", requestHash: "x", studentId: studentA, courseId: courseA } })).id;
+  listing = keep(await prisma.buddyListing.create({ data: { creatorId: studentA, kind: "GROUP", title: "Synthetic", description: "Synthetic", privateDetails: "Synthetic" } })).id;
+});
+
+after(async () => {
+  const ids = [...mine];
+  await elearningDb.aiCallLog.deleteMany({ where: { id: { in: ids } } });
+  await elearningDb.studentProfile.deleteMany({ where: { id: { in: ids } } });
+  await elearningDb.course.deleteMany({ where: { id: { in: ids } } });
+  await elearningDb.department.deleteMany({ where: { id: { in: ids } } });
+  await elearningDb.college.deleteMany({ where: { id: { in: ids } } });
+  await elearningDb.academicSession.deleteMany({ where: { id: { in: ids } } });
+  await elearningDb.academicWorkspace.deleteMany({ where: { institutionId: { in: [schoolA, schoolB] } } });
+  await prisma.buddyListing.deleteMany({ where: { id: { in: ids } } });
+  await removeTestData(tag);
+  rmSync(undoDir, { recursive: true, force: true });
+  await Promise.all([elearningDb.$disconnect(), prisma.$disconnect()]);
+});
+
+it("previews each school's records, the AI log and the Buddy listing, and writes nothing", async () => {
+  const plan = await previewOwnership({ include });
+  assert.equal(plan.uncertain.length, 0);
+  const schoolOf = new Map(Object.values(plan.fills).flat().flatMap((f) => f.keys.map((k) => [k[0], f.institutionId])));
+  for (const id of [sessionA, departmentA, courseA, profileA, callLog, listing]) assert.equal(schoolOf.get(id), schoolA, id);
+  for (const id of [sessionB, departmentB, profileB]) assert.equal(schoolOf.get(id), schoolB, id);
+  assert.equal(await owner(courseA), null);
+});
+
+it("applies, saves undo files, and a rerun changes nothing", async () => {
+  const result = await applyOwnership(["academic", "ai", "buddy"], hosts, undoDir, { include });
+  assert.deepEqual(result.filled, { academic: 10, ai: 1, buddy: 1 });
+  assert.equal(result.undoFiles.length, 2);
+  assert.ok(result.undoFiles.every((f) => existsSync(f)));
+  assert.ok(!readdirSync(undoDir).some((f) => f.endsWith(".pending")));
+  for (const id of [courseA, profileA, sessionA, callLog]) assert.equal(await owner(id), schoolA);
+  assert.equal(await owner(profileB), schoolB);
+  assert.equal((await prisma.buddyListing.findUniqueOrThrow({ where: { id: listing } })).institutionId, schoolA);
+  // The scoped client now sees school A's course, and school B's client doesn't.
+  const { scopeAcademicDatabase } = await import("@/services/e-learning/tenancy/database");
+  assert.equal(await scopeAcademicDatabase(schoolA).course.count({ where: { id: courseA } }), 1);
+  assert.equal(await scopeAcademicDatabase(schoolB).course.count({ where: { id: courseA } }), 0);
+
+  const again = await applyOwnership(["academic", "ai", "buddy"], hosts, undoDir, { include });
+  assert.deepEqual(again.filled, { academic: 0, ai: 0, buddy: 0 });
+  assert.equal(again.undoFiles.length, 0);
+});
+
+it("refuses while anything is uncertain, writes nothing, and still applies a group that is certain", async () => {
+  // A department with a student from each school: two schools, so it's uncertain.
+  const college = keep(await elearningDb.college.create({ data: { name: `Mixed ${tag}`, code: `MIX-${tag}` } }));
+  const mixed = keep(await elearningDb.department.create({ data: { name: `Mixed ${tag}`, code: `MIXD-${tag}`, collegeId: college.id } }));
+  const session = keep(await elearningDb.academicSession.create({ data: { name: `Mixed ${tag}` } }));
+  const otherA = await student("a2", schoolA), otherB = await student("b2", schoolB);
+  for (const userId of [otherA, otherB]) keep(await elearningDb.studentProfile.create({ data: { userId, departmentId: mixed.id, level: 100, admissionSessionId: session.id } }));
+  // Something certain that could be filled: a new course in school A's department.
+  const fillable = keep(await elearningDb.course.create({ data: { code: `A2 ${tag}`, title: "Synthetic", creditUnits: 2, departmentId: departmentA } }));
+  const second = keep(await prisma.buddyListing.create({ data: { creatorId: otherB, kind: "REQUEST", title: "Synthetic", description: "Synthetic", privateDetails: "Synthetic" } }));
+
+  await assert.rejects(applyOwnership(["academic", "ai", "buddy"], hosts, undoDir, { include }), (error: unknown) => {
+    assert.ok(error instanceof OwnershipRefused);
+    const [group] = error.plan.uncertain;
+    assert.deepEqual(group.reasons, ["two-or-more-schools"]);
+    assert.deepEqual(Object.keys(group.schools).sort(), [schoolA, schoolB].sort());
+    return true;
+  });
+  assert.equal(await owner(fillable.id), null);
+  assert.equal((await prisma.buddyListing.findUniqueOrThrow({ where: { id: second.id } })).institutionId, null);
+  assert.ok(!readdirSync(undoDir).some((f) => f.endsWith(".pending")));
+
+  // --only=buddy is not held up by the academic group.
+  const buddy = await applyOwnership(["buddy"], hosts, undoDir, { include });
+  assert.equal(buddy.filled.buddy, 1);
+  assert.equal((await prisma.buddyListing.findUniqueOrThrow({ where: { id: second.id } })).institutionId, schoolB);
+  const undo = readUndoFile(buddy.undoFiles[0]);
+  assert.equal((await undoOwnership(undo)).cleared, 1);
+  assert.equal((await prisma.buddyListing.findUniqueOrThrow({ where: { id: second.id } })).institutionId, null);
+});
+
+it("undo empties exactly the rows apply filled", async () => {
+  const files = readdirSync(undoDir).map((f) => path.join(undoDir, f)).map((f) => ({ f, data: readUndoFile(f) }));
+  const first = files.filter(({ data }) => data.groups.includes("academic") || data.groups.length === 1 && data.entries.some((e) => e.keys.some((k) => k[0] === listing)));
+  for (const { data } of first) {
+    const result = await undoOwnership(data);
+    assert.equal(result.cleared, result.planned);
+  }
+  for (const id of [courseA, profileA, sessionA, profileB, callLog]) assert.equal(await owner(id), null, id);
+  assert.equal((await prisma.buddyListing.findUniqueOrThrow({ where: { id: listing } })).institutionId, null);
+  assert.throws(() => readUndoFile(`${files[0].f}.pending`), /never committed/);
+});

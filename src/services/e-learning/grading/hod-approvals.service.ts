@@ -3,7 +3,7 @@
 // HOD — Result Upload approval (AGENTS.md §23), scoped to the HOD's own department.
 //
 // This implementation collapses AGENTS.md §32's SUBMITTED -> VALIDATED -> APPROVED -> PUBLISHED into a single
-// HOD action (SUBMITTED -> PUBLISHED); see documentation/features/e-learning/decisions/hod-result-upload-collapses-workflow.md.
+// HOD action (SUBMITTED -> PUBLISHED); see docs/features/e-learning/decisions/hod-result-upload-collapses-workflow.md.
 
 import { elearningDb } from "@/lib/database/elearning";
 import { forbidden } from "@/lib/service-error";

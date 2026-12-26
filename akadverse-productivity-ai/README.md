@@ -214,8 +214,8 @@ Routine Python tests use provider stubs and mock HTTP transports. They cover the
 
 ## Verification boundaries
 
-See the [implementation verification report](../documentation/productivity-ai-verification.md) for the actual results and remaining live-provider/deployment limits. No documentation checklist should be interpreted as a passed live acceptance test.
+No documentation checklist should be interpreted as a passed live acceptance test.
 
 ### Backend failures and database references
 
-`category=backend` means the assistant's callback to AkadVerse failed; it does not mean Gemini rejected the request. Logs now include safe `action`, HTTP `status`, allowlisted `code` and `reference_id`, matching Next.js's error reference. DATABASE_UNAVAILABLE and DATABASE_TIMEOUT also receive explicit user-facing messages. Raw database/provider errors, credentials and callback tokens are never included. Mutations are not automatically retried; inspect saved operation results before repeating a change. See [backend incident and verification](../documentation/productivity-ai-backend-failure.md).
+`category=backend` means the assistant's callback to AkadVerse failed; it does not mean Gemini rejected the request. Logs now include safe `action`, HTTP `status`, allowlisted `code` and `reference_id`, matching Next.js's error reference. DATABASE_UNAVAILABLE and DATABASE_TIMEOUT also receive explicit user-facing messages. Raw database/provider errors, credentials and callback tokens are never included. Mutations are not automatically retried; inspect saved operation results before repeating a change.

@@ -6,7 +6,7 @@
 // server-verified fields written by
 // src/services/marketplace/fines/confirm-fine-payment.ts (payment status is
 // never taken on the frontend's word — see
-// documentation/features/marketplace/security/payment-security.md). Called by
+// docs/features/marketplace/security/payment-security.md). Called by
 // src/app/api/marketplace/admin/fines/route.controller.ts.
 
 import { prisma } from "@/lib/database/prisma";

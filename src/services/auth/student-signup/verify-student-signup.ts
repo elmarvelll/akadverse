@@ -62,7 +62,6 @@ export async function verifyStudentSignup(pendingId: string, code: string) {
             email: pending.email,
             password: pending.passwordHash ?? "", // OAuth accounts have no password.
             role: STUDENT_ROLE,
-            isAdmin: false,
           },
         });
       } catch (e) {

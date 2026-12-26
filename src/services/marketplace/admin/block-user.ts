@@ -31,12 +31,12 @@ export async function blockUser(userId: string, reason: string, adminUserId: str
       id: true,
       email: true,
       firstName: true,
-      isAdmin: true,
+      role: true,
       marketplaceAccount: { select: { blocked: true } },
     },
   });
   if (!user) throw notFound("User not found.");
-  if (user.isAdmin) throw conflict("This user is an administrator. Revoke their admin access before blocking them.");
+  if (user.role === "super_admin") throw conflict("This user is a super admin. Disable their account instead of blocking them.");
   if (user.marketplaceAccount?.blocked) return { blocked: false };
 
   const blockedAt = new Date();
@@ -64,6 +64,13 @@ export async function blockUser(userId: string, reason: string, adminUserId: str
           data: { userId, ...blockData, sessionVersion: 1 },
         });
       }
+      await logAdminAction(tx, {
+        adminId: adminUserId,
+        action: "USER_BLOCKED",
+        targetType: "user",
+        targetId: userId,
+        message: trimmedReason,
+      });
       return enqueueEmail(
         {
           dedupeKey: `user-blocked:${userId}:${blockedAt.toISOString()}`,
@@ -84,13 +91,6 @@ export async function blockUser(userId: string, reason: string, adminUserId: str
   }
   if (emailId === undefined) return { blocked: false };
 
-  await logAdminAction({
-    adminId: adminUserId,
-    action: "USER_BLOCKED",
-    targetType: "user",
-    targetId: userId,
-    message: trimmedReason,
-  });
   await deliverEmails([emailId]);
   return { blocked: true };
 }
@@ -101,21 +101,24 @@ export async function unblockUser(userId: string, adminUserId: string): Promise<
     select: { id: true },
   });
   if (!user) throw notFound("User not found.");
-  const changed = await prisma.accountState.updateMany({
-    where: { userId, blocked: true },
-    data: {
-      blocked: false,
-      blockedAt: null,
-      blockedReason: null,
-      blockedBy: null,
-    },
+  const unblocked = await prisma.$transaction(async (tx) => {
+    const changed = await tx.accountState.updateMany({
+      where: { userId, blocked: true },
+      data: {
+        blocked: false,
+        blockedAt: null,
+        blockedReason: null,
+        blockedBy: null,
+      },
+    });
+    if (changed.count !== 1) return false;
+    await logAdminAction(tx, {
+      adminId: adminUserId,
+      action: "USER_UNBLOCKED",
+      targetType: "user",
+      targetId: userId,
+    });
+    return true;
   });
-  if (changed.count !== 1) return { unblocked: false };
-  await logAdminAction({
-    adminId: adminUserId,
-    action: "USER_UNBLOCKED",
-    targetType: "user",
-    targetId: userId,
-  });
-  return { unblocked: true };
+  return { unblocked };
 }

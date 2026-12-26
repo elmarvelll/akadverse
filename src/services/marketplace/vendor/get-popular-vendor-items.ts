@@ -4,7 +4,7 @@
 // from approved, non-paused School Vendors. Mirrors
 // src/services/marketplace/product/search-products.ts's shape, kept separate
 // since Business and Vendor product browsing are deliberately different
-// experiences (see documentation/features/marketplace/decisions/vendor-extends-business.md).
+// experiences (see docs/features/marketplace/decisions/vendor-extends-business.md).
 // Called by src/app/api/marketplace/vendor/popular-items/route.controller.ts.
 
 import { prisma } from "@/lib/database/prisma";

@@ -37,12 +37,14 @@ export async function getCheckInLocation(operation: "VENDOR" | "MARKETPLACE" = "
 export async function setCheckInLocation(adminUserId: string, location: unknown, operation: "VENDOR" | "MARKETPLACE" = "VENDOR") {
   if (typeof location !== "string") throw badRequest("location must be text.");
   const clean = location.trim().slice(0, 200) || null;
-  await prisma.deliveryRosterSettings.upsert({
-    where: { operation },
-    update: { checkInLocation: clean, updatedBy: adminUserId },
-    create: { operation, checkInLocation: clean, updatedBy: adminUserId },
+  await prisma.$transaction(async (tx) => {
+    await tx.deliveryRosterSettings.upsert({
+      where: { operation },
+      update: { checkInLocation: clean, updatedBy: adminUserId },
+      create: { operation, checkInLocation: clean, updatedBy: adminUserId },
+    });
+    await logAdminAction(tx, { adminId: adminUserId, action: "DELIVERY_CHECK_IN_LOCATION_SET", targetType: "DeliveryRosterSettings", targetId: operation, message: clean ?? "(cleared)" });
   });
-  await logAdminAction({ adminId: adminUserId, action: "DELIVERY_CHECK_IN_LOCATION_SET", targetType: "DeliveryRosterSettings", targetId: operation, message: clean ?? "(cleared)" });
   return { location: clean };
 }
 
@@ -65,17 +67,19 @@ export async function checkInShift(adminUserId: string, input: { date?: unknown;
   const note = typeof input.note === "string" ? input.note.trim().slice(0, 500) : "";
 
   try {
-    await prisma.deliveryShiftCheckIn.create({ data: { operation: "VENDOR", slotId, date, delivererId, checkedInBy: adminUserId, late, note: note || null } });
+    await prisma.$transaction(async (tx) => {
+      await tx.deliveryShiftCheckIn.create({ data: { operation: "VENDOR", slotId, date, delivererId, checkedInBy: adminUserId, late, note: note || null } });
+      await logAdminAction(tx, {
+        adminId: adminUserId,
+        action: late ? "DELIVERY_SHIFT_CHECKED_IN_LATE" : "DELIVERY_SHIFT_CHECKED_IN",
+        targetType: "Deliverer",
+        targetId: delivererId,
+        message: `${dateStr} slot ${slotId}${note ? `: ${note}` : ""}`,
+      });
+    });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") return { alreadyCheckedIn: true, late };
     throw err;
   }
-  await logAdminAction({
-    adminId: adminUserId,
-    action: late ? "DELIVERY_SHIFT_CHECKED_IN_LATE" : "DELIVERY_SHIFT_CHECKED_IN",
-    targetType: "Deliverer",
-    targetId: delivererId,
-    message: `${dateStr} slot ${slotId}${note ? `: ${note}` : ""}`,
-  });
   return { alreadyCheckedIn: false, late };
 }

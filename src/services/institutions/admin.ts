@@ -1,19 +1,11 @@
 import { invalidateInstitutionSignupCache } from "@/lib/cache/institutions/invalidation.server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/auth";
 import { prisma } from "@/lib/database/prisma";
-import { badRequest, conflict, forbidden, notFound, unauthorized } from "@/lib/service-error";
+import { badRequest, conflict, forbidden, notFound } from "@/lib/service-error";
 import { directoryDataset, safeWebsite } from "@/services/institutions/directory";
 import { institutionRole, normalizeDomain } from "@/services/institutions/policy";
 
-export async function requireInstitutionAdmin() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) throw unauthorized();
-  // Use the current platform-admin flag, independent of the account's portal role.
-  const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { isAdmin: true } });
-  if (!user?.isAdmin) throw forbidden("Admin access required.");
-  return session.user.id;
-}
+// Approved institutions per page in the admin grid (matches the directory's DIRECTORY_PAGE_SIZE).
+export const INSTITUTIONS_PAGE_SIZE = 12;
 
 export function assertSameOrigin(request: Request) {
   const origin = request.headers.get("origin");
@@ -48,11 +40,11 @@ export async function listInstitutions(query: string, page: number) {
   if (query.length > 100 || !Number.isSafeInteger(page) || page < 1 || page > 10000) throw badRequest("Invalid search or page.");
   const where = query ? { name: { contains: query, mode: "insensitive" as const } } : {};
   const [institutions, filteredTotal, total, active, domains] = await Promise.all([
-    prisma.institution.findMany({ where, orderBy: { name: "asc" }, skip: (page - 1) * 25, take: 25, include: { roleDomains: true, _count: { select: { memberships: true } } } }),
+    prisma.institution.findMany({ where, orderBy: { name: "asc" }, skip: (page - 1) * INSTITUTIONS_PAGE_SIZE, take: INSTITUTIONS_PAGE_SIZE, include: { roleDomains: true, _count: { select: { memberships: true } } } }),
     prisma.institution.count({ where }), prisma.institution.count({ where: { isApproved: true } }),
     prisma.institution.count({ where: { isApproved: true, isActive: true } }), prisma.institutionRoleDomain.count(),
   ]);
-  return { institutions, filteredTotal, page, stats: { total, active, suspended: total - active, domains } };
+  return { institutions, filteredTotal, page, pageSize: INSTITUTIONS_PAGE_SIZE, stats: { total, active, suspended: total - active, domains } };
 }
 
 export async function updateInstitution(id: string, body: Record<string, unknown>) {

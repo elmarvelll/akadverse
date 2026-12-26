@@ -5,7 +5,7 @@
 // management surface rather than living inside product create/edit).
 // Moved here (not duplicated) from business/[id]/sides — it was always
 // vendor-only, it just lived in the wrong dashboard tree; see
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md.
+// docs/features/marketplace/decisions/vendor-independent-architecture.md.
 // GET/POST /marketplace/vendor/[id]/sides, PATCH/DELETE
 // .../sides/[sideId] — see src/services/marketplace/vendor/side/side.service.ts.
 

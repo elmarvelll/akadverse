@@ -4,7 +4,7 @@
 // Deliverer.userId is @unique, so a REJECTED applicant reapplying can't
 // just create a second row — this updates the existing one back to
 // PENDING instead, which is what actually lets rejection be non-permanent
-// (see documentation/features/marketplace/decisions/rejected-deliverer-can-reapply.md).
+// (see docs/features/marketplace/decisions/rejected-deliverer-can-reapply.md).
 // PENDING/APPROVED/SUSPENDED all block a resubmission outright. Called by
 // src/app/api/marketplace/deliverer/apply/route.controller.ts.
 

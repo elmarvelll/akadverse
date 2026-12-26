@@ -30,7 +30,7 @@ export async function searchProducts(params: { q?: string; categoryIds?: string[
     // products — those have their own "Popular Vendor Items" query (see
     // src/services/marketplace/vendor/get-popular-vendor-items.ts) so the two
     // experiences stay visually and logically separate per
-    // documentation/features/marketplace/decisions/vendor-extends-business.md.
+    // docs/features/marketplace/decisions/vendor-extends-business.md.
     business: { approvalStatus: "APPROVED", type: "BUSINESS", blocked: false },
     // mode: "insensitive" — Postgres' `contains` is case-sensitive by
     // default (unlike MySQL's default collation, which this search relied

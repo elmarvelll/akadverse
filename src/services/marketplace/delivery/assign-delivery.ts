@@ -7,7 +7,7 @@
 // coordinator->deliverer pickup OTP the deliverer will later enter via
 // confirm-pickup.ts. Called by
 // src/app/api/marketplace/admin/deliveries/route.controller.ts. See
-// documentation/features/marketplace/systems/delivery-coordinator-system.md.
+// docs/features/marketplace/systems/delivery-coordinator-system.md.
 //
 // School Vendor items are different: there is no pickup code and no online
 // pickup step (the deliverer collects at the vendor, often without a
@@ -19,6 +19,7 @@
 // is what the dispute-window sweep groups a run's orders by before releasing
 // the deliverer's pay.
 
+import type { Prisma } from "@prisma/client";
 import { lockRosterOperation } from "@/services/marketplace/delivery-roster/roster-capacity";
 import { prisma } from "@/lib/database/prisma";
 import { badRequest } from "@/lib/service-error";
@@ -30,7 +31,8 @@ import { READY_ITEM_WHERE } from "@/services/marketplace/delivery/shared/ready-i
 import { syncPlansToAssignment } from "@/services/marketplace/delivery-roster/delivery-plans";
 import { getMarketplaceSettings } from "@/services/marketplace/admin/shared/marketplace-settings";
 
-export async function assignDelivery(delivererId: string | undefined, orderItemIds: string[] | undefined, adminUserId: string) {
+// `audit` lets a caller save its admin audit record in the same transaction as the assignment.
+export async function assignDelivery(delivererId: string | undefined, orderItemIds: string[] | undefined, adminUserId: string, audit?: (tx: Prisma.TransactionClient) => Promise<void>) {
   const cleanDelivererId = delivererId?.trim();
   const itemIds = (orderItemIds ?? []).filter(Boolean);
   if (!cleanDelivererId || itemIds.length === 0) {
@@ -130,7 +132,7 @@ export async function assignDelivery(delivererId: string | undefined, orderItemI
       // handoff (from an earlier assignDelivery call, possibly to a
       // different deliverer) that pickup OTP must die here — an old
       // deliverer's code must never remain valid once the business's
-      // parcel has been reassigned. See documentation/features/marketplace/security/otp-security.md.
+      // parcel has been reassigned. See docs/features/marketplace/security/otp-security.md.
       // A School Vendor can be collected from by several deliverers in the same
       // slot, each with their own code: there, another deliverer's code dies
       // only once they hold nothing left to collect from this vendor (the
@@ -198,6 +200,7 @@ export async function assignDelivery(delivererId: string | undefined, orderItemI
       }
     }
 
+    if (audit) await audit(tx);
     return { delivery: created, handoffs: createdHandoffs };
   }, { maxWait: 10000, timeout: 20000 });
 

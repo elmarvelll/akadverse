@@ -84,6 +84,27 @@ body {
 }
 
 /*
+ * Admin area shape, matching the sign-in / sign-up screens (src/features/auth/shared/components/auth.css): inputs,
+ * buttons and button-like links are 8px (--akv-control-radius there); cards, panels and dropdown menus are 12px (the
+ * auth alerts). Deliberately round elements (rounded-full: badges, avatars, pills) keep their shape.
+ */
+.admin-shell {
+  --admin-control-radius: 8px;
+  --admin-surface-radius: 12px;
+}
+.admin-shell button:not(.rounded-full),
+.admin-shell input:not([type="checkbox"], [type="radio"]),
+.admin-shell select,
+.admin-shell textarea,
+.admin-shell a:is(.rounded, .rounded-md, .rounded-lg, .rounded-xl) {
+  border-radius: var(--admin-control-radius);
+}
+.admin-shell :is(div, section, article, aside, form, ul, ol, li, dl, nav, header, details, dialog, p, table):is(.rounded-xl, .rounded-2xl, .rounded-3xl),
+.admin-shell a:is(.rounded-2xl, .rounded-3xl) {
+  border-radius: var(--admin-surface-radius);
+}
+
+/*
  * E-Learning control shape: every input field and button shares one corner radius, whatever rounded-* class it carries.
  * Links styled as buttons or sidebar rows follow; larger card links (rounded-2xl) don't. Left out: checkboxes / radios,
  * deliberately round buttons (rounded-full), and tabs, which are shaped to join the panel below them.

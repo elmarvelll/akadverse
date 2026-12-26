@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { unstable_rethrow } from "next/navigation";
-import { requireAdmin } from "@/lib/admin";
+import { requireSuperAdmin } from "@/lib/admin";
 import { elearningDb } from "@/lib/database/elearning";
 import { ServiceError } from "@/lib/service-error";
 import { boundedStewartRequest } from "@/app/api/e-learning/stewart/shared";
@@ -10,8 +10,8 @@ import { dirtySnapshot } from "@/services/e-learning/learning-ai/snapshot";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
-async function handle(work: (admin: Awaited<ReturnType<typeof requireAdmin>>) => Promise<unknown>) {
-  try { const admin = await requireAdmin(); requireLearning(); return Response.json({ result: await work(admin) }, { headers }); }
+async function handle(work: (admin: Awaited<ReturnType<typeof requireSuperAdmin>>) => Promise<unknown>) {
+  try { const admin = await requireSuperAdmin(); requireLearning(); return Response.json({ result: await work(admin) }, { headers }); }
   catch (error) { unstable_rethrow(error); return Response.json({ error: error instanceof ServiceError ? error.message : "Learning operations are unavailable." }, { status: error instanceof ServiceError ? error.status : 503, headers }); }
 }
 export async function GET() {

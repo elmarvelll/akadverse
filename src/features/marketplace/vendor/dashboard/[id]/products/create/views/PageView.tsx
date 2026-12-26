@@ -2,7 +2,7 @@
 //
 // The vendor's "Create Product" form. Submits to
 // POST /api/marketplace/vendor/[id]/products (the vendor's own product
-// API — see documentation/features/marketplace/decisions/vendor-independent-architecture.md),
+// API — see docs/features/marketplace/decisions/vendor-independent-architecture.md),
 // then returns to the vendor Products tab. ProductForm is reused from
 // business/_components/ — a generic multi-image/variant form with no
 // Business-specific branding.

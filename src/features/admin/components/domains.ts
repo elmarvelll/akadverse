@@ -8,6 +8,10 @@
 
 import { ShoppingBag, BookOpen, Zap, Compass, type LucideIcon } from "lucide-react";
 
+// Cookie remembering whether the admin sidebar is collapsed (written by AdminShell, read server-side by
+// src/features/admin/views/Layout.tsx). Lives here, not in the "use client" shell, so the server layout gets the string.
+export const ADMIN_SIDEBAR_COOKIE = "admin-sidebar";
+
 export interface AdminDomain {
   id: string;
   label: string;

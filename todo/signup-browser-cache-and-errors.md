@@ -1,6 +1,6 @@
 # Signup browser cache and remaining form work
 
-Implemented caching on 2026-12-20. See [implementation and operations](../documentation/architecture/signup-caching.md).
+Implemented caching on 2026-12-20. See [implementation and operations](../docs/features/institutions.md#sign-up-caching).
 
 - [x] Fetch public institution configuration and all four role domains together; cache by institution ID for 30 minutes.
 - [x] Resolve role domains locally with default-domain fallback; role switching reuses configuration.
@@ -14,3 +14,5 @@ Implemented caching on 2026-12-20. See [implementation and operations](../docume
 - [ ] Add targeted explanation/automatic reconciliation when fresh server validation rejects changed institution configuration. Current behavior clears display caches and shows the existing error; the user can refresh settings and retry.
 
 Server invalidation does not push updates into existing browser memory. Entries expire on their next lookup after 30 minutes or can be refreshed manually.
+
+Update from `roles-and-onboarding.md`: there will be three role domains (students, lecturers and DAPU) and no HOD domain. When phase 5 removes HOD sign-up, the cached configuration drops the HOD domain.

@@ -222,7 +222,7 @@ async function markOrdersPaid(tx: Db, payment: CheckoutPayment, now: Date) {
 
   if (payment.kind === "VENDOR") {
     // Vendor orders are never manually accepted/rejected — payment
-    // confirmation IS the acceptance (documentation/features/marketplace/decisions/vendor-independent-architecture.md).
+    // confirmation IS the acceptance (docs/features/marketplace/decisions/vendor-independent-architecture.md).
     await tx.order.updateMany({
       where: { id: { in: newlyPaidIds } },
       data: {

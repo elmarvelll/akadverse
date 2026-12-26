@@ -22,7 +22,7 @@ export async function getUserDetail(userId: string) {
       lastName: true,
       email: true,
       role: true,
-      isAdmin: true,
+      disabledAt: true,
       marketplaceAccount: { select: { blocked: true, blockedAt: true, blockedReason: true } },
       location: true,
       createdAt: true,
@@ -38,6 +38,7 @@ export async function getUserDetail(userId: string) {
   return {
     ...rest,
     createdAt: rest.createdAt.toISOString(),
+    disabledAt: rest.disabledAt?.toISOString() ?? null,
     // Marketplace-only block (marketplace."AccountState"); AkadVerse itself is unaffected by it.
     blocked: state.blocked,
     blockedAt: state.blockedAt?.toISOString() ?? null,

@@ -23,11 +23,13 @@ export async function rejectBusiness(businessId: string, reason: string, adminUs
   });
   if (!business) throw notFound("Business not found.");
 
-  await prisma.business.update({
-    where: { id: businessId },
-    data: { approvalStatus: "REJECTED", rejectedAt: new Date(), rejectionReason: reason.trim(), approvedAt: null, approvedBy: null },
+  await prisma.$transaction(async (tx) => {
+    await tx.business.update({
+      where: { id: businessId },
+      data: { approvalStatus: "REJECTED", rejectedAt: new Date(), rejectionReason: reason.trim(), approvedAt: null, approvedBy: null },
+    });
+    await logAdminAction(tx, { adminId: adminUserId, action: "BUSINESS_REJECTED", targetType: "business", targetId: businessId, message: reason.trim() });
   });
-  await logAdminAction({ adminId: adminUserId, action: "BUSINESS_REJECTED", targetType: "business", targetId: businessId, message: reason.trim() });
 
   if (business.user?.email) {
     void sendEmail({ to: business.user.email, ...businessRejectedEmail({ businessName: business.name, reason: reason.trim() }) });

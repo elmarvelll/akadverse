@@ -3,7 +3,7 @@
 // The "Become a Deliverer" application form, reached from the marketplace
 // footer. Submits to POST /api/marketplace/deliverer/apply — does NOT
 // grant Delivery Dashboard access; an admin must approve it first. See
-// documentation/features/marketplace/systems/deliverer-system.md.
+// docs/features/marketplace/systems/deliverer-system.md.
 
 "use client";
 

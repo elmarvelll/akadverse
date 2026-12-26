@@ -41,7 +41,7 @@ export async function verifyStudentEmailOtp(userId: string, suppliedCode: string
   }
 
   // Single-use: clear the OTP itself once verified, same convention as
-  // every other OTP flow in this codebase (see documentation/features/marketplace/security/otp-security.md).
+  // every other OTP flow in this codebase (see docs/features/marketplace/security/otp-security.md).
   await prisma.user.update({
     where: { id: userId },
     data: { studentEmailVerifiedAt: new Date(), studentEmailOtp: null, studentEmailOtpExpiry: null, studentEmailOtpAttempts: 0 },

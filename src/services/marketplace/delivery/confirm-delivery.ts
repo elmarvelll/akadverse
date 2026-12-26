@@ -3,7 +3,7 @@
 // Deliverer confirms delivery by entering the buyer's OTP. On match, hands
 // the item to escrow as eligible for seller payout. Called by
 // src/app/api/marketplace/deliverer/deliveries/[deliveryItemId]/deliver/route.controller.ts.
-// See documentation/features/marketplace/systems/escrow-system.md.
+// See docs/features/marketplace/systems/escrow-system.md.
 
 import { prisma } from "@/lib/database/prisma";
 import { conflict, badRequest } from "@/lib/service-error";

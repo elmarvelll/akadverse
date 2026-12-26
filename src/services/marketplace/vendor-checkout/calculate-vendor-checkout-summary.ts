@@ -3,7 +3,7 @@
 // The Vendor checkout page's preview — cart contents, fee breakdown, and
 // every active delivery slot with live capacity/bookability. Purely a
 // preview: nothing here reserves a slot or commits inventory (see
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md — cart/
+// docs/features/marketplace/decisions/vendor-independent-architecture.md — cart/
 // checkout is never a reservation). Called by
 // src/app/api/marketplace/vendor-checkout/summary/route.controller.ts.
 //

@@ -3,7 +3,7 @@
 // Admin -> Delivery Roster: the recurring weekly delivery roster for the central Marketplace operation and for the
 // Vendor Market, configured once and reused every week. Weekly grid (staff + max deliveries per weekday/slot), a date
 // view for one-off exceptions and the deliveries booked into each slot, and the roster's settings and slots. Every API
-// call is admin-gated server-side (requireAdmin); this page is navigation, not the security boundary. See
+// call is admin-gated server-side (requireSuperAdmin); this page is navigation, not the security boundary. See
 // src/services/marketplace/delivery-roster/ and EXTRACTION_REPORT.md ("Recurring delivery rosters").
 
 "use client";

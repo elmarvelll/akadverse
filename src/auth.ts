@@ -27,6 +27,12 @@ import { verifiedMicrosoftIdentity } from "@/services/auth/microsoft-signup/micr
 import { createMicrosoftSignupToken } from "@/services/auth/microsoft-signup/microsoft-signup-token";
 import { createGoogleSignupToken } from "@/services/auth/google-signup/google-signup-token";
 import { hasGoogleCredentials, hasMicrosoftCredentials } from "@/lib/oauth-provider-policy";
+import { isAdminRole, adminSessionIsCurrent } from "@/config/dashboard.config";
+import { reserveAdminLoginAttempt, lockIfLimitReached, clearAdminLoginFailures } from "@/services/auth/admin-login/lockout";
+
+// Compared against when there is no usable account, so a missing or locked account
+// takes about as long to refuse as a wrong password. It matches no password.
+const UNUSED_PASSWORD_HASH = "$2b$10$5owyIIbnbaLCSkX7nnhPsegYg37.82Xa1QTirJRr.T6rM8qmEFRjq";
 
 export const authOptions: NextAuthOptions = {
   // Used by NextAuth to sign/encrypt the session JWT. Must be set in .env.
@@ -35,7 +41,7 @@ export const authOptions: NextAuthOptions = {
   // We use JWT-based sessions (no separate `Session` table in the DB) —
   // simpler to run since our Prisma schema doesn't define NextAuth's
   // adapter models. The session lasts 30 days before the user needs to
-  // sign in again.
+  // sign in again; admin sessions end after 12 hours (see the jwt callback).
   session: {
     strategy: "jwt",
     maxAge: 30 * 24 * 60 * 60, // 30 days, in seconds
@@ -79,15 +85,14 @@ export const authOptions: NextAuthOptions = {
           where: { email },
         });
 
-        // No account with that email.
-        if (!user) {
-          return null;
-        }
-
-        // Defensive check: a user created via "Sign up with Google" has an
-        // empty password (see the `signIn` callback), so they can't log in
-        // with credentials until they set one.
-        if (!user.password) {
+        // No account, a disabled account, no password (a Google-only account), or an
+        // admin account that is locked or out of attempts: every refusal looks the same
+        // to the person signing in. An admin attempt is counted in the database before
+        // the password is compared, so simultaneous guesses can't get past the limit.
+        const now = new Date();
+        const admin = isAdminRole(user?.role);
+        if (!user || !user.password || user.disabledAt || (admin && !(await reserveAdminLoginAttempt(user.id, now)))) {
+          await bcrypt.compare(password, UNUSED_PASSWORD_HASH);
           return null;
         }
 
@@ -96,8 +101,11 @@ export const authOptions: NextAuthOptions = {
         const passwordMatch = await bcrypt.compare(password, user.password);
 
         if (!passwordMatch) {
+          if (admin) await lockIfLimitReached(user.id, now);
           return null;
         }
+        // This attempt was counted above: a right password clears the count.
+        if (admin) await clearAdminLoginFailures(user.id);
 
         // Returning this object tells NextAuth the login succeeded; these
         // fields become available in the `jwt` callback below as `user`.
@@ -138,9 +146,9 @@ export const authOptions: NextAuthOptions = {
   ],
 
   callbacks: {
-    // Profile/role claims are populated at sign-in. The admin flag is refreshed
-    // on later session reads; sensitive operations still recheck the database.
-    async jwt({ token, user }) {
+    // Claims are set at sign-in and the role is refreshed on every later session
+    // read; sensitive operations still recheck the database themselves.
+    async jwt({ token, user, account }) {
       // Invalidate cookies issued by the removed passwordless test provider.
       if (token.devLogin) throw new Error("SessionRequired");
       // `user` is only defined on the initial sign-in call, not on later
@@ -156,10 +164,15 @@ export const authOptions: NextAuthOptions = {
             firstName: true,
             lastName: true,
             role: true,
-            isAdmin: true,
+            disabledAt: true,
             institutionMembership: { select: { institutionId: true } },
           },
         });
+
+        // Admins sign in with a password only (the signIn callback refuses Google
+        // and Microsoft for them too). A disabled account gets no session.
+        if (dbUser?.disabledAt) throw new Error("SessionRequired");
+        if (dbUser && isAdminRole(dbUser.role) && account?.provider !== "credentials") throw new Error("SessionRequired");
 
         if (dbUser) {
           token.institutionId = dbUser.institutionMembership?.institutionId ?? null;
@@ -171,18 +184,23 @@ export const authOptions: NextAuthOptions = {
           token.firstName = dbUser.firstName;
           // Drives the role-based home-route redirect in src/proxy.ts.
           token.role = dbUser.role;
-          // Marketplace admin access — independent of `role` (see
-          // prisma/schema.prisma's comment on User.isAdmin). Checked by
-          // src/lib/admin.ts#requireAdmin and used to show/hide the Admin
-          // card on the home route (src/features/workspace/student/views/PageView.tsx).
-          token.isAdmin = dbUser.isAdmin;
+          // When this sign-in happened: admin sessions end 12 hours after it.
+          token.authAt = Date.now();
         }
       }
-      // Refresh grants on session reads so flag changes reach navigation/JWT claims.
+      // On every later read, take the role from the database, so a changed role or
+      // a disabled account takes effect at once instead of when the cookie expires.
+      // A session that signed in at or before sessionsRevokedAt is refused too (a session
+      // with no recorded sign-in time counts as before it), so re-enabling an account
+      // never brings back a session from before the disable.
       if (!user?.email && token.id) {
-        const current = await prisma.user.findUnique({ where: { id: token.id }, select: { isAdmin: true } });
-        token.isAdmin = current?.isAdmin === true;
+        const current = await prisma.user.findUnique({ where: { id: token.id }, select: { role: true, disabledAt: true, sessionsRevokedAt: true, institutionMembership: { select: { institutionId: true } } } });
+        if (!current || current.disabledAt) throw new Error("SessionRequired");
+        if (current.sessionsRevokedAt && !(typeof token.authAt === "number" && token.authAt > current.sessionsRevokedAt.getTime())) throw new Error("SessionRequired");
+        token.role = current.role;
+        token.institutionId = current.institutionMembership?.institutionId ?? null;
       }
+      if (token.id && isAdminRole(token.role) && !adminSessionIsCurrent(token.authAt)) throw new Error("SessionRequired");
       return token;
     },
 
@@ -198,7 +216,6 @@ export const authOptions: NextAuthOptions = {
         session.user.firstName = token.firstName as string;
         session.user.role = token.role;
         session.user.institutionId = token.institutionId ?? null;
-        session.user.isAdmin = token.isAdmin === true;
       }
       return session;
     },
@@ -212,7 +229,9 @@ export const authOptions: NextAuthOptions = {
         // Only an email Google itself has verified counts as an identity.
         if ((profile as { email_verified?: boolean } | undefined)?.email_verified !== true) return "/signup?error=google_unverified";
 
-        const existingUser = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+        const existingUser = await prisma.user.findUnique({ where: { email }, select: { id: true, role: true, disabledAt: true } });
+        // Admins sign in with email and password only; disabled accounts not at all.
+        if (existingUser && (isAdminRole(existingUser.role) || existingUser.disabledAt)) return "/login?error=password_only";
         if (existingUser) return true; // an existing account: a normal session, no OTP again
 
         // New Google identities choose a role and institution during signup.
@@ -228,7 +247,8 @@ export const authOptions: NextAuthOptions = {
         if (!identity) return "/signup?error=microsoft_unverified";
         // The validated ID-token email is authoritative, never a typed email or username.
         user.email = identity.email;
-        const existingUser = await prisma.user.findUnique({ where: { email: identity.email }, select: { id: true } });
+        const existingUser = await prisma.user.findUnique({ where: { email: identity.email }, select: { id: true, role: true, disabledAt: true } });
+        if (existingUser && (isAdminRole(existingUser.role) || existingUser.disabledAt)) return "/login?error=password_only";
         if (existingUser) return true;
         const token = await createMicrosoftSignupToken(identity);
         return `/signup?microsoft=${encodeURIComponent(token)}`;

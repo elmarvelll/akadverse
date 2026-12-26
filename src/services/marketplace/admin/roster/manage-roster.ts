@@ -4,7 +4,7 @@
 // VendorDeliverySlot on which date, independent of any specific order.
 // Completely separate from VendorTimeframeCapacity (a vendor's own
 // order-fulfillment ceiling) — see
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md.
+// docs/features/marketplace/decisions/vendor-independent-architecture.md.
 // VendorDeliverySlot.delivererCapacity is the "positions available"
 // number this reads against; "filled" is a live count of this table.
 // Called by
@@ -158,16 +158,18 @@ export async function assignDelivererToRoster(dateStr: string, slotId: string, d
   const filled = await prisma.delivererRosterAssignment.count({ where: { slotId, date, status: { not: "CANCELLED" } } });
   if (filled >= slot.delivererCapacity) throw conflict("This timeframe's deliverer positions are already full.");
 
-  const assignment = await prisma.delivererRosterAssignment.create({
-    data: { delivererId, slotId, date, assignedBy: adminUserId },
-  });
-
-  await logAdminAction({
-    adminId: adminUserId,
-    action: "DELIVERER_ROSTER_ASSIGNED",
-    targetType: "deliverer_roster_assignment",
-    targetId: assignment.id,
-    message: `${slot.label} on ${dateStr}`,
+  const assignment = await prisma.$transaction(async (tx) => {
+    const created = await tx.delivererRosterAssignment.create({
+      data: { delivererId, slotId, date, assignedBy: adminUserId },
+    });
+    await logAdminAction(tx, {
+      adminId: adminUserId,
+      action: "DELIVERER_ROSTER_ASSIGNED",
+      targetType: "deliverer_roster_assignment",
+      targetId: created.id,
+      message: `${slot.label} on ${dateStr}`,
+    });
+    return created;
   });
 
   await createNotification({
@@ -188,12 +190,14 @@ export async function cancelRosterAssignment(assignmentId: string, adminUserId: 
   });
   if (!existing) throw notFound("Roster assignment not found.");
 
-  await prisma.delivererRosterAssignment.update({ where: { id: assignmentId }, data: { status: "CANCELLED" } });
-  await logAdminAction({
-    adminId: adminUserId,
-    action: "DELIVERER_ROSTER_CANCELLED",
-    targetType: "deliverer_roster_assignment",
-    targetId: assignmentId,
+  await prisma.$transaction(async (tx) => {
+    await tx.delivererRosterAssignment.update({ where: { id: assignmentId }, data: { status: "CANCELLED" } });
+    await logAdminAction(tx, {
+      adminId: adminUserId,
+      action: "DELIVERER_ROSTER_CANCELLED",
+      targetType: "deliverer_roster_assignment",
+      targetId: assignmentId,
+    });
   });
 
   await createNotification({

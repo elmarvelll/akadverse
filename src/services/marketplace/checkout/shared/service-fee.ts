@@ -5,6 +5,6 @@
 // create-orders-for-checkout.ts) and as the deduction applied to a
 // seller's payout (services/marketplace/escrow/{calculate-item-payout,refund-order-item,mark-item-eligible-for-payout}.ts). Flat
 // zero for now, kept as a named constant since it's expected to change —
-// see documentation/features/marketplace/decisions/flat-zero-service-fee.md.
+// see docs/features/marketplace/decisions/flat-zero-service-fee.md.
 
 export const SERVICE_FEE_RATE = 0;

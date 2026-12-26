@@ -5,7 +5,7 @@
 // pointer to the recurring Delivery Roster (who's on duty per timeframe and
 // the delivery limit — Admin -> Delivery Roster, independent of vendor
 // order-fulfillment capacity, see
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md), and a
+// docs/features/marketplace/decisions/vendor-independent-architecture.md), and a
 // filterable list of vendor bookings/orders/buyers/fees. Actual pickup
 // assignment for ready orders reuses the existing Deliverers →
 // Assignments flow unchanged (assign-delivery.ts already handles vendor

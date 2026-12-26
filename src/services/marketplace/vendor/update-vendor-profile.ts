@@ -5,7 +5,7 @@
 // separate from Business's update-business.ts, which handles
 // Business-only fields (industry, deliveryDays, contactInfo, website)
 // this profile doesn't use — see
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md. Reuses
+// docs/features/marketplace/decisions/vendor-independent-architecture.md. Reuses
 // the same Paystack account-resolution flow Business's onboarding uses
 // (src/services/marketplace/payment/resolve-account.ts) — the account holder
 // name is never trusted from the client, same rule as vendor application.

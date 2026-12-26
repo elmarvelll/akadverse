@@ -286,6 +286,7 @@ export async function reviewLateSubmission(adminUserId: string, submissionRowId:
         data: { reviewedAt: now, reviewedBy: adminUserId, reviewDecision: input.decision, reviewNote: note },
       });
       if (claimed.count === 0) throw conflict("This late confirmation was already reviewed.");
+      await logAdminAction(tx, { adminId: adminUserId, action: `VENDOR_LATE_CONFIRMATION_${input.decision}`, targetType: "VendorDeliveryBooking", targetId: row.bookingId, message: note });
       if (input.decision !== "COMPLETED") return 0;
       const items = await tx.deliveryItem.findMany({
         where: {
@@ -312,7 +313,6 @@ export async function reviewLateSubmission(adminUserId: string, submissionRowId:
     { timeout: 15000 }
   );
 
-  await logAdminAction({ adminId: adminUserId, action: `VENDOR_LATE_CONFIRMATION_${input.decision}`, targetType: "VendorDeliveryBooking", targetId: row.bookingId, message: note });
   if (delivered > 0) {
     await createNotification({ recipientId: booking.userId, type: "ORDER_DELIVERED", title: "Order delivered", message: "Your Vendor Market order has been confirmed as delivered.", targetUrl: "/student/marketplace/orders" });
   }
@@ -355,7 +355,8 @@ export async function reassignBooking(adminUserId: string, bookingId: string, in
       }
     });
   }
-  const result = await assignDelivery(input.delivererId, items.map((i) => i.id), adminUserId);
-  await logAdminAction({ adminId: adminUserId, action: "VENDOR_DELIVERY_REASSIGNED", targetType: "VendorDeliveryBooking", targetId: bookingId, message: `To deliverer ${input.delivererId}: ${reason}` });
+  const delivererId = input.delivererId;
+  const result = await assignDelivery(delivererId, items.map((i) => i.id), adminUserId, (tx) =>
+    logAdminAction(tx, { adminId: adminUserId, action: "VENDOR_DELIVERY_REASSIGNED", targetType: "VendorDeliveryBooking", targetId: bookingId, message: `To deliverer ${delivererId}: ${reason}` }));
   return { reassignedItems: items.length, deliveryId: result.deliveryId };
 }

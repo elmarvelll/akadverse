@@ -5,12 +5,12 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
-import { requireAdmin } from "@/lib/marketplace-admin";
+import { requireSuperAdmin } from "@/lib/marketplace-admin";
 import { assignPlannedDeliveries } from "@/services/marketplace/delivery-roster/assign-planned";
 
 export async function assignPlanned(request: NextRequest): Promise<NextResponse> {
   return runController(async () => {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
     const body = await readJsonBody<{ orderItemIds?: unknown }>(request);
     const result = await assignPlannedDeliveries(body.orderItemIds, admin.user.id);
     return NextResponse.json(result, { status: 201 });

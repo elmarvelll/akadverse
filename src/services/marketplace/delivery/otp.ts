@@ -8,7 +8,7 @@
 // attempt-limiting behavior. The 30-minute OTP_TTL_MS/buildOtpExpiry()
 // below is shared by the drop-off and buyer-delivery flows; the pickup
 // flow uses its own longer-lived buildPickupOtpExpiry() instead (see its
-// doc comment). See documentation/features/marketplace/security/otp-security.md.
+// doc comment). See docs/features/marketplace/security/otp-security.md.
 
 import { randomInt } from "crypto";
 

@@ -121,8 +121,10 @@ export async function reissueHandoverCode(bookingId: string, adminUserId: string
 
   const issued = issueDeliveryCode(bookingId);
   const data = { codeHash: issued.codeHash, codeCipher: issued.codeCipher, maskedCode: issued.maskedCode, failedAttempts: 0, issuedAt: new Date(), issuedBy: adminUserId };
-  await prisma.deliveryHandoverCode.upsert({ where: { bookingId }, update: data, create: { bookingId, ...data } });
-  await logAdminAction({ adminId: adminUserId, action: "VENDOR_DELIVERY_CODE_REISSUED", targetType: "VendorDeliveryBooking", targetId: bookingId, message: reason.trim() });
+  await prisma.$transaction(async (tx) => {
+    await tx.deliveryHandoverCode.upsert({ where: { bookingId }, update: data, create: { bookingId, ...data } });
+    await logAdminAction(tx, { adminId: adminUserId, action: "VENDOR_DELIVERY_CODE_REISSUED", targetType: "VendorDeliveryBooking", targetId: bookingId, message: reason.trim() });
+  });
   await sendCodeToStudent(booking, issued.code, true);
   return { maskedCode: issued.maskedCode };
 }

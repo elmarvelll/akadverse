@@ -2,7 +2,7 @@
 //
 // CRUD for a vendor's universal Sides (add-ons never tied to one Product —
 // see prisma/schema.prisma's Side model comment and
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md).
+// docs/features/marketplace/decisions/vendor-independent-architecture.md).
 // Owner-scoped via requireOwnedVendor, same pattern as Product CRUD.
 // Called by src/app/api/marketplace/vendor/[id]/sides/[...]/route.controller.ts.
 

@@ -14,6 +14,8 @@ export async function unblockBusiness(businessId: string, adminUserId: string) {
   if (!business) throw notFound("Business not found.");
   if (!business.blocked) return;
 
-  await prisma.business.update({ where: { id: businessId }, data: { blocked: false, blockedAt: null, blockedReason: null, blockedBy: null } });
-  await logAdminAction({ adminId: adminUserId, action: "BUSINESS_UNBLOCKED", targetType: "business", targetId: businessId, message: business.name });
+  await prisma.$transaction(async (tx) => {
+    await tx.business.update({ where: { id: businessId }, data: { blocked: false, blockedAt: null, blockedReason: null, blockedBy: null } });
+    await logAdminAction(tx, { adminId: adminUserId, action: "BUSINESS_UNBLOCKED", targetType: "business", targetId: businessId, message: business.name });
+  });
 }

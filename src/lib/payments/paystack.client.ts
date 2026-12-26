@@ -23,7 +23,7 @@ const DEFAULT_TIMEOUT_MS = 10_000;
 // disagree again: before this, production verified with the live secret
 // while the browser always used the test publishable key, so Paystack
 // answered "Transaction reference not found" and checkout/verify returned
-// 502 (see documentation/AKADVERSE_IMPLEMENTATION_CHANGELOG.md, section B.2). The
+// 502 (see docs/features/marketplace/systems/payment-lifecycle.md). The
 // webhook signature (HMAC with this same secret) follows the same mode.
 export type PaystackMode = "test" | "live";
 

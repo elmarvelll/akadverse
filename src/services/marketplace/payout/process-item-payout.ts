@@ -2,7 +2,7 @@
 //
 // Processes one delivered order item's payout to its seller's bank
 // account, via Paystack Transfers. Called only from
-// run-payout-sweep.ts — see documentation/features/marketplace/systems/seller-payout-system.md.
+// run-payout-sweep.ts — see docs/features/marketplace/systems/seller-payout-system.md.
 //
 // Flow: PAYOUT_PENDING -> PAYOUT_PROCESSING -> (Paystack transfer call) ->
 // PAYOUT_SUCCESS or PAYOUT_FAILED. PAYOUT_SUCCESS is only ever set after
@@ -86,7 +86,7 @@ export async function processItemPayout(orderItemId: string): Promise<"success" 
       // (e.g. status "pending"/"otp") — left PAYOUT_PROCESSING rather than
       // marked either success or failure; a future webhook handler for
       // transfer.success/transfer.failed events would resolve this
-      // properly. See documentation/features/marketplace/todo/phase-05-escrow-and-payments.md.
+      // properly. See docs/features/marketplace/todo/phase-05-escrow-and-payments.md.
       return "skipped";
     }
 

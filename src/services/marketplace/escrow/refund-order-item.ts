@@ -10,6 +10,7 @@
 // touches sibling items, even ones in the same Order, per the item-level
 // escrow requirement.
 
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";
 import { notFound } from "@/lib/service-error";
 import { recordOrderEvent } from "@/services/marketplace/order/record-order-event";
@@ -19,7 +20,9 @@ export async function refundOrderItem(
   orderItemId: string,
   reason: string,
   actorType: "seller" | "system" | "admin",
-  actorId?: string
+  actorId?: string,
+  // An admin refund passes its audit record here, so it is saved with the refund itself.
+  audit?: (tx: Prisma.TransactionClient) => Promise<void>
 ) {
   const item = await prisma.orderItem.findUnique({
     where: { id: orderItemId },
@@ -39,11 +42,12 @@ export async function refundOrderItem(
       data: { escrowStatus: "REFUND_PENDING", refundedAt: null, refundReason: reason, refundInitiatedBy: actorId ?? actorType },
     });
     await recordOrderEvent(tx, { orderId: item.orderId, orderItemId, type: "REFUND_INITIATED", actorType, actorId, message: reason });
+    if (audit) await audit(tx);
   });
 
   // In the absence of a real refund-processor integration (Paystack
   // refunds require a separate, not-yet-scoped API call — see
-  // documentation/features/marketplace/todo/phase-05-escrow-and-payments.md), a refund is
+  // docs/features/marketplace/todo/phase-05-escrow-and-payments.md), a refund is
   // treated as completed immediately once initiated. This keeps the state
   // machine honest about *what's implemented* (REFUND_PENDING exists as a
   // real, reachable state) while not blocking the item on an integration

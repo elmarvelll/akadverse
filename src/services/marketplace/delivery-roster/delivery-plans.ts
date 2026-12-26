@@ -121,14 +121,14 @@ export async function setPlannedDeliverer(params: { scheduledDeliveryId?: unknow
       data: { plannedDelivererId: delivererId, planSource: "MANUAL", plannedBy: adminUserId, plannedAt: new Date() },
     });
     if (selectedPlan.orderId) await notifyOverflowAssignments(tx, [selectedPlan.orderId]);
+    await logAdminAction(tx, {
+      adminId: adminUserId,
+      action: "DELIVERY_PLAN_SET",
+      targetType: "scheduled_delivery",
+      targetId: selectedPlan.id,
+      message: `${selectedPlan.operation} ${isoDate(selectedPlan.date)} deliverer=${delivererId ?? "none"}`,
+    });
     return updated;
-  });
-  await logAdminAction({
-    adminId: adminUserId,
-    action: "DELIVERY_PLAN_SET",
-    targetType: "scheduled_delivery",
-    targetId: plan.id,
-    message: `${plan.operation} ${isoDate(plan.date)} deliverer=${delivererId ?? "none"}`,
   });
   return updated;
 }

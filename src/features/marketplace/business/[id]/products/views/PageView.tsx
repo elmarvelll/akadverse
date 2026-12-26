@@ -7,7 +7,7 @@
 // separate dashboard tree (see
 // src/app/vendor-dashboard/[id]/) and its own
 // API routes, per
-// documentation/features/marketplace/decisions/vendor-independent-architecture.md.
+// docs/features/marketplace/decisions/vendor-independent-architecture.md.
 
 "use client";
 

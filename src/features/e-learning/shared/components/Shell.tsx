@@ -27,14 +27,12 @@ export default function Shell({
   name,
   isLevelAdviser,
   initialCollapsed = false,
-  isAdmin = false,
   children,
 }: {
   role: ElearningRole;
   name: string;
   isLevelAdviser: boolean;
   initialCollapsed?: boolean;
-  isAdmin?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -67,7 +65,7 @@ export default function Shell({
 
   return (
     <div className={`elearning-shell min-h-screen bg-white ${styles.portal}`}>
-      <Header isAdmin={isAdmin} role={role} name={name} menuOpen={open} onMenuToggle={() => setOpen((v) => !v)} onBrandClick={() => setOpen(false)} />
+      <Header role={role} name={name} menuOpen={open} onMenuToggle={() => setOpen((v) => !v)} onBrandClick={() => setOpen(false)} />
 
       {open && <div className="fixed inset-0 top-14 z-20 bg-black/30 lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
 

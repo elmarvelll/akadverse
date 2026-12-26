@@ -33,7 +33,7 @@ export const ACCOUNT_TYPES = [
   { role: "dapu", label: "DAPU", domain: "DAPU.cu.edu.ng" },
 ] as const;
 // VC and Dean are intentionally NOT selectable: they have no functionality yet
-// (documentation/features/e-learning/decisions/dean-vc-not-implemented.md), so nobody can sign up or sign in as one.
+// (docs/features/e-learning/decisions/dean-vc-not-implemented.md), so nobody can sign up or sign in as one.
 
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 export type AccountTypeRole = AccountType["role"];

@@ -10,7 +10,7 @@
 //
 // Kept alongside src/lib/admin.ts (same shape: throws ServiceError,
 // doesn't touch any Marketplace model itself) rather than inside
-// src/services/marketplace/**, since — like requireAdmin — it's a generic role
+// src/services/marketplace/**, since — like requireSuperAdmin — it's a generic role
 // check any Marketplace route can reach for, not owned by one resource.
 
 import { getServerSession, type Session } from "next-auth";

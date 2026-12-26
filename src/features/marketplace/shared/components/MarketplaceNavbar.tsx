@@ -21,7 +21,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
-import { Search, Compass, Package, ShoppingBag, ShoppingCart, ShieldCheck, LogOut, UserRound, X } from "lucide-react";
+import { Search, Compass, Package, ShoppingBag, ShoppingCart, LogOut, UserRound, X } from "lucide-react";
 import FilterDropdown from "@/features/marketplace/shared/components/FilterDropdown";
 import MyTradeDropdown from "@/features/marketplace/shared/components/MyTradeDropdown";
 import NotificationDropdown from "@/features/marketplace/shared/components/NotificationDropdown";
@@ -102,11 +102,6 @@ function AccountMenu() {
           <Link href="/student/marketplace/orders" onClick={() => setOpen(false)} className={`${item} lg:hidden`}>
             <Package size={16} aria-hidden /> Your Orders
           </Link>
-          {session?.user?.isAdmin && (
-            <Link href="/super-admin/marketplace" onClick={() => setOpen(false)} className={item}>
-              <ShieldCheck size={16} aria-hidden /> Admin
-            </Link>
-          )}
           <button type="button" onClick={() => signOut({ callbackUrl: "/login" })} className={item}>
             <LogOut size={16} aria-hidden /> Sign out
           </button>

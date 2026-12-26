@@ -7,7 +7,7 @@
 // admin listing, count, stat, and seller action filters on PAID_ORDER so an
 // abandoned or failed checkout never shows up — or gets accepted, refunded,
 // or counted as revenue — as if it were a real order. See
-// documentation/AKADVERSE_IMPLEMENTATION_CHANGELOG.md, section E.
+// docs/features/marketplace/systems/payment-lifecycle.md.
 
 export const ORDER_PAYMENT_STATUS = {
   // Checkout initialized, reservation held, payment not confirmed (internal).
