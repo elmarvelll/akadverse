@@ -25,8 +25,12 @@ it("accepts only relevant public table events after authentication", async () =>
   const secret = process.env.SIGNUP_CACHE_WEBHOOK_SECRET!;
   for (const body of [null, {}, { ...event, schema: "private" }, { ...event, table: "User" }, { ...event, type: "READ" }]) assert.equal((await webhook(request(secret, body))).status, 400);
   assert.equal(invalidations, 0);
-  for (const table of ["Institution", "InstitutionRoleDomain", "AcademicFaculty", "Department", "Program"]) assert.equal((await webhook(request(secret, { ...event, table }))).status, 200);
-  assert.equal(invalidations, 5);
+  for (const table of ["Institution", "InstitutionRoleDomain", "AcademicFaculty", "Department", "Program"]) {
+    for (const type of ["INSERT", "UPDATE", "DELETE"]) {
+      assert.equal((await webhook(request(secret, { ...event, table, type }))).status, 200);
+    }
+  }
+  assert.equal(invalidations, 15);
 });
 it("protects manual invalidation with current admin status and same-origin checks", async () => {
   const req = (origin?: string) => new Request("https://akadverse.test/api/admin/signup-cache", { method: "POST", headers: origin ? { origin } : {} });

@@ -79,3 +79,17 @@ it("preserves unowned choices without caching them as institution-owned data", a
   assert.equal(academicReads, 6);
   assert.equal((await cache.getCachedAcademicSignupOptions("b")).cacheable, false);
 });
+it("expires academic choices for the changed institution and clears all choices on recovery", async () => {
+  await cache.getCachedAcademicSignupOptions("a");
+  await cache.getCachedAcademicSignupOptions("a");
+  assert.equal(academicReads, 3);
+  invalidate("b");
+  await cache.getCachedAcademicSignupOptions("a");
+  assert.equal(academicReads, 3, "Another institution's update must preserve these choices");
+  invalidate("a");
+  await cache.getCachedAcademicSignupOptions("a");
+  assert.equal(academicReads, 6, "An institution update must reload its academic choices");
+  invalidate();
+  await cache.getCachedAcademicSignupOptions("a");
+  assert.equal(academicReads, 9, "Broad recovery must also expire academic choices");
+});

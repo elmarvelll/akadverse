@@ -16,6 +16,7 @@ const institutions = new Map<string, Record<string, unknown>>();
 let membership: Record<string, unknown> | null = null;
 let failDirectory = true;
 let fetches = 0;
+let failWrite = false;
 const university = { name: "Covenant University", country: "Nigeria", alpha_two_code: "NG", domains: ["covenantuniversity.edu.ng", "cu.edu.ng"], web_pages: ["https://www.covenantuniversity.edu.ng/"] };
 const originalFetch = globalThis.fetch;
 mock.module("next-auth", { namedExports: { getServerSession: async () => session } });
@@ -25,7 +26,7 @@ const db = {
   institution: {
     findUnique: async ({ where }: { where: { id?: string; identityKey?: string } }) => where.id ? institutions.get(where.id) ?? null : [...institutions.values()].find(i => i.identityKey === where.identityKey) ?? null,
     create: async ({ data }: { data: Record<string, unknown> }) => { if ([...institutions.values()].some(i => i.identityKey === data.identityKey)) throw { code: "P2002" }; const row = { ...data, id: String(institutions.size + 1), isActive: true, elearningEnabled: false, roleDomains: [] }; institutions.set(row.id, row); return row; },
-    update: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => { const row = institutions.get(where.id)!; Object.assign(row, data); return row; },
+    update: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => { if (failWrite) throw new Error("Database write failed"); const row = institutions.get(where.id)!; Object.assign(row, data); return row; },
   },
   institutionMembership: { findUnique: async () => membership },
   institutionRoleDomain: {
@@ -102,6 +103,38 @@ it("rechecks actual role and revocation and requires E-Learning to be enabled", 
   currentRole = "student"; membership.isActive = false; await assert.rejects(access.requireAcademicMembership("student", "student"));
   await assert.rejects(access.assertMembershipNotElsewhere("student", "another-tenant"));
   globalThis.fetch = originalFetch;
+});
+
+it("invalidates signup caches after every supported administrator update", async () => {
+  const id = "cache-update-test";
+  institutions.set(id, { id, name: "Original", defaultDomain: "example.test", isActive: true, roleDomains: [] });
+  const updates = [
+    { action: "details", name: "Renamed", defaultDomain: "new.example.test", website: null },
+    { action: "status", isActive: false },
+    { action: "status", isActive: true },
+    { action: "domain", role: "student", customDomain: "students.example.test" },
+    { action: "domain", role: "student", customDomain: "changed.example.test" },
+    { action: "domain", role: "student", customDomain: null },
+    { action: "domain", role: "faculty", customDomain: "staff.example.test" },
+    { action: "domain", role: "faculty", customDomain: "" },
+  ];
+  try {
+    for (const update of updates) {
+      const previous = cacheInvalidations.length;
+      await admin.updateInstitution(id, update);
+      assert.deepEqual(cacheInvalidations.slice(previous), [id], JSON.stringify(update));
+    }
+    const previous = cacheInvalidations.length;
+    await assert.rejects(admin.updateInstitution(id, { action: "details", name: "", defaultDomain: "example.test" }));
+    await assert.rejects(admin.updateInstitution(id, { action: "status", isActive: "false" }));
+    await assert.rejects(admin.updateInstitution("missing", { action: "status", isActive: false }));
+    failWrite = true;
+    await assert.rejects(admin.updateInstitution(id, { action: "status", isActive: false }), /Database write failed/);
+    assert.equal(cacheInvalidations.length, previous, "Rejected or failed writes must not invalidate caches");
+  } finally {
+    failWrite = false;
+    institutions.delete(id);
+  }
 });
 
 it("enables institutions independently and observes feature revocation immediately", async () => {
