@@ -21,6 +21,8 @@ import { TaskCard } from "@/features/productivity-layer/tasks/TaskCard";
 import { TaskDetailActions } from "@/features/productivity-layer/tasks/TaskDetailActions";
 import { localNow } from "@/services/productivity-layer/shared/schedule/domain";
 import { Dropdown } from "@/components/dropdown";
+import { WorkspaceLoading } from "@/features/productivity-layer/WorkspaceLoading";
+import { LineBones } from "@/components/skeletons";
 
 function Deadline({ task }: { task: Task }) {
   return <>{task.dueDate ? <>{formatDate(task.dueDate, true)}{task.dueTime ? ` · ${task.dueTime}` : " · Date only"}</> : "No deadline"}</>;
@@ -72,7 +74,8 @@ export function TaskManager({ initialTaskId }: { initialTaskId?: string }) {
        return true;
     } catch { return false; } finally { saving.current = false; setBusy(false); }
   }
-  if (!tasks || !student) return <main className="loading"><h1>{loadError ? "Tasks could not be loaded" : "Loading your tasks…"}</h1>{loadError ? <><p role="alert" className="error">{loadError}</p><p>Saved records have not been replaced.</p><button onClick={() => void refresh()}>Retry loading</button></> : <p role="status">Reading your saved tasks.</p>}<WorkspaceButton section="schedule">Open Schedule Manager</WorkspaceButton></main>;
+  if ((!tasks || !student) && !loadError) return <WorkspaceLoading label="Loading your tasks" />;
+  if (!tasks || !student) return <main className="loading"><h1>Tasks could not be loaded</h1><p role="alert" className="error">{loadError}</p><p>Saved records have not been replaced.</p><button onClick={() => void refresh()}>Retry loading</button><WorkspaceButton section="schedule">Open Schedule Manager</WorkspaceButton></main>;
   const duplicateConflicts = habitDuplicateConflicts(tasks);
   const scopedTasks = clock ? todoTasks(tasks, habits, student.timezone, clock) : tasks.filter(task => task.source.kind !== "habit");
   const requestedTask = tasks.find(task => task.id === initialTaskId);
@@ -100,7 +103,7 @@ export function TaskManager({ initialTaskId }: { initialTaskId?: string }) {
         {loadError && <p className="error" role="alert">{loadError} <button onClick={() => void refresh()}>Retry loading</button></p>}
 
         {initialTaskId && !selected && <p className="notice" role="status">{requestedTask?.source.kind === "habit" ? <>This habit occurrence is outside today&apos;s To-do List. <WorkspaceButton section="habits" habitId={requestedTask.source.habitId} occurrenceDate={requestedTask.source.scheduledDate}>Review in Habit Tracker</WorkspaceButton></> : "This task was not found for this student."} <WorkspaceButton section="tasks">View your tasks</WorkspaceButton></p>}
-        {analytics ? analyticsTasks ? <AnalyticsPanel kind="tasks" student={student} tasks={analyticsTasks} /> : <section role="status">{analyticsError || "Loading task analytics..."}{analyticsError && <button onClick={() => setAnalyticsRetry(value => value + 1)}>Retry analytics</button>}</section> : <section className="schedule-panel" aria-label="Tasks">
+        {analytics ? analyticsTasks ? <AnalyticsPanel kind="tasks" student={student} tasks={analyticsTasks} /> : <section role="status">{analyticsError || <><span className="sr-only">Loading task analytics…</span><LineBones lines={6} /></>}{analyticsError && <button onClick={() => setAnalyticsRetry(value => value + 1)}>Retry analytics</button>}</section> : <section className="schedule-panel" aria-label="Tasks">
           <div className="panel-toolbar"><TaskStatusTabs status={status} counts={counts} onSelect={value => { setStatus(value); setPage(0); }} /></div>
           <div className="task-filters">
             {(status === "completed" || status === "missed") && <label>Habit history<Dropdown value={historyPeriod} onChange={value => { setHistoryPeriod(value as HabitHistoryPeriod); setPage(0); }} options={[{ value: "all", label: "All time" }, { value: "today", label: "Today" }, { value: "week", label: "This week" }, { value: "month", label: "This month" }]} className="mt-1" /></label>}

@@ -25,6 +25,7 @@ import { confirmPayment, openPaystackCheckout, reportCancelled } from "@/feature
 import type { CheckoutSummary, InitializeCheckoutResponse } from "@/types/checkout";
 import MarketplacePageShell from "@/features/marketplace/shared/components/MarketplacePageShell";
 import { Dropdown } from "@/components/dropdown";
+import { DetailPageLoading } from "@/components/skeletons";
 
 const nairaFormatter = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 2 });
 
@@ -139,9 +140,7 @@ export default function CheckoutPage() {
     <MarketplacePageShell width="2xl">
 
         {status === "loading" && (
-          <div className="flex justify-center py-24">
-            <Loader2 size={28} className="animate-spin text-gray-500" />
-          </div>
+          <DetailPageLoading />
         )}
 
         {status === "error" && (

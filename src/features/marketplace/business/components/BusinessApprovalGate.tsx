@@ -12,11 +12,12 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isAxiosError } from "axios";
-import { AlertCircle, Ban, Clock, Loader2, XCircle } from "lucide-react";
+import { AlertCircle, Ban, Clock, XCircle } from "lucide-react";
 import api from "@/lib/http/axios";
 import BusinessSidebar from "@/features/marketplace/business/components/BusinessSidebar";
 import { BusinessContext } from "@/features/marketplace/business/components/BusinessContext";
 import type { BusinessDetail } from "@/types/business";
+import { ListPageLoading } from "@/components/skeletons";
 
 type GateState = "loading" | "approved" | "pending" | "rejected" | "not-found" | "error";
 
@@ -67,9 +68,7 @@ export default function BusinessApprovalGate({ id, children }: { id: string; chi
 
   if (state === "loading") {
     return (
-      <div className="flex-1 flex justify-center py-24">
-        <Loader2 size={28} className="animate-spin text-gray-500" />
-      </div>
+      <div className="flex-1"><ListPageLoading /></div>
     );
   }
 

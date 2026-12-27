@@ -1,6 +1,6 @@
-// src/features/e-learning/shared/components/Skeletons.tsx
+// src/components/skeletons.tsx
 //
-// Loading placeholders shared by every E-Learning `loading.tsx` (Next.js renders them instantly while the server
+// Loading placeholders shared by every area's `loading.tsx` and by pages that fetch in the browser (Next.js renders them instantly while the server
 // prepares the real page). Server-safe (no hooks). Each variant matches the layout of what it stands in for — same
 // grid, same card/table shell — so the page doesn't jump when the real content arrives. The wrapper announces
 // "Loading" to screen readers; the grey blocks themselves are decorative (aria-hidden).
@@ -114,3 +114,25 @@ export function DetailBones() {
     </div>
   );
 }
+
+/** A few lines of text, for a small part of a page. Decorative: say "Loading" next to it, or use LoadingLines. */
+export function LineBones({ lines = 3 }: { lines?: number }) {
+  return <div aria-hidden className="space-y-3 py-2">{Array.from({ length: lines }, (_, i) => <Bone key={i} className={`h-4 ${["w-full", "w-5/6", "w-2/3"][i % 3]}`} />)}</div>;
+}
+export function LoadingLines({ label, lines }: { label: string; lines?: number }) {
+  return <div role="status"><span className="sr-only">{label}…</span><LineBones lines={lines} /></div>;
+}
+
+/** Number cards, as at the top of the dashboards. */
+export function StatBones({ count = 4 }: { count?: number }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      {Array.from({ length: count }, (_, i) => <div key={i} className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5"><Bone className="h-3 w-20 max-w-full" /><Bone className="h-7 w-14" /></div>)}
+    </div>
+  );
+}
+
+// Whole pages, for one-line loading files.
+export const ListPageLoading = () => <LoadingRegion><HeaderBones /><ListBones rows={6} /></LoadingRegion>;
+export const DetailPageLoading = () => <LoadingRegion><HeaderBones /><FormBones fields={3} /><ListBones rows={3} /></LoadingRegion>;
+export const StatsPageLoading = () => <LoadingRegion><HeaderBones /><StatBones /><ListBones rows={4} /></LoadingRegion>;

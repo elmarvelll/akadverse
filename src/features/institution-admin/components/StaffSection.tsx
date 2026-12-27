@@ -5,6 +5,7 @@ import { UserCheck } from "lucide-react";
 import api from "@/lib/http/axios";
 import { toast } from "@/components/toast";
 import { STAFF_CHANGED_EVENT } from "./pages";
+import { RowBones } from "./Skeletons";
 import { Busy, Card, Empty, Initials, LoadFailed, Page, Pill, dangerButton, inputClass, loadFailed, messageOf, primaryButton, secondaryButton } from "./ui";
 
 interface Pending {
@@ -51,7 +52,7 @@ export default function StaffSection() {
   return (
     <Page title="Staff approvals" description="You approve DAPU, and lecturers whose department has no HOD yet. Once DAPU appoints a HOD, that HOD approves their department's lecturers.">
       <Card id="waiting" title="Waiting for approval" description="They can't use AkadVerse until someone approves them." side={!!pending?.length && <Pill color="orange">{pending.length} waiting</Pill>}>
-        {pending === null ? <p role="status" className="py-5 text-sm text-gray-500">Loading…</p> : failed ? <LoadFailed onRetry={() => void load()} /> : pending.length === 0 ? (
+        {pending === null ? <div role="status"><span className="sr-only">Loading…</span><RowBones rows={4} /></div> : failed ? <LoadFailed onRetry={() => void load()} /> : pending.length === 0 ? (
           <Empty icon={UserCheck} title="Nobody is waiting for approval">New lecturers and DAPU appear here after they sign up.</Empty>
         ) : (
           <ul>

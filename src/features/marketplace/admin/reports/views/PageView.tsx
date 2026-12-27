@@ -9,9 +9,10 @@
 
 import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import api from "@/lib/http/axios";
 import PaginationControls from "@/features/marketplace/admin/components/PaginationControls";
+import { ListPageLoading } from "@/components/skeletons";
 
 interface ReportRow {
   id: string;
@@ -69,9 +70,7 @@ export default function AdminReportsPage() {
 
   if (loadState === "loading") {
     return (
-      <div className="flex justify-center py-24">
-        <Loader2 size={28} className="animate-spin text-gray-500" />
-      </div>
+      <ListPageLoading />
     );
   }
 

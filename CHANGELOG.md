@@ -14,6 +14,7 @@ section.
 
 ### Added
 
+- Pages open at once with grey placeholders while their data loads, in every area (students, lecturers, HODs, DAPU, institution admins, super admins, marketplace, Productivity), instead of waiting on the previous page or showing a spinner. (Ysabel)
 - Institution admins can upload their student list and staff list as CSV files on the Students and Staff pages, with a template and a preview, and see who on them hasn't signed up yet. (Ysabel)
 - The institution admin area has a dark theme, switched on and off beside the title of the Configuration Panel. It is the same choice as on the sign-in and onboarding pages: changing it in one changes all three. (Ysabel)
 - Toast notifications: in the institution admin area, how a save or other action went now shows in a card at the top right for 5 seconds instead of inside the page. (Ysabel)

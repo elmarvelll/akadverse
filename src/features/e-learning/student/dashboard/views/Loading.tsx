@@ -1,4 +1,4 @@
-import { Bone, CardGridBones, HeaderBones, LoadingRegion } from "@/features/e-learning/shared/components/Skeletons";
+import { Bone, CardGridBones, HeaderBones, LoadingRegion } from "@/components/skeletons";
 export default function Loading() {
   return (
     <LoadingRegion label="Loading dashboard">

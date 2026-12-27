@@ -19,6 +19,7 @@ import { useBusinessDetail } from "@/features/marketplace/business/components/us
 import GetVerifiedSection from "@/features/marketplace/business/components/GetVerifiedSection";
 import type { BusinessDetail, BusinessFormValues } from "@/types/business";
 import { Dropdown } from "@/components/dropdown";
+import { DetailPageLoading } from "@/components/skeletons";
 
 const DAY_LABELS: Record<string, string> = {
   MONDAY: "Monday",
@@ -102,9 +103,7 @@ export default function BusinessProfilePage({ params }: { params: Promise<{ id: 
 
   if (loadState === "loading") {
     return (
-      <div className="flex justify-center py-24">
-        <Loader2 size={28} className="animate-spin text-gray-500" />
-      </div>
+      <DetailPageLoading />
     );
   }
 

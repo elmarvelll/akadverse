@@ -7,6 +7,7 @@ import type { ExplanationSource } from "@/services/e-learning/ai-ingest/client";
 import StuwartResponse from "@/features/e-learning/shared/stuwart/components/LectureBoard";
 import { useFollowLatest } from "@/components/scroll/useFollowLatest";
 import { JumpToLatest } from "@/components/scroll/JumpToLatest";
+import { LoadingLines } from "@/components/skeletons";
 interface Message { id: string; role: string; content: string; metadata?: { sources?: ExplanationSource[] } }
 type Props = { sessionId: string; lesson: ClassroomLesson | null };
 export default function ClassroomStuwart(props: Props) {
@@ -54,7 +55,7 @@ function ClassroomLessonStuwart({ sessionId, lesson }: Props) {
       <header className="flex items-start justify-between gap-2 border-b p-4"><div><h2 className="font-bold">Stuart</h2><p className="text-xs">{lesson ? `Week ${lesson.week} · ${lesson.topic}` : "Waiting for the lecturer to select a lesson"}</p></div><button ref={close} type="button" aria-label="Close Stuart" onClick={hide} className="rounded p-2 hover:bg-gray-100"><X size={18} /></button></header>
       <p className="border-b bg-blue-50 px-4 py-2 text-xs">I can help with the selected topic and course materials for this week. I cannot see or hear the live class. Describe any diagram or slide you mean.</p>
       <div className="relative flex min-h-0 flex-1"><div ref={logRef} role="log" aria-label="Lesson conversation" className="min-h-0 w-full space-y-3 overflow-y-auto p-4">
-        {!loaded && !error && <p role="status">Loading conversation…</p>}
+        {!loaded && !error && <LoadingLines label="Loading conversation" />}
         {loaded && !messages.length && <p className="text-sm text-gray-600">{lesson ? "Ask for an explanation, example, or help understanding the current topic." : "Your lecturer has not set the current lesson. You can still watch the class and raise your hand."}</p>}
         {messages.map(m => <div key={m.id} className={m.role === "USER" ? "rounded-lg bg-blue-50 p-3 text-sm" : "text-sm"}><p className="font-semibold">{m.role === "USER" ? "You" : "Stuart"}</p>{m.role === "USER" ? <p className="whitespace-pre-wrap">{m.content}</p> : <StuwartResponse text={m.content} sources={m.metadata?.sources} />}</div>)}
         {busy && <p role="status">Stuart is thinking…</p>}

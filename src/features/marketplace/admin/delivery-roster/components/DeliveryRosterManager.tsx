@@ -18,6 +18,7 @@ import DateView from "@/features/marketplace/admin/delivery-roster/components/Da
 import RosterSettings from "@/features/marketplace/admin/delivery-roster/components/RosterSettings";
 import type { Operation, RosterWeekView } from "@/features/marketplace/admin/delivery-roster/components/roster-types";
 import { OPERATION_LABELS } from "@/features/marketplace/admin/delivery-roster/components/roster-types";
+import { LoadingRegion, TableBones } from "@/components/skeletons";
 
 type Tab = "week" | "date" | "settings" | "overflow";
 const TABS: { key: Tab; label: string }[] = [
@@ -126,9 +127,7 @@ export default function DeliveryRosterManager({ fixedOperation, initialOperation
       )}
 
       {state === "loading" && !week && (
-        <div className="flex justify-center py-24">
-          <Loader2 size={28} className="animate-spin text-gray-500" />
-        </div>
+        <LoadingRegion><TableBones rows={6} cols={6} /></LoadingRegion>
       )}
       {(state === "forbidden" || state === "error") && (
         <div className="flex flex-col items-center text-center py-24 px-4">

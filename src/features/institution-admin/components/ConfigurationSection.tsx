@@ -10,6 +10,7 @@ import type { SchoolSettings } from "@/services/institutions/school-admin/settin
 import SchoolLogo from "./SchoolLogo";
 import SignupStage from "./SignupStage";
 import ThemeButton from "./ThemeButton";
+import { CardBones } from "./Skeletons";
 import { Busy, Card, IconTile, LoadFailed, Page, Pill, Row, Toggle, dangerButton, inputClass, loadFailed, messageOf, primaryButton, secondaryButton } from "./ui";
 
 /** Sends one change. Resolves to an error message, or null when it was saved. */
@@ -121,7 +122,7 @@ export default function ConfigurationSection({ overview, onSaved }: { overview: 
   return (
     <Page title="Configuration Panel" side={<ThemeButton />} description="Your university's details, what it uses on AkadVerse, who can sign up, and the emails you get.">
       {!settings && failed && <LoadFailed onRetry={() => setAttempt(attempt + 1)} />}
-      {!settings && !failed && <p role="status" className="text-sm text-gray-500">Loading…</p>}
+      {!settings && !failed && <div role="status" className="space-y-6"><span className="sr-only">Loading…</span><CardBones rows={3} field /><CardBones rows={3} /></div>}
       {settings && (
         <>
           <DetailsCard details={settings.details} save={save} />

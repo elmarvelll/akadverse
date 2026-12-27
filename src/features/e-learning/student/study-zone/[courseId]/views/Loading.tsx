@@ -1,4 +1,4 @@
-import { Bone, LoadingRegion } from "@/features/e-learning/shared/components/Skeletons";
+import { Bone, LoadingRegion } from "@/components/skeletons";
 
 // Same frame as the workspace (compact course header, tabs on the document panel, Stuart beside it once the content
 // area is wide enough), so nothing jumps when the real page arrives.

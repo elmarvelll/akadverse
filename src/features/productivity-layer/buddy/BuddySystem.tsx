@@ -5,6 +5,7 @@ import { ProdButton, StatusPill } from "@/features/productivity-layer/workspace/
 import { capacity, inviteUrl, type BuddyCard, type BuddyDetail, type BuddyKind } from "@/services/productivity-layer/shared/buddy/domain";
 import styles from "./buddy.module.css";
 import { Dropdown } from "@/components/dropdown";
+import { LoadingLines } from "@/components/skeletons";
 
 const endpoint = "/api/productivity/buddy";
 async function api<T>(query: string, options?: RequestInit): Promise<T> {
@@ -128,7 +129,7 @@ export function BuddySystem({ active, initialId }: { active: boolean; initialId?
     <nav className={styles.tabs} aria-label="Buddy System sections">{tabs.map(t => <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} className={tab === t.id ? styles.selected : ""} disabled={busy} onClick={() => changeTab(t.id)}>{t.label}</button>)}</nav>
     {notice && <p role="status" className={styles.success}><Check size={17} />{notice}</p>}
     {error && <p role="alert" className={styles.error}>{error} <button type="button" onClick={refresh}>Retry loading</button></p>}
-    {creating ? <CreateForm initialKind={tab === "requests" ? "REQUEST" : "GROUP"} busy={busy} submit={create} cancel={() => setCreating(false)} /> : initialId ? <><ProdButton variant="ghost" onClick={() => go()} disabled={busy}><ArrowLeft size={16} /> Back to listings</ProdButton>{loading ? <p role="status">Loading listing…</p> : detail && <Detail key={detail.id} item={detail} busy={busy} act={mutate} />}</> : <>
+    {creating ? <CreateForm initialKind={tab === "requests" ? "REQUEST" : "GROUP"} busy={busy} submit={create} cancel={() => setCreating(false)} /> : initialId ? <><ProdButton variant="ghost" onClick={() => go()} disabled={busy}><ArrowLeft size={16} /> Back to listings</ProdButton>{loading ? <LoadingLines label="Loading listing" lines={5} /> : detail && <Detail key={detail.id} item={detail} busy={busy} act={mutate} />}</> : <>
       {tab === "my" && <div className={styles.subtabs}>{[{ id: "manage", label: "Groups I Manage" }, { id: "joined", label: "Groups I've Joined" }].map(t => <button type="button" aria-pressed={myView === t.id} className={myView === t.id ? styles.selected : ""} key={t.id} onClick={() => { setMyView(t.id); setPage(1); }}>{t.label}</button>)}</div>}
       {tab === "activity" && <label className={styles.activityFilter}>Show activity<Dropdown value={activityView} onChange={value => { setActivityView(value); setPage(1); }} options={[{ value: "activity", label: "All my activity" }, { value: "created-requests", label: "Buddy Requests I Created" }, { value: "applied-requests", label: "Buddy Requests I Applied To" }, { value: "group-applications", label: "Group Requests I Submitted" }]} className="w-64" /></label>}
       <div className={styles.toolbar}><label className={`field-box ${styles.search}`}><Search size={18} /><span className={styles.srOnly}>Search titles and descriptions</span><input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search titles and descriptions…" /></label><ProdButton variant="ghost" onClick={refresh} disabled={loading}><RefreshCw size={16} />Refresh</ProdButton></div>

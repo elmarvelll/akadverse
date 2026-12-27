@@ -14,10 +14,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { isAxiosError } from "axios";
-import { AlertCircle, Loader2, Search, Store } from "lucide-react";
+import { AlertCircle, Search, Store } from "lucide-react";
 import api from "@/lib/http/axios";
 import PaginationControls from "@/features/marketplace/admin/components/PaginationControls";
 import type { ProductSummary } from "@/types/product";
+import { ListBones, LoadingRegion } from "@/components/skeletons";
 
 interface AdminProductGroup {
   businessId: string;
@@ -95,9 +96,7 @@ export default function AdminProductsPage() {
       </form>
 
       {loadState === "loading" && (
-        <div className="flex justify-center py-16">
-          <Loader2 size={24} className="animate-spin text-gray-500" />
-        </div>
+        <LoadingRegion><ListBones rows={5} /></LoadingRegion>
       )}
 
       {loadState === "loaded" && result && (

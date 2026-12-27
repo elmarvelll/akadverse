@@ -9,6 +9,7 @@ import api from "@/lib/http/axios";
 import { Dropdown } from "@/components/dropdown";
 import type { DirectoryPerson, PeopleGroup, PeoplePage } from "@/services/institutions/school-admin/directory.service";
 import CsvImport from "./CsvImport";
+import { RowBones } from "./Skeletons";
 import { Card, Empty, Initials, LoadFailed, Page, Pager, inputClass, loadFailed } from "./ui";
 
 type Group = PeopleGroup | "student-list" | "student-waiting" | "staff-list" | "staff-waiting";
@@ -106,6 +107,7 @@ export default function DirectorySection({ kind }: { kind: "students" | "staff" 
             <Dropdown aria-label="Show" className="w-48" value={group} options={views.map((item) => ({ value: item.group, label: item.label }))} onChange={(value) => open(value as Group)} />
           </div>
         )}>
+      {!result && <RowBones rows={6} />}
       {result?.failed && <LoadFailed onRetry={() => setAttempt(attempt + 1)} />}
       {data && data.people.length === 0 && (result.query
         ? <Empty icon={Search} title={`Nobody matches “${result.query}”`}>{onList ? "Check the spelling, or search by their full number." : "Check the spelling, or search by email."}</Empty>

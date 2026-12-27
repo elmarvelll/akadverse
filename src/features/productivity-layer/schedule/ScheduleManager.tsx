@@ -24,6 +24,8 @@ import { Dialog, EventForm, ScheduleForm, Stamp, formatDate } from "@/features/p
 import { HabitBadge, HabitRecurrence } from "@/features/productivity-layer/habits/HabitLabel";
 import { eventOutcome } from "@/services/productivity-layer/shared/habits/domain";
 import { EventBackup } from "@/features/productivity-layer/schedule/EventBackup";
+import { WorkspaceLoading } from "@/features/productivity-layer/WorkspaceLoading";
+import { LineBones } from "@/components/skeletons";
 const AnalyticsPanel = dynamic(() => import("@/features/productivity-layer/analytics/AnalyticsPanel").then(module => module.AnalyticsPanel));
 export function ScheduleManager({ initialEventId, initialDate }: { initialEventId?: string; initialDate?: string } = {}) {
   const selectWorkspace = useWorkspaceNavigation();
@@ -97,12 +99,7 @@ export function ScheduleManager({ initialEventId, initialDate }: { initialEventI
     }
   }
   if (loading && !loadError)
-    return (
-      <main className="loading" aria-live="polite">
-        <div className="brand-mark">P</div>
-        <h1>Loading your schedule…</h1>
-      </main>
-    );
+    return <WorkspaceLoading label="Loading your schedule" />;
   if (!data || !student)
     return (
       <main className="loading">
@@ -200,7 +197,7 @@ export function ScheduleManager({ initialEventId, initialDate }: { initialEventI
           <div className="analytics-view-switch" role="group" aria-label="Schedule view"><button type="button" aria-pressed={!analytics} onClick={() => setAnalytics(false)}>Schedule</button><button type="button" aria-pressed={analytics} onClick={() => setAnalytics(true)}>Analytics</button></div>
           {loadError && <p className="error" role="alert">{loadError} <button onClick={() => void load()}>Retry loading</button></p>}
           <RefreshIndicator active={refreshing || loadingAdditional || (!analytics && !history && classLoading)} label={loadingAdditional ? "Loading this date range..." : "Refreshing schedule..."}/>
-          {analytics ? analyticsData ? <AnalyticsPanel kind="schedule" student={student} data={analyticsData} academic={service} /> : <section role="status">{analyticsError || "Loading schedule analytics..."}{analyticsError && <button onClick={() => setAnalyticsRetry(value => value + 1)}>Retry analytics</button>}</section> : <>
+          {analytics ? analyticsData ? <AnalyticsPanel kind="schedule" student={student} data={analyticsData} academic={service} /> : <section role="status">{analyticsError || <><span className="sr-only">Loading schedule analytics…</span><LineBones lines={6} /></>}{analyticsError && <button onClick={() => setAnalyticsRetry(value => value + 1)}>Retry analytics</button>}</section> : <>
           <section className="schedule-panel" aria-label="Schedule">
             <div className="category-filters" role="group" aria-label="Sub-category filters">
               <button aria-pressed={view === "main"} onClick={() => navigate("main")}>All</button>

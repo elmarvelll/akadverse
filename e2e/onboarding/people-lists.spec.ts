@@ -53,6 +53,8 @@ test("the uploaded lists decide who signs up, and with which details", async ({ 
   await shot(page, "students-list");
 
   await page.goto("/institution-admin/staff-directory");
+  // The page works once its list has loaded; a file chosen before that is ignored.
+  await expect(page.getByText("3 staff", { exact: true })).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles(file("staff.csv", "first name,last name,other names,staff id,department", "Grace,Bello,,STF1,EEE"));
   await page.getByRole("button", { name: "Save all rows" }).click();
   await expect(page).toHaveURL(/show=list$/);

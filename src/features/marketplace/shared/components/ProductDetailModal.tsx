@@ -27,6 +27,7 @@ import { isAxiosError } from "axios";
 import api from "@/lib/http/axios";
 import type { ProductBrowseDetail } from "@/types/marketplace-browse";
 import type { CartLineItem } from "@/types/cart";
+import { Bone, HeaderBones, LineBones, LoadingRegion } from "@/components/skeletons";
 
 const nairaFormatter = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 });
 
@@ -238,9 +239,7 @@ export default function ProductDetailModal({ productId, onClose, onAdded }: Prod
               </div>
 
               {status === "loading" && (
-                <div className="flex justify-center py-24">
-                  <Loader2 size={28} className="animate-spin text-gray-500" />
-                </div>
+                <div className="p-6"><LoadingRegion label="Loading product"><Bone className="h-56 w-full" /><HeaderBones /><LineBones /></LoadingRegion></div>
               )}
 
               {status === "error" && (

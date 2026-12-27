@@ -19,9 +19,10 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { isAxiosError } from "axios";
-import { AlertTriangle, BellRing, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Loader2, MapPin, Printer, RotateCcw, UserRoundCog } from "lucide-react";
+import { AlertTriangle, BellRing, CheckCircle2, ChevronLeft, ChevronRight, KeyRound, MapPin, Printer, RotateCcw, UserRoundCog } from "lucide-react";
 import api from "@/lib/http/axios";
 import { Dropdown } from "@/components/dropdown";
+import { ListBones, LoadingRegion } from "@/components/skeletons";
 
 interface OpsItem { orderItemId: string; name: string; quantity: number; deliveryStatus: string | null; refunded: boolean; deliverer: string | null }
 interface OpsBooking {
@@ -315,7 +316,7 @@ export default function DeliveryOperationsPage() {
         <div role="status" className={`ops-screen mb-4 text-sm p-3 rounded-lg ${notice.tone === "ok" ? "bg-green-50 text-green-800" : "bg-red-100 text-red-700"}`}>{notice.text}</div>
       )}
 
-      {loadState === "loading" && <div className="flex justify-center py-16"><Loader2 size={24} className="animate-spin text-gray-500" /></div>}
+      {loadState === "loading" && <LoadingRegion><ListBones rows={5} /></LoadingRegion>}
       {loadState === "error" && <p className="text-sm text-gray-500 py-8">Couldn&apos;t load delivery operations.</p>}
       {loadState === "loaded" && slots.length === 0 && (
         <p className="text-sm text-gray-500 py-8 text-center bg-white rounded-2xl border border-gray-100">No Vendor Market deliveries on {longDay.format(new Date(`${date}T00:00:00Z`))}.</p>

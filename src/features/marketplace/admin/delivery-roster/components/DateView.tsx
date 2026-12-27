@@ -14,6 +14,7 @@ import { errorMessage, useRosterChange } from "@/features/marketplace/admin/deli
 import type { Operation, PersonRef, RosterDateSlotView, RosterDateView } from "@/features/marketplace/admin/delivery-roster/components/roster-types";
 import { STATUS_LABELS, STATUS_STYLES, formatDay, limitText, slotWindow } from "@/features/marketplace/admin/delivery-roster/components/roster-types";
 import { Dropdown } from "@/components/dropdown";
+import { ListBones, LoadingRegion } from "@/components/skeletons";
 
 const shiftDate = (iso: string, days: number) => new Date(new Date(`${iso}T00:00:00Z`).getTime() + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -236,9 +237,7 @@ export default function DateView({ operation, initialDate, today, onSaved, overf
       )}
 
       {state === "loading" && (
-        <div className="flex justify-center py-12">
-          <Loader2 size={22} className="animate-spin text-gray-500" />
-        </div>
+        <LoadingRegion><ListBones rows={5} /></LoadingRegion>
       )}
       {state === "error" && <p className="text-sm text-gray-500 py-6">Couldn&apos;t load this date.</p>}
       {state === "loaded" && day && (

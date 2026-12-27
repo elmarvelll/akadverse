@@ -14,6 +14,7 @@ import { isAxiosError } from "axios";
 import { AlertTriangle, CheckCircle2, Landmark, Loader2 } from "lucide-react";
 import api from "@/lib/http/axios";
 import BankDetailsFields, { type BankDetailsValue } from "@/features/marketplace/business/components/BankDetailsFields";
+import { LoadingLines } from "@/components/skeletons";
 
 interface PayoutAccount {
   complete: boolean;
@@ -66,7 +67,7 @@ export default function PayoutAccountSection() {
     }
   };
 
-  if (loadState === "loading") return <Loader2 size={20} className="animate-spin text-gray-500" />;
+  if (loadState === "loading") return <LoadingLines label="Loading your payout account" lines={2} />;
   if (loadState === "error" || !account) return <p className="text-sm text-gray-500">Couldn&apos;t load your payout account.</p>;
 
   return (

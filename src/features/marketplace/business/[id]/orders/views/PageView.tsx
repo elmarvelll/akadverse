@@ -11,11 +11,12 @@
 
 import { use, useEffect, useState } from "react";
 import { isAxiosError } from "axios";
-import { AlertCircle, AlertTriangle, Loader2, ShoppingBag } from "lucide-react";
+import { AlertCircle, AlertTriangle, ShoppingBag } from "lucide-react";
 import api from "@/lib/http/axios";
 import type { BusinessOrderSummary } from "@/types/order";
 import DropoffActionPanel, { type DropoffPoint } from "@/features/marketplace/business/components/DropoffActionPanel";
 import type { SellerOrderSection } from "@/services/marketplace/order/seller-order-sections.service";
+import { ListBones, LoadingRegion } from "@/components/skeletons";
 
 const nairaFormatter = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 });
 const dateFormatter = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" });
@@ -173,9 +174,7 @@ export default function BusinessOrdersPage({ params }: { params: Promise<{ id: s
       {actionError && <div className="mb-4 text-sm p-3 rounded-lg text-red-700 bg-red-100">{actionError}</div>}
 
       {loadState === "loading" && (
-        <div className="flex justify-center py-24">
-          <Loader2 size={28} className="animate-spin text-gray-500" />
-        </div>
+        <LoadingRegion><ListBones rows={5} /></LoadingRegion>
       )}
 
       {loadState === "error" && (

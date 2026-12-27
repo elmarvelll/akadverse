@@ -16,6 +16,7 @@ import Link from "next/link";
 import { isAxiosError } from "axios";
 import { AlertCircle, ArrowLeft, Loader2, Plus, Trash2, UtensilsCrossed } from "lucide-react";
 import api from "@/lib/http/axios";
+import { ListBones, LoadingRegion } from "@/components/skeletons";
 
 interface Side {
   id: string;
@@ -184,9 +185,7 @@ export default function VendorSidesPage({ params }: { params: Promise<{ id: stri
       </form>
 
       {loadState === "loading" && (
-        <div className="flex justify-center py-16">
-          <Loader2 size={24} className="animate-spin text-gray-500" />
-        </div>
+        <LoadingRegion><ListBones rows={5} /></LoadingRegion>
       )}
 
       {loadState === "error" && (

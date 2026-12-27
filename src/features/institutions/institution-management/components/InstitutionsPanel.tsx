@@ -9,6 +9,7 @@ import { InstitutionDiscovery } from "./InstitutionDiscovery";
 import { InstitutionEditor } from "./InstitutionEditor";
 import { InstitutionStats } from "./InstitutionStats";
 import { cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from "./styles";
+import { ListBones, LoadingRegion } from "@/components/skeletons";
 
 const tabs = [
   { value: "approved", label: "Approved institutions" },
@@ -61,7 +62,7 @@ export default function InstitutionsPanel() {
       {!editing && notice && <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
       <div role="tabpanel" id={`institution-panel-${view}`} aria-labelledby={`institution-tab-${view}`} aria-busy={loading} tabIndex={0}>
         {loading ? (
-          <div role="status" className={`${cardClass} animate-pulse text-sm text-gray-500`}>Loading institutions…</div>
+          <LoadingRegion label="Loading institutions"><ListBones rows={5} /></LoadingRegion>
         ) : requestError ? (
           <div className={cardClass}><p role="alert" className="text-sm text-red-700">{requestError}</p><button type="button" className={`${secondaryButtonClass} mt-3`} onClick={management.refresh}>Try again</button></div>
         ) : view === "discover" ? (

@@ -9,9 +9,10 @@
 
 import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import api from "@/lib/http/axios";
 import PaginationControls from "@/features/marketplace/admin/components/PaginationControls";
+import { HeaderBones, LoadingRegion, TableBones } from "@/components/skeletons";
 
 interface EventRow {
   id: string;
@@ -55,9 +56,7 @@ export default function AdminEventsPage() {
 
   if (loadState === "loading") {
     return (
-      <div className="flex justify-center py-24">
-        <Loader2 size={28} className="animate-spin text-gray-500" />
-      </div>
+      <LoadingRegion><HeaderBones /><TableBones rows={6} cols={4} /></LoadingRegion>
     );
   }
 
