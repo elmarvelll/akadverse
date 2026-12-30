@@ -12,7 +12,7 @@ section.
 
 ## Unreleased
 
-- Run staging Vercel functions in Frankfurt while retaining the project region defaults for other deployments. (Codex)
+- Run staging Vercel functions in Frankfurt, close to the E-Learning database. (Codex)
 
 - Compacted the Teams staff action, removed performance timing instrumentation across the app and Python assistant, and repaired validation fixtures and fresh database setup. (Ifezue Marvelous)
 
