@@ -317,15 +317,15 @@ DO $$ BEGIN
   END IF;
 END $$;
 
-ALTER TABLE "CourseOfferingDay" ADD COLUMN IF NOT EXISTS "institutionId" TEXT;
-
-CREATE INDEX IF NOT EXISTS "CourseOfferingDay_institutionId_idx" ON "CourseOfferingDay" ("institutionId");
-
-CREATE UNIQUE INDEX IF NOT EXISTS "CourseOfferingDay_institutionId_id_key" ON "CourseOfferingDay" ("institutionId", "id");
-
+-- Optional teaching-day preferences were removed; retain ownership on older schemas only.
 DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='"CourseOfferingDay"'::regclass AND conname='CourseOfferingDay_institution_owner_fkey') THEN
-    ALTER TABLE "CourseOfferingDay" ADD CONSTRAINT "CourseOfferingDay_institution_owner_fkey" FOREIGN KEY ("institutionId") REFERENCES "AcademicWorkspace" ("institutionId") ON DELETE RESTRICT;
+  IF to_regclass('"CourseOfferingDay"') IS NOT NULL THEN
+    ALTER TABLE "CourseOfferingDay" ADD COLUMN IF NOT EXISTS "institutionId" TEXT;
+    CREATE INDEX IF NOT EXISTS "CourseOfferingDay_institutionId_idx" ON "CourseOfferingDay" ("institutionId");
+    CREATE UNIQUE INDEX IF NOT EXISTS "CourseOfferingDay_institutionId_id_key" ON "CourseOfferingDay" ("institutionId", "id");
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('"CourseOfferingDay"') AND conname='CourseOfferingDay_institution_owner_fkey') THEN
+      ALTER TABLE "CourseOfferingDay" ADD CONSTRAINT "CourseOfferingDay_institution_owner_fkey" FOREIGN KEY ("institutionId") REFERENCES "AcademicWorkspace" ("institutionId") ON DELETE RESTRICT;
+    END IF;
   END IF;
 END $$;
 
@@ -684,7 +684,7 @@ DO $$ BEGIN
 END $$;
 
 DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='"CourseOfferingDay"'::regclass AND conname='academic_tenant_relation_45_fkey') THEN
+  IF to_regclass('"CourseOfferingDay"') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('"CourseOfferingDay"') AND conname='academic_tenant_relation_45_fkey') THEN
     ALTER TABLE "CourseOfferingDay" ADD CONSTRAINT "academic_tenant_relation_45_fkey" FOREIGN KEY ("institutionId", "courseOfferingId") REFERENCES "CourseOffering" ("institutionId", "id") ON DELETE NO ACTION DEFERRABLE INITIALLY DEFERRED;
   END IF;
 END $$;

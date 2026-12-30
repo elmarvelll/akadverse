@@ -1,0 +1,20 @@
+import '@tests/helpers/env';
+import {it,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {staffSchool} from '@tests/helpers/staff-fixtures';
+import {testTag} from '@tests/helpers/institution-fixtures';
+import {programmeYearsPage} from '../programme-years.service';
+import {prisma} from '@/lib/database/prisma';
+import {elearningDb} from '@/lib/database/elearning';
+after(async()=>{await Promise.all([prisma.$disconnect(),elearningDb.$disconnect()]);});
+it('paginates 0, 1, 10 and 11+ scoped programmes, searches before pagination and clamps pages',async()=>{
+ const s=await staffSchool(testTag(),'Pagination'),scope={institutionId:s.institution.id,db:s.db};
+ await s.db.programme.deleteMany({});let page=await programmeYearsPage(scope);assert.equal(page.total,0);assert.equal(page.start,0);assert.equal(page.pages,1);
+ await s.db.programme.create({data:{code:'ONE',name:'Engineering One',departmentId:s.science.id}});page=await programmeYearsPage(scope);assert.equal(page.rows.length,1);
+ await s.db.programme.createMany({data:Array.from({length:10},(_,i)=>({code:`PG${i}`,name:`Programme ${String(i).padStart(2,'0')}`,departmentId:s.science.id}))});page=await programmeYearsPage(scope,'',1);assert.equal(page.rows.length,10);assert.equal(page.total,11);assert.equal(page.pages,2);assert.equal(page.end,10);
+ page=await programmeYearsPage(scope,'',99);assert.equal(page.page,2);assert.equal(page.rows.length,1);assert.equal(page.start,11);
+ page=await programmeYearsPage(scope,'eNgInEeRiNg',99);assert.equal(page.page,1);assert.equal(page.total,1);assert.equal(page.rows[0].code,'ONE');
+ page=await programmeYearsPage(scope,'does not exist');assert.equal(page.total,0);
+ await s.db.programme.deleteMany({where:{code:'ONE'}});page=await programmeYearsPage(scope,'',2);assert.equal(page.page,1);assert.equal(page.rows.length,10);
+ const other=await staffSchool(testTag(),'OtherPagination');assert.equal((await programmeYearsPage({institutionId:other.institution.id,db:other.db})).total,1);
+});

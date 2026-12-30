@@ -1,3 +1,4 @@
+import { assignedCourseFilter } from "../academic-administration/curriculum-resolution";
 // src/services/e-learning/course-registration/level-adviser.service.ts
 //
 // Level Adviser review of course registrations. The adviser's scope is their Level Advisor
@@ -30,7 +31,7 @@ async function adviserScope(scope: AcademicScope, adviser: FacultyProfile, sessi
 }
 
 async function assertPeriodActive(scope: AcademicScope, sessionId: string, semesterId: string) {
-  const t = await getTimeFrame(scope, "COURSE_REGISTRATION", sessionId, semesterId);
+  const t = await getTimeFrame({...scope,role:"faculty"}, "COURSE_REGISTRATION_APPROVAL", sessionId, semesterId);
   if (t.phase === "ACTIVE") return;
   throw forbidden(
     t.phase === "UPCOMING" ? "Course registration hasn't opened yet, so registrations can't be reviewed." : t.phase === "ENDED" ? "Course registration is closed, so registrations can no longer be approved or rejected." : "Course registration is not currently available."
@@ -92,9 +93,9 @@ export async function getReviewQueue(scope: AcademicScope, adviser: FacultyProfi
 
   const [programme, period, curriculumRows, rule] = await Promise.all([
     scope.db.programme.findUniqueOrThrow({ where: { id: assigned.programmeId }, include: { department: true } }),
-    getTimeFrame(scope, "COURSE_REGISTRATION", academicContext.session.id, academicContext.semester.id),
+    getTimeFrame({...scope,role:"faculty"}, "COURSE_REGISTRATION_APPROVAL", academicContext.session.id, academicContext.semester.id),
     scope.db.curriculumCourse.findMany({
-      where: { level: assigned.level, curriculum: { programmeId: assigned.programmeId, academicSessionId: academicContext.session.id, semesterId: academicContext.semester.id, status: "PUBLISHED" } },
+      where: await assignedCourseFilter(scope, academicContext.session.id, academicContext.semester.id, assigned.programmeId, assigned.level),
       include: { course: true },
       orderBy: { course: { code: "asc" } },
     }),

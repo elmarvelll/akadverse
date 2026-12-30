@@ -57,3 +57,20 @@ export async function completeMergeAction(fd: FormData) {
   revalidatePath(PAGE);
   redirect(`${PAGE}?${outcome}`);
 }
+
+/** Inline mutations keep the department search/page and use the same appointment rules as the legacy actions. */
+export async function hodDirectoryAction(input: { operation: "assign" | "remove"; departmentId: string; userId: string; confirmEndAdviser?: boolean }): Promise<{ message?: string; error?: string }> {
+  const ctx = await requireAcademicContext(["dapu"]);
+  try {
+    if (input.operation === "assign") await appointHod(ctx, { departmentId: input.departmentId, userId: input.userId, confirmEndAdviser: input.confirmEndAdviser === true });
+    else if (input.operation === "remove") await removeHod(ctx, { departmentId: input.departmentId, expectedUserId: input.userId });
+    else return { error: "Choose a valid appointment action." };
+    revalidatePath("/dapu/e-learning", "layout");
+    revalidatePath("/faculty/e-learning", "layout");
+    revalidatePath("/hod/e-learning", "layout");
+    return { message: input.operation === "assign" ? "HOD appointed." : "HOD removed. Their lecturer account and teaching assignments are preserved." };
+  } catch (error) {
+    if (error instanceof ServiceError) return { error: error.message };
+    return { error: "The appointment could not be updated. Refresh and review before retrying." };
+  }
+}

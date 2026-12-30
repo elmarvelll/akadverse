@@ -12,9 +12,8 @@
 // built from): this only reaches connections held open on the SAME server
 // process. On a multi-instance deployment, a notification created by a
 // request handled on instance B won't reach a connection open on instance
-// A via this map alone — the SSE route's own short DB-poll fallback (see
-// stream/route.controller.ts) is what actually guarantees delivery across
-// instances, within a few seconds. This broadcaster is the fast path, not
+// A via this map alone — the shared stream's 30-second database snapshot
+// synchronization recovers delivery across instances. This broadcaster is the fast path, not
 // the only path.
 
 type Subscriber = {
@@ -43,6 +42,13 @@ export function publish(userId: string, notification: unknown): void {
   const set = subscribers.get(userId);
   if (!set) return;
   for (const subscriber of set) {
-    subscriber.send("notification", notification);
+    try {
+      subscriber.send("notification", notification);
+    } catch {
+      // A disconnected stream must not fail an already-persisted notification
+      // or prevent another connection from receiving it.
+      set.delete(subscriber);
+    }
   }
+  if (!set.size) subscribers.delete(userId);
 }

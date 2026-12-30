@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 import { LEGACY_REDIRECTS } from "./src/config/legacy-routes.config";
 
 const nextConfig: NextConfig = {
+  // Spreadsheet parsing runs only on the server; load its Node-specific dependency natively.
+  serverExternalPackages: ["exceljs"],
   // The onboarding browser tests run a second dev server against the local test databases (playwright.onboarding.config.ts).
   // Next allows one dev server per output folder, so that one uses its own.
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),

@@ -1,3 +1,4 @@
+import { operationalWrite } from "../academic-administration/operational-write";
 // src/services/e-learning/academic-structure/timeframes.service.ts
 //
 // DAPU — Academic Time Frames (AGENTS.md §27): the write side of
@@ -33,9 +34,9 @@ export async function upsertTimeFrame(
   const sem = await scope.db.semester.findUnique({ where: { id: semesterId }, select: { academicSessionId: true } });
   if (!sem || sem.academicSessionId !== academicSessionId) throw badRequest("That semester doesn't belong to the selected session.");
 
-  return scope.db.academicTimeFrame.upsert({
+  return operationalWrite(scope, academicSessionId, semesterId, tx => tx.academicTimeFrame.upsert({
     where: { type_academicSessionId_semesterId: { type, academicSessionId, semesterId } },
     update: { startDate, endDate },
     create: { type, academicSessionId, semesterId, startDate, endDate },
-  });
+  }));
 }

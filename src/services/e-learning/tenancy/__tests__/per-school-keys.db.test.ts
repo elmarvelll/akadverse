@@ -32,10 +32,10 @@ it("allows one current session per school, and one in each of two schools", asyn
 
 it("allows one current semester per school, and one in each of two schools", async () => {
   const dates = { startDate: new Date("2027-01-01"), endDate: new Date("2027-05-01") };
-  const sessionA = await elearningDb.academicSession.create({ data: { institutionId: aId, name: `A sem ${tag}` } });
-  const sessionB = await elearningDb.academicSession.create({ data: { institutionId: bId, name: `B sem ${tag}` } });
+  const sessionA = await elearningDb.academicSession.findFirstOrThrow({ where: { institutionId: aId, isCurrent: true } });
+  const sessionB = await elearningDb.academicSession.findFirstOrThrow({ where: { institutionId: bId, isCurrent: true } });
   await elearningDb.semester.create({ data: { institutionId: aId, academicSessionId: sessionA.id, name: "First", sequence: 1, isCurrent: true, ...dates } });
-  await assert.rejects(elearningDb.semester.create({ data: { institutionId: aId, academicSessionId: sessionA.id, name: "Second", sequence: 2, isCurrent: true, ...dates } }), isUniqueViolation);
+  await assert.rejects(elearningDb.semester.create({ data: { institutionId: aId, academicSessionId: sessionA.id, name: "Second", sequence: 2, isCurrent: true, startDate: new Date("2027-05-02"), endDate: new Date("2027-09-01") } }), isUniqueViolation);
   await elearningDb.semester.create({ data: { institutionId: bId, academicSessionId: sessionB.id, name: "First", sequence: 1, isCurrent: true, ...dates } });
   assert.equal(await elearningDb.semester.count({ where: { academicSessionId: { in: [sessionA.id, sessionB.id] }, isCurrent: true } }), 2);
 });

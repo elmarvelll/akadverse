@@ -51,6 +51,17 @@ interface Group {
   /** The top-level update names a school: it must be the record's current one. */
   namesSchool?: string;
 }
+interface Owner { institutionId: string | null }
+interface ResolutionReads {
+  parents: Map<string, Owner | null>;
+  workspaces: Map<string, Owner | null>;
+  memberships: Map<string, string>;
+}
+interface ParentDelegate {
+  findUnique(args: unknown): Promise<Owner | null>;
+  findMany(args: unknown): Promise<(Owner & Obj)[]>;
+}
+const lookupKey = (lookup: Pick<Lookup, "model" | "where">) => `${lookup.model}\u0000${JSON.stringify(lookup.where)}`;
 const newGroup = (): Group => ({ creates: [], explicit: new Set(), lookups: [], users: new Set() });
 const unchangeable = () => new ServiceError(400, "A record's school can't be changed.");
 
@@ -115,26 +126,57 @@ export function ownershipGuard(base: PrismaClient, memberships: MembershipLookup
     return copy;
   }
 
-  async function resolve(group: Group, client: PrismaClient) {
+  async function prepareReads(groups: Group[], client: PrismaClient): Promise<ResolutionReads> {
+    // These caches live for ONE write, never across requests or transaction steps.
+    // Keep each row's ownership group separate; only share the database reads.
+    const parents = new Map<string, Owner | null>();
+    const batches = new Map<string, { field: string; ids: Set<string> }>();
+    for (const lookup of groups.flatMap(group => group.lookups)) {
+      const spec = byName.get(lookup.model)!;
+      if (spec.keys.length !== 1) continue;
+      const field = spec.keys[0].field;
+      if (Object.keys(lookup.where).length !== 1 || typeof lookup.where[field] !== "string") continue;
+      if (!batches.has(lookup.model)) batches.set(lookup.model, { field, ids: new Set() });
+      batches.get(lookup.model)!.ids.add(lookup.where[field] as string);
+    }
+    for (const [model, { field, ids }] of batches) {
+      const delegate = (client as unknown as Record<string, ParentDelegate>)[delegateOf(model)];
+      const values = [...ids];
+      for (let start = 0; start < values.length; start += 500) {
+        const chunk = values.slice(start, start + 500);
+        const rows = await delegate.findMany({ where: { [field]: { in: chunk } }, select: { [field]: true, institutionId: true } });
+        const found = new Map(rows.map(row => [row[field], { institutionId: row.institutionId }]));
+        for (const id of chunk) parents.set(lookupKey({ model, where: { [field]: id } }), found.get(id) ?? null);
+      }
+    }
+    const users = [...new Set(groups.flatMap(group => [...group.users]))];
+    return { parents, workspaces: new Map(), memberships: users.length ? await memberships(users) : new Map() };
+  }
+
+  async function resolve(group: Group, client: PrismaClient, reads: ResolutionReads) {
     if (!group.creates.length && !group.lookups.length && !group.users.size) return;
     const schools = new Set(group.explicit);
     let unownedParent = false; // through one of the 54 foreign keys
     let unownedLink = false; // through any link
-    const seen = new Map<string, Promise<{ institutionId: string | null } | null>>();
     let current: string | null | undefined;
     for (const lookup of group.lookups) {
-      const key = `${lookup.model}\u0000${JSON.stringify(lookup.where)}`;
-      if (!seen.has(key)) {
-        const delegate = (client as unknown as Record<string, { findUnique(args: unknown): Promise<{ institutionId: string | null } | null> }>)[delegateOf(lookup.model)];
-        seen.set(key, delegate.findUnique({ where: lookup.where, select: { institutionId: true } }).catch(() => null));
+      const key = lookupKey(lookup);
+      if (!reads.parents.has(key)) {
+        const delegate = (client as unknown as Record<string, ParentDelegate>)[delegateOf(lookup.model)];
+        // Preserve full findUnique semantics for compound/filtered lookups.
+        // Connection/transaction failures must propagate, not become missing parents.
+        reads.parents.set(key, await delegate.findUnique({ where: lookup.where, select: { institutionId: true } }));
       }
-      const found = await seen.get(key)!;
+      const found = reads.parents.get(key)!;
       if (lookup.self) current = found ? found.institutionId : undefined;
       if (!found) continue; // A missing parent is refused by its own foreign key or check.
       if (found.institutionId) schools.add(found.institutionId);
       else { unownedLink = true; if (lookup.foreignKey) unownedParent = true; }
     }
-    if (group.users.size) for (const school of (await memberships([...group.users])).values()) schools.add(school);
+    for (const user of group.users) {
+      const school = reads.memberships.get(user);
+      if (school) schools.add(school);
+    }
 
     if (schools.size > 1) throw notFound();
     // Naming a school on an update never assigns one: the record must already have it.
@@ -150,7 +192,8 @@ export function ownershipGuard(base: PrismaClient, memberships: MembershipLookup
       return;
     }
     if (group.creates.some((c) => byName.get(c.model)!.group === "academic")) {
-      const workspace = await client.academicWorkspace.findUnique({ where: { institutionId: school }, select: { institutionId: true } });
+      if (!reads.workspaces.has(school)) reads.workspaces.set(school, await client.academicWorkspace.findUnique({ where: { institutionId: school }, select: { institutionId: true } }));
+      const workspace = reads.workspaces.get(school);
       if (!workspace) throw new ServiceError(409, "This school's E-Learning workspace hasn't been set up yet.");
     }
     for (const create of group.creates) create.data.institutionId = school;
@@ -192,7 +235,8 @@ export function ownershipGuard(base: PrismaClient, memberships: MembershipLookup
         } else {
           return query(args);
         }
-        for (const group of groups) await resolve(group, client);
+        const reads = await prepareReads(groups, client);
+        for (const group of groups) await resolve(group, client, reads);
         return query(next);
       },
     },

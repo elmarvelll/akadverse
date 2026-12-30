@@ -15,6 +15,12 @@ import { reserveRevisionDelivery } from "@/services/e-learning/revision-question
 import type { RevisionProviders } from "@/services/e-learning/revision-questions/processing";
 let validateTeachingDelivery: typeof import("@/services/e-learning/revision-questions/processing").validateTeachingDelivery, prepareRevisionBatch: typeof import("@/services/e-learning/revision-questions/processing").prepareRevisionBatch, persistRevisionBatch: typeof import("@/services/e-learning/revision-questions/processing").persistRevisionBatch;
 import type { RevisionPayload } from "@/services/e-learning/revision-questions/contract";
+async function revokeRegistration(f: Awaited<ReturnType<typeof courseScenario>>) {
+  const key = { type: "COURSE_REGISTRATION_APPROVAL" as const, academicSessionId: f.ctx.session!.id, semesterId: f.ctx.semester!.id };
+  const dates = { startDate: new Date(Date.now() - 60000), endDate: new Date(Date.now() + 3600000) };
+  await elearningDb.academicTimeFrame.upsert({ where: { type_academicSessionId_semesterId: key }, create: { ...key, institutionId: f.institutionId, ...dates }, update: { ...dates, state: "SCHEDULED" } });
+  await elearningDb.courseRegistration.updateMany({ where: { studentUserId: f.studentId }, data: { status: "PENDING_HOD" } });
+}
 let academicContext: CurrentAcademicContext | null = null;
 // The school of the latest fixture; services are called on its scoped client, as the routes do.
 let school: AcademicScope;
@@ -324,7 +330,7 @@ it("rejects unregistered courses and students without passed coverage even when 
   const { f, workspace } = await workspaceFixture(), secondId = await f.makeStudent("APPROVED");
   await assert.rejects(workspace.startRevisionSession(school, f.studentId, { mode: "COURSE", offeringId: "other-course", requestId: randomUUID() }), /registered courses/);
   await assert.rejects(workspace.startRevisionSession(school, secondId, { mode: "RANDOM", requestId: randomUUID() }), /No eligible/);
-  await elearningDb.courseRegistration.updateMany({ where: { studentUserId: f.studentId }, data: { status: "PENDING_HOD" } });
+  await revokeRegistration(f);
   await assert.rejects(workspace.startRevisionSession(school, f.studentId, { mode: "RANDOM", requestId: randomUUID() }), /No eligible/);
 });
 it("excludes suspended, retired, changed-source and inactive-concept questions without deleting old sessions", async () => {
@@ -342,7 +348,7 @@ it("excludes suspended, retired, changed-source and inactive-concept questions w
 });
 it("blocks reveal and legacy review after a student loses eligibility", async () => {
   const { f, result } = await workspaceFixture(), id = result.results[0].student_card_id;
-  await elearningDb.courseRegistration.updateMany({ where: { studentUserId: f.studentId }, data: { status: "PENDING_HOD" } });
+  await revokeRegistration(f);
   assert.deepEqual(await students.dueRevisionCards(school, f.studentId), []);
   await assert.rejects(students.revealRevisionCard(school, f.studentId, id), /eligible/);
   await assert.rejects(students.reviewRevisionCard(school, f.studentId, { cardId: id, version: 0, rating: 3, requestId: randomUUID() }), /eligible/);
@@ -452,7 +458,7 @@ it("prioritizes due reviews, excludes future reviews, and retains owned history 
   const e = await eventFor(f); e.payload.questions = [question("A genuinely new question")]; await processBatch(e.payload);
   await elearningDb.revisionStudentCard.update({ where: { id: result.results[0].student_card_id }, data: { dueAt: new Date(0) } });
   const next = await workspace.startRevisionSession(school, f.studentId, { mode: "COURSE", offeringId: f.offering.id, requestId: randomUUID() }); assert.equal(next.current?.introduction, false);
-  await elearningDb.courseRegistration.updateMany({ where: { studentUserId: f.studentId }, data: { status: "PENDING_HOD" } });
+  await revokeRegistration(f);
   assert.equal((await workspace.revisionSessionView(school, f.studentId, next.id)).current, null);
   assert.equal((await workspace.revisionHome(school, f.studentId)).history.length, 1);
 });

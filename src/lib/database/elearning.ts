@@ -1,3 +1,4 @@
+import { databasePoolOptions } from "@/lib/database/runtime-url";
 // src/lib/database/elearning.ts
 //
 // E-Learning Prisma Client singleton — the ONLY place E-Learning code
@@ -39,6 +40,7 @@
 import { elearningRuntimeUrl } from "@/lib/database/elearning-url";
 import { elearningRuntime } from "@/lib/database/elearning-runtime";
 import type * as ElearningClient from "@/generated/prisma-elearning";
+import { ELEARNING_PRISMA_SCHEMA_HASH } from "@/generated/elearning-prisma-metadata";
 import { ownershipGuard } from "@/services/e-learning/tenancy/ownership-guard";
 
 const { PrismaClient } = elearningRuntime;
@@ -46,14 +48,16 @@ const { PrismaClient } = elearningRuntime;
 const globalForElearningPrisma = globalThis as unknown as {
   elearningPrisma: ElearningClient.PrismaClient | undefined;
   elearningPrismaUrl: string | undefined;
+  elearningPrismaSchemaHash?: string;
 };
 
-const databaseUrl = elearningRuntimeUrl(process.env.ELEARNING_DATABASE_URL);
+const databaseUrl = elearningRuntimeUrl(process.env.ELEARNING_DATABASE_URL, databasePoolOptions());
 const cachedClient = globalForElearningPrisma.elearningPrisma;
-const reuseClient = cachedClient && globalForElearningPrisma.elearningPrismaUrl === databaseUrl;
+const reuseClient = cachedClient && globalForElearningPrisma.elearningPrismaUrl === databaseUrl
+  && globalForElearningPrisma.elearningPrismaSchemaHash === ELEARNING_PRISMA_SCHEMA_HASH;
 
 // Next reloads .env during development, but globalThis survives module reloads.
-// Recreate the pool when its connection configuration changes.
+// Recreate the pool when its connection configuration or generated schema changes.
 if (cachedClient && !reuseClient) {
   void cachedClient.$disconnect().catch(() => {});
 }
@@ -85,4 +89,5 @@ export const elearningDb = elearningBaseClient.$extends(
 if (process.env.NODE_ENV !== "production") {
   globalForElearningPrisma.elearningPrisma = elearningBaseClient;
   globalForElearningPrisma.elearningPrismaUrl = databaseUrl;
+  globalForElearningPrisma.elearningPrismaSchemaHash = ELEARNING_PRISMA_SCHEMA_HASH;
 }

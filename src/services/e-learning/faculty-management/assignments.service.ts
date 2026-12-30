@@ -7,6 +7,7 @@
 // `hod.departmentId`, never trusted directly.
 
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
+import { operationalCurriculum } from "@/services/e-learning/shared/curriculum/operational-context";
 import { resolveIdentities, fullName } from "@/services/e-learning/shared/identity";
 
 // All within the HOD's school (phase 2 step 8).
@@ -31,6 +32,7 @@ export async function getAssignmentHistory(scope: AcademicScope, departmentId: s
   const identities = await resolveIdentities(rows.map((r) => r.facultyUserId));
   return rows.map((r) => {
     const cc = r.courseOffering.curriculumCourse;
-    return { id: r.id, role: r.role, course: cc.course, level: cc.level, programme: cc.curriculum.programme, academicSession: cc.curriculum.academicSession, semester: cc.curriculum.semester, facultyName: fullName(identities.get(r.facultyUserId)) };
+    const c = operationalCurriculum(cc.curriculum);
+    return { id: r.id, role: r.role, course: cc.course, level: cc.level, programme: c.programme, academicSession: c.academicSession, semester: c.semester, facultyName: fullName(identities.get(r.facultyUserId)) };
   });
 }

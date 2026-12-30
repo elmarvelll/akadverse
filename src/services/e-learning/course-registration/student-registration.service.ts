@@ -1,3 +1,10 @@
+import { effectiveCreditLimits } from "../academic-policies/policies.service";
+import { registrationAttemptHistory } from "../academic-operations/registration-history";
+import type { Prisma } from "@/generated/prisma-elearning";
+import { operationalWrite } from "../academic-administration/operational-write";
+import { assignedCourseFilter } from "../academic-administration/curriculum-resolution";
+import { lockAcademicPeriod } from "../academic-administration/periods.service";
+import { requireAcademicOperations } from "../academic-administration/readiness";
 // src/services/e-learning/course-registration/student-registration.service.ts
 //
 // Course registration.
@@ -41,21 +48,20 @@ export async function findRegistration(scope: AcademicScope, studentUserId: stri
 // Every registration this student has ever made, any session/semester, newest first. Approved ones are
 // history that stays available after the period closes, the session changes, or the level changes.
 export async function getRegistrationHistory(scope: AcademicScope, studentUserId: string) {
-  return scope.db.courseRegistration.findMany({
+  const rows = await scope.db.courseRegistration.findMany({
     where: { studentUserId },
     include: { academicSession: { select: { name: true } }, semester: { select: { name: true } }, items: { include: { course: true }, orderBy: { course: { code: "asc" } } } },
     orderBy: [{ academicSession: { name: "desc" } }, { semester: { sequence: "desc" } }],
   });
+  const attempts = await registrationAttemptHistory(scope, rows.map(row=>row.id));
+  return rows.map(row=>({...row, attempts:attempts.get(row.id)??[]}));
 }
 
 // The student's real course list: PUBLISHED curriculum for programme + level + session + semester.
 async function curriculumCourses(scope: AcademicScope, profile: Pick<StudentProfile, "programmeId" | "level">, ctx: FullCtx) {
   if (!profile.programmeId) return [];
   const rows = await scope.db.curriculumCourse.findMany({
-    where: {
-      level: profile.level,
-      curriculum: { programmeId: profile.programmeId, academicSessionId: ctx.session.id, semesterId: ctx.semester.id, status: "PUBLISHED" },
-    },
+    where: await assignedCourseFilter(scope, ctx.session.id, ctx.semester.id, profile.programmeId, profile.level),
     include: { course: true },
     orderBy: { course: { code: "asc" } },
   });
@@ -71,8 +77,11 @@ export async function getEligibleCourses(scope: AcademicScope, profile: { progra
 }
 
 async function creditRule(scope: AcademicScope, profile: Pick<StudentProfile, "programmeId" | "level">, semesterId: string) {
-  if (!profile.programmeId) return null;
-  return scope.db.academicRule.findUnique({ where: { programmeId_level_semesterId: { programmeId: profile.programmeId, level: profile.level, semesterId } } });
+  const [rule, policy] = await Promise.all([
+    profile.programmeId ? scope.db.academicRule.findUnique({ where: { programmeId_level_semesterId: { programmeId: profile.programmeId, level: profile.level, semesterId } } }) : null,
+    scope.db.academicPolicy.findUnique({ where: { institutionId: scope.institutionId } }),
+  ]);
+  return effectiveCreditLimits(rule,policy);
 }
 
 // Everything the registration page needs, in one server call. `state` drives what the UI may show.
@@ -105,6 +114,7 @@ export async function getRegistrationView(scope: AcademicScope, profile: Student
 }
 
 async function assertPeriodActive(scope: AcademicScope, type: "COURSE_REGISTRATION" | "CHANGE_OF_COURSE", ctx: FullCtx) {
+  await requireAcademicOperations(scope);
   const t = await getTimeFrame(scope, type, ctx.session.id, ctx.semester.id);
   if (t.phase === "ACTIVE") return;
   const what = type === "COURSE_REGISTRATION" ? "Course registration" : "The change-of-course window";
@@ -147,7 +157,11 @@ export async function registerCourses(scope: AcademicScope, profile: StudentProf
 
   try {
     await scope.db.$transaction(async (tx) => {
+      await lockAcademicPeriod(tx, scope.institutionId);
+      await requireAcademicOperations({ ...scope, db: tx });
+      if ((await getTimeFrame({db:tx}, "COURSE_REGISTRATION", academicContext.session.id, academicContext.semester.id)).phase !== "ACTIVE") throw forbidden("Course registration is closed.");
       if (existing) {
+        const previous = await tx.courseRegistration.findUniqueOrThrow({where:{id:existing.id},include:{items:{include:{course:true}}}});
         // Registering again after a rejection: same record, new items, back to the start of the chain.
         const { count } = await tx.courseRegistration.updateMany({
           where: { id: existing.id, status: "REJECTED" },
@@ -156,6 +170,8 @@ export async function registerCourses(scope: AcademicScope, profile: StudentProf
         if (count !== 1) throw conflict("Your registration just changed — refresh and try again.");
         await tx.courseRegistrationItem.deleteMany({ where: { courseRegistrationId: existing.id } });
         await tx.courseRegistrationItem.createMany({ data: ids.map((courseId) => ({ courseRegistrationId: existing.id, courseId })) });
+        const after = await tx.courseRegistration.findUniqueOrThrow({where:{id:existing.id},include:{items:{include:{course:true}}}});
+        await tx.academicOperationChange.create({data:{academicSessionId:academicContext.session.id,semesterId:academicContext.semester.id,kind:"APPLICATION",entityKey:existing.id,action:"RESUBMISSION",reason:"Student resubmitted a rejected registration; the previous courses and decisions are preserved.",actorUserId:profile.userId,before:JSON.parse(JSON.stringify(previous)) as Prisma.InputJsonValue,after:JSON.parse(JSON.stringify(after)) as Prisma.InputJsonValue}});
       } else {
         await tx.courseRegistration.create({
           data: {
@@ -211,7 +227,7 @@ export async function addCourse(scope: AcademicScope, profile: StudentProfile, a
   const course = (await curriculumCourses(scope, profile, academicContext)).find((c) => c.id === courseId);
   if (!course) throw forbidden("That course isn't part of your published course structure.");
   if (reg.items.some((i) => i.courseId === courseId)) throw conflict("That course is already on your registration.");
-  await scope.db.courseRegistrationItem.create({ data: { courseRegistrationId: reg.id, courseId } });
+  await operationalWrite(scope, academicContext.session.id, academicContext.semester.id, async tx => { if((await getTimeFrame({db:tx}, "CHANGE_OF_COURSE", academicContext.session.id, academicContext.semester.id)).phase!=="ACTIVE") throw forbidden("The change-of-course window is closed."); return tx.courseRegistrationItem.create({ data: { courseRegistrationId: reg.id, courseId } }); });
 }
 
 export async function removeCourse(scope: AcademicScope, studentUserId: string, academicContext: CurrentAcademicContext | null, itemId: string) {
@@ -221,5 +237,5 @@ export async function removeCourse(scope: AcademicScope, studentUserId: string, 
   await assertPeriodActive(scope, "CHANGE_OF_COURSE", academicContext);
   // The item must belong to THIS student's registration — the id alone isn't trusted.
   if (!reg.items.some((i) => i.id === itemId)) throw notFound("That course isn't on your registration.");
-  await scope.db.courseRegistrationItem.delete({ where: { id: itemId } });
+  await operationalWrite(scope, academicContext.session.id, academicContext.semester.id, async tx => { if((await getTimeFrame({db:tx}, "CHANGE_OF_COURSE", academicContext.session.id, academicContext.semester.id)).phase!=="ACTIVE") throw forbidden("The change-of-course window is closed."); return tx.courseRegistrationItem.delete({ where: { id: itemId } }); });
 }

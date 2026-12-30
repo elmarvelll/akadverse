@@ -12,7 +12,7 @@ import { scheduleDates, slotTouchesDates } from "@/services/productivity-layer/s
 import { applySavedSchedule } from "@/features/productivity-layer/workspace/schedule-cache";
 import { saveNotifications, saveSuccessMessage } from "@/features/productivity-layer/notifications";
 import { applyCreatedTask, applyCreatedHabit, type SavedHabit } from "@/features/productivity-layer/workspace/create-cache";
-import { saveTiming } from "@/features/productivity-layer/save-timing";
+
 
 let account = "";
 let accountEpoch = 0;
@@ -152,7 +152,6 @@ async function request<T>(operation: string, args: unknown[] = []): Promise<T> {
   let body: Record<string, unknown> | undefined;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45000);
-  const networkStarted = performance.now();
   try {
     response = await fetch("/api/productivity", { method: "POST", credentials: "same-origin", cache: "no-store",
       headers: { "Content-Type": "application/json", "X-Productivity-User": expected },
@@ -165,7 +164,7 @@ async function request<T>(operation: string, args: unknown[] = []): Promise<T> {
     assertAccount();
     const reason = controller.signal.aborted ? "The request timed out." : "The connection to the workspace server failed. Check your internet connection.";
     throw new ProductivityError(`Could not ${productivityAction(operation)}. ${reason} ${requestId ? "The save could not be confirmed. Retry the same action to check or finish it without creating a duplicate." : "Please retry loading."}`, controller.signal.aborted ? "REQUEST_TIMEOUT" : "NETWORK_ERROR");
-  } finally { clearTimeout(timeout); if (requestId) saveTiming(operation, "network-and-response-body", networkStarted); }
+  } finally { clearTimeout(timeout);  }
   assertAccount();
   const code = typeof body?.code === "string" && publicCodes.has(body.code) ? body.code : "HTTP_ERROR";
   const referenceId = typeof body?.referenceId === "string" && /^[a-f0-9-]{36}$/i.test(body.referenceId) ? body.referenceId : undefined;
@@ -193,7 +192,6 @@ async function request<T>(operation: string, args: unknown[] = []): Promise<T> {
   }
   retries.delete(key);
   if (!readOperations.has(operation)) {
-    const cacheStarted = performance.now();
     const email = cache.peek<{ email?: string }>(keyFor("context", []))?.email;
     const tags = operation.startsWith("tasks.") ? ["tasks", "today", "schedule", ...((body.result as Task)?.source?.kind === "habit" ? ["habits"] : [])] : operation.startsWith("schedule.") ? ["schedule", "today"] : operation === "preferences.save" ? ["tasks", "habits", "schedule", "today", "context", "official"] : ["tasks", "habits", "schedule", "today"];
     cache.invalidate(tags);
@@ -220,7 +218,7 @@ async function request<T>(operation: string, args: unknown[] = []): Promise<T> {
     if (tags.includes("tasks")) window.dispatchEvent(new Event("productivity-layer:tasks-changed"));
     if (tags.includes("habits")) window.dispatchEvent(new Event("productivity-layer:habits-changed"));
     if (tags.includes("schedule")) window.dispatchEvent(new Event("productivity-layer:schedule-changed"));
-    saveTiming(operation, "confirmed-cache-and-notify", cacheStarted);
+
   }
   return body.result as T;
 }

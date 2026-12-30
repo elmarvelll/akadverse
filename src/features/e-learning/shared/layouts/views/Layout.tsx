@@ -24,6 +24,7 @@ import { requireElearningSession, isElearningRole } from "@/services/e-learning/
 import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import Shell from "@/features/e-learning/shared/components/Shell";
 import { SIDEBAR_COOKIE } from "@/features/e-learning/shared/components/nav-config";
+import { THEME_COOKIE } from "@/utils/theme-cookie";
 
 export default async function ElearningLayout({ children }: { children: React.ReactNode }) {
   // Signed out -> /login. Signed in but without E-Learning access (e.g. the institution hasn't had E-Learning switched on
@@ -58,10 +59,12 @@ export default async function ElearningLayout({ children }: { children: React.Re
       : false;
 
   // The desktop sidebar's collapsed/expanded choice, read here so the first paint already matches it (no flash).
-  const sidebarCollapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === "collapsed";
+  const saved = await cookies();
+  const sidebarCollapsed = saved.get(SIDEBAR_COOKIE)?.value === "collapsed";
+  const dapu = role === "dapu" ? await requireAcademicContext(["dapu"]) : null;
 
   return (
-    <Shell role={role} name={session.user.firstName || session.user.name} isLevelAdviser={isLevelAdviser} initialCollapsed={sidebarCollapsed}>
+    <Shell role={role} actualRole={dapu?.actualRole} capabilities={dapu?.capabilities} name={session.user.firstName || session.user.name} notificationIdentity={`${session.user.id}:${session.user.institutionId ?? ""}:${role}`} isLevelAdviser={isLevelAdviser} initialCollapsed={sidebarCollapsed} initialDark={role === "dapu" && saved.get(THEME_COOKIE)?.value === "dark"}>
       {children}
     </Shell>
   );

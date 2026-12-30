@@ -1,3 +1,4 @@
+import { assignedCourseFilter } from "../academic-administration/curriculum-resolution";
 // src/services/e-learning/courses/registered-courses.service.ts
 //
 // The one place that resolves "which courses is this student actually taking this semester" — an
@@ -35,26 +36,28 @@ export async function getRegisteredCourses(scope: AcademicScope, studentUserId: 
   if (!registration || registration.status !== "APPROVED") return [];
 
   const courses = registration.items.map((item) => item.course);
+  const profile = await scope.db.studentProfile.findUnique({ where: { userId: studentUserId } });
+  const assigned = profile?.programmeId ? await assignedCourseFilter(scope, academicContext.session!.id, academicContext.semester!.id, profile.programmeId, profile.level) : { id: "__no_profile__" };
   const placements = await scope.db.curriculumCourse.findMany({
     where: {
       courseId: { in: courses.map((c) => c.id) },
       // The student's own programme only: another programme's offering of the same course is not theirs.
-      curriculum: { academicSessionId: academicContext.session!.id, semesterId: academicContext.semester!.id, programme: { studentProfiles: { some: { userId: studentUserId } } } },
+      ...(assigned.curriculumId ? assigned : { curriculum: { academicSessionId: academicContext.session!.id, semesterId: academicContext.semester!.id, programme: { studentProfiles: { some: { userId: studentUserId } } } } }),
     },
     select: {
       courseId: true, level: true, creditUnits: true, courseType: true,
-      offering: { select: { id: true, lecturers: { select: { facultyUserId: true, role: true } } } },
+      offerings: { where: { OR: [{ semesterId: academicContext.semester!.id }, { semesterId: null }] }, select: { id: true, lecturers: { select: { facultyUserId: true, role: true } } } },
     },
   });
   const placementByCourseId = new Map(placements.map((p) => [p.courseId, p]));
-  const identities = await resolveIdentities(includeLecturerNames ? placements.flatMap((p) => p.offering?.lecturers.map((l) => l.facultyUserId) ?? []) : []);
+  const identities = await resolveIdentities(includeLecturerNames ? placements.flatMap((p) => p.offerings[0]?.lecturers.map((l) => l.facultyUserId) ?? []) : []);
 
   return courses.map((course) => {
     const placement = placementByCourseId.get(course.id);
-    const lecturers = [...(placement?.offering?.lecturers ?? [])].sort((a, b) => (a.role === b.role ? 0 : a.role === "COORDINATOR" ? -1 : 1));
+    const lecturers = [...(placement?.offerings[0]?.lecturers ?? [])].sort((a, b) => (a.role === b.role ? 0 : a.role === "COORDINATOR" ? -1 : 1));
     return {
       id: course.id,
-      offeringId: placement?.offering?.id ?? null,
+      offeringId: placement?.offerings[0]?.id ?? null,
       code: course.code,
       title: course.title,
       creditUnits: placement?.creditUnits ?? course.creditUnits,

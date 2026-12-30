@@ -53,6 +53,7 @@ export async function cleanStaffSchool(institutionId: string) {
   await db.facultyProfile.deleteMany({});
   await db.dapuProfile.deleteMany({});
   await db.semester.deleteMany({});
+  await db.semesterSlot.deleteMany({});
   await db.academicSession.deleteMany({});
   await db.programme.deleteMany({});
   await db.department.deleteMany({});

@@ -45,6 +45,7 @@
     "node_modules",
     "checkpoints",
     ".local",
-    ".local-development"
+    ".local-development",
+    "archived"
   ]
 }

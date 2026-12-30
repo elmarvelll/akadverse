@@ -119,10 +119,10 @@ it("gives a Buddy listing its creator's school, and stops without a membership o
   assert.equal(blockingGroups(plan, ["buddy"]).length, 2);
 });
 
-it("maps all 34 academic and 32 AI models, and accounts for every ID column", () => {
+it("maps all 43 academic and 32 AI models, and accounts for every ID column", () => {
   const models = buildElearningModels();
-  // 34 since department merges (roles plan, phase 7).
-  assert.equal(models.filter((m) => m.group === "academic").length, 34);
+  // Includes staff/student lists and institution-wide academic policy configuration.
+  assert.equal(models.filter((m) => m.group === "academic").length, 43);
   assert.equal(models.filter((m) => m.group === "ai").length, 32);
   const names = new Set(models.map((m) => m.name));
   for (const spec of models) {

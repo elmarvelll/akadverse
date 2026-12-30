@@ -3,11 +3,12 @@
 // These specs create their own data, ONLY in the local test databases: the clients below refuse any URL whose database
 // isn't akadverse_test* on localhost. Every person and school is fake: names contain the run's tag, and email domains
 // end in .test, which can never be a real mailbox. cleanUp(tag) removes what a spec made.
-import { createHmac, randomBytes, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
-import { PrismaClient as ElearningClient } from "../../src/generated/prisma-elearning";
+import { PrismaClient as ElearningClient, Prisma as ElearningPrisma } from "../../src/generated/prisma-elearning";
 import bcrypt from "bcryptjs";
+import { prepareAcademicOperations } from "../../tests/helpers/academic-readiness";
 
 function testUrl(name: "E2E_CORE_URL" | "E2E_ELEARNING_URL") {
   const value = process.env[name];
@@ -43,6 +44,15 @@ export async function setKnownCode(email: string) {
     ]);
     return signups.count + requests.count;
   }).toBeGreaterThan(0);
+}
+
+/** Replaces a synthetic admin's emailed link with a known one, without exposing tokens in production UI. */
+export async function setKnownAccountLink(email: string) {
+  const user = await core.user.findUniqueOrThrow({ where: { email } });
+  const row = await core.accountLinkToken.findFirstOrThrow({ where: { userId: user.id, purpose: "set-password", usedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" } });
+  const token = randomBytes(32).toString("base64url");
+  await core.accountLinkToken.update({ where: { id: row.id }, data: { tokenHash: createHash("sha256").update(token).digest("hex") } });
+  return `/set-password?token=${encodeURIComponent(token)}`;
 }
 
 /** Types CODE into the one-time-code box and submits. */
@@ -125,9 +135,9 @@ export async function liveSchool(tag: string, key: string, label = "Unity") {
   const college = await db.college.create({ data: { institutionId, code: "COE", name: `College of ${label} Engineering` } });
   const department = await db.department.create({ data: { institutionId, code: "EEE", name: `${label} Electrical Engineering`, collegeId: college.id } });
   const programme = await db.programme.create({ data: { institutionId, code: "EEP", name: `${label} Electrical Programme`, departmentId: department.id, durationYears: 4 } });
-  const session = await db.academicSession.create({ data: { institutionId, name: "2026/2027", isCurrent: true } });
+  const session = await db.academicSession.create({ data: { institutionId, name: "2026/2027", startYear: 2026, endYear: 2027, isCurrent: true } });
   const semester = await db.semester.create({ data: { institutionId, academicSessionId: session.id, name: "Alpha", sequence: 1, startDate: new Date(Date.now() - 30 * 86400000), endDate: new Date(Date.now() + 90 * 86400000), isCurrent: true } });
-  for (const type of ["COURSE_REGISTRATION", "RESULT_UPLOAD"] as const) {
+  for (const type of ["COURSE_REGISTRATION", "COURSE_REGISTRATION_APPROVAL", "RESULT_UPLOAD"] as const) {
     await db.academicTimeFrame.create({ data: { institutionId, type, academicSessionId: session.id, semesterId: semester.id, startDate: new Date(Date.now() - 86400000), endDate: new Date(Date.now() + 30 * 86400000) } });
   }
 
@@ -144,6 +154,10 @@ export async function liveSchool(tag: string, key: string, label = "Unity") {
   await db.curriculumCourse.create({ data: { institutionId, curriculumId: curriculum.id, courseId: course.id, level: 100, creditUnits: 3, courseType: "CORE" } });
   await db.courseAssignment.create({ data: { institutionId, courseId: course.id, facultyUserId: lecturer.id, academicSessionId: session.id, semesterId: semester.id } });
 
+  const assignedCurriculum = await prepareAcademicOperations(academic, institutionId, session.id, dapu.id);
+  const allocation = await db.curriculumCourse.findFirstOrThrow({ where: { curriculumId: assignedCurriculum.id, programmeId: programme.id, level: 100, semesterSlot: { name: semester.name } } });
+  const offering = await db.courseOffering.create({ data: { institutionId, curriculumCourseId: allocation.id, semesterId: semester.id } });
+  await db.courseOfferingLecturer.create({ data: { institutionId, courseOfferingId: offering.id, facultyUserId: lecturer.id, role: "COORDINATOR" } });
   return { institution, institutionId, domain, college, department, programme, session, semester, course, dapu, hod, lecturer };
 }
 
@@ -184,28 +198,23 @@ export async function appointAdviser(school: Awaited<ReturnType<typeof liveSchoo
   return assignment;
 }
 
-// E-Learning tables a school's rows live in, children first.
-const ACADEMIC_TABLES = [
-  "studentRecord", "staffRecord", "departmentMerge", "result", "courseRegistrationItem", "courseRegistration", "academicTimeFrame", "courseAssignment",
-  "curriculumCourse", "curriculum", "levelAdvisorAssignmentChange", "studentProfile", "hodProfile", "dapuProfile",
-] as const;
-
 /** Removes everything a spec made under `tag`, in both test databases. */
 export async function cleanUp(tag: string) {
   const institutions = await core.institution.findMany({ where: { OR: [{ identityKey: { contains: tag } }, { requests: { some: { email: { contains: tag } } } }] }, select: { id: true } });
   for (const { id: institutionId } of institutions) {
-    const db = academic as unknown as Record<string, { deleteMany: (args: unknown) => Promise<unknown>; updateMany: (args: unknown) => Promise<unknown> }>;
-    for (const table of ACADEMIC_TABLES) await db[table].deleteMany({ where: { institutionId } });
-    await academic.facultyProfile.updateMany({ where: { institutionId }, data: { levelAdvisorId: null, isLevelAdviser: false, levelAdviserOf: null } });
-    await academic.levelAdvisorAssignment.deleteMany({ where: { institutionId } });
-    await academic.facultyProfile.deleteMany({ where: { institutionId } });
-    await academic.semester.deleteMany({ where: { institutionId } });
-    await academic.academicSession.deleteMany({ where: { institutionId } });
-    await academic.course.deleteMany({ where: { institutionId } });
-    await academic.programme.deleteMany({ where: { institutionId } });
-    await academic.department.deleteMany({ where: { institutionId } });
-    await academic.college.deleteMany({ where: { institutionId } });
-    await academic.academicWorkspace.deleteMany({ where: { institutionId } });
+    // testUrl() above restricts this client to throwaway local databases. Suppress
+    // history-preservation triggers only inside this cleanup transaction so test
+    // fixtures can remove assigned curricula and completed periods as well.
+    await academic.$transaction(async tx => {
+      await tx.$executeRawUnsafe("SET LOCAL session_replication_role = replica");
+      for (const model of ElearningPrisma.dmmf.datamodel.models) {
+        const owner = model.fields.find(field => field.name === "institutionId");
+        if (!owner) continue;
+        const table = (model.dbName ?? model.name).replaceAll('"', '""');
+        const column = (owner.dbName ?? owner.name).replaceAll('"', '""');
+        await tx.$executeRawUnsafe(`DELETE FROM "${table}" WHERE "${column}" = $1`, institutionId);
+      }
+    }, { timeout: 30000 });
   }
   const ids = institutions.map((institution) => institution.id);
   await core.institutionRequest.deleteMany({ where: { OR: [{ email: { contains: tag } }, { institutionId: { in: ids } }] } });

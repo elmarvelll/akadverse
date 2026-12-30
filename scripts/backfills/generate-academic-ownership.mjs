@@ -12,10 +12,10 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const ACADEMIC = [
-  "AcademicSession", "Semester", "College", "Department", "Programme", "StudentProfile", "FacultyProfile", "HodProfile",
-  "DapuProfile", "Course", "CourseAssignment", "LearningResource", "Syllabus", "CourseRegistration", "CourseRegistrationItem",
-  "Result", "AcademicTimeFrame", "TimetableEntry", "Curriculum", "CurriculumCourse", "AcademicRule", "LevelAdvisorAssignment",
-  "LevelAdvisorAssignmentChange", "CourseOffering", "CourseOfferingLecturer", "CourseOfferingDay", "StudentCourseRegistration",
+  "TimetableVersion", "TimetableAudience", "AcademicCalendar", "AcademicAnnouncement", "AcademicOperationChange", "AcademicSession", "Semester", "College", "Department", "Programme", "StudentProfile", "FacultyProfile", "HodProfile",
+  "DapuProfile", "SemesterSlot", "Course", "CourseAssignment", "LearningResource", "Syllabus", "CourseRegistration", "CourseRegistrationItem",
+  "Result", "AcademicTimeFrame", "TimetableEntry", "Curriculum", "CurriculumAssignment", "CurriculumCourse", "AcademicRule", "AcademicPolicy", "LevelAdvisorAssignment",
+  "LevelAdvisorAssignmentChange", "CourseOffering", "CourseOfferingLecturer", "StudentCourseRegistration",
   "CourseMaterial", "ClassroomSession", "ClassroomQuestion", "ClassroomQuestionVote", "ClassroomPoll", "ClassroomPollResponse",
   "DepartmentMerge", "StudentRecord", "StaffRecord",
 ];

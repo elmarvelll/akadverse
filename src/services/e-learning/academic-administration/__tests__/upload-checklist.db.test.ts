@@ -1,0 +1,24 @@
+import '@tests/helpers/env';
+import {after,it} from 'node:test';
+import assert from 'node:assert/strict';
+import {staffSchool} from '@tests/helpers/staff-fixtures';
+import {testTag} from '@tests/helpers/institution-fixtures';
+import {prisma} from '@/lib/database/prisma';
+import {elearningDb} from '@/lib/database/elearning';
+import {sessionUploadChecklist} from '../upload-checklist';
+after(async()=>{await Promise.all([prisma.$disconnect(),elearningDb.$disconnect()]);});
+it('tracks real session uploads, counts drafts, ignores empty timetable shells, and isolates institutions',async()=>{
+ const school=await staffSchool(testTag(),'UploadProgress'),foreign=await staffSchool(testTag(),'OtherProgress');
+ const session=await school.db.academicSession.create({data:{name:'2026/2027',startYear:2026,endYear:2027,isCurrent:true,isActive:true}});
+ const other=await school.db.academicSession.create({data:{name:'2027/2028',startYear:2027,endYear:2028}});
+ const semester=await school.db.semester.create({data:{academicSessionId:session.id,name:'Alpha',sequence:1,isCurrent:true,isActive:true,startDate:new Date('2026-09-01Z'),endDate:new Date('2027-02-28Z')}});
+ const version=await school.db.timetableVersion.create({data:{academicSessionId:session.id,semesterId:semester.id,version:1,status:'DRAFT',sourceFileHash:'uploaded-workbook',idempotencyKey:'upload-progress',createdByUserId:await school.member('dapu','APPROVED')}});
+ const empty=await sessionUploadChecklist(school,session.id);assert.ok(empty.every(check=>!check.complete));
+ const course=await school.db.course.create({data:{code:'UPL101',title:'Upload example',creditUnits:2,departmentId:school.science.id}});
+ await school.db.timetableEntry.create({data:{academicSessionId:session.id,semesterId:semester.id,versionId:version.id,courseId:course.id,dayOfWeek:'MONDAY',startTime:'09:00',endTime:'10:00',venue:'LT1'}});
+ const calendar=await school.db.academicCalendar.create({data:{academicSessionId:session.id,semesterId:semester.id,title:'Document',documentPath:'',createdByUserId:version.createdByUserId,events:[]}});
+ const partial=await sessionUploadChecklist(school,session.id);assert.equal(partial[0].complete,true);assert.equal(partial[1].complete,false);
+ await school.db.academicCalendar.update({where:{id:calendar.id},data:{documentPath:`academic-calendars/${school.institution.id}/${session.id}/${semester.id}/calendar.docx`}});
+ const complete=await sessionUploadChecklist(school,session.id);assert.ok(complete.every(check=>check.complete&&check.informational));assert.ok(complete.every(check=>check.href.includes(encodeURIComponent(session.id))));
+ assert.ok((await sessionUploadChecklist(school,other.id)).every(check=>!check.complete));assert.ok((await sessionUploadChecklist(foreign,session.id)).every(check=>!check.complete));
+});

@@ -4,6 +4,7 @@
 // already selected, and where else each course already sits (information only, never a block).
 
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
+import { operationalCurriculum } from "@/services/e-learning/shared/curriculum/operational-context";
 import sourceReview from "../../../../lib/resources/ccmas/Engineering-CCMAS-2023-review.json";
 import { resolveContext, currentCurriculum, EDITABLE, type StructureContext } from "@/services/e-learning/courses/curriculum/context";
 
@@ -42,8 +43,9 @@ export async function getStructureView(scope: AcademicScope, ctx: StructureConte
     : [];
   const elsewhereByCode = new Map<string, string[]>();
   for (const e of elsewhere) {
+    const context = operationalCurriculum(e.curriculum);
     const list = elsewhereByCode.get(e.course.code) ?? [];
-    list.push(`${e.curriculum.academicSession.name} ${e.curriculum.semester.name} (${e.curriculum.status.replaceAll("_", " ").toLowerCase()})`);
+    list.push(`${context.academicSession.name} ${context.semester.name} (${context.status.replaceAll("_", " ").toLowerCase()})`);
     elsewhereByCode.set(e.course.code, list);
   }
 

@@ -71,7 +71,6 @@ export async function reconcileLoadedPayment(
   }
   if (payment.status === "NEEDS_REVIEW") return { state: "needs_review", reason: payment.reviewReason ?? "Under review." };
 
-  const started = Date.now();
   let verified;
   try {
     verified = await verifyTransaction(payment.reference, { timeoutMs });
@@ -81,10 +80,10 @@ export async function reconcileLoadedPayment(
       where: { id: payment.id },
       data: { verifyAttempts: { increment: 1 }, lastError: `${err.kind}: ${err.message}`.slice(0, 2000) },
     });
-    logPayment("warn", "verify_unavailable", { reference: payment.reference, trigger, errorKind: err.kind, httpStatus: err.httpStatus, ms: Date.now() - started });
+    logPayment("warn", "verify_unavailable", { reference: payment.reference, trigger, errorKind: err.kind, httpStatus: err.httpStatus });
     return { state: "unknown", errorKind: err.kind };
   }
-  logPayment("info", "verify_result", { reference: payment.reference, trigger, outcome: verified.outcome, providerStatus: verified.status, ms: Date.now() - started });
+  logPayment("info", "verify_result", { reference: payment.reference, trigger, outcome: verified.outcome, providerStatus: verified.status });
 
   if (verified.outcome === "success") {
     return confirmPaymentByReference(payment, verified);

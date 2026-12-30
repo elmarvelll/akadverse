@@ -64,7 +64,7 @@ Without them those specs are reported as **skipped**: they didn't run, which isn
 
 ### Onboarding specs
 
-`npm run test:e2e:onboarding` runs the specs in `e2e/onboarding/` (a school joins and sets up, staff and students sign up and are approved, registrations and results are approved, and a second school sees none of the first's data). Unlike the specs above, they create their own fake people and schools, so they only ever use the local test databases: run `npm run test:db:setup` first. `playwright.onboarding.config.ts` starts its own dev server on port 3110 against those databases, with its own output folder (`.next-e2e`), dummy provider keys and no email key, and the specs set each sign-up code directly in the test database instead of reading email. `npm run test:e2e` skips this folder.
+`npm run test:e2e:onboarding` runs the specs in `e2e/onboarding/` (a school joins and sets up, staff and students sign up and are approved, registrations and results are approved, and a second school sees none of the first's data). Unlike the specs above, they create their own fake people and schools, so they only ever use the local test databases: run `npm run test:db:setup` first. `playwright.onboarding.config.ts` starts its own dev server on port 3110 against those databases by default, with its own output folder (`.next-e2e`), dummy provider keys and no email key. After `npm run build`, use `E2E_PRODUCTION_BUILD=1 npm run test:e2e:onboarding` to test the built app without development compilation delays. Both modes use the isolated test databases, and the specs set each sign-up code directly in the test database instead of reading email. `npm run test:e2e` skips this folder.
 
 ## Other suites
 

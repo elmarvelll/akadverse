@@ -1,23 +1,13 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-type Timing = { phase: string; ms: number };
-type Trace = { referenceId: string; operation: string; started: number; timings: Timing[]; failedPhase?: string };
+type Trace = { referenceId: string; operation: string; failedPhase?: string };
 const traces = new AsyncLocalStorage<Trace>();
-const enabled = () => process.env.NODE_ENV === "development";
 const operationNames = new Set(["workspace.initial", "workspace.view", "official.range", "context", "tasks.list", "tasks.get", "tasks.history", "tasks.create", "tasks.update", "tasks.delete", "tasks.complete", "tasks.miss", "habits.list", "habits.save", "habits.archive", "habits.synchronize", "habits.record", "habits.replan", "schedule.load", "schedule.history", "schedule.save", "schedule.category", "schedule.archive", "schedule.backup", "schedule.miss", "official.classes", "analytics.tasks", "analytics.schedule", "preferences.save", "import"]);
 export function diagnosticReference() { return traces.getStore()?.referenceId; }
 export function diagnosticOperation(operation: string) { const trace = traces.getStore(); if (trace) trace.operation = operationNames.has(operation) ? operation : "unknown"; }
-export function diagnosticElapsed(phase: string, started: number) {
-  const trace = traces.getStore();
-  if (trace && trace.timings.length < 50) trace.timings.push({ phase, ms: Math.round(performance.now() - started) });
-}
-export async function timed<T>(phase: string, run: () => Promise<T>): Promise<T> {
-  const trace = traces.getStore();
-  if (!trace) return run();
-  const started = performance.now();
+export async function withDiagnosticPhase<T>(phase: string, run: () => Promise<T>): Promise<T> {
   try { return await run(); }
-  catch (error) { trace.failedPhase ||= phase; throw error; }
-  finally { diagnosticElapsed(phase, started); }
+  catch (error) { const trace = traces.getStore(); if (trace) trace.failedPhase ||= phase; throw error; }
 }
 /** Allowlisted summaries only: raw Prisma messages/meta may contain connection URLs or user data. */
 export function databaseDiagnostic(error: unknown, depth = 0): { prismaCode?: string; message: string } {
@@ -41,22 +31,9 @@ export function diagnosticFailure(error: unknown) {
     ...databaseDiagnostic(error),
     operation: trace?.operation,
     failedPhase: trace?.failedPhase,
-    ms: trace ? Math.round(performance.now() - trace.started) : undefined,
-    timings: trace ? [...trace.timings] : undefined,
   };
 }
 export async function withProductivityDiagnostics<T>(run: () => Promise<T>): Promise<T> {
-  // Keep bounded request-local timings in production so failure logs can
-  // distinguish pool acquisition, transaction expiry, and dependency waits.
-  // Successful production requests do not emit a timing log.
-  const trace: Trace = { referenceId: crypto.randomUUID(), operation: "parse", started: performance.now(), timings: [] };
-  return traces.run(trace, async () => {
-    try { return await run(); }
-    finally {
-      if (enabled()) {
-        const cached = (globalThis as { prismaDatabaseUrl?: string }).prismaDatabaseUrl;
-        console.info("Productivity timing", { referenceId: trace.referenceId, operation: trace.operation, ms: Math.round(performance.now() - trace.started), failedPhase: trace.failedPhase, environmentMatchesCachedClient: cached === process.env.DATABASE_URL, timings: trace.timings });
-      }
-    }
-  });
+  const trace: Trace = { referenceId: crypto.randomUUID(), operation: "parse" };
+  return traces.run(trace, run);
 }

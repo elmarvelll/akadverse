@@ -1,4 +1,5 @@
-@import "tailwindcss";
+/* Scan application source only; temporary build output can contain invalid class fragments. */
+@import "tailwindcss" source("../");
 @import "../components/dropdown.css";
 @import "../components/field-focus.css";
 
@@ -91,24 +92,24 @@ body {
 .elearning-shell input,
 .elearning-shell select,
 .elearning-shell textarea {
-  color: #111827;
-  background-color: #ffffff;
-  border-color: #9ca3af;
+  color: var(--elearning-ink, #111827);
+  background-color: var(--color-surface, #ffffff);
+  border-color: var(--color-gray-300, #9ca3af);
 }
 .elearning-shell input::placeholder,
 .elearning-shell textarea::placeholder {
-  color: #6b7280;
+  color: var(--elearning-muted, #6b7280);
   opacity: 1;
 }
 .elearning-shell input:disabled,
 .elearning-shell select:disabled,
 .elearning-shell textarea:disabled {
-  background-color: #f3f4f6;
-  color: #4b5563;
+  background-color: var(--color-gray-100, #f3f4f6);
+  color: var(--elearning-muted, #4b5563);
   cursor: not-allowed;
 }
 .elearning-shell label {
-  color: #374151;
+  color: var(--elearning-secondary, #374151);
 }
 
 /* The institution admin area's sticky top bar (72px) and the space under it, so a newly opened page starts below them. */
@@ -126,7 +127,8 @@ html:has(.institution-admin) {
  * Its dark theme, switched on in the Configuration Panel. The greys swap ends (gray-50 is the darkest, gray-900 nearly
  * white), so the normal classes work in both; use bg-surface, not bg-white. Greys are neutral, with no blue in them.
  */
-.institution-admin.admin-shell[data-theme="dark"] {
+.institution-admin.admin-shell[data-theme="dark"],
+.dapu-theme[data-theme="dark"] {
   --color-surface: #171717;
   --color-gray-50: #1e1e1e;
   --color-gray-100: #282828;
@@ -172,7 +174,8 @@ html:has(.institution-admin) {
 .institution-admin[data-theme="dark"] .bg-red-600 { background-color: #d92d2d; }
 .institution-admin[data-theme="dark"] .bg-red-600:hover { background-color: #bf2323; }
 /* The page behind it, seen when scrolling past the end, and the scrollbar. */
-html:has(.institution-admin[data-theme="dark"]) {
+html:has(.institution-admin[data-theme="dark"]),
+html:has(.dapu-theme[data-theme="dark"]) {
   --background: #171717;
   color-scheme: dark;
 }
@@ -256,16 +259,16 @@ html:has(.institution-admin[data-theme="dark"]) {
  * faintest greys to readable values. Scoped to .elearning-shell (Marketplace unaffected).
  */
 .elearning-shell {
-  color: #111827;
+  color: var(--elearning-ink, #111827);
 }
 .elearning-shell .text-gray-400 {
-  color: #4b5563;
+  color: var(--elearning-muted, #4b5563);
 }
 .elearning-shell .text-gray-500 {
-  color: #374151;
+  color: var(--elearning-secondary, #374151);
 }
 .elearning-shell .text-gray-600 {
-  color: #1f2937;
+  color: var(--elearning-secondary, #1f2937);
 }
 
 /* Navigation feedback follows the App Router transition, never a fixed timer. */
@@ -273,3 +276,45 @@ html:has(.institution-admin[data-theme="dark"]) {
 .workspace-entry-icon.is-pending::after { content: ""; position: absolute; inset: 0; border: 2px solid currentColor; border-radius: inherit; animation: workspace-entry-pulse 1.5s ease-out infinite; pointer-events: none; }
 @keyframes workspace-entry-pulse { 0% { transform: scale(1); opacity: .65; box-shadow: 0 0 0 0 currentColor; } 100% { transform: scale(1.45); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .workspace-entry-icon.is-pending::after { animation: none; opacity: .65; } }
+
+/* DAPU uses the Institution Admin palette above. Alias its slate classes to
+ * those shared greys instead of maintaining a second set of dark colours. */
+.dapu-theme[data-theme="dark"] {
+  --elearning-ink: var(--color-gray-900);
+  --elearning-secondary: var(--color-gray-700);
+  --elearning-muted: var(--color-gray-500);
+  --color-blue-100: var(--color-gray-100);
+  --color-green-100: var(--color-badge-green);
+  --color-amber-100: var(--color-amber-50);
+  --color-slate-50: var(--color-gray-50); --color-slate-100: var(--color-gray-100);
+  --color-slate-200: var(--color-gray-200); --color-slate-300: var(--color-gray-300);
+  --color-slate-400: var(--color-gray-400); --color-slate-500: var(--color-gray-500);
+  --color-slate-600: var(--color-gray-600); --color-slate-700: var(--color-gray-700);
+  --color-slate-800: var(--color-gray-800); --color-slate-900: var(--color-gray-900);
+  --color-slate-950: var(--color-gray-900);
+  --color-emerald-50: var(--color-badge-green); --color-emerald-700: var(--color-badge-green-ink);
+  --color-emerald-800: var(--color-badge-green-ink); --color-green-50: var(--color-badge-green);
+  --color-green-700: var(--color-badge-green-ink); --color-green-800: var(--color-badge-green-ink);
+  --color-green-900: var(--color-badge-green-ink);
+  --color-red-50: var(--color-gray-100); --color-red-800: var(--color-red-700);
+  --color-blue-800: var(--color-blue-700); --color-blue-950: var(--color-blue-700);
+}
+.dapu-theme[data-theme="dark"] .bg-white, dialog.dapu-theme[data-theme="dark"] { background-color: var(--color-surface); }
+.dapu-theme[data-theme="dark"] .bg-blue-600, .dapu-theme[data-theme="dark"] .bg-blue-700 { background-color: #386df7; }
+.dapu-theme[data-theme="dark"] .bg-blue-600:hover, .dapu-theme[data-theme="dark"] .bg-blue-700:hover { background-color: #2d5bf2; }
+.dapu-theme[data-theme="dark"] .bg-red-600, .dapu-theme[data-theme="dark"] .bg-red-700 { background-color: #d92d2d; }
+.dapu-theme[data-theme="dark"] .bg-red-600:hover, .dapu-theme[data-theme="dark"] .bg-red-700:hover { background-color: #bf2323; }
+
+/* Neutral academic status and legible DAPU navigation/notification details. */
+.dapu-theme[data-theme] .dapu-academic-status {
+  background-color: var(--color-gray-50);
+  border-color: var(--color-gray-200);
+}
+.dapu-theme[data-theme="dark"] .dapu-notification-trigger { color: var(--color-gray-800); }
+.dapu-theme[data-theme="dark"] .dapu-notification-item { color: var(--color-gray-900); }
+.dapu-theme[data-theme="dark"] .dapu-notification-item[data-unread="true"] { background-color: var(--color-gray-100); }
+.dapu-theme[data-theme="dark"] .dapu-notification-item:hover { background-color: var(--color-gray-200); }
+
+/* Confirmation dialogs are portalled outside the e-learning shell. */
+.dapu-confirmation label,
+.dapu-confirmation .dapu-confirmation-description { color: var(--color-gray-700); }

@@ -8,7 +8,7 @@ function check(code: string) {
     const { CORE_PRISMA_SCHEMA_HASH } = require('./src/generated/core-prisma-metadata');
     (async () => { ${code} })().catch(error => { console.error(error); process.exitCode = 1; });`;
   const result = spawnSync(process.execPath, ["--import", "tsx", "-e", script], {
-    cwd: process.cwd(), env: { ...process.env, NODE_ENV: "development", DB_TIMING_DEBUG: "0" },
+    cwd: process.cwd(), env: { ...process.env, NODE_ENV: "development" },
     encoding: "utf8", timeout: 30000,
   });
   assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -60,12 +60,14 @@ it("refreshes a complete client when its generated schema changes", () => check(
   await prisma.$disconnect();
 `));
 
-it("preserves the development-login safeguard when the environment URL changes", () => check(`
+it("recreates the pool for a changed URL and detects later environment changes", () => check(`
   const { PrismaClient } = require('@prisma/client');
   const cached = new PrismaClient();
   Object.assign(globalThis, { prisma: cached, prismaSchemaHash: CORE_PRISMA_SCHEMA_HASH, prismaDatabaseUrl: process.env.DATABASE_URL });
   process.env.DATABASE_URL = 'postgresql://test:test@127.0.0.1:5433/different_test_database';
   const { prisma, corePrismaMatchesCurrentEnvironment } = require('./src/lib/database/prisma');
-  assert.equal(prisma, cached); assert.equal(corePrismaMatchesCurrentEnvironment(), false);
+  assert.notEqual(prisma, cached); assert.equal(corePrismaMatchesCurrentEnvironment(), true);
+  process.env.DATABASE_URL = 'postgresql://test:test@127.0.0.1:5433/another_test_database';
+  assert.equal(corePrismaMatchesCurrentEnvironment(), false);
   await prisma.$disconnect();
 `));

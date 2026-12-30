@@ -1,1 +1,2 @@
-export { default } from "@/features/e-learning/dapu/timeframes/result-revalidation/views/PageView";
+import { redirect } from "next/navigation";
+export default function LegacyTimeframe(){redirect("/dapu/e-learning/calendar-timelines");}

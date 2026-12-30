@@ -21,18 +21,29 @@ import styles from "./student-portal.module.css";
 import Sidebar from "@/features/e-learning/shared/components/Sidebar";
 import type { ElearningRole } from "@/services/e-learning/shared/auth";
 import { SIDEBAR_COOKIE } from "@/features/e-learning/shared/components/nav-config";
+import DapuTheme from "./DapuTheme";
+import { DapuAccessProvider } from "./DapuAccess";
+import type { DapuCapability } from "@/lib/academic/dapu-capabilities";
 
 export default function Shell({
   role,
   name,
+  notificationIdentity,
   isLevelAdviser,
   initialCollapsed = false,
+  initialDark = false,
+  capabilities,
+  actualRole,
   children,
 }: {
   role: ElearningRole;
   name: string;
+  notificationIdentity?: string;
   isLevelAdviser: boolean;
   initialCollapsed?: boolean;
+  initialDark?: boolean;
+  capabilities?: readonly DapuCapability[];
+  actualRole?: ElearningRole;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -63,9 +74,9 @@ export default function Shell({
     };
   }, [open]);
 
-  return (
+  const content = (
     <div className={`elearning-shell min-h-screen bg-white ${styles.portal}`}>
-      <Header role={role} name={name} menuOpen={open} onMenuToggle={() => setOpen((v) => !v)} onBrandClick={() => setOpen(false)} />
+      <Header role={role} actualRole={actualRole} name={name} notificationIdentity={notificationIdentity} menuOpen={open} onMenuToggle={() => setOpen((v) => !v)} onBrandClick={() => setOpen(false)} />
 
       {open && <div className="fixed inset-0 top-14 z-20 bg-black/30 lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
 
@@ -84,4 +95,5 @@ export default function Shell({
       </div>
     </div>
   );
+  return role === "dapu" ? <DapuTheme initialDark={initialDark}><DapuAccessProvider capabilities={capabilities}>{content}</DapuAccessProvider></DapuTheme> : content;
 }

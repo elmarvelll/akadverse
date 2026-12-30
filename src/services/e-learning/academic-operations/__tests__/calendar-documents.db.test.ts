@@ -1,0 +1,28 @@
+import '@tests/helpers/env';
+import { before, after, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { staffSchool } from '@tests/helpers/staff-fixtures';
+import { testTag } from '@tests/helpers/institution-fixtures';
+import { prisma } from '@/lib/database/prisma';
+import { elearningDb } from '@/lib/database/elearning';
+import type { AcademicContext } from '../../tenancy/context';
+import { badRequest } from '@/lib/service-error';
+mock.module('../documents',{namedExports:{verifyCalendarDocument:async(ctx:AcademicContext,session:string,semester:string,path:string)=>{if(!path.startsWith(`academic-calendars/${ctx.institutionId}/${session}/${semester}/`))throw badRequest('Invalid document path.');}}});
+let ctx:AcademicContext,foreign:AcademicContext,sessionId:string,semesterId:string,service:typeof import('../service');
+before(async()=>{service=await import('../service');const school=await staffSchool(testTag(),'CalendarDocuments'),other=await staffSchool(testTag(),'OtherDocuments');ctx={db:school.db,institutionId:school.institution.id,userId:await school.member('dapu','APPROVED'),role:'dapu'};foreign={db:other.db,institutionId:other.institution.id,userId:await other.member('dapu','APPROVED'),role:'dapu'};sessionId=(await ctx.db.academicSession.create({data:{name:'2026/2027',startYear:2026,endYear:2027,isCurrent:true,isActive:true}})).id;semesterId=(await ctx.db.semester.create({data:{name:'Alpha',sequence:1,academicSessionId:sessionId,isCurrent:true,isActive:true,startDate:new Date('2026-09-01Z'),endDate:new Date('2027-02-28Z')}})).id;});
+after(async()=>{await Promise.all([prisma.$disconnect(),elearningDb.$disconnect()]);});
+it('publishes documents without events, retains the published PDF during a Word draft replacement, and records history',async()=>{
+ const common={sessionId,semesterId,title:'Official calendar'};
+ await assert.rejects(service.saveCalendarDocument(ctx,{...common,publish:true}),/Upload/);
+ const pdf=`academic-calendars/${ctx.institutionId}/${sessionId}/${semesterId}/abcdef.pdf`;
+ const first=await service.saveCalendarDocument(ctx,{...common,publish:true,documentPath:pdf,documentName:'Calendar.pdf'});assert.deepEqual(first.events,[]);
+ const word=`academic-calendars/${ctx.institutionId}/${sessionId}/${semesterId}/fedcba.docx`;
+ const draft=await service.saveCalendarDocument(ctx,{...common,expectedUpdatedAt:first.updatedAt.toISOString(),publish:false,documentPath:word,documentName:'Calendar.docx'});
+ assert.equal((await service.publicAcademicUpdates(ctx,'student')).calendar?.documentPath,pdf);
+ await assert.rejects(service.saveCalendarDocument(ctx,{...common,publish:true,expectedUpdatedAt:first.updatedAt.toISOString()}),/changed/);
+ await service.saveCalendarDocument(ctx,{...common,publish:true,expectedUpdatedAt:draft.updatedAt.toISOString()});assert.equal((await service.publicAcademicUpdates(ctx,'faculty')).calendar?.documentPath,word);
+ assert.equal(await ctx.db.academicTimeFrame.count(),0);assert.equal(await ctx.db.academicOperationChange.count({where:{kind:'CALENDAR'}}),3);
+ await assert.rejects(service.saveCalendarDocument({...ctx,delegated:true,capabilities:['VIEW','EDIT_OPERATIONS']},{...common,publish:true}));
+ await assert.rejects(service.saveCalendarDocument(foreign,{...common,publish:true}));
+ await assert.rejects(service.saveCalendarDocument(ctx,{...common,publish:true,documentPath:pdf,documentName:'Wrong.docx'}),/format/);
+});

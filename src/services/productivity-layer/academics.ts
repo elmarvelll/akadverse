@@ -5,7 +5,7 @@ import { localInstant } from "@/services/productivity-layer/shared/analytics/per
 import { slotTouchesDates } from "@/services/productivity-layer/shared/schedule/timetable";
 import { badRequest } from "@/lib/service-error";
 import { OfficialTimetableError } from "@/services/productivity-layer/errors";
-import { timed } from "@/services/productivity-layer/diagnostics";
+import { withDiagnosticPhase } from "@/services/productivity-layer/diagnostics";
 import { academicScopeForUser } from "@/services/e-learning/tenancy/context";
 
 async function loadTimetable(ownerId: string, includeLecturerNames = true) {
@@ -13,10 +13,10 @@ async function loadTimetable(ownerId: string, includeLecturerNames = true) {
   // The owner's own school, from their verified membership; no classes without one. Productivity isn't an
   // E-Learning request (it also runs for assistant tool calls), so it can't use requireAcademicContext().
   const scope = await academicScopeForUser(ownerId);
-  const context = scope ? await timed("academic.context", () => getCurrentAcademicContext(scope)) : null;
-  const courses = context?.session && context.semester ? await timed("academic.registrations", () => getRegisteredCourses(scope!, ownerId, context, { includeLecturerNames })) : [];
+  const context = scope ? await withDiagnosticPhase("academic.context", () => getCurrentAcademicContext(scope)) : null;
+  const courses = context?.session && context.semester ? await withDiagnosticPhase("academic.registrations", () => getRegisteredCourses(scope!, ownerId, context, { includeLecturerNames })) : [];
   const sessionId = context?.session?.id, semesterId = context?.semester?.id;
-  const entries = courses.length && sessionId && semesterId ? await timed("academic.timetable", () => scope!.db.timetableEntry.findMany({ where: {
+  const entries = courses.length && sessionId && semesterId ? await withDiagnosticPhase("academic.timetable", () => scope!.db.timetableEntry.findMany({ where: {
     courseId: { in: courses.map(c => c.id) }, academicSessionId: sessionId, semesterId, isApproved: true,
   } })) : [];
   return { context, courses, entries };
@@ -31,11 +31,12 @@ export async function officialClasses(ownerId: string, date: string, timezone: s
   const { context, courses, entries } = await (options.includeLecturerNames === false
     ? cache.conflictSource ||= loadTimetable(ownerId, false)
     : cache.source ||= loadTimetable(ownerId));
-  if (!context?.session || !context.semester) return [];
+  if (!context?.session || !context.semester?.startDate || !context.semester.endDate) return [];
   // The current host timetable has campus wall times but no timezone column.
   // Its Nigeria campus convention is Africa/Lagos; convert projected instants
   // to the user's zone without changing the timetable or registration records.
-  const dates = [addDays(date, -1), date, addDays(date, 1)].filter(day => day >= context.semester!.startDate.toISOString().slice(0, 10) && day <= context.semester!.endDate.toISOString().slice(0, 10));
+  const semesterStart = context.semester.startDate.toISOString().slice(0, 10), semesterEnd = context.semester.endDate.toISOString().slice(0, 10);
+  const dates = [addDays(date, -1), date, addDays(date, 1)].filter(day => day >= semesterStart && day <= semesterEnd);
   if (!dates.length) return [];
   if (!courses.length) return [];
   const weekday = (day: string) => ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"][new Date(day + "T12:00:00Z").getUTCDay()];

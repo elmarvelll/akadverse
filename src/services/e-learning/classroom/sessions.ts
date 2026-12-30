@@ -6,7 +6,7 @@ import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { requireLecturer } from "@/services/e-learning/shared/course-materials/offering-access";
 import { getMySubjects } from "@/services/e-learning/courses/faculty-subjects.service";
 import { getRegisteredCourses } from "@/services/e-learning/courses/registered-courses.service";
-import { requireTeacher } from "@/services/e-learning/classroom/access";
+import { requireCurrentClassroomOffering, requireTeacher } from "@/services/e-learning/classroom/access";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 
 // A class left LIVE (lecturer closed the tab) shouldn't block the offering forever.
@@ -14,6 +14,7 @@ const STALE_AFTER_MS = 12 * 60 * 60 * 1000;
 
 export async function startClass(scope: AcademicScope, facultyUserId: string, courseOfferingId: string) {
   await requireLecturer(scope, facultyUserId, courseOfferingId);
+  await requireCurrentClassroomOffering(scope, courseOfferingId);
 
   await scope.db.classroomSession.updateMany({
     where: { courseOfferingId, status: "LIVE", startedAt: { lt: new Date(Date.now() - STALE_AFTER_MS) } },

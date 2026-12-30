@@ -1,3 +1,4 @@
+import "@tests/helpers/env";
 import { before, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
@@ -8,7 +9,7 @@ mock.module("next/link", { defaultExport: ({ children, ...props }: React.Compone
   delete props.prefetch;
   return <a {...props}>{children}</a>;
 } });
-mock.module("next/navigation", { namedExports: { useRouter: () => router } });
+mock.module("next/navigation", { namedExports: { useRouter: () => router, usePathname: () => "/student/e-learning" } });
 mock.module("next-auth/react", { namedExports: { signOut() {} } });
 mock.module("@/context/AuthContext", { namedExports: { useAuth: () => ({ user: { id: "operator", firstName: "Test", role }, isAuthenticated: true, isLoading: false }) } });
 let Header: typeof import("@/features/e-learning/shared/components/Header").default;

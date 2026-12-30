@@ -1,3 +1,4 @@
+import { getTimeFrame } from "../shared/timeframes";
 // src/services/e-learning/course-registration/hod-approvals.service.ts
 //
 // HOD — Course Registration approvals (AGENTS.md §23), scoped to the HOD's own department.
@@ -90,6 +91,7 @@ async function assertRegistrationInScope(scope: AcademicScope, hod: HodProfile, 
 
   const student = await scope.db.studentProfile.findUnique({ where: { userId: registration.studentUserId } });
   if (!student || student.departmentId !== hod.departmentId) throw forbidden("This student isn't in your department.");
+  if ((await getTimeFrame({...scope,role:"hod"},"COURSE_REGISTRATION_APPROVAL",registration.academicSessionId,registration.semesterId)).phase !== "ACTIVE") throw forbidden("Registration approvals are closed.");
   return registration;
 }
 

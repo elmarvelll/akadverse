@@ -99,8 +99,8 @@ export async function listAdvisorContexts(scope: AcademicScope, hod: HodProfile,
       include: { changes: { orderBy: { changedAt: "desc" }, take: 5 } },
     }),
     scope.db.curriculumCourse.findMany({
-      where: { curriculum: { academicSessionId: session.id, programmeId: { in: programmeIds }, status: { notIn: ["ARCHIVED", "DRAFT"] } } },
-      select: { level: true, curriculum: { select: { programmeId: true } } },
+      where: { OR: [{ curriculum: { academicSessionId: session.id, programmeId: { in: programmeIds }, status: { notIn: ["ARCHIVED", "DRAFT"] } } }, { programmeId: { in: programmeIds }, curriculum: { assignments: { some: { academicSessionId: session.id } } }, isActive: true }] },
+      select: { level: true, programmeId: true, curriculum: { select: { programmeId: true } } },
     }),
     scope.db.studentProfile.groupBy({ by: ["programmeId", "level"], where: { programmeId: { in: programmeIds } } }),
     scope.db.facultyProfile.findMany({ where: { departmentId: hod.departmentId }, select: { userId: true } }),
@@ -125,7 +125,7 @@ export async function listAdvisorContexts(scope: AcademicScope, hod: HodProfile,
     c.sources.add(source);
     contexts.set(k, c);
   };
-  for (const s of structureLevels) touch(s.curriculum.programmeId, s.level, "Has a course structure");
+  for (const s of structureLevels) { const programmeId = s.programmeId ?? s.curriculum.programmeId; if (programmeId) touch(programmeId, s.level, "Has a course structure"); }
   for (const s of students) if (s.programmeId) touch(s.programmeId, s.level, "Has students");
   for (const a of assignments) touch(a.programmeId, a.level, "Has an assignment");
 
