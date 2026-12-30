@@ -12,6 +12,8 @@ section.
 
 ## Unreleased
 
+- Run staging Vercel functions in Frankfurt while retaining the project region defaults for other deployments. (Codex)
+
 - Compacted the Teams staff action, removed performance timing instrumentation across the app and Python assistant, and repaired validation fixtures and fresh database setup. (Ifezue Marvelous)
 
 - Made calendar document saving and publication confirmation-only without requiring a typed reason, while retaining change history. (Codex)

@@ -1,4 +1,8 @@
-{
+// Keep staging compute close to its databases; other deployments retain the project defaults.
+const isStaging = process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "staging";
+
+export const config = {
+  ...(isStaging ? { regions: ["fra1"] } : {}),
   "crons": [
     {
       "path": "/api/cron/deliverer-inventory",
@@ -29,4 +33,4 @@
       "schedule": "0 0 * * *"
     }
   ]
-}
+};
