@@ -18,15 +18,15 @@ import {
   ClipboardList,
   History,
   ListChecks,
-  CircleCheckBig,
   UserCheck,
   CheckCircle2,
   BarChart3,
-  Inbox,
-  SendHorizontal,
   CalendarClock,
   CalendarCheck2,
   Library,
+  Settings,
+  Megaphone,
+  Users,
 } from "lucide-react";
 import ClassroomKidsIcon from "@/features/e-learning/shared/components/icons/ClassroomKidsIcon";
 
@@ -93,6 +93,7 @@ export interface NavSection {
 export function getStudentNav(): NavSection[] {
   return [
     { label: "Dashboard", icon: LayoutDashboard, href: "/student/e-learning" },
+    { label: "Academic Calendar & Updates", icon: CalendarClock, href: "/e-learning/academic-updates" },
     {
       label: "Academic Essentials",
       group: "Learning",
@@ -119,6 +120,7 @@ export function getStudentNav(): NavSection[] {
 export function getFacultyNav(isLevelAdviser: boolean): NavSection[] {
   const nav: NavSection[] = [
     { label: "Overview", icon: LayoutDashboard, href: "/faculty/e-learning" },
+    { label: "Academic Calendar & Updates", icon: CalendarClock, href: "/e-learning/academic-updates" },
     { label: "My Subjects", group: "Teaching", icon: BookOpen, href: "/faculty/e-learning/my-subjects" },
     { label: "Classroom", group: "Teaching", icon: ClassroomKidsIcon, href: "/faculty/e-learning/classroom", activeOnSubpaths: true },
     { label: "Results Record", group: "Teaching", icon: FileText, href: "/faculty/e-learning/results" },
@@ -145,6 +147,7 @@ export function getFacultyNav(isLevelAdviser: boolean): NavSection[] {
 export function getHodNav(): NavSection[] {
   return [
     { label: "Dashboard", icon: LayoutDashboard, href: DASHBOARD_HREF.hod },
+    { label: "Academic Calendar & Updates", icon: CalendarClock, href: "/e-learning/academic-updates" },
     { label: "View Course Structures", group: "Department", icon: ClipboardList, href: "/hod/e-learning/curriculum" },
     {
       label: "Assignments",
@@ -181,35 +184,27 @@ export function getHodNav(): NavSection[] {
 
 export function getDapuNav(): NavSection[] {
   return [
-    { label: "Dashboard", icon: LayoutDashboard, href: DASHBOARD_HREF.dapu },
-    { label: "Course Structure", group: "Courses", icon: Inbox, href: "/dapu/e-learning/course-structure" },
-    { label: "Add Course", group: "Courses", icon: ClipboardList, href: "/dapu/e-learning/add-course" },
-    { label: "Review Saved Courses", group: "Courses", icon: CheckCircle2, href: "/dapu/e-learning/course-structure/review" },
-    { label: "Programme Length", group: "Courses", icon: ClipboardList, href: "/dapu/e-learning/programmes" },
-    { label: "Heads of Department", group: "People", icon: UserCheck, href: "/dapu/e-learning/hods" },
-    {
-      label: "Academic Time Frames",
-      group: "Scheduling",
-      icon: CalendarClock,
-      children: [
-        { label: "Course Registration", href: "/dapu/e-learning/timeframes/course-registration" },
-        { label: "Result Upload", href: "/dapu/e-learning/timeframes/result-upload" },
-        { label: "Result Revalidation", href: "/dapu/e-learning/timeframes/result-revalidation" },
-        { label: "Change of Course", href: "/dapu/e-learning/timeframes/change-of-course" },
-        { label: "Make-up Application", href: "/dapu/e-learning/timeframes/makeup-application" },
-      ],
-    },
-    {
-      label: "Timetable",
-      group: "Scheduling",
-      icon: CalendarCheck2,
-      children: [
-        { label: "Review", href: "/dapu/e-learning/timetable/review" },
-        { label: "Approve", href: "/dapu/e-learning/timetable/approve", icon: CircleCheckBig },
-        { label: "Send to HODs", href: "/dapu/e-learning/timetable/send-to-hods", icon: SendHorizontal },
-      ],
-    },
+    { label: "Overview", group: "Overview", icon: LayoutDashboard, href: DASHBOARD_HREF.dapu },
+    { label: "Sessions & Semesters", group: "Academic Setup", icon: CalendarCheck2, href: "/dapu/e-learning/sessions-semesters" },
+    { label: "Heads of Department", group: "Academic Setup", icon: UserCheck, href: "/dapu/e-learning/hods" },
+    { label: "Course Management", group: "Academic Configuration", icon: BookOpen, href: "/dapu/e-learning/course-management" },
+    { label: "Curriculum Management", group: "Academic Configuration", icon: Library, href: "/dapu/e-learning/curriculum-management" },
+    { label: "Calendar & Timeline", group: "Academic Operations", icon: CalendarClock, href: "/dapu/e-learning/calendar-timelines" },
+    { label: "Timetables", group: "Academic Operations", icon: CalendarCheck2, href: "/dapu/e-learning/timetables" },
+    { label: "Applications & Requests", group: "Academic Operations", icon: ClipboardList, href: "/dapu/e-learning/applications-approvals" },
+    { label: "Announcements", group: "Academic Operations", icon: Megaphone, href: "/dapu/e-learning/announcements" },
+    { label: "Configuration Panel", group: "Administration", icon: Settings, href: "/dapu/e-learning/academic-policies" },
+    { label: "Teams", group: "Administration", icon: Users, href: "/dapu/e-learning/teams" },
   ];
+}
+
+export function dapuRouteLabel(pathname: string): string {
+  const match = getDapuNav().filter(item => item.href && (pathname === item.href || (item.href !== DASHBOARD_HREF.dapu && pathname.startsWith(`${item.href}/`)))).sort((a, b) => b.href!.length - a.href!.length)[0];
+  if (pathname.startsWith("/dapu/e-learning/timetable/")) return "Timetables";
+  if (pathname.startsWith("/dapu/e-learning/timeframes/")) return "Calendar & Timeline";
+  if (pathname.startsWith("/dapu/e-learning/programmes") || pathname.startsWith("/dapu/e-learning/settings")) return "Configuration Panel";
+  if (pathname.startsWith("/dapu/e-learning/course-structure")) return "Curriculum Management";
+  return match?.label ?? "Overview";
 }
 
 // Dean/VC intentionally have no nav (AGENTS.md §29) — exported mainly so

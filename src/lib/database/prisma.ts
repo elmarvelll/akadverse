@@ -1,3 +1,4 @@
+import { runtimeDatabaseUrl, databasePoolOptions } from "@/lib/database/runtime-url";
 // src/lib/database/prisma.ts
 //
 // Prisma Client singleton.
@@ -5,7 +6,7 @@
 // Why this exists: in Next.js dev mode, files are hot-reloaded on every save.
 // If we did `export const prisma = new PrismaClient()` directly, every reload
 // would create a brand new PrismaClient (and a brand new pool of DB
-// connections) without closing the old ones, eventually exhausting MySQL's
+// connections) without closing the old ones, eventually exhausting PostgreSQL's
 // max_connections. To avoid that, we stash a single instance on the Node.js
 // global object and reuse it across reloads. In production this file is only
 // evaluated once anyway, so the global stashing is a no-op there.
@@ -44,44 +45,28 @@ function reloadGeneratedConstructor(): typeof PrismaClient {
 // Retain the connection target associated with a cached development client.
 // Auth's development-only writer must not mistake a hot-reloaded env URL for
 // the target of an older singleton. Unknown old instances require a restart.
+const runtimeUrl = runtimeDatabaseUrl(process.env.DATABASE_URL, databasePoolOptions());
 const cachedPrisma = globalForPrisma.prisma;
-const reuseCached = !!cachedPrisma && globalForPrisma.prismaSchemaHash === CORE_PRISMA_SCHEMA_HASH && hasCurrentDelegates(cachedPrisma);
-const prismaDatabaseUrl = reuseCached ? globalForPrisma.prismaDatabaseUrl : process.env.DATABASE_URL;
+const cachedSchemaMatches = !!cachedPrisma && globalForPrisma.prismaSchemaHash === CORE_PRISMA_SCHEMA_HASH && hasCurrentDelegates(cachedPrisma);
+const reuseCached = cachedSchemaMatches && globalForPrisma.prismaDatabaseUrl === runtimeUrl;
+const prismaDatabaseUrl = reuseCached ? globalForPrisma.prismaDatabaseUrl : runtimeUrl;
 export function corePrismaMatchesCurrentEnvironment() {
-  return !!prismaDatabaseUrl && prismaDatabaseUrl === process.env.DATABASE_URL;
+  return !!prismaDatabaseUrl && prismaDatabaseUrl === runtimeDatabaseUrl(process.env.DATABASE_URL, databasePoolOptions());
 }
 
 if (cachedPrisma && !reuseCached) void cachedPrisma.$disconnect().catch(() => {});
-const CurrentPrismaClient = cachedPrisma && !reuseCached ? reloadGeneratedConstructor() : PrismaClient;
+const CurrentPrismaClient = cachedPrisma && !cachedSchemaMatches ? reloadGeneratedConstructor() : PrismaClient;
 
 // Reuse a pool only when its schema and model delegates still match the client
 // generated on disk. Otherwise an old singleton can lack prisma.institution.
 export const prisma =
   (reuseCached ? cachedPrisma! : undefined) ??
   new CurrentPrismaClient(
-    // Temporary diagnostic, gated behind an env var so it's zero-cost by
-    // default: with DB_TIMING_DEBUG=1, logs each query's engine-reported
-    // execution duration (e.duration) — time actually spent running
-    // against Postgres, which is distinct from and excludes time spent
-    // queueing for a free connection out of DATABASE_URL's
-    // connection_limit pool. Compare this against the wall-clock timing
-    // logged around a specific await (e.g.
-    // src/app/api/marketplace/notifications/stream/route.ts's poll) to
-    // see how much of any slow request was pool contention versus the
-    // query itself. Safe to remove once pool sizing is confirmed correct
-    // — see docs/features/marketplace/decisions/notification-poll-connection-safety.md.
-    process.env.DB_TIMING_DEBUG === "1" ? { log: [{ emit: "event", level: "query" }] } : undefined
+    { datasourceUrl: runtimeUrl }
   );
 
 if (!hasCurrentDelegates(prisma)) {
   throw new Error("Generated Prisma client is out of date. Run npm run db:core:generate and restart the development server.");
-}
-
-if (process.env.DB_TIMING_DEBUG === "1" && !reuseCached) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (prisma as any).$on("query", (e: { query: string; duration: number }) => {
-    console.log(`[db-timing] ${e.duration}ms :: ${e.query.slice(0, 120)}`);
-  });
 }
 
 // Only cache the instance on `global` outside of production, since in

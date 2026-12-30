@@ -11,11 +11,10 @@
 // academic system, and profile-based scope checks (department, Level
 // Adviser responsibility, etc.) that go beyond "what's your role".
 
-import { getServerSession, type Session } from "next-auth";
+import type { Session } from "next-auth";
+import { academicRequestSession } from "../tenancy/session";
 import type { Role } from "@prisma/client";
-import { authOptions } from "@/auth";
 import { unauthorized, forbidden } from "@/lib/service-error";
-import { requireAcademicMembership } from "@/services/institutions/access";
 import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
 import { ELEARNING_ROLES, type ElearningRole } from "@/services/e-learning/shared/roles";
@@ -27,13 +26,13 @@ export function isElearningRole(role: Role): role is ElearningRole {
 
 // Requires a supported academic role and current institutional membership.
 export async function requireElearningSession(): Promise<Session> {
-  const session = await getServerSession(authOptions);
+  const session = await academicRequestSession();
   if (!session?.user?.id) throw unauthorized();
   if (!isElearningRole(session.user.role)) {
     throw forbidden("This account doesn't have E-Learning access.");
   }
-  await requireAcademicMembership(session.user.id, session.user.role);
-  return session;
+  const ctx = await requireAcademicContext();
+  return ctx.delegated ? { ...session, user: { ...session.user, role: ctx.role } } : session;
 }
 
 // Confirms the signed-in user's role is one of `allowed`. Use this on top
@@ -41,7 +40,8 @@ export async function requireElearningSession(): Promise<Session> {
 // HOD-only approvals endpoint, a DAPU-only timeframe editor.
 export async function requireElearningRole(allowed: readonly ElearningRole[]): Promise<Session> {
   const session = await requireElearningSession();
-  if (!allowed.includes(session.user.role as ElearningRole)) {
+  const ctx = await requireAcademicContext(allowed);
+  if (!allowed.includes(ctx.role)) {
     throw forbidden("You don't have access to this.");
   }
   return session;

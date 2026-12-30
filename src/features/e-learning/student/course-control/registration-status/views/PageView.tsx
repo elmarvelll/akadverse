@@ -35,12 +35,9 @@ export default async function RegistrationStatusPage() {
   const profile = await requireStudentProfile(session);
   const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
-  if (!academicContext?.session || !academicContext.semester) {
-    return <p className="text-sm text-gray-800">Your academic information is not available yet.</p>;
-  }
-
   const [registration, history] = await Promise.all([findRegistration(await requireAcademicContext(), session.user.id, academicContext), getRegistrationHistory(await requireAcademicContext(), session.user.id)]);
-  const past = history.filter((h) => h.id !== registration?.id);
+  if (!academicContext?.session || !academicContext.semester) return <div className="space-y-5"><h1 className="text-2xl font-bold">Registration Status</h1><p className="text-sm">No active semester. Previous registrations remain available below.</p><section className="rounded-2xl border bg-white p-6"><h2 className="mb-4 font-semibold">Registration History</h2>{history.map(h=><div key={h.id} className="mb-4 rounded-xl border p-4 text-sm"><p className="font-semibold">{h.academicSession.name} · {h.semester.name} · {STATUS_LABELS[h.status]??h.status}</p><p>{h.items.map(i=>i.course.code).join(', ')}</p>{h.adviserNote&&<p>{h.adviserNote}</p>}{h.decisionNote&&<p>{h.decisionNote}</p>}{h.attempts.map(a=><details key={a.id} className="mt-2"><summary>Previous rejected submission</summary><p>{a.courses.join(', ')}</p><p>{a.adviserName??''} · {a.adviserNote??''}</p><p>{a.hodName??''} · {a.decisionNote??''}</p></details>)}</div>)}{!history.length&&<p className="text-sm">No previous registrations.</p>}</section></div>;
+  const past = history.filter((h) => h.id !== registration?.id || h.attempts.length>0);
 
   return (
     <div className="space-y-6">
@@ -95,6 +92,7 @@ export default async function RegistrationStatusPage() {
                   <span className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS_COLORS[h.status] ?? "bg-gray-200 text-gray-900"}`}>{STATUS_LABELS[h.status] ?? h.status}</span>
                 </div>
                 <p className="mt-1 text-sm text-gray-900">{h.items.length} course{h.items.length === 1 ? "" : "s"}: {h.items.map((i) => i.course.code).join(", ") || "—"}</p>
+                {h.attempts.map(a=><details key={a.id} className="mt-3 text-sm"><summary className="cursor-pointer font-semibold">Previous rejected submission</summary><p>{a.courses.join(', ')}</p><p>{a.adviserName??''} · {a.adviserNote??''}</p><p>{a.hodName??''} · {a.decisionNote??''}</p></details>)}
               </li>
             ))}
           </ul>

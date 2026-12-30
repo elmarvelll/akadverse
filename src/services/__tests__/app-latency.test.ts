@@ -66,16 +66,3 @@ it("overlaps Stewart message and attachment history only after ownership succeed
   await assert.rejects(getConversation(school, "other", "conversation"), /isn't available/);
   assert.equal(reads.length, 0);
 });
-it("Stewart timing preserves results and failures without logging content", async () => {
-  const { stewartTiming } = await import("@/services/e-learning/stuwart/timing");
-  const log = mock.method(console, "info", () => {});
-  try {
-    assert.equal(await stewartTiming("provider", "opaque-reference", async () => "private answer"), "private answer");
-    const failure = Error("private provider URL and token");
-    await assert.rejects(stewartTiming("provider", "opaque-reference", async () => { throw failure; }), error => error === failure);
-    const calls = log.mock.calls;
-    assert.equal(calls[0].arguments[1].completed, true);
-    assert.equal(calls[1].arguments[1].completed, false);
-    assert.ok(!JSON.stringify(calls).includes("private"));
-  } finally { log.mock.restore(); }
-});

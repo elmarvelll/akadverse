@@ -55,10 +55,11 @@ test("3. DAPU and a lecturer sign up and are approved; DAPU appoints the lecture
 
   await signIn(page, dapu.email, dapu.password);
   await page.goto("/dapu/e-learning/hods");
-  const card = page.getByRole("listitem").filter({ hasText: school.department.name }).first();
-  await card.getByRole("combobox").click();
-  await page.getByRole("option", { name: new RegExp(`Lecturer Test ${tag}`) }).click();
-  await card.getByRole("button", { name: "Appoint HOD" }).click();
+  const row = page.getByRole("row").filter({ hasText: school.department.name });
+  await row.getByRole("button", { name: "Assign HOD", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radio", { name: new RegExp(`Lecturer Test ${tag}`) }).check();
+  await dialog.getByRole("button", { name: "Assign HOD", exact: true }).click();
   await expect(page.getByText(/HOD appointed/)).toBeVisible();
 
   const lecturerUser = await core.user.findUniqueOrThrow({ where: { email: lecturer.email } });

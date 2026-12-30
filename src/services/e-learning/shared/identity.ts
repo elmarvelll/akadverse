@@ -12,6 +12,7 @@
 // directly — go through this module so the cross-database boundary stays
 // in one, obvious place.
 
+import { createNotifications } from "@/services/marketplace/notifications/notification.service";
 import { prisma } from "@/lib/database/prisma";
 
 export interface ResolvedIdentity {
@@ -52,13 +53,11 @@ export function fullName(identity: ResolvedIdentity | null | undefined): string 
 // touch the Core client. Best-effort by design: a failed notification must
 // never roll back or block an academic decision that already committed.
 // ---------------------------------------------------------------------------
-export async function notifyUsers(userIds: string[], n: { type: string; title: string; message: string; link?: string }) {
+export async function notifyUsers(userIds: string[], n: { type: string; title: string; message: string; link?: string }, institutionId?: string) {
   const ids = [...new Set(userIds)];
   if (ids.length === 0) return;
   try {
-    await prisma.notification.createMany({
-      data: ids.map((userId) => ({ userId, scope: "ELEARNING" as const, type: n.type, title: n.title, message: n.message, link: n.link ?? null })),
-    });
+    await createNotifications(ids.map(recipientId=>({recipientId,institutionId,scope:"ELEARNING",type:n.type,title:n.title,message:n.message,targetUrl:n.link})));
   } catch (error) {
     console.error("[elearning] notification failed", error);
   }
@@ -72,4 +71,22 @@ export async function approvedLecturerIds(institutionId: string, userIds: string
     select: { id: true },
   });
   return new Set(rows.map((row) => row.id));
+}
+
+/** Paginated identity search restricted to already department-scoped eligible profile IDs. */
+export async function searchApprovedLecturers(institutionId: string, userIds: string[], search: string, page: number, take = 10) {
+  const words = search.trim().slice(0, 100).split(/\s+/).filter(Boolean);
+  const where = { id: { in: userIds }, role: "faculty" as const, disabledAt: null, institutionMembership: { is: { institutionId, isActive: true, staffStatus: "APPROVED" as const, emailVerifiedAt: { not: null } } }, AND: words.map(word => ({ OR: [{ firstName: { contains: word, mode: "insensitive" as const } }, { lastName: { contains: word, mode: "insensitive" as const } }, { email: { contains: word, mode: "insensitive" as const } }] })) };
+  const [total, rows] = await Promise.all([prisma.user.count({ where }), prisma.user.findMany({ where, select: { id: true, firstName: true, lastName: true, email: true }, orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }], take, skip: (page - 1) * take })]);
+  return { total, rows };
+}
+
+/** Deliver through the shared Core notification inbox to verified members of this institution only. */
+export async function notifyInstitutionAcademics(institutionId: string, audience: string, notification: Parameters<typeof notifyUsers>[1], recipientIds?:string[]) {
+  try {
+  const roles: import("@prisma/client").Role[] = (audience === 'ALL' ? ['student','faculty','hod','dapu'] : ['HOD','FACULTY'].includes(audience) ? ['faculty','hod'] : [audience.toLowerCase()]) as import("@prisma/client").Role[];
+  const members = await prisma.institutionMembership.findMany({where:{institutionId,isActive:true,emailVerifiedAt:{not:null},OR:[{user:{role:"student"}},{staffStatus:"APPROVED"}],user:{disabledAt:null,role:{in:roles}}},select:{userId:true}});
+  const ids=members.map(m=>m.userId);
+  await notifyUsers(recipientIds ? ids.filter(id=>recipientIds.includes(id)) : ids,notification,institutionId);
+  } catch(error) { console.error("Academic notification lookup failed",error instanceof Error?error.name:"Unknown"); }
 }

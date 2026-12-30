@@ -23,19 +23,24 @@ export function phaseAt(now: Date, startAt: Date, endAt: Date): TimeFramePhase {
   return "ENDED";
 }
 
-export async function getTimeFrame(scope: AcademicScope, type: TimeFrameType, academicSessionId: string, semesterId: string, now: Date = new Date()) {
+export async function getTimeFrame(scope: { db: Pick<AcademicScope["db"], "academicTimeFrame" | "semester">; role?: string }, type: TimeFrameType, academicSessionId: string, semesterId: string, now: Date = new Date()) {
   const row = await scope.db.academicTimeFrame.findUnique({
     where: { type_academicSessionId_semesterId: { type, academicSessionId, semesterId } },
   });
   if (!row) return { phase: "NOT_CONFIGURED" as const, startAt: null, endAt: null, now };
-  return { phase: phaseAt(now, row.startDate, row.endDate), startAt: row.startDate, endAt: row.endDate, now };
+  const semester = await scope.db.semester.findUnique({ where: { id: semesterId }, include: { academicSession: true } });
+  const active = !!semester?.isCurrent && semester.isActive && !semester.completedAt && semester.academicSession.isCurrent && semester.academicSession.isActive && !semester.academicSession.completedAt && semester.academicSessionId === academicSessionId;
+  const actor = ['COURSE_REGISTRATION','CHANGE_OF_COURSE','MAKEUP_APPLICATION','RESULT_REVALIDATION'].includes(type) ? 'STUDENT' : type === 'RESULT_UPLOAD' ? 'FACULTY' : scope.role?.toUpperCase();
+  const audienceMatches = !row.audience || row.audience === 'ALL' || row.audience === actor;
+  const blocked = !audienceMatches || !active || (row.state && row.state !== 'SCHEDULED');
+  return { phase: blocked ? 'ENDED' as const : phaseAt(now, row.startDate, row.endDate), startAt: row.startDate, endAt: row.endDate, now };
 }
 
-export async function getActiveTimeFrame(scope: AcademicScope, type: TimeFrameType, academicSessionId: string, semesterId: string) {
+export async function getActiveTimeFrame(scope: { db: Pick<AcademicScope["db"], "academicTimeFrame" | "semester">; role?: string }, type: TimeFrameType, academicSessionId: string, semesterId: string) {
   const t = await getTimeFrame(scope, type, academicSessionId, semesterId);
   return t.phase === "ACTIVE" ? t : null;
 }
 
-export async function isTimeFrameOpen(scope: AcademicScope, type: TimeFrameType, academicSessionId: string, semesterId: string): Promise<boolean> {
+export async function isTimeFrameOpen(scope: { db: Pick<AcademicScope["db"], "academicTimeFrame" | "semester">; role?: string }, type: TimeFrameType, academicSessionId: string, semesterId: string): Promise<boolean> {
   return (await getTimeFrame(scope, type, academicSessionId, semesterId)).phase === "ACTIVE";
 }

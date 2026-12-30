@@ -4,6 +4,7 @@
 // DAPU's half lives in src/services/dapu/e-learning/curriculum/.
 
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
+import { operationalCurriculum } from "@/services/e-learning/shared/curriculum/operational-context";
 import { badRequest, conflict, forbidden, notFound } from "@/lib/service-error";
 import { notifyUsers } from "@/services/e-learning/shared/identity";
 import type { CurriculumStatus, HodProfile } from "@/generated/prisma-elearning";
@@ -16,8 +17,9 @@ export async function getCurriculumForHod(scope: AcademicScope, hod: HodProfile,
     include: { programme: { include: { department: true } }, semester: true, academicSession: true, courses: { include: { course: true }, orderBy: [{ level: "asc" }, { course: { code: "asc" } }] } },
   });
   if (!c) throw notFound("Curriculum not found.");
-  if (c.programme.departmentId !== hod.departmentId) throw forbidden("This curriculum belongs to another department.");
-  return c;
+  const operational = operationalCurriculum(c);
+  if (operational.programme.departmentId !== hod.departmentId) throw forbidden("This curriculum belongs to another department.");
+  return operational;
 }
 
 // The HOD's structures, department-scoped on the server. Each carries a per-level summary
@@ -41,7 +43,7 @@ export async function listCurriculaForHod(scope: AcademicScope, hod: HodProfile,
     scope.db.programme.findMany({ where: { departmentId: hod.departmentId }, orderBy: { name: "asc" }, select: { id: true, name: true, code: true } }),
     scope.db.curriculumCourse.findMany({ where: { curriculum: visible }, distinct: ["level"], select: { level: true }, orderBy: { level: "asc" } }),
   ]);
-  const structures = rows.map((c) => {
+  const structures = rows.map(operationalCurriculum).map((c) => {
     const levels = [...new Set(c.courses.map((x) => x.level))].sort((a, b) => a - b);
     return {
       ...c,
@@ -101,4 +103,12 @@ export async function hodReturnCurriculum(scope: AcademicScope, hod: HodProfile,
     message: `${c.programme.name} — ${c.academicSession.name} ${c.semester.name} was returned: ${text}`,
     link: `/dapu/e-learning/course-structure/review?curriculum=${c.id}`,
   });
+}
+
+/** Department-scoped read of level-wide assignments; institutional blueprints are never treated as programme-owned legacy structures. */
+export async function assignedDepartmentCurriculum(scope: AcademicScope, hod: HodProfile, filter: { programmeId?: string; level?: number } = {}) {
+  const assignments = await scope.db.curriculumAssignment.findMany({ where: { academicSession: { isCurrent: true, completedAt: null }, ...(filter.level ? { level: filter.level } : {}) }, select: { level: true, curriculumId: true, academicSession: { select: { name: true } }, curriculum: { select: { name: true, version: true } } } });
+  if (!assignments.length) return [];
+  const allocations = await scope.db.curriculumCourse.findMany({ where: { isActive: true, programme: { departmentId: hod.departmentId }, ...(filter.programmeId ? { programmeId: filter.programmeId } : {}), OR: assignments.map(a => ({ curriculumId: a.curriculumId, level: a.level })) }, include: { programme: { select: { name: true } }, semesterSlot: { select: { name: true } }, course: { select: { code: true, title: true } } }, orderBy: [{ level: "asc" }, { programme: { name: "asc" } }, { course: { code: "asc" } }] });
+  return allocations.map(a => { const assignment = assignments.find(row => row.level === a.level && row.curriculumId === a.curriculumId)!; return { id: a.id, level: a.level, curriculum: `${assignment.curriculum.name} · V${assignment.curriculum.version}`, session: assignment.academicSession.name, programme: a.programme?.name ?? "Unavailable", semester: a.semesterSlot?.name ?? "Unavailable", code: a.course.code, title: a.course.title, creditUnits: a.creditUnits }; });
 }

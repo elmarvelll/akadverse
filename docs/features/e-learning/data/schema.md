@@ -8,12 +8,12 @@ Deliberately absent. Authentication and `role` live on the Core database's `User
 
 ## Academic calendar
 
-- **`AcademicSession`** (`name` e.g. `"2026/2027"`, `startDate`, `endDate`, `isCurrent`) and **`Semester`** (`term`: `FIRST | SECOND`, own `startDate`/`endDate`/`isCurrent`). At most one of each should be `isCurrent`; enforced at the application layer (`src/services/e-learning/academic-structure/academic-calendar.service.ts#setCurrentSession`/`#setCurrentSemester`, each wrapped in a `$transaction` that clears every other row first) — not a DB constraint, since Postgres can't express "exactly one row where a boolean column is true" as a plain column check.
+- **`AcademicSession`** stores structured start/end years, optional dates, `isCurrent`, activation/completion timestamps and the first-activation assignment lock. **`Semester`** snapshots a recurring semester definition, has initially nullable dates and its own activation/deactivation timestamps. Per-institution partial unique indexes enforce one current session and semester; completion is immutable and activation never switches another period automatically.
 - **`AcademicTimeFrame`** (`type`: `COURSE_REGISTRATION | RESULT_UPLOAD | RESULT_REVALIDATION | CHANGE_OF_COURSE | MAKEUP_APPLICATION`, scoped to one session **and** semester, `startDate`/`endDate`). `semesterId` is **required**, not nullable — see [`../decisions/timeframe-semester-required.md`](../decisions/timeframe-semester-required.md) for why (a real bug this schema caught, not a stylistic choice). `@@unique([type, academicSessionId, semesterId])` — one row per deadline type per semester, upserted by DAPU rather than accumulated.
 
 ## Academic org hierarchy (§30)
 
-`AcademicFaculty` → `Department` → `Program`, plus `Course` (belongs to a `Department`, has `level` and `term`). `AcademicFaculty` is named that specifically to avoid colliding with "faculty" the *role* — it's the organizational unit (e.g. "Engineering"), not a person.
+`AcademicFaculty` → `Department` → `Program`, plus reusable `Course` records with optional owning `Department` and `Programme` links. Level and semester placement belong to `CurriculumCourse`. `AcademicFaculty` is named that specifically to avoid colliding with "faculty" the *role* — it's the organizational unit (e.g. "Engineering"), not a person.
 
 ## Role profiles
 
@@ -30,6 +30,8 @@ Dean/VC get **no profile model** — nothing to scope them by until their functi
 
 ## Courses, assignments, resources
 
+- **`Course`** — the institution catalogue identity, with optional `departmentId` and `programmeId` ownership. Either may be blank; leaving both blank creates a shared course. If both are supplied, services require the programme to belong to that department. Programme references are institution-qualified in the database. Owning a course does not create curriculum allocations, and the same course may still be allocated to other programmes. Apply `prisma/elearning/patches/20261227_course_programme.sql` before running code that reads programme ownership.
+
 - **`CourseAssignment`** — which faculty member taught a course in a given session+semester. **Historical by design** (§40): `@@unique([courseId, academicSessionId, semesterId])`, so a new semester's assignment is a new row, never an overwrite of a "current lecturer" field. HOD's Assignment History page reads this directly.
 - **`LearningResource`** (`type`: `NOTE | DOCUMENT | ASSIGNMENT | OTHER`, `fileUrl?`, `uploadedByUserId`) and **`Syllabus`** (one per course+session+semester, plain `content` text) — both scoped to course+session+semester.
 - **`TimetableEntry`** (`dayOfWeek`, `startTime`/`endTime` as `"HH:MM"` strings — not `DateTime`, since a timetable slot is a time-of-day, not a timezone-sensitive instant — `venue`, `isApproved`). Who teaches it is **not** duplicated here; resolved via `CourseAssignment` for the same course+session+semester (one historical source of truth, §40). Only visible to faculty/students once `isApproved` (§28).
@@ -37,7 +39,7 @@ Dean/VC get **no profile model** — nothing to scope them by until their functi
 ## Curriculum, offerings and course documents
 
 - **`Curriculum`** (programme + session + semester, `status`: `SAVED | PENDING_HOD | RETURNED | PUBLISHED | ARCHIVED`) → **`CurriculumCourse`** (course, level, units, type, source, optional `ccmasProgrammeCourseId` link to the CCMAS reference).
-- **`CourseOffering`** (one per `CurriculumCourse`) → **`CourseOfferingLecturer`** (`LECTURER | COORDINATOR`; one coordinator per offering) — the HOD's Assign Lecturers writes these; they replace `CourseAssignment` for everything current.
+- **`CourseOffering`** is unique per institution, curriculum allocation and semester. A reusable allocation can have multiple historical teaching instances; each owns its lecturers, materials and classrooms. **`CourseOfferingLecturer`** records lecturer/coordinator responsibilities separately from the underlying staff identity.
 - **`CourseMaterial`** — a lecturer-uploaded document for one offering, covering `startWeek..endWeek`, with the Supabase Storage bucket/path. Full description: [`../systems/course-materials-system.md`](../systems/course-materials-system.md).
 
 ## Registration and results
@@ -58,3 +60,5 @@ Apply `prisma/elearning/patches/20261110_stewart_attachments.sql` before deploym
 ## Stuwart conversations and messages (11 November 2026)
 
 `ChatConversation` owns a student's chat title, independent service session, academic context snapshot and generation lease. `ChatMessage` has a cascading conversation FK, USER/ASSISTANT enum, content, time, request identity, status and optional provenance/attachment JSON. Owner/activity indexes and unique request/role keys support pagination and retry safety. Core identity remains an application-level user ID across databases. The additive SQL patch is `prisma/elearning/patches/20261111_stewart_conversations.sql`. See [conversation contracts and rollout](../systems/stewart-conversations.md).
+
+**`CurriculumAssignment`** links an institution, academic session and academic level to one published institutional curriculum. `@@unique([institutionId, academicSessionId, level])` prevents conflicting versions. Students resolve programme-specific courses within that assigned version and semester slot. Assignments lock after the first semester activation, and completed-session assignments remain historical. See [academic calendar lifecycle](../systems/academic-calendar-system.md).

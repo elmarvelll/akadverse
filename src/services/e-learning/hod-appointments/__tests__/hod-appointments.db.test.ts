@@ -70,7 +70,7 @@ it("appointing a level adviser needs confirmation, then ends the adviser role fo
   assert.equal(result.endedAdviserRoles, 1);
   assert.equal(await a.db.levelAdvisorAssignment.count({ where: { facultyUserId: adviser, academicSessionId: current.id } }), 0);
   assert.equal(await a.db.levelAdvisorAssignment.count({ where: { facultyUserId: adviser, academicSessionId: past.id } }), 1, "earlier sessions stay as history");
-  await removeHod(asDapu(a, dapuA), { departmentId: a.arts.id });
+  await removeHod(asDapu(a, dapuA), { departmentId: a.arts.id, expectedUserId: adviser });
 });
 
 it("another school's DAPU can't appoint into or remove from this school", async () => {
@@ -80,7 +80,7 @@ it("another school's DAPU can't appoint into or remove from this school", async 
   await assert.rejects(removeHod(asDapu(b, dapuB), { departmentId: a.science.id }), /no HOD/);
   assert.equal(await a.db.hodProfile.count({ where: { departmentId: a.science.id } }), 1);
   assert.ok(!(await listDepartmentHods(asDapu(b, dapuB))).some((item) => item.id === a.science.id));
-  await removeHod(asDapu(a, dapuA), { departmentId: a.science.id });
+  await removeHod(asDapu(a, dapuA), { departmentId: a.science.id, expectedUserId: lecturer });
 });
 
 it("conversion: an old HOD account becomes a lecturer who is HOD; a waiting HOD sign-up waits as a lecturer; dry run changes nothing", async () => {

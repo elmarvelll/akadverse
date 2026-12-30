@@ -46,7 +46,8 @@ export function safeFileName(name: string) {
 }
 
 // Weeks in a semester, from its own start/end dates — never a hard-coded "14 weeks".
-export function weeksInSemester(start: Date, end: Date) {
+export function weeksInSemester(start: Date | null, end: Date | null) {
+  if (!start || !end) return 0;
   const days = Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1);
   return Math.ceil(days / 7);
 }

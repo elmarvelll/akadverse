@@ -67,6 +67,7 @@ datasource db {
 // Local reference to the Core Institution ID; no cross-database foreign key.
 // Provisioning/readiness is a reviewed operation, never inferred from an email.
 model AcademicWorkspace {
+  timeZone String @default("UTC")
   institutionId String   @id
   isReady       Boolean  @default(false)
   // What the school calls its semesters, in order (e.g. "Alpha", "Omega"), set by the institution admin's
@@ -91,28 +92,38 @@ model AcademicWorkspace {
 // ===========================================================================
 
 model AcademicSession {
+  timetableVersions TimetableVersion[]
   // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
   // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
   institutionId String @default(dbgenerated("academic_owner_required()"))
 
-  id                String           @id @default(cuid())
+  id                    String                 @id @default(cuid())
   // e.g. "2026/2027"
-  name              String
+  name                  String
   // Optional: the session name (e.g. "2026/2027") is the academic year; dates aren't required.
-  startDate         DateTime?
-  endDate           DateTime?
+  startYear             Int?
+  endYear               Int?
+  activatedAt           DateTime?
+  completedAt           DateTime?
+  assignmentsLockedAt   DateTime?
+  curriculumAssignments CurriculumAssignment[]
+  startDate             DateTime?
+  endDate               DateTime?
   // At most one session should be current at a time; enforced at the
   // application layer (a DB constraint for "only one row where
   // isCurrent=true" isn't expressible as a simple column constraint in
   // Postgres without a partial unique index, which can be added later if
   // needed).
-  isCurrent         Boolean          @default(false)
-  isActive          Boolean          @default(true)
-  createdAt         DateTime         @default(now())
-  updatedAt         DateTime         @updatedAt
-  semesters         Semester[]
+  isCurrent             Boolean                @default(false)
+  isActive              Boolean                @default(true)
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  calendars             AcademicCalendar[]
+  announcements         AcademicAnnouncement[]
+  changes               AcademicOperationChange[]
+  semesters             Semester[]
   // Students admitted in this session — see StudentProfile.admissionSession.
-  studentAdmissions StudentProfile[] @relation("StudentAdmissionSession")
+  studentAdmissions     StudentProfile[]       @relation("StudentAdmissionSession")
 
   courseAssignments   CourseAssignment[]
   learningResources   LearningResource[]
@@ -133,23 +144,33 @@ model AcademicSession {
 }
 
 model Semester {
+  timetableVersions TimetableVersion[]
+  calendars AcademicCalendar[]
   // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
   // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
   institutionId String @default(dbgenerated("academic_owner_required()"))
 
+  announcements     AcademicAnnouncement[]
+  changes           AcademicOperationChange[]
+  completedAt       DateTime?
   id                String          @id @default(cuid())
   academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Cascade)
   academicSessionId String
   // Configurable per session (e.g. "Alpha"/"Omega") — never hard-coded. `sequence` orders semesters within the session.
   name              String
   sequence          Int
-  startDate         DateTime
-  endDate           DateTime
+  semesterSlotId    String?
+  semesterSlot      SemesterSlot?   @relation(fields: [semesterSlotId], references: [id], onDelete: Restrict)
+  activatedAt       DateTime?
+  deactivatedAt     DateTime?
+  startDate         DateTime?
+  endDate           DateTime?
   isCurrent         Boolean         @default(false)
   isActive          Boolean         @default(true)
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
+  offerings           CourseOffering[]
   courseAssignments   CourseAssignment[]
   learningResources   LearningResource[]
   syllabuses          Syllabus[]
@@ -259,6 +280,8 @@ model Programme {
   studentProfiles         StudentProfile[]
   studentRecords          StudentRecord[]
   curricula               Curriculum[]
+  curriculumAllocations   CurriculumCourse[]
+  courses                 Course[]
   levelAdvisorAssignments LevelAdvisorAssignment[]
   academicRules           AcademicRule[]
 
@@ -487,6 +510,9 @@ model Course {
   // Optional: shared courses (GST, MTH, PHY…) belong to no single department.
   department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   departmentId String?
+  // Optional catalogue ownership; allocations may still serve other programmes.
+  programme    Programme?  @relation(fields: [programmeId], references: [id], onDelete: SetNull)
+  programmeId  String?
   isActive     Boolean     @default(true)
   // No level/semester here on purpose (spec §21): a Course is reusable
   // identity. Placement is CurriculumCourse's job.
@@ -505,6 +531,7 @@ model Course {
   // Per school (phase 2). The global unique above goes in step 6.
   @@unique([institutionId, code])
   @@index([departmentId])
+  @@index([programmeId])
   @@index([institutionId])
 }
 
@@ -736,6 +763,7 @@ model Result {
 // ===========================================================================
 
 enum TimeFrameType {
+  COURSE_REGISTRATION_APPROVAL
   COURSE_REGISTRATION
   RESULT_UPLOAD
   RESULT_REVALIDATION
@@ -762,6 +790,12 @@ model AcademicTimeFrame {
   @@unique([type, academicSessionId, semesterId])
   @@unique([institutionId, id])
   @@index([institutionId])
+  name              String @default("")
+  description       String @default("")
+  state             String @default("SCHEDULED")
+  audience          String @default("ALL")
+  notificationPhase String @default("")
+
 }
 
 // ---------------------------------------------------------------------------
@@ -784,9 +818,17 @@ enum DayOfWeek {
   THURSDAY
   FRIDAY
   SATURDAY
+  SUNDAY
 }
 
 model TimetableEntry {
+  versionId String?
+  version TimetableVersion? @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  startMinutes Int?
+  endMinutes Int?
+  sourceCell String?
+  lecturerUserIds String[] @default([])
+  audiences TimetableAudience[]
   // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
   // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
   institutionId String @default(dbgenerated("academic_owner_required()"))
@@ -812,6 +854,9 @@ model TimetableEntry {
   @@index([courseId, academicSessionId, semesterId])
   @@index([isApproved])
   @@index([institutionId])
+  kind              String @default("LECTURE")
+  examinationDate   DateTime?
+
 }
 
 // ===========================================================================
@@ -833,7 +878,7 @@ model TimetableEntry {
 enum CurriculumStatus {
   // Retired: there is no draft workflow. Kept only because Postgres can't drop an enum value in place; never assigned.
   DRAFT
-  // DAPU pressed "Save Courses": the complete selected structure, ready to review and publish. Not yet with the HOD.
+  // A reusable curriculum draft, or a saved legacy course structure not yet sent to the HOD.
   SAVED
   VALIDATED
   // Submitted by DAPU, awaiting HOD review ("Publish Course Structure"). Not visible to students.
@@ -842,6 +887,7 @@ enum CurriculumStatus {
   RETURNED
   // Retired: HOD approval now publishes directly (DAPU -> HOD -> students). Kept only because Postgres can't drop an enum value in place; never assigned.
   APPROVED
+  // Reusable versions are ready for assignment; legacy session-bound structures are visible to students.
   PUBLISHED
   ARCHIVED
 }
@@ -858,22 +904,31 @@ enum CurriculumCourseSource {
   UNIVERSITY
 }
 
-// Container/identity for "this Programme, in this Session + Semester".
-// Individual courses hang off CurriculumCourse, never off this row.
+// Reusable curriculum versions have no programme/session/semester context.
+// Existing operational structures retain their original context and workflow.
 model Curriculum {
   // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
   // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
   institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                String           @id @default(cuid())
-  programme         Programme        @relation(fields: [programmeId], references: [id], onDelete: Restrict)
-  programmeId       String
-  academicSession   AcademicSession  @relation(fields: [academicSessionId], references: [id], onDelete: Restrict)
-  academicSessionId String
-  semester          Semester         @relation(fields: [semesterId], references: [id], onDelete: Restrict)
-  semesterId        String
+  // Reusable institutional curricula have no programme/session/semester parent.
+  // Programme ownership lives on each CurriculumCourse allocation; keep these optional.
+  programme         Programme?       @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  programmeId       String?
+  academicSession   AcademicSession? @relation(fields: [academicSessionId], references: [id], onDelete: Restrict)
+  academicSessionId String?
+  semester          Semester?        @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  semesterId        String?
   name              String
   version           Int              @default(1)
+  description       String?
+  source            String?
+  isActive          Boolean          @default(true)
+  versionGroup      String           @default(cuid())
+  previousVersionId String?
+  previousVersion   Curriculum?      @relation("CurriculumVersions", fields: [previousVersionId], references: [id], onDelete: Restrict)
+  nextVersions      Curriculum[]     @relation("CurriculumVersions")
   status            CurriculumStatus @default(SAVED)
   createdByUserId   String
   savedAt           DateTime?
@@ -885,25 +940,52 @@ model Curriculum {
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
 
-  courses CurriculumCourse[]
+  assignments CurriculumAssignment[]
+  courses     CurriculumCourse[]
 
   @@unique([programmeId, academicSessionId, semesterId, version])
   @@unique([institutionId, id])
+  @@unique([institutionId, versionGroup, version], map: "Curriculum_version_group_key")
   @@index([status])
   @@index([academicSessionId, semesterId])
   @@index([institutionId])
 }
 
+// One institution-wide curriculum per level and session; programme courses resolve inside the version.
+model CurriculumAssignment {
+  id                String          @id @default(cuid())
+  institutionId     String          @default(dbgenerated("academic_owner_required()"))
+  academicSessionId String
+  academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Restrict)
+  level             Int
+  curriculumId      String
+  curriculum        Curriculum      @relation(fields: [curriculumId], references: [id], onDelete: Restrict)
+  assignedByUserId  String
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, academicSessionId, level])
+  @@index([institutionId, curriculumId])
+}
+
 model CurriculumCourse {
+  timetableAudiences TimetableAudience[]
   // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
   // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
   institutionId String @default(dbgenerated("academic_owner_required()"))
 
   id                     String                 @id @default(cuid())
-  curriculum             Curriculum             @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
+  curriculum             Curriculum             @relation(fields: [curriculumId], references: [id], onDelete: Restrict)
   curriculumId           String
   course                 Course                 @relation(fields: [courseId], references: [id], onDelete: Restrict)
   courseId               String
+  // Nullable only for legacy session-bound allocations; new blueprints require both.
+  programmeId            String?
+  programme              Programme?             @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  semesterSlotId         String?
+  semesterSlot           SemesterSlot?          @relation(fields: [semesterSlotId], references: [id], onDelete: Restrict)
+  isActive               Boolean                @default(true)
   level                  Int
   creditUnits            Int
   courseType             CurriculumCourseType   @default(CORE)
@@ -915,12 +997,43 @@ model CurriculumCourse {
   createdAt              DateTime               @default(now())
   updatedAt              DateTime               @updatedAt
 
-  offering CourseOffering?
+  offerings CourseOffering[]
 
-  @@unique([curriculumId, courseId])
+  @@unique([institutionId, curriculumId, courseId, programmeId, level, semesterSlotId], map: "CurriculumCourse_allocation_key")
   @@unique([institutionId, id])
   @@index([courseId])
+  @@index([institutionId, curriculumId, programmeId, level, semesterSlotId], map: "CurriculumCourse_filter_idx")
   @@index([institutionId])
+}
+
+// Institution-defined semester position, independent of any academic session.
+model SemesterSlot {
+  id            String             @id @default(cuid())
+  institutionId String             @default(dbgenerated("academic_owner_required()"))
+  name          String
+  sequence      Int
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @default(now()) @updatedAt
+  semesters     Semester[]
+  allocations   CurriculumCourse[]
+
+  @@unique([institutionId, id])
+  @@unique([institutionId, name])
+  @@index([institutionId, sequence])
+}
+
+// Institution-wide settings, saved by DAPU. Enforcement is intentionally separate from AcademicRule.
+model AcademicPolicy {
+  id                          String   @id @default(cuid())
+  institutionId               String   @unique @default(dbgenerated("academic_owner_required()"))
+  minimumCreditUnits          Int
+  maximumCreditUnits          Int
+  minimumAttendancePercentage Decimal  @db.Decimal(5, 2)
+  updatedByUserId             String
+  createdAt                   DateTime @default(now())
+  updatedAt                   DateTime @default(now()) @updatedAt
+
+  @@unique([institutionId, id])
 }
 
 // Credit-unit limits by units, not number of courses (spec §38).
@@ -1016,18 +1129,20 @@ model CourseOffering {
 
   id                 String           @id @default(cuid())
   curriculumCourse   CurriculumCourse @relation(fields: [curriculumCourseId], references: [id], onDelete: Restrict)
-  curriculumCourseId String           @unique
+  curriculumCourseId String
+  semesterId         String?
+  semester           Semester?        @relation(fields: [semesterId], references: [id], onDelete: Restrict)
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
 
   lecturers     CourseOfferingLecturer[]
-  days          CourseOfferingDay[]
   registrations StudentCourseRegistration[]
   // Lecturer-uploaded learning content for THIS offering only (never the reusable Course), so it can't leak between sessions/semesters.
   materials     CourseMaterial[]
   // Live classes held for THIS offering (see ClassroomSession).
   classrooms    ClassroomSession[]
 
+  @@unique([institutionId, curriculumCourseId, semesterId])
   @@unique([institutionId, id])
   @@index([institutionId])
 }
@@ -1056,22 +1171,6 @@ model CourseOfferingLecturer {
   @@unique([courseOfferingId, facultyUserId])
   @@unique([institutionId, id])
   @@index([facultyUserId])
-  @@index([institutionId])
-}
-
-// Possible teaching days — not a timetable (spec §24).
-model CourseOfferingDay {
-  // The school this belongs to. Required (phase 2 step 4): the ownership guard sets it from the record's
-  // parents or users, and the default refuses a row saved without it (prisma/elearning/patches/20261224_academic_owner_required.sql).
-  institutionId String @default(dbgenerated("academic_owner_required()"))
-
-  id               String         @id @default(cuid())
-  courseOffering   CourseOffering @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)
-  courseOfferingId String
-  dayOfWeek        DayOfWeek
-
-  @@unique([courseOfferingId, dayOfWeek])
-  @@unique([institutionId, id])
   @@index([institutionId])
 }
 
@@ -2290,4 +2389,107 @@ model DepartmentMerge {
   @@index([institutionId, status])
   @@index([fromDepartmentId])
   @@index([intoDepartmentId])
+}
+
+// Institutional calendar events are stored as validated event snapshots, not extracted from uploaded PDFs.
+model AcademicCalendar {
+  isSynthetic Boolean @default(false)
+  semesterId String?
+  semester Semester? @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  importKey String?
+  id String @id @default(cuid())
+  institutionId String @default(dbgenerated("academic_owner_required()"))
+  academicSessionId String
+  academicSession AcademicSession @relation(fields:[academicSessionId], references:[id], onDelete:Restrict)
+  title String
+  events Json @default("[]")
+  documentPath String?
+  documentName String?
+  version Int @default(1)
+  status String @default("DRAFT")
+  createdByUserId String
+  publishedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([institutionId,id])
+  @@unique([institutionId,academicSessionId,semesterId])
+}
+
+model AcademicAnnouncement {
+  id String @id @default(cuid())
+  institutionId String @default(dbgenerated("academic_owner_required()"))
+  academicSessionId String
+  academicSession AcademicSession @relation(fields:[academicSessionId], references:[id], onDelete:Restrict)
+  semesterId String?
+  semester Semester? @relation(fields:[semesterId], references:[id], onDelete:Restrict)
+  title String
+  body String
+  audience String @default("ALL")
+  status String @default("DRAFT")
+  publishedAt DateTime?
+  expiresAt DateTime?
+  createdByUserId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([institutionId,id])
+  @@index([institutionId,academicSessionId,semesterId,status])
+}
+
+// Append-only snapshots record publication, document replacement, event changes and timeline decisions.
+model AcademicOperationChange {
+  id String @id @default(cuid())
+  institutionId String @default(dbgenerated("academic_owner_required()"))
+  academicSessionId String
+  academicSession AcademicSession @relation(fields:[academicSessionId], references:[id], onDelete:Restrict)
+  semesterId String?
+  semester Semester? @relation(fields:[semesterId], references:[id], onDelete:Restrict)
+  entityKey String
+  kind String
+  action String
+  reason String
+  actorUserId String
+  before Json?
+  after Json?
+  createdAt DateTime @default(now())
+  @@unique([institutionId,id])
+  @@index([institutionId,academicSessionId,kind,createdAt])
+}
+
+model TimetableVersion {
+  isSynthetic Boolean @default(false)
+  id String @id @default(cuid())
+  institutionId String @default(dbgenerated("academic_owner_required()"))
+  academicSessionId String
+  academicSession AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Restrict)
+  semesterId String
+  semester Semester @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  kind String @default("LECTURE")
+  version Int
+  status String @default("DRAFT")
+  idempotencyKey String
+  sourceFileHash String
+  baseRevision String @default("")
+  curriculumRevision String @default("")
+  createdByUserId String
+  publishedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  entries TimetableEntry[]
+  @@unique([institutionId,id])
+  @@unique([institutionId,idempotencyKey])
+  @@unique([institutionId,semesterId,kind,version])
+  @@index([institutionId,semesterId,kind,status])
+}
+
+// One physical meeting may serve many explicitly resolved curriculum audiences.
+model TimetableAudience {
+  id String @id @default(cuid())
+  institutionId String @default(dbgenerated("academic_owner_required()"))
+  timetableEntryId String
+  timetableEntry TimetableEntry @relation(fields: [timetableEntryId], references: [id], onDelete: Restrict)
+  curriculumCourseId String
+  curriculumCourse CurriculumCourse @relation(fields: [curriculumCourseId], references: [id], onDelete: Restrict)
+  @@unique([institutionId,id])
+  @@unique([institutionId,timetableEntryId,curriculumCourseId])
+  @@index([institutionId,curriculumCourseId])
 }

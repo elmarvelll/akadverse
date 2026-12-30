@@ -10,7 +10,7 @@ import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 import { setProgrammeYears } from "@/services/e-learning/academic-structure/programme-years.service";
 import { invalidateInstitutionSignupCache } from "@/lib/cache/institutions/invalidation.server";
 
-const PAGE = "/dapu/e-learning/programmes";
+const PAGE = "/dapu/e-learning/academic-policies";
 
 export async function setProgrammeYearsAction(fd: FormData) {
   const ctx = await requireAcademicContext(["dapu"]);

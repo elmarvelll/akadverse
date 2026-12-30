@@ -13,6 +13,8 @@ import { saveTimeFrameAction } from "@/features/e-learning/dapu/timeframes/actio
 import DateTimeRange, { LocalTime } from "@/features/e-learning/dapu/components/DateTimeRange";
 import type { TimeFrameType } from "@/generated/prisma-elearning";
 import SubmitButton from "@/features/e-learning/shared/components/SubmitButton";
+import { DAPU_SETUP } from "../academic-session";
+import Link from "next/link";
 
 const PHASE: Record<string, { label: string; cls: string }> = {
   NOT_CONFIGURED: { label: "Not configured", cls: "bg-gray-200 text-gray-900" },
@@ -26,7 +28,7 @@ export async function TimeFrameEditor({ type, title, error }: { type: TimeFrameT
   const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
 
   if (!academicContext?.session || !academicContext.semester) {
-    return <p className="text-sm text-gray-800">No current academic session and semester are set yet.</p>;
+    return <p className="text-sm text-gray-800">No active semester is available for {academicContext?.session?.name ?? "the current session"}. <Link href={DAPU_SETUP} className="text-blue-700 underline">Open Sessions &amp; Semesters</Link></p>;
   }
   const t = await getTimeFrame(await requireAcademicContext(), type, academicContext.session.id, academicContext.semester.id);
   const ph = PHASE[t.phase];
@@ -35,7 +37,7 @@ export async function TimeFrameEditor({ type, title, error }: { type: TimeFrameT
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
-        <p className="text-gray-800 text-sm mt-1">{academicContext.session.name} · {academicContext.semester.name}</p>
+        <p className="text-gray-800 text-sm mt-1">{academicContext?.session?.name ?? "the current session"} · {academicContext.semester.name}</p>
       </div>
       {error && <div role="alert" className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">{error}</div>}
 

@@ -8,6 +8,7 @@
 
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { notFound } from "@/lib/service-error";
+import { operationalCurriculum } from "@/services/e-learning/shared/curriculum/operational-context";
 import { weeksInSemester } from "@/lib/course-materials/config";
 import { fullName, resolveIdentities } from "@/services/e-learning/shared/identity";
 
@@ -15,10 +16,12 @@ export async function getOfferingDetail(scope: AcademicScope, offeringId: string
   const o = await scope.db.courseOffering.findUnique({
     where: { id: offeringId },
     include: {
+      semester: { include: { academicSession: true } },
       lecturers: { orderBy: { createdAt: "asc" } },
       materials: { orderBy: [{ startWeek: "asc" }, { createdAt: "asc" }] },
       curriculumCourse: {
         include: {
+          programme: true,
           course: { include: { department: true } },
           ccmasProgrammeCourse: true,
           curriculum: { include: { academicSession: true, semester: true, programme: true } },
@@ -34,7 +37,7 @@ export async function getOfferingDetail(scope: AcademicScope, offeringId: string
     .sort((a, b) => (a.role === b.role ? a.name.localeCompare(b.name) : a.role === "COORDINATOR" ? -1 : 1));
 
   const { curriculumCourse: cc } = o;
-  const { curriculum } = cc;
+  const curriculum = operationalCurriculum({ ...cc.curriculum, ...(o.semester ? { semester: o.semester, semesterId: o.semester.id, academicSession: o.semester.academicSession, academicSessionId: o.semester.academicSessionId, programme: cc.programme, programmeId: cc.programmeId } : {}) });
   const semesterWeeks = weeksInSemester(curriculum.semester.startDate, curriculum.semester.endDate);
   // Never hide a week that already has content, even if it falls beyond the computed count.
   const totalWeeks = Math.max(semesterWeeks, ...o.materials.map((m) => m.endWeek));

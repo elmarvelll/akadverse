@@ -3,7 +3,7 @@
 //   2. The admin sets a password and completes the checklist, including a CSV upload.
 // Test database only (see support.ts). The university is picked from the public directory the form uses.
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { cleanUp, core, enterCode, newPassword, newTag, seedUser, signIn, setKnownCode } from "./support";
+import { cleanUp, core, enterCode, newPassword, newTag, seedUser, signIn, setKnownCode, setKnownAccountLink } from "./support";
 
 const tag = newTag();
 const requesterEmail = `ict-director-${tag}@admin-mail-${tag}.test`;
@@ -118,9 +118,15 @@ test("1. a school asks to join, is rejected, fixes it, resends and is approved",
   for (const box of await reviewer.getByRole("checkbox").all()) await box.check();
   reviewer.once("dialog", (dialog) => void dialog.accept());
   await reviewer.getByRole("button", { name: "Approve" }).click();
-  const link = reviewer.getByRole("link", { name: /set-password/ });
-  await expect(link).toBeVisible();
-  setPasswordLink = (await link.getAttribute("href")) ?? "";
+  await expect(reviewer.getByText("Approved. The admin was emailed a set-password link.", { exact: true })).toBeVisible();
+  if (process.env.E2E_PRODUCTION_BUILD === "1") {
+    await expect(reviewer.getByRole("link", { name: /set-password/ })).toHaveCount(0);
+    setPasswordLink = await setKnownAccountLink(requesterEmail);
+  } else {
+    const link = reviewer.getByRole("link", { name: /set-password/ });
+    await expect(link).toBeVisible();
+    setPasswordLink = (await link.getAttribute("href")) ?? "";
+  }
   expect(setPasswordLink).toContain("/set-password");
 
   // Approved: /onboard starts again at the first step, and says this email is taken.

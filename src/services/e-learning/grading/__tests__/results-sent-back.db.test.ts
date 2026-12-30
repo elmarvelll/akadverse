@@ -1,6 +1,7 @@
 // Results sent back to the lecturer with a note, corrected and approved; the HOD's decisions are recorded
 // (roles plan, phase 7). The school is built with staffSchool and removed afterwards.
 import "@tests/helpers/env";
+import type { Prisma } from "@/generated/prisma-elearning";
 import { after, before, it } from "node:test";
 import assert from "node:assert/strict";
 import { prisma } from "@/lib/database/prisma";
@@ -16,6 +17,15 @@ let other: Awaited<ReturnType<typeof staffSchool>>;
 let hodScience: Awaited<ReturnType<Awaited<ReturnType<typeof staffSchool>>["db"]["hodProfile"]["create"]>>;
 let lecturer: string, course: { id: string }, ctx: { session: { id: string; name: string }; semester: { id: string; name: string } };
 const scope = () => ({ institutionId: s.institution.id, db: s.db });
+// Seed an already-submitted sheet through an actual submission window, then remove the fixture window
+// so the returned-sheet tests still verify the existing closed-window exception.
+async function seedResult(input:{data:Prisma.ResultUncheckedCreateInput}) {
+  const key={type:"RESULT_UPLOAD" as const,academicSessionId:input.data.academicSessionId,semesterId:input.data.semesterId};
+  const previous=await s.db.academicTimeFrame.findUnique({where:{type_academicSessionId_semesterId:key}});
+  const window=previous?null:await s.db.academicTimeFrame.create({data:{...key,startDate:new Date(Date.now()-60000),endDate:new Date(Date.now()+3600000)}});
+  try{return await s.db.result.create(input);}finally{if(window)await s.db.academicTimeFrame.delete({where:{id:window.id}});}
+}
+
 
 before(async () => {
   s = await staffSchool(tag, "res");
@@ -29,7 +39,7 @@ before(async () => {
   course = await s.db.course.create({ data: { code: "RES101", title: "Results course", creditUnits: 3, departmentId: s.science.id } });
   for (let i = 0; i < 2; i++) {
     const student = await s.member("student", "APPROVED");
-    await s.db.result.create({ data: { studentUserId: student, courseId: course.id, academicSessionId: session.id, semesterId: semester.id, enteredByUserId: lecturer, totalScore: 60, status: "SUBMITTED" } });
+    await seedResult({ data: { studentUserId: student, courseId: course.id, academicSessionId: session.id, semesterId: semester.id, enteredByUserId: lecturer, totalScore: 60, status: "SUBMITTED" } });
   }
 });
 after(async () => {
@@ -73,7 +83,7 @@ it("approving records who approved and keeps the department's name; another scho
 it("a HOD may approve results for a course they teach", async () => {
   const taught = await s.db.course.create({ data: { code: "RES102", title: "Taught by the HOD", creditUnits: 2, departmentId: s.science.id } });
   const student = await s.member("student", "APPROVED");
-  await s.db.result.create({ data: { studentUserId: student, courseId: taught.id, academicSessionId: ctx.session.id, semesterId: ctx.semester.id, enteredByUserId: hodScience.userId, totalScore: 70, status: "SUBMITTED" } });
+  await seedResult({ data: { studentUserId: student, courseId: taught.id, academicSessionId: ctx.session.id, semesterId: ctx.semester.id, enteredByUserId: hodScience.userId, totalScore: 70, status: "SUBMITTED" } });
   assert.deepEqual(await approveResultUpload(scope(), hodScience, taught.id, ctx as never), { approved: 1 });
   assert.equal((await s.db.result.findFirstOrThrow({ where: { courseId: taught.id } })).approvedByUserId, hodScience.userId);
 });

@@ -42,7 +42,8 @@ for (const databaseUrl of [url, elearningUrl]) {
   const name = databaseName(databaseUrl);
   const server = new URL(databaseUrl);
   server.pathname = "/postgres";
-  sql(server.toString(), `CREATE DATABASE "${name.replaceAll('"', '""')}"`, (output) => output.includes("already exists"));
+  // Use the pristine template so local OS collation upgrades do not block test setup.
+  sql(server.toString(), `CREATE DATABASE "${name.replaceAll('"', '""')}" TEMPLATE template0`, (output) => output.includes("already exists"));
   console.log(`▶ Emptying test database "${name}"…`);
   sql(databaseUrl, "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;");
 }
@@ -74,5 +75,13 @@ prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elear
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_several_advisers.sql"], elearningEnv);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_programme_years_and_merges.sql"], elearningEnv);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261226_people_lists.sql"], elearningEnv);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261226_academic_policies.sql"], elearningEnv);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261226_curriculum_management.sql"], elearningEnv);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261227_course_programme.sql"], elearningEnv);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261228_academic_administration.sql"], elearningEnv);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261228_academic_operations.sql"], elearningEnv);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261229_dapu_imports.sql"], elearningEnv);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261229_plain_timetable_venues.sql"], elearningEnv);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261229_remove_optional_teaching_days.sql"], elearningEnv);
 
 console.log(`\n✔ Test databases ready: ${databaseName(url)}, ${databaseName(elearningUrl)}. Next: npm test`);

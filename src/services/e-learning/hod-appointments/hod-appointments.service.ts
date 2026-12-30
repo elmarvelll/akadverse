@@ -20,7 +20,7 @@ const isUnique = (error: unknown) => (error as { code?: string } | null)?.code =
 const approvedLecturers = approvedLecturerIds;
 
 /** Advising in the current session or a later one (earlier sessions are history and stay). */
-const liveAdvising = (userId: string) => ({ facultyUserId: userId, academicSession: { OR: [{ isCurrent: true }, { startDate: { gt: new Date() } }] } });
+const liveAdvising = (userId: string) => ({ facultyUserId: userId, academicSession: { isActive: true, completedAt: null, OR: [{ isCurrent: true }, { startDate: { gt: new Date() } }, { startYear: { gte: new Date().getUTCFullYear() } }] } });
 
 /** Every department with its HOD (if any) and the approved lecturers who could be appointed. */
 export async function listDepartmentHods(dapu: Dapu) {
@@ -31,7 +31,7 @@ export async function listDepartmentHods(dapu: Dapu) {
   ]);
   const approved = await approvedLecturers(dapu.institutionId, lecturers.map((row) => row.userId));
   const people = await resolveIdentities([...hods.map((row) => row.userId), ...approved]);
-  const advising = await dapu.db.levelAdvisorAssignment.findMany({ where: { facultyUserId: { in: [...approved] }, academicSession: { OR: [{ isCurrent: true }, { startDate: { gt: new Date() } }] } }, select: { facultyUserId: true, level: true, programme: { select: { code: true } } } });
+  const advising = await dapu.db.levelAdvisorAssignment.findMany({ where: { facultyUserId: { in: [...approved] }, academicSession: { isActive: true, completedAt: null, OR: [{ isCurrent: true }, { startDate: { gt: new Date() } }, { startYear: { gte: new Date().getUTCFullYear() } }] } }, select: { facultyUserId: true, level: true, programme: { select: { code: true } } } });
   const hodUsers = new Set(hods.map((row) => row.userId));
   return departments.map((department) => {
     const hod = hods.find((row) => row.departmentId === department.id);
@@ -99,11 +99,14 @@ export async function removeHod(dapu: Dapu, input: Record<string, unknown>) {
   const expectedUserId = typeof input.expectedUserId === "string" ? input.expectedUserId : "";
   const hod = await dapu.db.hodProfile.findUnique({ where: { departmentId }, select: { id: true, userId: true } });
   if (!hod) throw notFound("This department has no HOD.");
+  if (!expectedUserId) throw badRequest("Identify the HOD appointment being removed.");
   if (expectedUserId && hod.userId !== expectedUserId) throw conflict("The HOD changed since you opened the page. Refresh and try again.");
   const removed = await dapu.db.hodProfile.deleteMany({ where: { id: hod.id, userId: hod.userId } });
   if (removed.count !== 1) throw conflict("The HOD changed since you opened the page. Refresh and try again.");
-  await prisma.$transaction((tx) => recordAudit(tx, {
-    actorId: dapu.userId, actorRole: "dapu", institutionId: dapu.institutionId, action: "HOD_REMOVED", targetType: "User", targetId: hod.userId, before: { departmentId },
-  }));
+  await prisma.$transaction(async tx => {
+    // Legacy HOD accounts are normal lecturers after removal too; fresh authorization rejects stale HOD tokens.
+    await tx.user.updateMany({ where: { id: hod.userId, role: "hod", institutionMembership: { is: { institutionId: dapu.institutionId } } }, data: { role: "faculty" } });
+    await recordAudit(tx, { actorId: dapu.userId, actorRole: "dapu", institutionId: dapu.institutionId, action: "HOD_REMOVED", targetType: "User", targetId: hod.userId, before: { departmentId } });
+  });
   return { removed: hod.userId, departmentId };
 }

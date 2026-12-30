@@ -3,7 +3,7 @@
 // Who may open a document. Returns a short-lived signed URL, only after authorization: an assigned lecturer, the
 // department's HOD, or a student with an APPROVED registration for the offering's course in its session/semester.
 
-import type { AcademicScope } from "@/services/e-learning/tenancy/context";
+import type { AcademicScope, AcademicTransactionScope } from "@/services/e-learning/tenancy/context";
 import { forbidden, notFound } from "@/lib/service-error";
 import { createSignedDownloadUrl } from "@/lib/storage/supabase-storage";
 import { loadOffering, requireLecturer } from "@/services/e-learning/shared/course-materials/offering-access";
@@ -30,7 +30,7 @@ export async function resolveDownload(scope: AcademicScope, user: { id: string; 
 
 // The student must hold an APPROVED registration for this course in THIS offering's session + semester,
 // and belong to the programme the offering is for. Guessing an offering/material id grants nothing.
-export async function assertStudentRegistered(scope: AcademicScope, studentUserId: string, offering: Awaited<ReturnType<typeof loadOffering>>) {
+export async function assertStudentRegistered(scope: AcademicTransactionScope, studentUserId: string, offering: Awaited<ReturnType<typeof loadOffering>>) {
   const { curriculum, courseId } = offering.curriculumCourse;
   const profile = await scope.db.studentProfile.findUnique({ where: { userId: studentUserId } });
   if (!profile || profile.programmeId !== curriculum.programmeId) throw forbidden("This course isn't part of your programme.");

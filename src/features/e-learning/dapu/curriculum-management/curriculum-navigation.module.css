@@ -1,0 +1,13 @@
+.row {
+  position: relative;
+  transition: background-color 160ms;
+}
+.row:hover, .row:focus-within { background-color: var(--color-gray-50); }
+.link::after { content: ""; position: absolute; inset: 0; }
+.link:focus-visible { outline: none; }
+.link:focus-visible::after { outline: 2px solid var(--color-blue-600); outline-offset: -2px; border-radius: 8px; }
+.actions { position: relative; z-index: 1; width: fit-content; }
+.back { color: var(--color-gray-500); text-decoration: none; transition: color 160ms; }
+.back:hover { color: var(--color-gray-900); }
+.back:focus-visible { outline: 2px solid var(--color-blue-600); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .row, .back { transition: none; } }

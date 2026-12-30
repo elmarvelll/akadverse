@@ -1,3 +1,4 @@
+import { offeringPeriodFilter } from "../academic-administration/curriculum-resolution";
 // src/services/e-learning/courses/assigned-courses.service.ts
 //
 // "Which courses/classes am I assigned to" — now read from CourseOfferingLecturer (what the HOD's
@@ -10,7 +11,7 @@ import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { forbidden, notFound } from "@/lib/service-error";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 
-const inSemester = (sessionId: string, semesterId: string) => ({ curriculumCourse: { curriculum: { academicSessionId: sessionId, semesterId } } });
+const inSemester = (sessionId: string, semesterId: string) => offeringPeriodFilter(sessionId, semesterId);
 
 export async function getAssignedCourses(scope: AcademicScope, facultyUserId: string, academicContext: CurrentAcademicContext | null) {
   if (!academicContext?.session || !academicContext.semester) return [];
@@ -25,7 +26,7 @@ export async function getAssignedCourses(scope: AcademicScope, facultyUserId: st
 // in the given session/semester.
 export async function assertAssignedToCourse(scope: AcademicScope, facultyUserId: string, courseId: string, academicSessionId: string, semesterId: string) {
   const row = await scope.db.courseOfferingLecturer.findFirst({
-    where: { facultyUserId, courseOffering: { curriculumCourse: { courseId, curriculum: { academicSessionId, semesterId } } } },
+    where: { facultyUserId, courseOffering: { ...offeringPeriodFilter(academicSessionId, semesterId), curriculumCourse: { courseId } } },
     select: { id: true },
   });
   if (row) return;

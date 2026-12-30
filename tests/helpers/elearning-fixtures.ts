@@ -19,7 +19,7 @@ const uid = () => randomUUID().slice(0, 8);
 // `names`: use it in every name and code instead of a random tag, so two schools can share them (IDs stay unique).
 // `institutionalIdentity` (default on): give the lecturers and students verified accounts in the school. The school's
 // academic client refuses user IDs that aren't its members (phase 2), so writes that name them need it.
-export async function courseScenario({ institutionalIdentity = true, school: given, names }: { institutionalIdentity?: boolean; school?: { id: string }; names?: string } = {}) {
+export async function courseScenario({ institutionalIdentity = true, school: given, names, semesterName = "First" }: { institutionalIdentity?: boolean; school?: { id: string }; names?: string; semesterName?: string } = {}) {
   const id = uid();
   const tag = names ?? id;
   // Synthetic academic fixtures use their own stable identity, not a global workspace key.
@@ -30,9 +30,9 @@ export async function courseScenario({ institutionalIdentity = true, school: giv
     id, email: `${id}@legacy.example.test`, firstName: "Synthetic", lastName: "Academic", password: "test-only", role,
     institutionMembership: { create: { institutionId: institution.id, requestedRole: role, emailVerifiedAt: new Date() } },
   } }) : Promise.resolve(null);
-  const session = await elearningDb.academicSession.create({ data: { institutionId, name: `T-${tag}` } });
-  const semester = await elearningDb.semester.create({
-    data: { academicSessionId: session.id, name: "First", sequence: 1, startDate: new Date("2026-09-07T00:00:00Z"), endDate: new Date("2026-12-18T00:00:00Z") },
+  const session = await elearningDb.academicSession.findFirst({ where: { institutionId, isCurrent: true } }) ?? await elearningDb.academicSession.create({ data: { institutionId, name: `T-${tag}`, startYear: 2026, endYear: 2027, isCurrent: true } });
+  const semester = await elearningDb.semester.findFirst({ where: { academicSessionId: session.id, isCurrent: true } }) ?? await elearningDb.semester.create({
+    data: { academicSessionId: session.id, name: semesterName, sequence: 1, isCurrent: true, startDate: new Date("2026-09-07T00:00:00Z"), endDate: new Date("2026-12-18T00:00:00Z") },
   });
   const college = await elearningDb.college.create({ data: { institutionId, name: `College ${tag}`, code: `C${tag}` } });
   const department = await elearningDb.department.create({ data: { collegeId: college.id, name: `Dept ${tag}`, code: `D${tag}` } });
@@ -57,9 +57,12 @@ export async function courseScenario({ institutionalIdentity = true, school: giv
     await identity(userId, "student");
     await elearningDb.studentProfile.create({ data: { userId, departmentId: department.id, programmeId: programme.id, level: 100, admissionSessionId: session.id } });
     if (registered) {
-      await elearningDb.courseRegistration.create({
+      const key = { type: "COURSE_REGISTRATION" as const, academicSessionId: session.id, semesterId: semester.id };
+      const previous = await elearningDb.academicTimeFrame.findUnique({ where: { type_academicSessionId_semesterId: key } });
+      const temporary = previous ? null : await elearningDb.academicTimeFrame.create({data:{...key,institutionId,startDate:new Date(Date.now()-60000),endDate:new Date(Date.now()+3600000)}});
+      try { await elearningDb.courseRegistration.create({
         data: { studentUserId: userId, academicSessionId: session.id, semesterId: semester.id, status: registered, items: { create: [{ courseId: course.id }] } },
-      });
+      }); } finally { if (temporary) await elearningDb.academicTimeFrame.delete({where:{id:temporary.id}}); }
     }
     return userId;
   };

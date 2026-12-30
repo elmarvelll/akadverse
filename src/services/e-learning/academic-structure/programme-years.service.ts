@@ -20,13 +20,25 @@ export async function listProgrammeYears(scope: AcademicScope) {
   return programmes.map((programme) => ({ ...programme, levels: levelsFor(programme.durationYears) }));
 }
 
+export async function programmeYearsPage(scope: AcademicScope, search = "", requestedPage = 1) {
+  const query = search.trim().slice(0, 100);
+  const where = query ? { name: { contains: query, mode: "insensitive" as const } } : {};
+  const total = await scope.db.programme.count({ where });
+  const pages = Math.max(1, Math.ceil(total / 10));
+  const page = Math.min(pages, Math.max(1, Math.trunc(requestedPage) || 1));
+  const rows = await scope.db.programme.findMany({ where, orderBy: [{ name: "asc" }, { id: "asc" }], take: 10, skip: (page - 1) * 10,
+    select: { id: true, code: true, name: true, durationYears: true, department: { select: { name: true } } },
+  });
+  return { rows: rows.map(row => ({ ...row, levels: levelsFor(row.durationYears) })), page, pages, total, search: query, start: total ? (page - 1) * 10 + 1 : 0, end: Math.min(page * 10, total) };
+}
+
 /** The highest level of this programme still in use, or 0. */
 async function highestLevelInUse(scope: AcademicScope, programmeId: string) {
   const [student, structure, adviser] = await Promise.all([
     scope.db.studentProfile.aggregate({ where: { programmeId }, _max: { level: true } }),
-    scope.db.curriculumCourse.aggregate({ where: { curriculum: { programmeId } }, _max: { level: true } }),
+    scope.db.curriculumCourse.aggregate({ where: { OR: [{ programmeId }, { curriculum: { programmeId } }] }, _max: { level: true } }),
     scope.db.levelAdvisorAssignment.aggregate({
-      where: { programmeId, academicSession: { OR: [{ isCurrent: true }, { startDate: { gt: new Date() } }] } },
+      where: { programmeId, academicSession: { isActive: true, completedAt: null, OR: [{ isCurrent: true }, { startDate: { gt: new Date() } }, { startYear: { gte: new Date().getUTCFullYear() } }] } },
       _max: { level: true },
     }),
   ]);
@@ -40,6 +52,7 @@ export async function setProgrammeYears(dapu: Dapu, input: Record<string, unknow
   const programme = await dapu.db.programme.findUnique({ where: { id: programmeId }, select: { id: true, name: true, durationYears: true } });
   if (!programme) throw notFound("That programme doesn't exist.");
   if (programme.durationYears === years) return { programmeId, years, changed: false };
+  if (await dapu.db.academicSession.count({ where: { isCurrent: true, assignmentsLockedAt: { not: null } } })) throw conflict("Programme durations are locked during a running academic session. Complete the session or use an approved academic transition.");
 
   if (years < programme.durationYears) {
     const inUse = await highestLevelInUse(dapu, programmeId);

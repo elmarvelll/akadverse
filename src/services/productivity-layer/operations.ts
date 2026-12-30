@@ -15,7 +15,7 @@ import { importLocalData } from "@/services/productivity-layer/import";
 import * as v from "@/services/productivity-layer/validation";
 import type { ProductivityCommand, ProductivityContext } from "@/services/productivity-layer/types";
 import { ProductivityError } from "@/services/productivity-layer/shared/errors";
-import { diagnosticElapsed, timed } from "@/services/productivity-layer/diagnostics";
+import { withDiagnosticPhase } from "@/services/productivity-layer/diagnostics";
 import { parseTaskDataset } from "@/services/productivity-layer/shared/tasks/storage";
 import { parseHabits } from "@/services/productivity-layer/shared/habits/storage";
 import { parseDataset } from "@/services/productivity-layer/shared/schedule/storage";
@@ -47,31 +47,31 @@ async function executeForUser(user: Awaited<ReturnType<typeof requireProductivit
   // Account metadata is an owner-scoped read, not a graph mutation. It must
   // not queue behind recurrence/event writes or load unrelated histories.
   if (input.operation === "context" || input.operation === "official.classes") {
-    const preference = await timed("context.preferences", () => prisma.productivityPreferences.findUnique({ where: { ownerId: user.id }, select: { timezone: true } }));
+    const preference = await withDiagnosticPhase("context.preferences", () => prisma.productivityPreferences.findUnique({ where: { ownerId: user.id }, select: { timezone: true } }));
     const student: Student = { id: user.id, name: `${user.firstName} ${user.lastName}`.trim(), timezone: preference?.timezone || "Africa/Lagos", development: false };
     if (input.operation === "context") return { student, email: user.email, serverTime: new Date().toISOString() };
     // The separate academic database must not hold the Core user-row lock
     // while its connection is unavailable. It still uses the same owner ID.
-    return timed("official.classes", () => officialClasses(user.id, v.date(input.args[0]), student.timezone, {}));
+    return withDiagnosticPhase("official.classes", () => officialClasses(user.id, v.date(input.args[0]), student.timezone, {}));
   }
   // Pure reads do not acquire the mutation lock or initialize occurrences.
   // Keep the same parsers, return values and authenticated owner boundaries.
   if (["tasks.list", "tasks.get", "tasks.history"].includes(input.operation)) {
-    const rows = await timed("read.tasks", () => prisma.productivityTask.findMany({ where: { ownerId: user.id, ...(input.operation === "tasks.get" ? { id: v.text(input.args[0]) } : {}) }, select: { data: true }, orderBy: { id: "asc" } }));
+    const rows = await withDiagnosticPhase("read.tasks", () => prisma.productivityTask.findMany({ where: { ownerId: user.id, ...(input.operation === "tasks.get" ? { id: v.text(input.args[0]) } : {}) }, select: { data: true }, orderBy: { id: "asc" } }));
     const tasks = parseTaskDataset(JSON.stringify({ version: 2, tasks: rows.map(row => row.data) })).tasks;
     if (input.operation === "tasks.get") { if (!tasks[0]) throw notFound("This task is unavailable in your workspace."); return tasks[0]; }
     return input.operation === "tasks.history" ? tasks.filter(task => task.status !== "pending" && !task.deletedAt) : tasks;
   }
   if (input.operation === "habits.list") {
-    const rows = await timed("read.habits", () => prisma.productivityHabit.findMany({ where: { ownerId: user.id }, select: { data: true }, orderBy: { id: "asc" } }));
+    const rows = await withDiagnosticPhase("read.habits", () => prisma.productivityHabit.findMany({ where: { ownerId: user.id }, select: { data: true }, orderBy: { id: "asc" } }));
     return parseHabits(JSON.stringify({ version: 1, habits: rows.map(row => row.data) })).habits;
   }
   if (input.operation === "schedule.load" || input.operation === "schedule.history") {
     const history = input.operation === "schedule.history";
     const [events, categories, preference] = await Promise.all([
-      timed("read.events", () => prisma.productivityEvent.findMany({ where: { ownerId: user.id, ...(history ? { id: v.text(input.args[0]) } : {}) }, select: { data: true }, orderBy: { id: "asc" } })),
-      history ? [] : timed("read.categories", () => prisma.productivityCategory.findMany({ where: { ownerId: user.id }, select: { data: true }, orderBy: { id: "asc" } })),
-      history ? null : timed("context.preferences", () => prisma.productivityPreferences.findUnique({ where: { ownerId: user.id }, select: { timezone: true } })),
+      withDiagnosticPhase("read.events", () => prisma.productivityEvent.findMany({ where: { ownerId: user.id, ...(history ? { id: v.text(input.args[0]) } : {}) }, select: { data: true }, orderBy: { id: "asc" } })),
+      history ? [] : withDiagnosticPhase("read.categories", () => prisma.productivityCategory.findMany({ where: { ownerId: user.id }, select: { data: true }, orderBy: { id: "asc" } })),
+      history ? null : withDiagnosticPhase("context.preferences", () => prisma.productivityPreferences.findUnique({ where: { ownerId: user.id }, select: { timezone: true } })),
     ]);
     const data = parseDataset(JSON.stringify({ version: 1, events: events.map(row => row.data), schedules: categories.map(row => row.data) }));
     if (history) { if (!data.events[0]) throw notFound("This event is unavailable in your workspace."); return data.events[0].history; }
@@ -82,16 +82,15 @@ async function executeForUser(user: Awaited<ReturnType<typeof requireProductivit
   const requestHash = createHash("sha256").update(JSON.stringify([input.operation, input.args])).digest("hex");
   const receipt = mutations.has(input.operation) && input.operation !== "habits.synchronize";
   if (receipt && (!input.requestId || !/^[a-zA-Z0-9:-]{8,200}$/.test(input.requestId))) throw badRequest("A request identifier is required.");
-    const transactionStarted = performance.now();
-    return await timed("transaction.total", () => prisma.$transaction(async tx => {
-      diagnosticElapsed("transaction.acquire", transactionStarted);
+
+    return await withDiagnosticPhase("transaction.total", () => prisma.$transaction(async tx => {
       // Per-user row locking covers all modules and app instances, including
       // multi-repository habit operations and simultaneous import/generation.
-      await timed("transaction.user-lock", () => tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${user.id} FOR UPDATE`);
-      const currentUser = await timed("transaction.role", () => tx.user.findUnique({ where: { id: user.id }, select: { role: true } }));
+      await withDiagnosticPhase("transaction.user-lock", () => tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${user.id} FOR UPDATE`);
+      const currentUser = await withDiagnosticPhase("transaction.role", () => tx.user.findUnique({ where: { id: user.id }, select: { role: true } }));
       if (currentUser?.role !== "student") throw forbidden();
       if (receipt) {
-        const saved = await timed("receipt.lookup", () => tx.productivityRequest.findUnique({ where: { ownerId_key: { ownerId: user.id, key: input.requestId! } } }));
+        const saved = await withDiagnosticPhase("receipt.lookup", () => tx.productivityRequest.findUnique({ where: { ownerId_key: { ownerId: user.id, key: input.requestId! } } }));
         if (saved) {
           if (saved.requestHash !== requestHash) throw conflict("This request identifier was used for different input.");
           const result = (saved.result as { value: unknown }).value;
@@ -101,17 +100,17 @@ async function executeForUser(user: Awaited<ReturnType<typeof requireProductivit
         }
       }
       await hooks?.authorize(tx, false);
-      const preference = await timed("context.preferences", () => tx.productivityPreferences.findUnique({ where: { ownerId: user.id } }));
+      const preference = await withDiagnosticPhase("context.preferences", () => tx.productivityPreferences.findUnique({ where: { ownerId: user.id } }));
       const student: Student = { id: user.id, name: `${user.firstName} ${user.lastName}`.trim(), timezone: preference?.timezone || "Africa/Lagos", development: false };
       const create = input.operation === "tasks.create" ? "task" : input.operation === "habits.save" && !input.args[1] ? "habit" : input.operation === "schedule.save" && !input.args[1] ? "event" : undefined;
-      const before = await timed("data.load", () => loadData(tx, user.id, create)), data = structuredClone(before);
+      const before = await withDiagnosticPhase("data.load", () => loadData(tx, user.id, create)), data = structuredClone(before);
       const identity = { async getCurrentStudent() { return student; } };
       const academicCache = {};
       // This transaction already pins a Core connection. Conflict checks must
       // not borrow another Core connection to resolve lecturer display names.
       const academics = {
         getExtraCommitments: () => data.tasks.tasks.filter(task => task.ownerId === user.id && !task.deletedAt && !task.habitWithdrawn && task.scheduledSlot).map(task => ({ id: `task:${task.id}`, title: task.title, slot: task.scheduledSlot! })),
-        getClassSessions: (_: string, date: string) => timed("academic.conflict-check", () => officialClasses(user.id, date, student.timezone, academicCache, { includeLecturerNames: false })) };
+        getClassSessions: (_: string, date: string) => withDiagnosticPhase("academic.conflict-check", () => officialClasses(user.id, date, student.timezone, academicCache, { includeLecturerNames: false })) };
       const displayEvent = (e: PersonalEvent) => ({ ...e, slot: inTimezone(e.slot, student.timezone), backup: e.backup ? inTimezone(e.backup, student.timezone) : undefined });
       const taskRepo = { async load() { return structuredClone(data.tasks); }, async save(value: typeof data.tasks) { data.tasks = structuredClone(value); } };
       const habitRepo = { async load() { return structuredClone(data.habits); }, async save(value: typeof data.habits) { data.habits = structuredClone(value); } };
@@ -127,7 +126,7 @@ async function executeForUser(user: Awaited<ReturnType<typeof requireProductivit
         return event;
       }
       let result: unknown;
-      const domainStarted = performance.now();
+
       try {
         switch (input.operation) {
           case "context": result = { student, email: user.email, serverTime: new Date().toISOString() }; break;
@@ -149,7 +148,7 @@ async function executeForUser(user: Awaited<ReturnType<typeof requireProductivit
           case "habits.list": result = await habits.list(); break;
           case "habits.save": {
             const saved = await habits.save(v.habitInput(args[0], student.timezone), v.optionalId(args[1]));
-            const savedOccurrences = await timed("recurrence.generate", () => habits.synchronize({ start: today, end: today }, { tasks: "today", reconcile: create === "habit" ? "range" : "all" }));
+            const savedOccurrences = await withDiagnosticPhase("recurrence.generate", () => habits.synchronize({ start: today, end: today }, { tasks: "today", reconcile: create === "habit" ? "range" : "all" }));
             result = { ...saved, savedOccurrences: savedOccurrences.filter(row => row.habitId === saved.id) }; break;
           }
           case "habits.archive":
@@ -158,7 +157,7 @@ async function executeForUser(user: Awaited<ReturnType<typeof requireProductivit
           case "habits.synchronize": {
             const mode = args[1] == null ? undefined : v.object(args[1]).tasks;
             if (mode !== undefined && mode !== "today" && mode !== "all") throw badRequest("Invalid occurrence scope.");
-            result = (await timed("recurrence.generate", () => habits.synchronize(range(args[0]), { tasks: mode as "today" | "all" | undefined }))).map(o => ({ ...o, event: o.event ? displayEvent(o.event) : undefined })); break;
+            result = (await withDiagnosticPhase("recurrence.generate", () => habits.synchronize(range(args[0]), { tasks: mode as "today" | "all" | undefined }))).map(o => ({ ...o, event: o.event ? displayEvent(o.event) : undefined })); break;
           }
           case "habits.record":
             if (!["completed", "missed", "pending"].includes(String(args[2]))) throw badRequest("Invalid outcome.");
@@ -209,10 +208,10 @@ async function executeForUser(user: Awaited<ReturnType<typeof requireProductivit
           throw badRequest(error.message);
         }
         throw error;
-      } finally { diagnosticElapsed("domain.operation", domainStarted); }
-      await timed("data.validate-save", () => saveData(tx, user.id, before, data));
+      }
+      await withDiagnosticPhase("data.validate-save", () => saveData(tx, user.id, before, data));
       if (result && typeof result === "object" && "events" in result && "schedules" in result) result = { ...result, events: (result.events as PersonalEvent[]).map(displayEvent) };
-      if (receipt) await timed("receipt.persist", () => tx.productivityRequest.create({ data: { ownerId: user.id, key: input.requestId!, requestHash, result: json({ value: result ?? null }) } }));
+      if (receipt) await withDiagnosticPhase("receipt.persist", () => tx.productivityRequest.create({ data: { ownerId: user.id, key: input.requestId!, requestHash, result: json({ value: result ?? null }) } }));
       await hooks?.commit(tx, result ?? null);
       return result ?? null;
     }, { maxWait: 10000, timeout: 30000 }));

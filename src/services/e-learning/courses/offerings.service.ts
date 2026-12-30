@@ -1,3 +1,5 @@
+import { withAcademicPeriod } from "../academic-administration/periods.service";
+import { offeringForCurrentAllocation } from "../academic-administration/curriculum-resolution";
 // src/services/e-learning/courses/offerings.service.ts
 //
 // CourseOffering: the teaching instance of a CurriculumCourse (spec §22-§24).
@@ -5,19 +7,17 @@
 
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { badRequest, conflict, forbidden, notFound } from "@/lib/service-error";
-import type { DayOfWeek, OfferingLecturerRole } from "@/generated/prisma-elearning";
+import type { OfferingLecturerRole } from "@/generated/prisma-elearning";
 
 export async function createCourseOffering(scope: AcademicScope, p: {
   curriculumCourseId: string;
   lecturers: { facultyUserId: string; role: OfferingLecturerRole }[];
-  days: DayOfWeek[];
 }) {
   const cc = await scope.db.curriculumCourse.findUnique({ where: { id: p.curriculumCourseId }, include: { curriculum: true } });
   if (!cc) throw notFound("Curriculum course not found.");
   if (cc.curriculum.status !== "APPROVED" && cc.curriculum.status !== "PUBLISHED") {
     throw conflict("Offerings can only be created once the curriculum is HOD-approved.");
   }
-  if (await scope.db.courseOffering.findUnique({ where: { curriculumCourseId: cc.id } })) throw conflict("This course already has an offering.");
 
   const ids = p.lecturers.map((l) => l.facultyUserId);
   if (new Set(ids).size !== ids.length) throw badRequest("A lecturer can only be listed once.");
@@ -25,12 +25,15 @@ export async function createCourseOffering(scope: AcademicScope, p: {
   const profiles = await scope.db.facultyProfile.findMany({ where: { userId: { in: ids } }, select: { userId: true } });
   if (profiles.length !== ids.length) throw badRequest("Every lecturer must have a faculty profile.");
 
-  return scope.db.courseOffering.create({
+  return withAcademicPeriod(scope, async tx => {
+    const offering = await offeringForCurrentAllocation({ ...scope, db: tx }, cc.id);
+    if (await tx.courseOfferingLecturer.count({ where: { courseOfferingId: offering.id } })) throw conflict("This course already has an offering.");
+    return tx.courseOffering.update({
+    where: { id: offering.id },
     data: {
-      curriculumCourseId: cc.id,
       lecturers: { create: p.lecturers },
-      days: { create: [...new Set(p.days)].map((dayOfWeek) => ({ dayOfWeek })) },
     },
+    });
   });
 }
 
@@ -40,7 +43,6 @@ export async function listMyOfferings(scope: AcademicScope, facultyUserId: strin
     where: { lecturers: { some: { facultyUserId } } },
     include: {
       lecturers: { where: { facultyUserId }, select: { role: true } },
-      days: true,
       curriculumCourse: { include: { course: true, curriculum: { include: { academicSession: true, semester: true, programme: true } } } },
     },
     orderBy: { createdAt: "desc" },

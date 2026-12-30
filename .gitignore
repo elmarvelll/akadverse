@@ -91,3 +91,6 @@ Thumbs.db
 **/playwright/.auth/
 **/user-data-dir/
 **/browser-check-profile/
+
+# Private E-Learning reset inventories and database backups
+.elearning-reset/

@@ -60,6 +60,14 @@ come from the authenticated server session, never from submitted data. Resolve t
 client afresh for each request/job; do not cache membership-bearing clients across
 requests, since revocation/readiness are checked by that factory.
 
+The ownership guard batches primary-key parent lookups and reuses workspace and
+membership reads within one Prisma write. Each created row keeps its own ownership
+group, so one row cannot supply another row's missing or conflicting owner. These
+read caches never survive into the next write or request and use the caller's
+transaction client. Compound or filtered unique lookups retain `findUnique`
+semantics. Parent-query connection failures propagate instead of being treated as
+missing parents. Bulk imports remain one transaction across their insert batches.
+
 The scoped client enforces owner predicates on reads, searches, counts,
 aggregates, updates/deletes and bulk operations. It binds ownership on creates,
 scopes nested writes/connections/relation selections/counts and retains scope in

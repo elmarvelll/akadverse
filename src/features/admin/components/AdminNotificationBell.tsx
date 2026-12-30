@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bell } from "lucide-react";
-import api from "@/lib/http/axios";
+import { useNotificationInbox } from "@/features/notifications/useNotificationInbox";
 
 interface AdminNotification {
   id: string;
@@ -29,7 +29,6 @@ interface AdminNotification {
 }
 
 const dateFormatter = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" });
-const MAX_KEPT = 30;
 
 export default function AdminNotificationBell() {
   const [open, setOpen] = useState(false);
@@ -48,58 +47,13 @@ export default function AdminNotificationBell() {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
-  const [notifications, setNotifications] = useState<AdminNotification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const inbox = useNotificationInbox("admin", "/api/marketplace/admin/notifications", true);
+  const { notifications, unreadCount } = inbox;
   const router = useRouter();
-  const esRef = useRef<EventSource | null>(null);
-  // Idempotency key set — see NotificationProvider.tsx's identical guard
-  // (this bell is a separate, self-contained mount of the same pattern)
-  // and src/services/marketplace/notifications/notification-stream.ts's own
-  // dedup comment for why the same notification id can otherwise arrive
-  // twice (broadcaster + poll racing, or hydrate + SSE overlapping).
-  const seenIdsRef = useRef<Set<string>>(new Set());
-
-  useEffect(() => {
-    let cancelled = false;
-
-    api
-      .get<{ notifications: AdminNotification[]; unreadCount: number }>("/marketplace/admin/notifications")
-      .then((res) => {
-        if (cancelled) return;
-        for (const n of res.data.notifications) seenIdsRef.current.add(n.id);
-        setNotifications(res.data.notifications);
-        setUnreadCount(res.data.unreadCount);
-      })
-      .catch(() => {
-        // Not signed in as admin yet, or a transient failure — the SSE
-        // connection below still gets a chance to work.
-      });
-
-    if (!esRef.current) {
-      const es = new EventSource("/api/marketplace/admin/notifications/stream");
-      es.addEventListener("notification", (event) => {
-        const notification = JSON.parse((event as MessageEvent).data) as AdminNotification & { scope: string };
-        if (notification.scope !== "ADMIN") return;
-        if (seenIdsRef.current.has(notification.id)) return;
-        seenIdsRef.current.add(notification.id);
-        setNotifications((current) => [notification, ...current].slice(0, MAX_KEPT));
-        setUnreadCount((current) => current + 1);
-      });
-      esRef.current = es;
-    }
-
-    return () => {
-      cancelled = true;
-      esRef.current?.close();
-      esRef.current = null;
-    };
-  }, []);
 
   const handleClick = (notification: AdminNotification) => {
     if (!notification.read) {
-      setNotifications((current) => current.map((n) => (n.id === notification.id ? { ...n, read: true } : n)));
-      setUnreadCount((current) => Math.max(0, current - 1));
-      void api.post(`/marketplace/admin/notifications/${notification.id}/read`).catch(() => {});
+      void inbox.markRead(notification.id);
     }
     if (notification.link) router.push(notification.link);
     setOpen(false);
@@ -136,7 +90,8 @@ export default function AdminNotificationBell() {
             className="absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] max-h-96 overflow-y-auto bg-white border border-gray-200 rounded-2xl shadow-xl p-4 z-40"
           >
             <p className="font-semibold text-gray-900 text-sm mb-2">Notifications</p>
-            {notifications.length === 0 ? (
+            {inbox.error && <p role="alert" className="mb-2 text-xs text-red-700">{inbox.error} <button type="button" className="underline" onClick={inbox.retry}>Retry</button></p>}
+            {inbox.loading ? <div role="status" aria-label="Loading notifications" className="h-14 animate-pulse rounded-lg bg-gray-100" /> : notifications.length === 0 ? (
               <p className="text-sm text-gray-500">Nothing needs your attention right now.</p>
             ) : (
               <ul className="space-y-1 -mx-2">

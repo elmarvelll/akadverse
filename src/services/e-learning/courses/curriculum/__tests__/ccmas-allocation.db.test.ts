@@ -15,6 +15,7 @@ it("preserves programme/level/semester allocation and table units while exposing
   const school = { institutionId: f.institutionId, db: scopeAcademicDatabase(f.institutionId) };
   const placement = await db.curriculumCourse.findUniqueOrThrow({ where: { id: (await db.courseOffering.findUniqueOrThrow({ where: { id: f.offering.id } })).curriculumCourseId }, include: { curriculum: { include: { programme: { include: { department: true } } } } } });
   const programme = placement.curriculum.programme;
+  assert.ok(programme);
   const tag = randomUUID();
   const document = await db.cCMASDocument.create({ data: { name: `CCMAS-test-${tag}`, version: "2023", source: "test", fileReference: "supplied-2023.pdf", sha256: sourceReview.sourceSha256 } });
   const discipline = await db.cCMASDiscipline.create({ data: { documentId: document.id, name: "Engineering and Technology" } });

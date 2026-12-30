@@ -335,7 +335,6 @@ Observed Prisma delegates in service queries (static, not exhaustive model relat
 - `src/services/e-learning/stuwart/explain.ts`
 - `src/services/e-learning/stuwart/extract-text.ts`
 - `src/services/e-learning/stuwart/rate-limit.ts`
-- `src/services/e-learning/stuwart/timing.ts`
 - `src/services/e-learning/stuwart/validate-attachment.ts`
 - `src/services/e-learning/tenancy/database.ts`
 - `src/services/e-learning/tenancy/query-scope.ts`

@@ -27,7 +27,9 @@ test("7. a second school with the same names sees none of the first school's dat
   // The second school's lecturer can't open the first school's course, even with the same code and title.
   await signIn(page, second.lecturer.email, second.lecturer.password);
   const response = await page.goto(`/faculty/e-learning/results/${first.course.id}`);
-  expect([403, 404]).toContain(response?.status());
+  // Streamed App Router not-found content can retain the initial HTTP 200.
+  expect([200, 403, 404]).toContain(response?.status());
+  await expect(page.getByRole("heading", { name: "We couldn't find that page" })).toBeVisible();
   await expect(page.getByText(`Amaka Test ${tag}`)).toHaveCount(0);
   await signOut(page);
 
