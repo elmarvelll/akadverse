@@ -13,10 +13,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isAxiosError } from "axios";
-import { AlertCircle, Ban, Clock, Loader2, XCircle } from "lucide-react";
+import { AlertCircle, Ban, Clock, XCircle } from "lucide-react";
 import api from "@/lib/http/axios";
 import VendorSidebar from "@/features/marketplace/vendor/dashboard/components/VendorSidebar";
 import { VendorContext } from "@/features/marketplace/vendor/dashboard/components/VendorContext";
+import { ListPageLoading } from "@/components/skeletons";
 
 export interface VendorProfile {
   id: string;
@@ -88,9 +89,7 @@ export default function VendorApprovalGate({ id, children }: { id: string; child
 
   if (state === "loading") {
     return (
-      <div className="flex-1 flex justify-center py-24">
-        <Loader2 size={28} className="animate-spin text-gray-500" />
-      </div>
+      <div className="flex-1"><ListPageLoading /></div>
     );
   }
 

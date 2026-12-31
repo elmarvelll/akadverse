@@ -3,6 +3,7 @@ import { readAcademicIdentity } from "./academic-identity";
 import { assertAcademicMembership } from "./policy";
 import { assertDapuCapability, delegationCapabilities, type DapuCapability, type DapuAuthority } from "@/lib/academic/dapu-capabilities";
 import { badRequest, forbidden, notFound, ServiceError } from "@/lib/service-error";
+import { dapuUserIds, sessionRole } from "@/services/e-learning/tenancy/responsibilities";
 import { recordAudit } from "@/services/audit/record-audit";
 
 function missingDelegationTable(error: unknown) {
@@ -33,14 +34,15 @@ type Owner = DapuAuthority & { userId: string; institutionId: string };
 async function primary(owner: Owner) {
   assertDapuCapability(owner, "MANAGE_TEAMS");
   const identity = await readAcademicIdentity(owner.userId);
-  if (!identity || identity.disabledAt || identity.role !== "dapu" || identity.institutionMembership?.institutionId !== owner.institutionId) throw forbidden("Only the primary DAPU role can manage Teams.");
+  if (!identity || identity.disabledAt || identity.institutionMembership?.institutionId !== owner.institutionId || await sessionRole(identity) !== "dapu") throw forbidden("Only the primary DAPU role can manage Teams.");
   assertAcademicMembership(identity.institutionMembership, identity.role);
 }
 export async function dapuTeams(owner: Owner, search = "", requestedPage = 1, candidates = false) {
   await primary(owner);
   const query = search.trim().slice(0, 100);
-  const eligible = { disabledAt: null, role: { in: ["faculty", "hod"] as ("faculty" | "hod")[] }, institutionMembership: { is: { institutionId: owner.institutionId, isActive: true, staffStatus: "APPROVED" as const, emailVerifiedAt: { not: null } } }, ...(query ? { OR: [{ firstName: { contains: query, mode: "insensitive" as const } }, { lastName: { contains: query, mode: "insensitive" as const } }, { email: { contains: query, mode: "insensitive" as const } }] } : {}) };
-  const where = { ...eligible, ...(!candidates ? { disabledAt: undefined, role: undefined, institutionMembership: { is: { institutionId: owner.institutionId } }, dapuDelegations: { some: { institutionId: owner.institutionId } } } : {}) };
+  // DAPU themselves already have full access.
+  const eligible = { id: { notIn: await dapuUserIds(owner.institutionId) }, disabledAt: null, role: { in: ["faculty", "hod"] as ("faculty" | "hod")[] }, institutionMembership: { is: { institutionId: owner.institutionId, isActive: true, staffStatus: "APPROVED" as const, emailVerifiedAt: { not: null } } }, ...(query ? { OR: [{ firstName: { contains: query, mode: "insensitive" as const } }, { lastName: { contains: query, mode: "insensitive" as const } }, { email: { contains: query, mode: "insensitive" as const } }] } : {}) };
+  const where = { ...eligible, ...(!candidates ? { id: undefined, disabledAt: undefined, role: undefined, institutionMembership: { is: { institutionId: owner.institutionId } }, dapuDelegations: { some: { institutionId: owner.institutionId } } } : {}) };
   const total = await prisma.user.count({ where }).catch(delegationStorageError);
   const pages = Math.max(1, Math.ceil(total / 10));
   const page = Math.min(pages, Math.max(1, Math.trunc(requestedPage) || 1));
@@ -56,6 +58,7 @@ export async function changeDapuTeam(owner: Owner, input: { userId: string; oper
   if(input.preset!==undefined&&!["VIEW_ONLY","OPERATOR"].includes(input.preset))throw badRequest("Choose View-only or Secretary / Operator.");
   if (input.userId === owner.userId) throw forbidden("The primary DAPU role cannot delegate or revoke itself.");
   if (!["grant", "revoke", "restore", "update"].includes(input.operation)) throw badRequest("Choose a valid team action.");
+  if (input.operation !== "revoke" && (await dapuUserIds(owner.institutionId)).includes(input.userId)) throw badRequest("This lecturer is DAPU, so they already have full access.");
   return prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM "Institution" WHERE id = ${owner.institutionId} FOR UPDATE`;
     const staff = await tx.user.findFirst({ where: { id: input.userId, ...(input.operation === "revoke" ? { institutionMembership: { is: { institutionId: owner.institutionId } } } : { disabledAt: null, role: { in: ["faculty" as const, "hod" as const] }, institutionMembership: { is: { institutionId: owner.institutionId, isActive: true, staffStatus: "APPROVED" as const, emailVerifiedAt: { not: null } } } }) }, select: { id: true } });

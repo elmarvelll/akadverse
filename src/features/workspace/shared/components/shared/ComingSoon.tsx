@@ -10,7 +10,8 @@
 import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { useAuth } from "@/context/AuthContext";
-import { ArrowLeft, Loader2, LogOut } from "lucide-react";
+import { ArrowLeft, LogOut } from "lucide-react";
+import { Bone } from "@/components/skeletons";
 
 export default function ComingSoon({ portalName, backHref }: { portalName: string; backHref?: string }) {
   const { user, isLoading } = useAuth();
@@ -25,7 +26,7 @@ export default function ComingSoon({ portalName, backHref }: { portalName: strin
         // Loading state for the session lookup, same pattern used on
         // src/features/workspace/student/views/PageView.tsx — avoids flashing a greeting with
         // no name before the session resolves.
-        <Loader2 className="animate-spin text-gray-400" size={28} />
+        <div role="status" className="flex w-full max-w-sm flex-col items-center gap-3"><span className="sr-only">Loading…</span><Bone className="h-3 w-24" /><Bone className="h-10 w-64" /><Bone className="h-4 w-full" /></div>
       ) : (
         <>
           <p className="text-xs tracking-[0.3em] uppercase text-gray-400 mb-3">{portalName}</p>

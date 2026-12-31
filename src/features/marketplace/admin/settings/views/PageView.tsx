@@ -10,8 +10,9 @@
 
 import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import api from "@/lib/http/axios";
+import { DetailPageLoading } from "@/components/skeletons";
 
 interface SettingsDto {
   dropoffWindowStart: string;
@@ -83,9 +84,7 @@ export default function AdminSettingsPage() {
 
   if (loadState === "loading") {
     return (
-      <div className="flex justify-center py-24">
-        <Loader2 size={28} className="animate-spin text-gray-500" />
-      </div>
+      <DetailPageLoading />
     );
   }
 

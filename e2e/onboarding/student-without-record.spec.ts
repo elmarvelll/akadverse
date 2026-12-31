@@ -11,7 +11,8 @@ test("E-Learning explains a missing student record, and opens for a student who 
   await signIn(page, without.email, without.password);
   for (const path of ["", "/my-learning", "/course-control/registration"]) {
     await page.goto(`/student/e-learning${path}`);
-    await expect(page.getByText("Your account has no programme or level at your university yet.")).toBeVisible();
+    // While the page streams in, the browser briefly holds a second, hidden copy.
+    await expect(page.getByText("Your account has no programme or level at your university yet.").filter({ visible: true })).toBeVisible();
   }
   await page.getByRole("link", { name: "Back to your dashboard" }).click();
   await expect(page).toHaveURL(/\/student\/dashboard/);

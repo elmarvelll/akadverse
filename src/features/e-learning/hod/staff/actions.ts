@@ -17,7 +17,7 @@ export async function decideLecturerAction(fd: FormData) {
   let outcome: string;
   try {
     const action = field(fd, "action");
-    await decideStaff({ kind: "hod", userId: ctx.userId, institutionId: ctx.institutionId }, field(fd, "userId"), { action, reason: field(fd, "reason") });
+    await decideStaff({ userId: ctx.userId, institutionId: ctx.institutionId }, field(fd, "userId"), { action, reason: field(fd, "reason") });
     outcome = `ok=${encodeURIComponent(action === "approve" ? "Approved. They've been emailed and can sign in now." : "Rejected. They've been emailed the reason.")}`;
   } catch (e) {
     if (!(e instanceof ServiceError)) throw e;

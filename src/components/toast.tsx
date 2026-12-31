@@ -30,7 +30,9 @@ const show = (kind: Kind) => (title: string, options: Options = {}) => {
 };
 const dismiss = (key: number) => update(toasts.filter((item) => item.key !== key));
 
-export const toast = { success: show("success"), info: show("info"), warning: show("warning"), error: show("error") };
+export const toast = { success: show("success"), info: show("info"), warning: show("warning"), error: show("error"),
+  /** Takes away the toast with this id, when what it says is no longer true. */
+  dismiss: (id: string) => update(toasts.filter((item) => item.id !== id)) };
 
 const ICON: Record<Kind, { Icon: LucideIcon; color: string }> = {
   success: { Icon: CircleCheck, color: "text-green-600" },

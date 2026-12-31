@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { Building2 } from "lucide-react";
 import { GraduationCapIcon } from "@/components/graduation-cap-icon";
 import { OrganizationIcon } from "./icons";
 import api from "@/lib/http/axios";
@@ -11,8 +10,7 @@ import { Busy, Card, IconTile, Page, Row, inputClass, messageOf, primaryButton, 
 
 const roles = [
   { key: "student", label: "Students' email domain", example: "students.university.edu", about: "", icon: GraduationCapIcon },
-  { key: "faculty", label: "Lecturers' email domain", example: "university.edu", about: "HODs use it too: they are lecturers DAPU appoints", icon: OrganizationIcon },
-  { key: "dapu", label: "DAPU's email domain", example: "university.edu", about: "", icon: Building2 },
+  { key: "faculty", label: "Lecturers' email domain", example: "university.edu", about: "HODs and DAPU use it too: they are lecturers", icon: OrganizationIcon },
 ] as const;
 
 type Domains = AdminOverview["domains"];
@@ -37,7 +35,7 @@ export default function DomainsSection({ overview, onSaved }: { overview: AdminO
       // A change that needs approval isn't in use yet, so its field goes back to the current domain.
       setValues(asValues(data.domains));
       if (data.requested.length) toast.info("Change sent for approval", { id: "domains", description: `${data.saved.length ? "Your new domains were saved. " : ""}The current domain stays in use until AkadVerse approves the change.` });
-      else if (data.saved.length) toast.success("Email domains saved", { id: "domains", description: "New sign-ups use them from now on.", action: overview.institution.stage === "SETUP" ? SETUP_LINK : undefined });
+      else if (data.saved.length) toast.success("Email domains saved", { id: "domains", description: "New people on your lists need them from now on.", action: overview.institution.stage === "SETUP" ? SETUP_LINK : undefined });
       else toast.info("Nothing to save", { id: "domains", description: "These are already your email domains." });
     });
   };
@@ -49,7 +47,7 @@ export default function DomainsSection({ overview, onSaved }: { overview: AdminO
   return (
     <Page title="Email domains" description="The part after @ in the school email each group signs up with.">
       <form onSubmit={save} noValidate>
-        <Card id="domains" title="Who signs up with what" description="Use the domains your university gives out emails on. Once a domain is saved, changing it needs AkadVerse's approval."
+        <Card id="domains" title="Who signs up with what" description="Use the domains your university gives out emails on. Once a domain is saved, changing it needs AkadVerse's approval. People already on your lists keep the email they have."
           side={<button type="submit" className={primaryButton} disabled={!!busy}>{busy === "save" ? <Busy>Saving…</Busy> : "Save email domains"}</button>}>
           <ul>
             {roles.map(({ key, label, example, about, icon }) => {

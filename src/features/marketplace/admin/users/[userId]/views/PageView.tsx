@@ -13,6 +13,7 @@ import Link from "next/link";
 import { isAxiosError } from "axios";
 import { AlertCircle, ArrowLeft, Ban, Loader2, Store } from "lucide-react";
 import api from "@/lib/http/axios";
+import { DetailPageLoading } from "@/components/skeletons";
 
 interface AdminUserDetail {
   id: string;
@@ -85,9 +86,7 @@ export default function AdminUserProfilePage({ params }: { params: Promise<{ use
 
   if (loadState === "loading") {
     return (
-      <div className="flex justify-center py-24">
-        <Loader2 size={28} className="animate-spin text-gray-500" />
-      </div>
+      <DetailPageLoading />
     );
   }
 

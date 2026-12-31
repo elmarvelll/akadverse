@@ -1,6 +1,6 @@
 // The setup checklist and the school's stage (roles plan, phase 4):
 //   SETUP      -> the admin sees only the checklist: email domains, colleges, departments, programmes, semester names
-//   STAFF_OPEN -> "Open staff sign-up": lecturers and DAPU can sign up; the academic workspace opens for them
+//   STAFF_OPEN -> "Open staff sign-up": lecturers on the staff list can sign up; the academic workspace opens for them
 //   LIVE       -> "Open student sign-up": once DAPU has published at least one programme's courses
 // Stages only move forward here. Going back is a super admin decision.
 import { prisma } from "@/lib/database/prisma";

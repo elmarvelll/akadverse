@@ -1,7 +1,7 @@
 // Loading / empty / error surfaces shared by every document viewer.
 
 import { AlertTriangle, FileText, RotateCw } from "lucide-react";
-import { Bone } from "@/features/e-learning/shared/components/Skeletons";
+import { Bone } from "@/components/skeletons";
 import { GENERIC_ERROR } from "@/features/e-learning/student/study-zone/components/office/document-access";
 
 // A grey page outline while a document loads, so switching weeks never flashes an empty panel.

@@ -17,6 +17,7 @@ import { Icon, ProdButton } from "@/features/productivity-layer/workspace/Design
 import { HabitGrid } from "@/features/productivity-layer/habits/HabitGrid";
 import { HabitForm } from "@/features/productivity-layer/habits/HabitForm";
 import { HabitReplan } from "@/features/productivity-layer/habits/HabitReplan";
+import { WorkspaceLoading } from "@/features/productivity-layer/WorkspaceLoading";
 
 export function HabitTracker({ initialHabitId, initialDate, initialEdit }: { initialHabitId?: string; initialDate?: string; initialEdit?: boolean }) {
   const navigate = useWorkspaceNavigation();
@@ -65,7 +66,8 @@ export function HabitTracker({ initialHabitId, initialDate, initialEdit }: { ini
   const occurrence = selectedKey && items.find(item => item.habitId === selectedKey.habitId && item.date === selectedKey.date);
   const detailHabit = habits?.find(habit => habit.id === (detail || (!initialDate && initialHabitId)));
   const close = () => { if (!saving.current) { setSelected(undefined); setDetail(undefined); setReplanning(false); setCorrection(undefined); navigate({ section: "habits" }); } };
-  if (!habits || !student || !clock) return <main className="loading"><h1>Habit Tracker</h1>{error ? <p role="alert" className="error">{error}</p> : <p role="status">Loading habits...</p>}<button onClick={() => void load().catch(e => setError(productivityErrorMessage(e, "Your habits could not be loaded or updated. Reload Habit Tracker and try again.")))}>Retry loading</button><WorkspaceButton section="schedule">Schedule Manager</WorkspaceButton></main>;
+  if ((!habits || !student || !clock) && !error) return <WorkspaceLoading label="Loading habits" />;
+  if (!habits || !student || !clock) return <main className="loading"><h1>Habit Tracker</h1><p role="alert" className="error">{error}</p><button onClick={() => void load().catch(e => setError(productivityErrorMessage(e, "Your habits could not be loaded or updated. Reload Habit Tracker and try again.")))}>Retry loading</button><WorkspaceButton section="schedule">Schedule Manager</WorkspaceButton></main>;
   const today = localNow(student.timezone, clock).date, range = monthRange(month || today), now = localNow(student.timezone, clock);
   const currentOutcome = occurrence && outcome(occurrence);
   const outcomeChanges = occurrence?.task?.outcomeChanges || occurrence?.event?.outcomeChanges || [];

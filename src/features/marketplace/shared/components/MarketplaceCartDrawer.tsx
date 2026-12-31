@@ -20,10 +20,11 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Loader2, X, Minus, Plus, ShoppingCart, ShoppingBag, Trash2 } from "lucide-react";
+import { X, Minus, Plus, ShoppingCart, ShoppingBag, Trash2 } from "lucide-react";
 import type { CartLineItem } from "@/types/cart";
 import type { VendorCartLineItem } from "@/types/vendor-cart";
 import { groupVendorCart } from "@/features/marketplace/shared/components/group-vendor-cart";
+import { ListBones, LoadingRegion } from "@/components/skeletons";
 
 const nairaFormatter = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 });
 
@@ -157,9 +158,7 @@ function BusinessCartBody({
     <>
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
         {status === "loading" ? (
-          <div className="flex justify-center py-16">
-            <Loader2 size={22} className="animate-spin text-gray-500" />
-          </div>
+          <LoadingRegion label="Loading your cart"><ListBones rows={3} /></LoadingRegion>
         ) : items.length === 0 ? (
           <p className="text-sm text-gray-500 text-center mt-10">Your Business cart is empty.</p>
         ) : (
@@ -243,9 +242,7 @@ function VendorCartBody({ items, subtotal, onUpdateQuantity, onRemove, status = 
     <>
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
         {status === "loading" ? (
-          <div className="flex justify-center py-16">
-            <Loader2 size={22} className="animate-spin text-gray-500" />
-          </div>
+          <LoadingRegion label="Loading your cart"><ListBones rows={3} /></LoadingRegion>
         ) : items.length === 0 ? (
           <p className="text-sm text-gray-500 text-center mt-10">Your Vendor cart is empty.</p>
         ) : (

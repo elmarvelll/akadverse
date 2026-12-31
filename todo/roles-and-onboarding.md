@@ -24,15 +24,14 @@ A university is approved, then set up, before anyone from it can sign up.
 
 Super admin
  └─ approves Institution admin
-     └─ approves DAPU
-         └─ appoints HOD
-             ├─ approves Lecturers
+     └─ uploads the staff list (lecturers sign up from it) and chooses DAPU
+         └─ DAPU appoints HOD
              └─ appoints Level advisers
 Students join last, once courses are published.
 
 # ROLES
-Real roles: student, faculty (lecturer), dapu, institution_admin, super_admin.
-Responsibilities on a lecturer account, NOT roles: HOD, level adviser.
+Real roles: student, faculty (lecturer), institution_admin, super_admin.
+Responsibilities on a lecturer account, NOT roles: DAPU, HOD, level adviser.
 User.isAdmin goes away and is replaced by super_admin.
 
 SUPER ADMIN (AkadVerse team)
@@ -47,27 +46,31 @@ INSTITUTION ADMIN (the school's ICT department)
 - Always a separate account, never also a student or lecturer
 - Login email must NOT be a school email
 - Manages only their own institution: colleges, departments, programmes,
-  semester names, and one email domain each for students, lecturers and DAPU
-- Approves DAPU. Approves lecturers only while their department has no HOD
+  semester names, and one email domain each for students and lecturers
+- Uploads the student and staff lists, with school emails. Being on the list is
+  the approval
+- Makes a lecturer DAPU and takes it away
 - Invites and removes other institution admins. All are equal for now
 - Can't remove the last active admin. Check this on the server, including two
   admins removing each other at the same time
 
-DAPU
+DAPU (a lecturer, chosen by the institution admin)
+- Nobody signs up as DAPU, and there is no DAPU email domain
 - Appoints and removes HODs
 - Chooses courses per programme from CCMAS, and adds the school's own (e.g. DLD)
 - Sets start and end dates for sessions and semesters
 - Sets how many years each programme takes
 
 LECTURER
-- Signs up with the school email, then waits for approval
+- Signs up with the school email on the staff list, like students. No waiting
 - One account per university. Two universities means two accounts
-- Can be HOD or level adviser, never both
+- Can be DAPU, HOD or level adviser, only one of them
 
 HOD (appointed by DAPU)
 - One HOD per department, one department per HOD
 - Nobody signs up as HOD, and there is no HOD email domain
-- Approves lecturers in their department
+- Approves lecturers in their department who signed up before the staff list
+  decided it
 - Appoints and removes level advisers, own department only
 - Approves course registrations and reviews course structures, as today
 - Approves results, INCLUDING courses they teach. Record who approved
@@ -90,7 +93,7 @@ REQUESTED  -> form submitted, no account exists yet
 REJECTED   -> told why, can fix it and resend
 SETUP      -> approved. Admin gets a one-time, expiring "set your password" link.
               Never email a password. They only see the checklist until it's done
-STAFF OPEN -> in the sign-up dropdown for lecturers and DAPU
+STAFF OPEN -> in the sign-up dropdown for lecturers
 LIVE       -> students can sign up, after DAPU's courses are published
 
 - Entry point for now: a link at the bottom of /signup, "Onboard your school on

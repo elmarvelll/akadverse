@@ -3,13 +3,13 @@
 // From `lg` it can collapse to icons; the drawer below `lg` always shows the full list.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AtSign, Building2, CalendarDays, LayoutGrid, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, UserCheck, Users, X, type LucideIcon } from "lucide-react";
+import { AtSign, Building2, CalendarDays, LayoutGrid, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, Users, X, type LucideIcon } from "lucide-react";
 import type { AdminOverview } from "@/services/institutions/school-admin/overview.service";
 import { AkadverseMark } from "@/features/auth/shared/components/brand";
 import SchoolLogo from "./SchoolLogo";
 import { useAdminTheme } from "./theme";
 import { AuditIcon, StudentIcon, TeamIcon } from "./icons";
-import { PAGE_HREF, PAGE_LABEL, type InstitutionAdminPageKey } from "./pages";
+import { PAGE_HREF, PAGE_LABEL, pageAt, type InstitutionAdminPageKey } from "./pages";
 
 export type Stage = AdminOverview["institution"]["stage"];
 const STAGES: Record<Stage, { label: string; title: string; colors: string }> = {
@@ -21,7 +21,7 @@ interface PageLink { key: InstitutionAdminPageKey; icon: LucideIcon | typeof Aud
 const GROUPS: { heading?: string; pages: PageLink[] }[] = [
   { pages: [{ key: "overview", icon: LayoutGrid }] },
   { heading: "Setup", pages: [{ key: "domains", icon: AtSign }, { key: "structure", icon: Building2 }, { key: "semesters", icon: CalendarDays }] },
-  { heading: "People", pages: [{ key: "students", icon: StudentIcon }, { key: "directory", icon: Users }, { key: "staff", icon: UserCheck }] },
+  { heading: "People", pages: [{ key: "students", icon: StudentIcon }, { key: "directory", icon: Users }] },
 ];
 // Pinned under the scrolling list, above the AkadVerse mark.
 const BOTTOM: PageLink[] = [{ key: "auditLog", icon: AuditIcon }, { key: "team", icon: TeamIcon }, { key: "configuration", icon: SlidersHorizontal }];
@@ -38,7 +38,7 @@ export default function InstitutionAdminSidebar({ institutionName, logo, stage, 
   const links = (pages: PageLink[]) => (
     <ul>
       {pages.map(({ key, icon: Icon }) => {
-        const active = pathname === PAGE_HREF[key];
+        const active = pageAt(pathname) === key;
         return (
           <li key={key}>
             <Link href={PAGE_HREF[key]} aria-current={active ? "page" : undefined} aria-label={PAGE_LABEL[key]} title={collapsed ? PAGE_LABEL[key] : undefined}

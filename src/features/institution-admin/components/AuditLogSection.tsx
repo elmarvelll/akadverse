@@ -5,10 +5,11 @@ import { BookOpenCheck, History, SlidersHorizontal, ShieldCheck, UserCheck, type
 import api from "@/lib/http/axios";
 import { Dropdown } from "@/components/dropdown";
 import type { AuditCategory, AuditPage } from "@/services/institutions/school-admin/audit-log.service";
+import { RowBones } from "./Skeletons";
 import { Card, Empty, IconTile, LoadFailed, Page, Pager, loadFailed } from "./ui";
 
 const FILTERS: { value: AuditCategory; label: string }[] = [
-  { value: "all", label: "All changes" }, { value: "setup", label: "Setup" }, { value: "people", label: "Staff approvals & HODs" }, { value: "team", label: "Team" }, { value: "academic", label: "Results & programmes" },
+  { value: "all", label: "All changes" }, { value: "setup", label: "Setup" }, { value: "people", label: "Students & staff" }, { value: "team", label: "Team" }, { value: "academic", label: "Results & programmes" },
 ];
 const ICONS: Record<AuditCategory, LucideIcon> = { all: History, setup: SlidersHorizontal, people: UserCheck, team: ShieldCheck, academic: BookOpenCheck };
 const when = (value: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
@@ -31,6 +32,7 @@ export default function AuditLogSection() {
       <Card id="audit-log" title={FILTERS.find(({ value }) => value === view.category)?.label}
         description={<span role="status">{!result ? "Loading…" : data ? `${data.total} ${data.total === 1 ? "change" : "changes"}, newest first` : "Not loaded"}</span>}
         side={<Dropdown aria-label="Show" className="w-full sm:w-60" value={view.category} options={FILTERS} onChange={(value) => setView({ category: value as AuditCategory, page: 1 })} />}>
+      {!result && <RowBones rows={6} />}
       {result?.failed && <LoadFailed onRetry={() => setView({ ...view })} />}
       {data && data.items.length === 0 && <Empty icon={History} title="No changes yet">They appear here as soon as someone makes one.</Empty>}
       {data && data.items.length > 0 && (

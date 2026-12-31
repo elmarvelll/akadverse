@@ -1,5 +1,5 @@
 "use client";
-// The institution admin's notifications: staff waiting for approval and every change made at the school. Each stays
+// The institution admin's notifications: every change made at the school. Each stays
 // here until this admin clears it, one at a time or all together.
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -9,7 +9,7 @@ import { motion } from "framer-motion";
 import api from "@/lib/http/axios";
 import { toast } from "@/components/toast";
 import type { NotificationList } from "@/services/institutions/school-admin/notifications.service";
-import { PAGE_HREF, STAFF_CHANGED_EVENT } from "./pages";
+import { PAGE_HREF } from "./pages";
 import { loadFailed, messageOf } from "./ui";
 import TopBarPopover from "./TopBarPopover";
 
@@ -37,13 +37,8 @@ export default function NotificationBell() {
       .then(({ data }) => { if (request === latest.current) { setList(data); setFailed(false); } })
       .catch((err) => { if (request !== latest.current) return; setFailed(true); if (asked) loadFailed("notifications", err); });
   }, []);
-  // Checked on every page change, and straight after a decision on the approvals page.
-  useEffect(() => {
-    const reload = () => load();
-    reload();
-    window.addEventListener(STAFF_CHANGED_EVENT, reload);
-    return () => window.removeEventListener(STAFF_CHANGED_EVENT, reload);
-  }, [load, pathname]);
+  // Checked on every page change.
+  useEffect(() => { load(); }, [load, pathname]);
 
   async function clear(params: { id: string } | { before: string }) {
     const request = ++latest.current;
@@ -79,9 +74,9 @@ export default function NotificationBell() {
               : list === null ? <p role="status" className="text-sm text-gray-500">Loading…</p>
               : items.length === 0 ? <p className="text-sm text-gray-500">No notifications.</p> : (
                 <ul className="-mx-2 space-y-1">
-                  {items.map(({ id, kind, title, detail, who, at }) => (
+                  {items.map(({ id, title, detail, who, at }) => (
                     <li key={id} className="flex items-start rounded-lg transition-colors hover:bg-gray-50">
-                      <Link href={kind === "staff" ? PAGE_HREF.staff : PAGE_HREF.auditLog} onClick={close} className={`min-w-0 flex-1 px-2 py-2 ${focus}`}>
+                      <Link href={PAGE_HREF.auditLog} onClick={close} className={`min-w-0 flex-1 px-2 py-2 ${focus}`}>
                         <span className="block break-words text-sm font-medium text-gray-900">{title}</span>
                         {detail && <span className="block break-words text-[13px] text-gray-600">{detail}</span>}
                         <span className="mt-0.5 block text-xs text-gray-500">{who} · {when(at)}</span>

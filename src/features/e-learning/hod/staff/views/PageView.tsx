@@ -10,7 +10,7 @@ const fmt = (d: Date) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" 
 export default async function HodStaffPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const ctx = await requireAcademicContext(["hod"]);
   const q = await searchParams;
-  const reviewer = { kind: "hod" as const, userId: ctx.userId, institutionId: ctx.institutionId };
+  const reviewer = { userId: ctx.userId, institutionId: ctx.institutionId };
   const [{ department, pending }, history] = await Promise.all([listPendingStaff(reviewer), staffReviewHistory(reviewer, 20)]);
 
   return (

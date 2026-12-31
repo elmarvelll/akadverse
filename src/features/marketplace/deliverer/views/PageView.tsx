@@ -16,7 +16,7 @@
 
 import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
-import { AlertCircle, CalendarClock, ClipboardList, Landmark, Loader2, Package, Truck } from "lucide-react";
+import { AlertCircle, CalendarClock, ClipboardList, Landmark, Package, Truck } from "lucide-react";
 import DashboardNavbar from "@/features/workspace/shared/components/student/DashboardNavbar";
 import api from "@/lib/http/axios";
 import MarketplacePageShell from "@/features/marketplace/shared/components/MarketplacePageShell";
@@ -25,6 +25,7 @@ import { DELIVERY_PANELS, cardsForPanel, deliveryPanel, type DeliveryPanel } fro
 import type { DelivererScheduleRow } from "@/lib/delivery-schedule";
 import ScheduleOverview from "@/features/marketplace/deliverer/components/ScheduleOverview";
 import PayoutAccountSection from "@/features/marketplace/deliverer/components/PayoutAccountSection";
+import { StatsPageLoading } from "@/components/skeletons";
 
 interface Handoff {
   id: string;
@@ -158,9 +159,7 @@ export default function DelivererDashboardPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <DashboardNavbar />
-        <div className="flex justify-center py-24">
-          <Loader2 size={28} className="animate-spin text-gray-500" />
-        </div>
+        <div className="mx-auto max-w-5xl px-4 pt-24 sm:px-6"><StatsPageLoading /></div>
       </div>
     );
   }

@@ -1,4 +1,4 @@
-// Where staff wait for approval (roles plan, phase 5). The proxy sends staff here until they're approved; a
+// Where staff who signed up before the staff list decided it wait for approval. The proxy sends them here until then; a
 // rejected applicant sees the reason. Nothing staff-only works meanwhile (checked by the services themselves).
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
@@ -12,14 +12,13 @@ export default async function PendingApprovalPage() {
   const status = await myStaffStatus(session.user.id);
   if (!status || status.status === "APPROVED") redirect("/");
   const role = status.role === "dapu" ? "DAPU" : "lecturer";
-  const reviewer = status.role === "dapu" ? "your university's ICT admin" : "your HOD (or, if your department has none yet, your university's ICT admin)";
   return (
     <main className="mx-auto max-w-xl px-6 py-16">
       {status.status === "PENDING" ? (
         <>
           <h1 className="text-2xl font-semibold text-gray-900">Waiting for approval</h1>
-          <p className="mt-3 text-gray-700">Your {role} account at <strong>{status.university}</strong> is waiting for {reviewer} to approve it. We&apos;ll email you as soon as they do.</p>
-          <p className="mt-3 text-sm text-gray-500">Until then you can&apos;t use AkadVerse with this account.</p>
+          <p className="mt-3 text-gray-700">Your {role} account at <strong>{status.university}</strong> isn&apos;t approved yet. It opens as soon as your university&apos;s admin adds your school email to its staff list, and we&apos;ll email you then.</p>
+          <p className="mt-3 text-sm text-gray-500">If you&apos;ve been waiting a while, ask your university&apos;s ICT department to add you.</p>
         </>
       ) : (
         <>

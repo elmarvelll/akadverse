@@ -11,8 +11,9 @@
 
 import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import api from "@/lib/http/axios";
+import { ListPageLoading } from "@/components/skeletons";
 
 interface PendingHandoff {
   handoffId: string;
@@ -78,9 +79,7 @@ export default function AdminDelivererAssignmentsPage() {
 
   if (loadState === "loading") {
     return (
-      <div className="flex justify-center py-24">
-        <Loader2 size={28} className="animate-spin text-gray-500" />
-      </div>
+      <ListPageLoading />
     );
   }
 

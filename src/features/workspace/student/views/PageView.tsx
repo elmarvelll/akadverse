@@ -20,10 +20,11 @@
 import React, { useEffect, useState, useTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { Zap, BookOpen, ShoppingBag, Loader2 } from "lucide-react";
+import { Zap, BookOpen, ShoppingBag } from "lucide-react";
 import DashboardNavbar from "@/features/workspace/shared/components/student/DashboardNavbar";
 import api from "@/lib/http/axios";
 import type { ModuleState, WorkspaceModules } from "@/services/institutions/modules";
+import WorkspaceLoading from "@/features/workspace/shared/components/shared/WorkspaceLoading";
 
 const workspaces = [
   {
@@ -78,7 +79,7 @@ const Page = ({ initialModules = null }: { initialModules?: WorkspaceModules | n
   const [destination, setDestination] = useState("");
   const navigationInFlight = useRef(false);
   useEffect(() => { navigationInFlight.current = pending; }, [pending]);
-  // A plain per-render value: this page shows a spinner until the session has loaded on the client, so the greeting is never part
+  // A plain per-render value: this page shows its outline until the session has loaded on the client, so the greeting is never part
   // of the server HTML and can't mismatch (facultydashboard does the same).
   const timeOfDay = getTimeOfDayGreeting();
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -109,15 +110,11 @@ const Page = ({ initialModules = null }: { initialModules?: WorkspaceModules | n
     }
   }, [isAuthenticated, isLoading, router]);
 
-  // While the session is still resolving, show a lightweight spinner
+  // While the session is still resolving, show the page's outline
   // instead of flashing a "Good morning, Student" placeholder that then
   // jumps to the real name a moment later.
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <Loader2 className="animate-spin text-gray-400" size={28} />
-      </div>
-    );
+    return <WorkspaceLoading />;
   }
 
   const displayName = user?.firstName || "Student";

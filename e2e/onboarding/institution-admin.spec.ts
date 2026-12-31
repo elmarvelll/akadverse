@@ -1,12 +1,12 @@
 // The institution admin area on its own: from an empty overview through every setup step to open staff sign-up, then
-// approving DAPU. Test database only (see support.ts); the school and people are made directly, not through sign-up.
+// making a lecturer DAPU. Test database only (see support.ts); the school and people are made directly, not through sign-up.
 import { expect, test } from "@playwright/test";
-import { cleanUp, core, fakeDomain, newTag, seedUser, signIn } from "./support";
+import { academic, cleanUp, core, fakeDomain, newTag, seedUser, signIn } from "./support";
 
 const tag = newTag();
 test.afterAll(async () => { await cleanUp(tag); });
 
-test("the overview tracks setup, each step has its own page, and staff are approved from the sidebar", async ({ page }) => {
+test("the overview tracks setup, each step has its own page, and a lecturer is made DAPU", async ({ page }) => {
   const domain = fakeDomain("setup", tag);
   const { id: institutionId } = await core.institution.create({ data: {
     name: `Test University Setup ${tag}`, identityKey: `TEST:e2e-setup-${tag}`, slug: `test-university-e2e-setup-${tag}`, country: "Nigeria", countryCode: "NG",
@@ -23,10 +23,11 @@ test("the overview tracks setup, each step has its own page, and staff are appro
   await page.getByLabel("Lecturers' email domain").fill(domain);
   // A failed save says why in a toast; saving properly replaces it, and it can be closed.
   const notices = page.getByRole("list", { name: "Notifications" });
-  await page.getByLabel("DAPU's email domain").fill("gmail.com");
+  await expect(page.getByLabel("DAPU's email domain")).toHaveCount(0);
+  await page.getByLabel("Lecturers' email domain").fill("gmail.com");
   await page.getByRole("button", { name: "Save email domains" }).click();
   await expect(notices.getByRole("alert")).toContainText("public email provider");
-  await page.getByLabel("DAPU's email domain").fill(domain);
+  await page.getByLabel("Lecturers' email domain").fill(domain);
   await page.getByRole("button", { name: "Save email domains" }).click();
   await expect(page.getByText("Email domains saved")).toBeVisible();
   await expect(notices.getByRole("listitem")).toHaveCount(1);
@@ -40,8 +41,7 @@ test("the overview tracks setup, each step has its own page, and staff are appro
   await expect(page).toHaveURL(/\/institution-admin\/faqs$/);
   await expect(page.getByText("Build in progress")).toBeVisible();
 
-  await menu.getByRole("link", { name: "Staff approvals" }).click();
-  await expect(page.getByText(/opens later in your setup/)).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Staff approvals" })).toHaveCount(0);
 
   await menu.getByRole("link", { name: "Colleges & departments" }).click();
   const csv = `college code,college,department code,department,programme code,programme\nCST,College of Science ${tag},CIS,Computer Science Department,CSC,Computer Science`;
@@ -59,17 +59,23 @@ test("the overview tracks setup, each step has its own page, and staff are appro
   await expect(page.getByText("Everything is set up.")).toBeVisible();
   await page.getByRole("button", { name: "Open staff sign-up" }).click();
   await page.getByRole("button", { name: "Yes, open staff sign-up" }).click();
-  await expect(page.getByText(/Lecturers and DAPU can sign up/)).toBeVisible();
+  await expect(page.getByText(/Lecturers can sign up/)).toBeVisible();
   await expect(page.getByRole("note")).toHaveCount(0);
 
-  await seedUser(tag, "dapu", { institutionId, domain, staffStatus: "PENDING", first: "Dapu" });
+  // A colleague's change, a lecturer who has signed up, and one on the list who hasn't.
+  const colleague = await seedUser(tag, "institution_admin", { institutionId, domain: fakeDomain("admin-mail", tag), first: "Colleague" });
+  await core.adminActionLog.create({ data: { adminId: colleague.id, actorRole: "institution_admin", institutionId, action: "STUDENT_LIST_IMPORTED", targetType: "Institution", targetId: institutionId } });
+  const lecturer = await seedUser(tag, "faculty", { institutionId, domain, first: "Dapu" });
+  const { id: departmentId } = await academic.department.findFirstOrThrow({ where: { institutionId } });
+  await academic.facultyProfile.create({ data: { institutionId, userId: lecturer.id, departmentId } });
+  await academic.staffRecord.create({ data: { institutionId, firstName: "Grace", lastName: "Bello", staffId: `STF-${tag}`, departmentId } });
   const refresh = page.getByRole("button", { name: "Refresh", exact: true });
   await refresh.click();
   await expect(refresh).toBeDisabled();
   await expect(refresh).toBeEnabled();
-  await expect(page.getByText("Review now")).toBeVisible();
+  await expect(page.getByText("On your staff list")).toBeVisible();
   await expect(page.getByText("Updated just now")).toBeVisible();
-  // The stage shows under the university's name. The top bar has search, and a notification that goes once the person is approved.
+  // The stage shows under the university's name. The top bar has search, and what others changed.
   const bar = page.getByRole("banner");
   await expect(page.getByRole("complementary").getByText("Staff open", { exact: true })).toBeVisible();
   await bar.getByLabel("Search your university").fill("computer science csc");
@@ -84,7 +90,7 @@ test("the overview tracks setup, each step has its own page, and staff are appro
   await expect.poll(async () => (await page.getByText(/Type them in one at a time/).boundingBox())?.y ?? 0).toBeGreaterThan(72);
   await menu.getByRole("link", { name: "Overview" }).click();
   await bar.getByRole("button", { name: "Notifications, 1 new" }).click();
-  await expect(bar.getByRole("link", { name: /is waiting for approval/ })).toBeVisible();
+  await expect(bar.getByRole("link", { name: /Uploaded the student list/ })).toBeVisible();
   // What was saved above stays in the bell until it is cleared, also after a reload.
   await expect(bar.getByRole("link", { name: /Saved the email domains/ })).toBeVisible();
   await bar.getByRole("button", { name: "Clear: Saved the email domains" }).click();
@@ -94,7 +100,7 @@ test("the overview tracks setup, each step has its own page, and staff are appro
   await expect(bar.getByRole("link", { name: /Saved the semester names/ })).toBeVisible();
   await expect(bar.getByRole("link", { name: /Saved the email domains/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  // Each number opens its list: students, staff with that role, or the approvals.
+  // Each number opens its list: students, staff with that role, or staff not signed up.
   const student = await seedUser(tag, "student", { institutionId, domain: `stu.${domain}`, first: "Stella" });
   const main = page.getByRole("main");
   await main.getByRole("link", { name: "Students" }).click();
@@ -107,28 +113,29 @@ test("the overview tracks setup, each step has its own page, and staff are appro
   await expect(page).toHaveURL(/\/staff-directory\?role=dapu$/);
   await expect(page.getByText("No DAPU members yet")).toBeVisible();
   await page.getByRole("combobox", { name: "Show" }).click();
-  await page.getByRole("option", { name: "All staff" }).click();
-  await expect(page).toHaveURL(/\/staff-directory$/);
-  await expect(page.getByText("No staff yet")).toBeVisible();
+  await page.getByRole("option", { name: "Signed up", exact: true }).click();
+  await expect(page).toHaveURL(/\/staff-directory\?show=joined$/);
+  await page.getByRole("button", { name: `Make Dapu Test ${tag} DAPU` }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Make DAPU", exact: true }).click();
+  await expect(page.getByText("DAPU added")).toBeVisible();
+  await expect(page.getByRole("button", { name: `Remove Dapu Test ${tag} as DAPU` })).toBeVisible();
   await menu.getByRole("link", { name: "Overview" }).click();
   // Anywhere on the card works, not only its label.
-  await main.getByText("Review now").click({ force: true });
-  await expect(page).toHaveURL(/\/institution-admin\/staff$/);
-  await page.getByRole("button", { name: "Approve" }).click();
-  await expect(page.getByText("Staff member approved")).toBeVisible();
-  await bar.getByRole("button", { name: "Notifications", exact: true }).click();
+  await main.getByText("On your staff list").click({ force: true });
+  await expect(page).toHaveURL(/\/staff-directory\?show=waiting$/);
+  await expect(page.getByRole("cell", { name: "Grace Bello", exact: true })).toBeVisible();
+  await bar.getByRole("button", { name: "Notifications, 1 new" }).click();
   await bar.getByRole("button", { name: "Clear all" }).click();
   await expect(bar.getByText("No notifications.")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.goBack();
-  await expect(page.getByText("All caught up")).toBeVisible();
   await main.getByRole("link", { name: "DAPU" }).click();
-  await expect(page.getByRole("cell", { name: /Dapu Test/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: lecturer.email })).toBeVisible();
 
   // Everything done above is in the audit log, newest first. Team is where admins are managed.
   await menu.getByRole("link", { name: "Audit log" }).click();
   await expect(page).toHaveURL(/\/institution-admin\/audit-log$/);
-  await expect(page.getByRole("row").nth(1)).toContainText(/Approved Dapu Test .* as DAPU/);
+  await expect(page.getByRole("row").nth(1)).toContainText(/Made Dapu Test .* DAPU/);
   await expect(page.getByText("Opened staff sign-up")).toBeVisible();
   await expect(page.getByText("Alpha, Omega")).toBeVisible();
   await page.getByRole("combobox", { name: "Show" }).click();
@@ -160,8 +167,6 @@ test("the overview tracks setup, each step has its own page, and staff are appro
   await page.getByRole("switch", { name: "Productivity" }).click();
   await page.getByRole("button", { name: "Yes, turn off" }).click();
   await expect(page.getByRole("switch", { name: "Productivity" })).not.toBeChecked();
-  await page.getByRole("switch", { name: "Staff waiting for approval" }).click();
-  await expect(page.getByRole("switch", { name: "Staff waiting for approval" })).not.toBeChecked();
   expect(await core.institution.findUniqueOrThrow({ where: { id: institutionId }, select: { productivityEnabled: true, elearningEnabled: true } })).toEqual({ productivityEnabled: false, elearningEnabled: true });
   await page.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(page.getByText("Logo removed")).toBeVisible();

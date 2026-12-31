@@ -10,9 +10,10 @@
 
 import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
-import { AlertCircle, AlertTriangle, Loader2, Package } from "lucide-react";
+import { AlertCircle, AlertTriangle, Package } from "lucide-react";
 import api from "@/lib/http/axios";
 import MarketplacePageShell from "@/features/marketplace/shared/components/MarketplacePageShell";
+import { ListBones, LoadingRegion } from "@/components/skeletons";
 
 const nairaFormatter = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 });
 
@@ -191,9 +192,7 @@ export default function BuyerOrdersPage() {
         <h1 className="text-2xl font-bold text-gray-900 mb-6">Your orders</h1>
 
         {loadState === "loading" && (
-          <div className="flex justify-center py-24">
-            <Loader2 size={28} className="animate-spin text-gray-500" />
-          </div>
+          <LoadingRegion><ListBones rows={5} /></LoadingRegion>
         )}
 
         {loadState === "error" && (

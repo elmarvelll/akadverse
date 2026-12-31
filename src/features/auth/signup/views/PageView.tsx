@@ -1,7 +1,7 @@
 // src/features/auth/signup/views/PageView.tsx
 //
 // Signup uses approved institutions and role-specific domains from the backend.
-// Student and staff forms retain their OTP flows; institution changes reset the
+// Students and lecturers share one form; institution changes reset the
 // active form and show an animated loading stage until its configuration is ready.
 
 "use client";
@@ -15,12 +15,11 @@ import { Alert, ContinueWith } from "@/features/auth/shared/components/ui";
 import { UserIcon } from "@/features/auth/shared/components/icons";
 import { AuthSelect } from "@/components/auth-select";
 import InstitutionPicker, { type InstitutionSelection } from "@/features/auth/signup/InstitutionPicker";
-import { StudentSignup } from "@/features/auth/signup/StudentSignup";
-import { StaffSignup } from "@/features/auth/signup/StaffSignup";
+import { ListedSignup } from "@/features/auth/signup/ListedSignup";
 import { SignupFormStage } from "@/features/auth/signup/SignupFormStage";
 import { SignupFormLoading } from "@/features/auth/signup/SignupFormLoading";
 import type { SignupStep } from "@/features/auth/signup/types";
-import { ACCOUNT_TYPES, type AccountTypeRole } from "@/lib/account-domains";
+import type { SignupRole } from "@/services/institutions/policy";
 import { authErrorMessage } from "@/features/auth/shared/auth-error-message";
 import { MICROSOFT_PROVIDER_ID, useSignInProviders } from "@/features/auth/shared/hooks/use-sign-in-providers";
 
@@ -51,7 +50,7 @@ function SignUpForm() {
   const [institutionLoading, setInstitutionLoading] = useState(false);
   const [institution, setInstitution] = useState<InstitutionSelection | null>(null);
   const [localPart, setLocalPart] = useState("");
-  const [accountType, setAccountType] = useState<AccountTypeRole>("student");
+  const [accountType, setAccountType] = useState<SignupRole>("student");
   const [step, setStep] = useState<SignupStep>("details");
   const isStudent = accountType === "student";
   const [oauthPending, setOauthPending] = useState<"google" | "microsoft" | null>(null);
@@ -71,60 +70,50 @@ function SignUpForm() {
     }
   };
 
-  const onOtp = step === "otp";
+  // Past the first step only its own screen shows.
+  const started = step !== "details";
 
   return (
     <>
       <AuthHeading
-        title={onOtp ? "Check your email" : "Join Akadverse"}
-        subtitle={onOtp ? undefined : isStudent ? "Create your student account." : "Create your account."}
+        title={step === "otp" ? "Check your email" : step === "confirm" ? "Confirm your details" : "Join Akadverse"}
+        subtitle={step === "confirm" ? "This is what your university has about you." : started ? undefined : isStudent ? "Create your student account." : "Create your lecturer account."}
       />
 
       <div className="space-y-5">
         {(oauthError || urlError) && <Alert>{oauthError || urlError}</Alert>}
 
-        {/* Hidden, not removed, while the code is entered: "Change my details" must come back to the same choices. */}
-        <div className="space-y-4" hidden={onOtp}>
+        {/* Hidden, not removed, while the code is entered: going back must come back to the same choices. */}
+        <div className="space-y-4" hidden={started}>
           <AuthSelect
             id="su-role"
               label="Role"
               placeholder="Select your role"
               icon={<UserIcon />}
               value={accountType}
-              onChange={(v) => { setInstitutionLoading(!!institution || institutionLoading); setInstitution(null); setLocalPart(""); setAccountType(v as AccountTypeRole); }}
-              // Students, lecturers and DAPU sign up; HODs are lecturers appointed by DAPU (roles plan).
-              options={ACCOUNT_TYPES.filter((t) => t.role !== "hod").map((t) => ({ value: t.role, label: t.role === "faculty" ? "Lecturer" : t.label }))}
+              onChange={(v) => { setInstitutionLoading(!!institution || institutionLoading); setInstitution(null); setLocalPart(""); setAccountType(v as SignupRole); }}
+              // HOD and DAPU are given to a lecturer by their university, so nobody signs up as one.
+              options={[{ value: "student", label: "Student" }, { value: "faculty", label: "Lecturer" }]}
             />
-          <InstitutionPicker role={isStudent ? "student" : accountType} onChange={setInstitution} onLoadingChange={setInstitutionLoading} />
+          <InstitutionPicker role={accountType} onChange={setInstitution} onLoadingChange={setInstitutionLoading} />
         </div>
 
         {conflictingProviders || (hasOAuthIdentity && !googleToken && !microsoftToken) ? <Alert>Use one valid sign-in provider link at a time. Please start sign-up again.</Alert> : <SignupFormStage stage={institutionLoading ? "institution-loading" : institution ? `${institution.id}:${institution.role}:${institution.domain}` : "choose-institution"}>
-        {institutionLoading ? <SignupFormLoading /> : institution && institution.role === (isStudent ? "student" : accountType) ? 
-        (isStudent ? (
-          <StudentSignup
-            key={`${institution.id}:${institution.domain}`}
-            institution={institution}
-            localPart={localPart}
-            onLocalPartChange={setLocalPart}
-            googleToken={googleToken}
-            microsoftToken={microsoftToken}
-            onStepChange={setStep}
-          />
-        ) : (
-          <StaffSignup
+        {institutionLoading ? <SignupFormLoading /> : institution && institution.role === accountType ? (
+          <ListedSignup
             key={`${institution.id}:${accountType}:${institution.domain}`}
+            kind={isStudent ? "student" : "staff"}
             institution={institution}
             localPart={localPart}
             onLocalPartChange={setLocalPart}
-            accountType={accountType as Exclude<AccountTypeRole, "student">}
             googleToken={googleToken}
             microsoftToken={microsoftToken}
             onStepChange={setStep}
           />
-        )) : <p className="akv-muted text-[14px]">Choose your institution to continue.</p>}
+        ) : <p className="akv-muted text-[14px]">Choose your institution to continue.</p>}
         </SignupFormStage>}
 
-        {!hasOAuthIdentity && !onOtp && (
+        {!hasOAuthIdentity && !started && (
           // Which options exist is only known after a request, so they ease in instead of pushing the links below down.
           <SignupFormStage stage={providers.loading ? "providers-loading" : "providers"}>
             <ContinueWith google={providers.google} microsoft={providers.microsoft} pending={oauthPending} disabled={providers.loading} onSelect={handleOAuth} />
@@ -132,7 +121,7 @@ function SignUpForm() {
           </SignupFormStage>
         )}
 
-        {!onOtp && (
+        {!started && (
           <p className="akv-muted pt-2 text-center text-[14px]">
             Already have an account?{" "}
             <Link href="/login" className="akv-link">

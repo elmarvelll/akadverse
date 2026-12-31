@@ -31,6 +31,7 @@ import { createGoogleSignupToken } from "@/services/auth/google-signup/google-si
 import { hasGoogleCredentials, hasMicrosoftCredentials } from "@/lib/oauth-provider-policy";
 import { isAdminRole, adminSessionIsCurrent } from "@/config/dashboard.config";
 import { reserveAdminLoginAttempt, lockIfLimitReached, clearAdminLoginFailures } from "@/services/auth/admin-login/lockout";
+import { recordSignIn } from "@/services/auth/record-sign-in";
 import { sessionRole, staffAwaitingApproval } from "@/services/e-learning/tenancy/responsibilities";
 
 // Compared against when there is no usable account, so a missing or locked account
@@ -185,12 +186,13 @@ export const authOptions: NextAuthOptions = {
           // Kept separately from `name` (which is "First Last") so the UI
           // can greet someone by first name alone without string-splitting.
           token.firstName = dbUser.firstName;
-          // Drives the role-based home-route redirect in src/proxy.ts. An appointed HOD is a lecturer
-          // whose session acts as "hod" (src/services/e-learning/tenancy/responsibilities.ts).
+          // Drives the role-based home-route redirect in src/proxy.ts. A HOD or DAPU is a lecturer
+          // whose session acts as that (src/services/e-learning/tenancy/responsibilities.ts).
           token.role = await sessionRole(dbUser);
           token.staffPending = staffAwaitingApproval(dbUser);
           // When this sign-in happened: admin sessions end 12 hours after it.
           token.authAt = Date.now();
+          await recordSignIn(dbUser, account?.provider);
         }
       }
       // On every later read, take the role from the database, so a changed role or
@@ -242,7 +244,7 @@ export const authOptions: NextAuthOptions = {
         if (existingUser) return true; // an existing account: a normal session, no OTP again
 
         // New Google identities choose a role and institution during signup.
-        // The signup APIs validate the verified email against that role's current institutional domain.
+        // The signup APIs look the verified email up on the university's uploaded list.
         // The identity token does not grant a role, staff approval, or admin access.
         const nameParts = user.name?.trim().split(/\s+/) ?? [];
         const token = await createGoogleSignupToken({ email, firstName: nameParts[0] ?? "", lastName: nameParts.slice(1).join(" ") });

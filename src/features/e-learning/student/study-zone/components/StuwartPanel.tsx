@@ -14,6 +14,7 @@ import { VoiceInputControls, VoiceInputStatus } from "@/components/voice/VoiceIn
 import { AlertCircle, BookOpen, Loader2, Paperclip, SendHorizontal, X } from "lucide-react";
 import { checkStewartAttachment, STEWART_MAX_ATTACHMENTS, STEWART_ATTACHMENT_ACCEPT, STEWART_MAX_ATTACHMENT_MB, STEWART_MAX_MESSAGE_CHARS } from "@/lib/stewart/config";
 import { StewartRequestError, askStewart, attachDocument, discardAttachment, startThread, createChat, deleteChat, listChats, readChat, storedMessage, type ChatConversation, type StewartAttachment, type StewartContext, type StewartMessage } from "@/features/e-learning/student/study-zone/components/stewart";
+import { LoadingLines } from "@/components/skeletons";
 
 export default function StuwartPanel({ context, threadKey, studyingLabel, className = "", files, onFilesChange, onRetake, onReferenceCountChange, onComposerKeyChange, onConversationContextChange }: {
   onReferenceCountChange?: (count: number) => void;
@@ -322,7 +323,7 @@ export default function StuwartPanel({ context, threadKey, studyingLabel, classN
         <div className="flex items-center justify-between gap-2"><button type="button" onClick={newChat} className="rounded-lg border px-3 py-1.5 text-xs font-semibold hover:bg-gray-50">New chat</button>
         <button type="button" onClick={() => refreshHistory()} disabled={historyLoading} className="text-xs text-gray-500 underline">Refresh history</button></div>
         <details className="mt-2"><summary className="cursor-pointer rounded py-1 text-xs font-medium">Chat history</summary>
-          {historyLoading && <p role="status" className="py-2 text-xs text-gray-500">Loading conversations…</p>}
+          {historyLoading && <LoadingLines label="Loading conversations" />}
           {!historyLoading && !conversations.length && !historyError && <p className="py-2 text-xs text-gray-500">No previous conversations.</p>}
           <ul aria-label="Saved conversations" className="mt-1 max-h-40 space-y-1 overflow-y-auto">{conversations.map((conversation) => <li key={conversation.id} className={`flex min-w-0 items-center gap-1 rounded-lg ${activeConversation?.id === conversation.id ? "bg-blue-50" : "hover:bg-gray-50"}`}>
             <button type="button" onClick={() => selectConversation(conversation)} aria-current={activeConversation?.id === conversation.id ? "page" : undefined} className="min-w-0 flex-1 px-2 py-2 text-left text-xs"><span className="block truncate font-medium">{conversation.title}</span><span className="text-gray-500">Week {conversation.weekNumber}</span></button>
@@ -332,7 +333,7 @@ export default function StuwartPanel({ context, threadKey, studyingLabel, classN
         </details>
         {historyError && <p role="alert" className="mt-2 text-xs text-red-800">{historyError} <button type="button" onClick={() => refreshHistory()} className="underline">Retry history</button></p>}
         {deleteTarget && <div role="alertdialog" aria-label="Delete conversation" className="mt-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs"><p>Delete “{deleteTarget.title}” and its saved messages?</p><div className="mt-2 flex gap-3"><button type="button" disabled={deleting} onClick={removeConversation} className="font-semibold text-red-800">{deleting ? "Deleting…" : "Confirm delete"}</button><button type="button" disabled={deleting} onClick={() => setDeleteTarget(null)}>Cancel</button></div></div>}
-        {loadingConversation && <p role="status" className="mt-2 text-xs text-gray-500">Loading conversation…</p>}
+        {loadingConversation && <LoadingLines label="Loading conversation" />}
       </div>
       {messageCursors[key] && <button type="button" onClick={olderMessages} disabled={!!loadingConversation} className="py-2 text-xs underline">Load older messages</button>}
       <div className="relative flex min-h-0 flex-1 flex-col">

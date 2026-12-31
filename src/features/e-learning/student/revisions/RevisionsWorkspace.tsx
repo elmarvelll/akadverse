@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Dropdown } from "@/components/dropdown";
+import { LoadingLines } from "@/components/skeletons";
 type Course = { id: string; offeringId: string | null; code: string; title: string };
 type Evaluation = { answer_correct: boolean; answer_feedback: string; reasoning_feedback: string; needs_review: boolean };
 type Item = { id: string; position: number; status: string; introduction: boolean; course: { code: string; title: string }; question: { type: string; stem: string; options: { key: string; text: string }[]; conceptTitle: string }; answer: string | null; reasoning: string | null; evaluation: Evaluation | null; correctAnswer?: string | boolean; explanation?: string };
@@ -48,7 +49,7 @@ export default function RevisionsWorkspace() {
       {home && !home.courses.length && <p className="my-3 text-sm">No approved registered courses are available yet.</p>}
       <button type="button" disabled={busy || !home || !home.courses.length || (mode === "COURSE" && !offering)} className="mt-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={() => void act(async () => { creation.current ||= crypto.randomUUID(); show(await request<Session>({ action: "start_session", mode, offeringId: offering, requestId: creation.current })); creation.current = ""; })}>Start revision</button>
     </section>
-    {busy && <p role="status" className="text-sm text-slate-600">Loading your revision…</p>}{error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}<button type="button" disabled={busy} className="ml-3 underline" onClick={() => void act(async () => { await loadHome(); if (session) show(await request<Session>(undefined, `?session=${encodeURIComponent(session.id)}`)); })}>Refresh saved progress</button></div>}
+    {busy && <LoadingLines label="Loading your revision" />}{error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}<button type="button" disabled={busy} className="ml-3 underline" onClick={() => void act(async () => { await loadHome(); if (session) show(await request<Session>(undefined, `?session=${encodeURIComponent(session.id)}`)); })}>Refresh saved progress</button></div>}
     {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}
     {session && <section className="rounded-2xl border bg-white p-4 sm:p-6" aria-label="Revision session"><div className="mb-4 flex flex-wrap justify-between gap-2 text-sm"><strong>{session.mode === "COURSE" ? "Course Revision" : "Random Revision"}</strong><span>{session.completed} reviewed · {session.skipped || 0} unavailable · {session.total} selected</span></div>
       {current ? <><p className="text-xs font-semibold text-blue-700">{current.course.code} · {current.introduction ? "New question" : "Due review"}</p><h2 className="my-3 whitespace-pre-wrap text-lg font-semibold">{current.question.stem}</h2>

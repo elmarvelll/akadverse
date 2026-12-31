@@ -105,8 +105,8 @@ export async function verifiedAcademicSchool(userId: string, role: string): Prom
   if (!user) throw forbidden("Your permissions changed. Please sign in again.");
   // Staff check first, so a lecturer waiting for approval is told so rather than "permissions changed".
   assertAcademicMembership(user.institutionMembership, user.role);
-  // A lecturer appointed HOD acts as "hod" (tenancy/responsibilities.ts); everyone else acts as their role.
-  const acting = role === "hod" && user.role === "faculty" ? await sessionRole(user) : user.role;
+  // A lecturer who is HOD or DAPU acts as that (tenancy/responsibilities.ts); everyone else acts as their role.
+  const acting = (role === "hod" || role === "dapu") && user.role === "faculty" ? await sessionRole(user) : user.role;
   if (acting !== role) throw forbidden("Your permissions changed. Please sign in again.");
   const institutionId = user.institutionMembership!.institutionId;
   const workspace = await readWorkspace(institutionId);

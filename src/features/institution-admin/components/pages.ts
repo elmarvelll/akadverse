@@ -2,9 +2,6 @@
 // Not in a "use client" file, so the server layout gets the cookie name as a string.
 export const INSTITUTION_SIDEBAR_COOKIE = "institution-admin-sidebar";
 
-/** Sent on `window` after a staff decision, so the top bar's notifications are read again. */
-export const STAFF_CHANGED_EVENT = "institution-admin:staff-changed";
-
 export const PAGE_HREF = {
   overview: "/institution-admin",
   domains: "/institution-admin/email-domains",
@@ -12,13 +9,16 @@ export const PAGE_HREF = {
   semesters: "/institution-admin/semesters",
   students: "/institution-admin/students",
   directory: "/institution-admin/staff-directory",
-  staff: "/institution-admin/staff",
   auditLog: "/institution-admin/audit-log",
   team: "/institution-admin/team",
   configuration: "/institution-admin/configuration",
   faqs: "/institution-admin/faqs",
 } as const;
 export type InstitutionAdminPageKey = keyof typeof PAGE_HREF;
+
+/** The page an address belongs to; a student's own page belongs to Students, a lecturer's to Staff. */
+export const pageAt = (pathname: string | null): InstitutionAdminPageKey =>
+  (Object.keys(PAGE_HREF) as InstitutionAdminPageKey[]).find((key) => PAGE_HREF[key] === pathname) ?? (["students", "directory"] as const).find((key) => pathname?.startsWith(`${PAGE_HREF[key]}/`)) ?? "overview";
 
 /** Each page's name, in the sidebar, the top bar and search. */
 export const PAGE_LABEL: Record<InstitutionAdminPageKey, string> = {
@@ -28,7 +28,6 @@ export const PAGE_LABEL: Record<InstitutionAdminPageKey, string> = {
   semesters: "Semesters",
   students: "Students",
   directory: "Staff",
-  staff: "Staff approvals",
   auditLog: "Audit log",
   team: "Team",
   configuration: "Configuration Panel",

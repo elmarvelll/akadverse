@@ -23,11 +23,3 @@ export function staffRejectedEmail(university: string, role: string, reason: str
       <p style="margin:0;color:#555;font-size:14px;">If you think this is a mistake, contact your university's ICT department.</p>`),
   };
 }
-
-export function staffWaitingEmail(university: string, applicant: string, role: string, where: string) {
-  return {
-    subject: "A staff sign-up is waiting for your approval",
-    html: frame("Staff sign-up waiting", `<p style="margin:0 0 16px;"><strong>${escapeHtml(applicant)}</strong> signed up as ${roleName(role)} at ${escapeHtml(university)}. Please check and approve or reject it.</p>
-      <p style="margin:0;"><a href="${escapeHtml(appUrl(where))}" style="color:#2563eb;">Open staff approvals</a></p>`),
-  };
-}

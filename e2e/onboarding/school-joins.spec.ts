@@ -187,7 +187,7 @@ test("2. the admin sets a password and completes the checklist, including a CSV 
   // The overview starts empty and links to each setup step.
   await expect(page.getByText(/0 of 5 done/)).toBeVisible();
   await page.getByRole("link", { name: "Add domains" }).click();
-  for (const label of ["Students' email domain", "Lecturers' email domain", "DAPU's email domain"]) {
+  for (const label of ["Students' email domain", "Lecturers' email domain"]) {
     await page.getByLabel(label).fill(label.startsWith("Students") ? `stu.${domain}` : domain);
   }
   await page.getByRole("button", { name: "Save email domains" }).click();
@@ -217,6 +217,6 @@ test("2. the admin sets a password and completes the checklist, including a CSV 
   await expect(page.getByText("Everything is set up.")).toBeVisible();
   await page.getByRole("button", { name: "Open staff sign-up" }).click();
   await page.getByRole("button", { name: "Yes, open staff sign-up" }).click();
-  await expect(page.getByText(/Lecturers and DAPU can sign up/)).toBeVisible();
+  await expect(page.getByText(/Lecturers can sign up/)).toBeVisible();
   expect((await core.institution.findUniqueOrThrow({ where: { id: institution.id } })).stage).toBe("STAFF_OPEN");
 });

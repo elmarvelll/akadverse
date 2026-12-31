@@ -8,12 +8,12 @@ import type { AdminOverview } from "@/services/institutions/school-admin/overvie
 import SignupStage from "./SignupStage";
 import Freshness from "./Freshness";
 import { Card, IconTile, LockedNote, Page, Row, focusRing, primaryButton, roundButton, secondaryButton } from "./ui";
-import { PAGE_HREF, STAFF_CHANGED_EVENT } from "./pages";
+import { PAGE_HREF } from "./pages";
 
 type Item = AdminOverview["checklist"]["items"][number];
 
 const steps: Record<Item["key"], { label: string; about: string; action: string; href: string; icon: IconType }> = {
-  domains: { label: "Email domains", about: "The part after @ in the school emails your students, lecturers and DAPU sign up with", action: "Add domains", href: PAGE_HREF.domains, icon: AtSign },
+  domains: { label: "Email domains", about: "The part after @ in the school emails your students and lecturers sign up with", action: "Add domains", href: PAGE_HREF.domains, icon: AtSign },
   colleges: { label: "Colleges", about: "The colleges that make up your university", action: "Add colleges", href: PAGE_HREF.structure, icon: Building2 },
   departments: { label: "Departments", about: "The departments in each college. Every college needs at least one", action: "Add departments", href: PAGE_HREF.structure, icon: OrganizationIcon },
   programmes: { label: "Programmes", about: "What students enrol in. Every department needs at least one", action: "Add programmes", href: PAGE_HREF.structure, icon: GraduationCapIcon },
@@ -82,20 +82,14 @@ export default function OverviewSection({ overview, updatedAt, onSaved }: { over
   const firstName = overview.admins.find((admin) => admin.isYou)?.firstName;
   const percent = Math.round((done / checklist.items.length) * 100);
 
-  // The notifications are read again too, so they agree with the "Staff waiting" card.
-  async function refresh() {
-    await onSaved();
-    window.dispatchEvent(new Event(STAFF_CHANGED_EVENT));
-  }
-
   return (
     <Page title={<>Hi{firstName ? ` ${firstName}` : ""}, welcome to <span className="text-blue-600">Akadverse</span></>}
-      description={<>Here&apos;s where {institution.name} stands today · <Freshness at={updatedAt} onRefresh={refresh} /></>}>
+      description={<>Here&apos;s where {institution.name} stands today · <Freshness at={updatedAt} onRefresh={onSaved} /></>}>
       <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Students" value={people.students} icon={GraduationCapIcon} note={count(structure.programmes.length, "programme")} href={`${PAGE_HREF.students}?show=joined`} />
         <StatCard label="Lecturers" value={people.lecturers} icon={OrganizationIcon} note={count(structure.departments.length, "department")} href={`${PAGE_HREF.directory}?role=lecturers`} />
         <StatCard label="DAPU" value={people.dapu} icon={Building2} note={count(structure.colleges.length, "college")} href={`${PAGE_HREF.directory}?role=dapu`} />
-        <StatCard label="Staff waiting" value={people.waiting} icon={people.waiting ? Clock : CircleCheck} note={people.waiting ? "Review now" : "All caught up"} href={PAGE_HREF.staff} />
+        <StatCard label="Staff not signed up" value={people.staffNotSignedUp} icon={people.staffNotSignedUp ? Clock : CircleCheck} note={people.staffNotSignedUp ? "On your staff list" : "Nobody left"} href={`${PAGE_HREF.directory}?show=waiting`} />
       </dl>
 
       <Card id="setup" title={checklist.complete ? "Setup complete" : "Complete setup"} description={progress} side={<SetupProgress percent={percent} />}>

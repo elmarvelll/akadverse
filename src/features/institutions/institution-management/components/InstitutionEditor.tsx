@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Dropdown } from "@/components/dropdown";
-import { INSTITUTION_ROLES, effectiveDomain, type InstitutionRole } from "@/services/institutions/policy";
+import { SIGNUP_ROLES, effectiveDomain, type SignupRole } from "@/services/institutions/policy";
 import type { InstitutionUpdate, ManagedInstitution, UpdatedInstitution } from "../types";
 import { inputClass, primaryButtonClass, secondaryButtonClass } from "./styles";
 
@@ -12,7 +12,7 @@ type Props = {
   onClose: () => void;
   onUpdate: (update: InstitutionUpdate, success: string) => Promise<UpdatedInstitution | null>;
 };
-const roleLabels: Record<InstitutionRole, string> = { student: "Student", faculty: "Faculty", hod: "Head of department", dapu: "DAPU" };
+const roleLabels: Record<SignupRole, string> = { student: "Student", faculty: "Lecturer" };
 
 export function InstitutionEditor({ institution, busy, error, notice, onClose, onUpdate }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -20,7 +20,7 @@ export function InstitutionEditor({ institution, busy, error, notice, onClose, o
   const [defaultDomain, setDefaultDomain] = useState(institution.defaultDomain);
   const [website, setWebsite] = useState(institution.website ?? "");
   const [roleDomains, setRoleDomains] = useState(institution.roleDomains);
-  const [role, setRole] = useState<InstitutionRole>("student");
+  const [role, setRole] = useState<SignupRole>("student");
   const [customDomain, setCustomDomain] = useState(institution.roleDomains.find(item => item.role === "student")?.customDomain ?? "");
   const [modules, setModules] = useState({ elearningEnabled: institution.elearningEnabled, productivityEnabled: institution.productivityEnabled, marketplaceEnabled: institution.marketplaceEnabled });
 
@@ -85,8 +85,8 @@ export function InstitutionEditor({ institution, busy, error, notice, onClose, o
             <legend className="mb-3 font-semibold">Email domains by role</legend>
             <p className="text-sm text-gray-500">Each role uses the saved default domain unless you provide an override.</p>
             <label className="block text-sm font-medium">Academic role
-              <Dropdown className="mt-1.5" value={role} disabled={busy} options={INSTITUTION_ROLES.map(value => ({ value, label: roleLabels[value] }))} onChange={value => {
-                const next = value as InstitutionRole;
+              <Dropdown className="mt-1.5" value={role} disabled={busy} options={SIGNUP_ROLES.map(value => ({ value, label: roleLabels[value] }))} onChange={value => {
+                const next = value as SignupRole;
                 setRole(next); setCustomDomain(roleDomains.find(item => item.role === next)?.customDomain ?? "");
               }} />
             </label>

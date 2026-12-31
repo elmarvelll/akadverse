@@ -1,9 +1,10 @@
 // src/services/auth/signup-otp/config.ts
 //
-// Tunables for the sign-up OTP (every account type: Student, Faculty, HOD, DAPU). One place so the APIs, the emails and
+// Tunables for the sign-up OTP (students and lecturers). One place so the APIs, the emails and
 // the tests agree.
 
 export const SIGNUP_OTP_TTL_MS = 5 * 60 * 1000; // a code is valid for 5 minutes
+export const SIGNUP_CONFIRM_TTL_MS = 30 * 60 * 1000; // after the code, how long someone has to confirm their details
 export const SIGNUP_OTP_MAX_ATTEMPTS = 5; // wrong guesses allowed per issued code
 export const SIGNUP_OTP_RESEND_COOLDOWN_MS = 60 * 1000; // minimum gap between codes for one email
 export const PENDING_SIGNUP_RETENTION_MS = 24 * 60 * 60 * 1000; // stale pending rows are discarded after a day

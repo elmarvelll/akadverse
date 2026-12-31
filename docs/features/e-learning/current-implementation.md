@@ -163,7 +163,7 @@ Observed Prisma delegates in service queries (static, not exhaustive model relat
 - `src/features/e-learning/shared/components/Header.tsx`
 - `src/features/e-learning/shared/components/Shell.tsx`
 - `src/features/e-learning/shared/components/Sidebar.tsx`
-- `src/features/e-learning/shared/components/Skeletons.tsx`
+- `src/components/skeletons.tsx`
 - `src/features/e-learning/shared/components/SubmitButton.tsx`
 - `src/features/e-learning/shared/components/classroom/ClassroomStuwart.tsx`
 - `src/features/e-learning/shared/components/classroom/LessonEditor.tsx`

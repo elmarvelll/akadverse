@@ -1,8 +1,11 @@
 import { badRequest, forbidden } from "@/lib/service-error";
-import { isValidLocalPart } from "@/lib/account-domains";
+import { isValidEmail, isValidLocalPart, normalizeEmail } from "@/lib/account-domains";
 
 export const INSTITUTION_ROLES = ["student", "faculty", "hod", "dapu"] as const;
 export type InstitutionRole = typeof INSTITUTION_ROLES[number];
+// Who can sign up. HOD and DAPU are given to a lecturer afterwards (services/e-learning/tenancy/responsibilities.ts).
+export const SIGNUP_ROLES = ["student", "faculty"] as const;
+export type SignupRole = typeof SIGNUP_ROLES[number];
 
 export function institutionRole(value: unknown): InstitutionRole {
   if (typeof value !== "string" || !INSTITUTION_ROLES.includes(value as InstitutionRole)) throw badRequest("Invalid institutional role.");
@@ -27,6 +30,16 @@ export function emailMatchesDomain(email: string, domain: string): boolean {
 export function institutionalEmail(localPart: unknown, domain: string): string {
   if (typeof localPart !== "string" || !isValidLocalPart(localPart)) throw badRequest("Enter the part of your email before @.");
   return `${localPart.trim().toLowerCase()}@${normalizeDomain(domain)}`;
+}
+
+/**
+ * The school email typed at sign-up: the part before the @ of the school's `domain`, or a whole address, for people whose
+ * email is from before their university changed its domain. Being on the uploaded list is what decides, not the domain.
+ */
+export function typedSchoolEmail(typed: unknown, domain: string): string {
+  if (typeof typed !== "string" || !typed.includes("@")) return institutionalEmail(typed, domain);
+  if (!isValidEmail(typed)) throw badRequest("Check your school email. It should look like name@" + domain + ".");
+  return normalizeEmail(typed);
 }
 
 export function effectiveDomain(institution: { defaultDomain: string; roleDomains: { role: string; customDomain: string }[] }, role: InstitutionRole) {

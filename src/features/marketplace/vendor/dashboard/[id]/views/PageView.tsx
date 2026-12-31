@@ -29,6 +29,7 @@ import DeliveryScheduleSection from "@/features/marketplace/vendor/dashboard/com
 import { useVendorContext } from "@/features/marketplace/vendor/dashboard/components/VendorContext";
 import type { VendorProfile } from "@/features/marketplace/vendor/dashboard/components/VendorApprovalGate";
 import { Dropdown } from "@/components/dropdown";
+import { DetailPageLoading } from "@/components/skeletons";
 
 interface VendorFormValues {
   name: string;
@@ -160,9 +161,7 @@ function CapacitySection({ businessId, reloadKey = 0 }: { businessId: string; re
 
   if (loadState === "loading") {
     return (
-      <div className="flex justify-center py-8">
-        <Loader2 size={22} className="animate-spin text-gray-500" />
-      </div>
+      <DetailPageLoading />
     );
   }
   if (loadState === "error") {

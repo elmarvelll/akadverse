@@ -80,7 +80,6 @@ const TITLES: Record<string, string> = {
   "/institution-admin/semesters": "Semester Names",
   "/institution-admin/students": "Students",
   "/institution-admin/staff-directory": "Staff",
-  "/institution-admin/staff": "Staff Approvals",
   "/institution-admin/audit-log": "Audit Log",
   "/institution-admin/team": "Team",
   "/institution-admin/configuration": "Configuration Panel",

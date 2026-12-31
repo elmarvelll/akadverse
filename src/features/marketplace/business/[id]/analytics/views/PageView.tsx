@@ -8,8 +8,9 @@
 "use client";
 
 import { use } from "react";
-import { AlertCircle, Loader2, Package, ShoppingBag, TrendingUp, Wallet } from "lucide-react";
+import { AlertCircle, Package, ShoppingBag, TrendingUp, Wallet } from "lucide-react";
 import { useBusinessDetail } from "@/features/marketplace/business/components/useBusinessDetail";
+import { StatsPageLoading } from "@/components/skeletons";
 
 const nairaFormatter = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 });
 
@@ -31,9 +32,7 @@ export default function BusinessAnalyticsPage({ params }: { params: Promise<{ id
 
   if (loadState === "loading") {
     return (
-      <div className="flex justify-center py-24">
-        <Loader2 size={28} className="animate-spin text-gray-500" />
-      </div>
+      <StatsPageLoading />
     );
   }
 

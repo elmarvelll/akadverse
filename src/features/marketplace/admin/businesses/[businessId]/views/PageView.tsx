@@ -12,9 +12,10 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { isAxiosError } from "axios";
-import { AlertCircle, ArrowLeft, Loader2, Package } from "lucide-react";
+import { AlertCircle, ArrowLeft, Package } from "lucide-react";
 import api from "@/lib/http/axios";
 import type { ProductSummary } from "@/types/product";
+import { DetailPageLoading } from "@/components/skeletons";
 
 interface AdminBusinessDetail {
   type: "BUSINESS" | "SCHOOL_VENDOR";
@@ -93,9 +94,7 @@ export default function AdminBusinessProfilePage({ params }: { params: Promise<{
 
   if (loadState === "loading") {
     return (
-      <div className="flex justify-center py-24">
-        <Loader2 size={28} className="animate-spin text-gray-500" />
-      </div>
+      <DetailPageLoading />
     );
   }
 

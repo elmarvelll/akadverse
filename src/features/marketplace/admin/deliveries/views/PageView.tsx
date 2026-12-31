@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import api from "@/lib/http/axios";
 import type { getDeliveryOverview, DeliveryMetrics } from "@/services/marketplace/delivery-roster/delivery-overview";
+import { LoadingRegion, StatBones } from "@/components/skeletons";
 
 type Overview = Awaited<ReturnType<typeof getDeliveryOverview>>;
 const LABELS: [keyof DeliveryMetrics, string][] = [
@@ -36,7 +37,7 @@ export default function DeliveriesOverview() {
       <Link href="/super-admin/marketplace/dropoffs" className="underline">Business drop-offs</Link>
     </div>
     {error && <p role="alert" className="mb-4 text-red-700">Could not refresh delivery statistics. Retrying automatically.</p>}
-    {!overview && !error && <p role="status" className="text-gray-600">Loading delivery statistics…</p>}
+    {!overview && !error && <LoadingRegion label="Loading delivery statistics"><StatBones count={8} /></LoadingRegion>}
     {overview && <>
       <p className="mb-4 text-sm text-gray-600">{overview.today} · {overview.timezone} · {overview.approvedPersonnel} approved personnel available to roster.</p>
       <div className="grid gap-6 lg:grid-cols-2">

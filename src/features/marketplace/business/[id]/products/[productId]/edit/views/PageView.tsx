@@ -14,6 +14,7 @@ import { AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
 import api from "@/lib/http/axios";
 import ProductForm from "@/features/marketplace/business/components/ProductForm";
 import type { ProductDetail, ProductFormValues } from "@/types/product";
+import { FormBones, LoadingRegion } from "@/components/skeletons";
 
 type LoadState = "loading" | "loaded" | "not-found" | "error";
 
@@ -95,9 +96,7 @@ export default function EditProductPage({ params }: { params: Promise<{ id: stri
     return (
       <>
         {backLink}
-        <div className="flex justify-center py-24">
-          <Loader2 size={28} className="animate-spin text-gray-500" />
-        </div>
+        <LoadingRegion><FormBones fields={4} /></LoadingRegion>
       </>
     );
   }

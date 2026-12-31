@@ -31,6 +31,7 @@ import DeliveryDatePicker, { todayIsoDate } from "@/features/marketplace/custome
 import type { VendorCartLineItem } from "@/types/vendor-cart";
 import type { InitializeCheckoutResponse } from "@/types/checkout";
 import MarketplacePageShell from "@/features/marketplace/shared/components/MarketplacePageShell";
+import { DetailPageLoading, LoadingLines } from "@/components/skeletons";
 
 const nairaFormatter = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 });
 
@@ -196,9 +197,7 @@ export default function VendorCheckoutPage() {
     <MarketplacePageShell width="2xl">
 
         {status === "loading" && (
-          <div className="flex justify-center py-24">
-            <Loader2 size={28} className="animate-spin text-gray-500" />
-          </div>
+          <DetailPageLoading />
         )}
 
         {status === "error" && (
@@ -317,9 +316,7 @@ export default function VendorCheckoutPage() {
                 Delivery slot
               </p>
               {slotsRefreshing ? (
-                <div className="flex justify-center py-6">
-                  <Loader2 size={20} className="animate-spin text-gray-500" />
-                </div>
+                <LoadingLines label="Loading delivery slots" />
               ) : (
               <div className="space-y-2">
                 {summary.slots.length === 0 && <p className="text-sm text-gray-500">No delivery slots configured.</p>}

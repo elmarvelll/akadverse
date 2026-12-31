@@ -31,6 +31,7 @@ model User {
   institutionMembership InstitutionMembership?
   clearedNotifications ClearedNotification[]
   accountLinkTokens AccountLinkToken[]
+  signIns SignIn[]
   buddyListings BuddyListing[]
   buddyApplications BuddyApplication[]
   id                        String                  @id @default(uuid())
@@ -2033,6 +2034,8 @@ model Institution {
   country            String
   countryCode        String
   website            String?
+  // Public: where a student who can't sign up is told to write. Set in the Configuration Panel; never an admin's login email.
+  supportEmail       String?
   // In the private onboarding bucket. Set from the request to join, changed in the Configuration Panel.
   logoPath           String?
   defaultDomain      String
@@ -2223,6 +2226,18 @@ model InstitutionMembership {
 
   @@index([institutionId, isActive])
   @@index([institutionId, staffStatus])
+}
+
+// Each time a student or lecturer signs in (services/auth/record-sign-in.ts), for their page in the institution admin area.
+model SignIn {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // "password", "Google" or "Microsoft".
+  method    String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 // DAPU workspace access never changes the member's actual teaching/staff role.

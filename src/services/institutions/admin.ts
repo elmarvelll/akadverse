@@ -27,7 +27,9 @@ export async function approveInstitution(adminId: string, body: Record<string, u
     const institution = await prisma.$transaction(async tx => {
       if (await tx.institution.findUnique({ where: { identityKey: entry.key } })) throw conflict("This institution already exists.");
       return tx.institution.create({ data: { name: entry.name, identityKey: entry.key, slug, country: entry.country, countryCode: entry.countryCode,
-        website: entry.websites[0] ?? null, defaultDomain, discoveredDomains: entry.domains, isApproved: true, approvedAt: new Date(), approvedByUserId: adminId } });
+        website: entry.websites[0] ?? null, defaultDomain, discoveredDomains: entry.domains, isApproved: true, approvedAt: new Date(), approvedByUserId: adminId,
+        // Said here because the column's default is LIVE, which would open student sign-up before the school is onboarded.
+        stage: "SETUP" } });
     });
     invalidateInstitutionSignupCache(institution.id);
     return institution;

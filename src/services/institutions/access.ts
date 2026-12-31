@@ -1,9 +1,10 @@
 import { prisma } from "@/lib/database/prisma";
 import { badRequest, forbidden } from "@/lib/service-error";
-import { assertAcademicMembership, effectiveDomain, institutionRole, stageAcceptsRole } from "@/services/institutions/policy";
+import { assertAcademicMembership, effectiveDomain, institutionRole, SIGNUP_ROLES, stageAcceptsRole } from "@/services/institutions/policy";
 
 export async function registrationInstitution(id: unknown, role: unknown) {
   const selectedRole = institutionRole(role);
+  if (!(SIGNUP_ROLES as readonly string[]).includes(selectedRole)) throw badRequest("Sign up as a student or a lecturer. HOD and DAPU are given to lecturers by their university.");
   if (typeof id !== "string" || !id || id.length > 100) throw badRequest("Select an approved institution.");
   const institution = await prisma.institution.findUnique({ where: { id }, include: { roleDomains: true } });
   if (!institution?.isApproved || !institution.isActive) throw forbidden("This institution is not accepting registrations.");
@@ -33,7 +34,7 @@ export async function assertMembershipNotElsewhere(userId: string, institutionId
 
 export async function saveVerifiedMembership(userId: string, institutionId: string, requestedRole: "student" | "faculty" | "hod" | "dapu", staffStatus: "PENDING" | "APPROVED" = requestedRole === "student" ? "APPROVED" : "PENDING") {
   await assertMembershipNotElsewhere(userId, institutionId);
-  // Staff memberships start PENDING: the institution admin or HOD approves them (roles plan, phase 5).
+  // A lecturer on the uploaded staff list is APPROVED by sign-up itself; any other staff membership waits for a decision.
   const saved = await prisma.institutionMembership.upsert({
     where: { userId },
     create: { userId, institutionId, requestedRole, emailVerifiedAt: new Date(), staffStatus }, update: {}

@@ -40,10 +40,10 @@ Every sign-up verifies ownership of the exact address being signed up, through o
 
 | Account type | API | Services |
 |---|---|---|
-| Student | `/api/signup/student/{start,verify,resend}` | `src/services/auth/student-signup/` |
-| Faculty, HOD, DAPU | `/api/signup/staff/{start,verify,resend}` | `src/services/auth/staff-signup/` |
+| Student | `/api/signup/student/{start,verify,complete,resend}` | `src/services/auth/student-signup/` |
+| Lecturer | `/api/signup/staff/{start,verify,complete,resend}` | `src/services/auth/staff-signup/` |
 
-UI: `src/features/auth/signup/StudentSignup.tsx` and `StaffSignup.tsx`, both ending in the shared `SignupOtpStep.tsx`. **`/api/register` is retired** (410): until 2026-10-05 it created Faculty/HOD/DAPU accounts with no email verification. VC and Dean can't sign up (not selectable, refused by the staff flow).
+UI: `src/features/auth/signup/ListedSignup.tsx` for both, with the shared `SignupOtpStep.tsx`. **`/api/register` is retired** (410): until 2026-10-05 it created Faculty/HOD/DAPU accounts with no email verification. Only students and lecturers sign up. HOD and DAPU are given to a lecturer afterwards, and the server refuses them at sign-up; so are VC and Dean.
 
 ## Forgot password
 
@@ -63,22 +63,26 @@ Tests: `src/services/auth/password-reset/__tests__/password-reset.test.ts`.
 Services: `src/services/auth/student-signup/`. API: `/api/signup/student/{options,start,verify,resend,google-context}` (public in `src/proxy.ts`).
 
 ```text
-Sign up → Role: Student → university → email local part (+ the school's student domain) → first/last name, matric or
-registration number, password → "Send verification code"
-   start:   validate everything server-side → store a PendingSignup (hashed OTP, bcrypt password hash) → email the 6-digit code
-   verify:  check the code → create the Main User → create the E-Learning StudentProfile (StudentProfile.userId === User.id)
-            → the browser signs in normally (credentials) → student home
+Sign up → Role: Student → university → email (the part before the @, or all of it) → "Continue"
+   start:    find the email on the university's student list → store a PendingSignup (hashed code) → email the 6-digit code
+   verify:   check the code → return the student's details, shown read only, and a one-time token
+   complete: token + password → create the Main User → create the E-Learning StudentProfile (StudentProfile.userId === User.id)
+             → the browser signs in normally (credentials) → student home
 ```
 
-- **Who can sign up** is decided by the university's student list (`StudentRecord`), which the institution admin uploads as CSV on their Students page. The number and the name must match one person on it, and each person can be used by one account. The form never asks for college, programme or level: they come from the list, and so do the account's names. Code: `src/services/e-learning/student-management/student-records.ts`; upload: `src/services/institutions/school-admin/student-import.service.ts`.
+- **Who can sign up** is decided by the university's student list (`StudentRecord`), which the institution admin uploads as CSV on their Students page. The school email must be on it, whether or not the school has E-Learning on, and each person on it can be used by one account. The student types only their email and password: names, programme and level come from the list (`src/services/auth/student-signup/student-on-list.ts`; upload: `src/services/institutions/school-admin/student-import.service.ts`).
+- **Details show only after the code**: before it, anybody could type a classmate's email. An email that isn't on the list is refused before any code is sent, with a link to write to the school's support email (`Institution.supportEmail`, set in the Configuration Panel; no link while it's empty). The confirm step stays open for 30 minutes after the code.
 - **Level** is worked out from the year of admission and the current session: 100 Level in the first year, one more each session, never past the programme's last. A level in the file wins over that (direct entry, for example) and is kept as `levelShift`. It is written to `StudentProfile.level` at sign-up and on each upload. Students who carry over: `todo/carry-over-setup.md`.
-- **StudentProfile fields**: `userId`, `departmentId`, `programmeId`, `level`, `matricNumber`, `admissionSessionId`. College isn't stored (it follows from the department). `admissionSessionId` is the session they were admitted in when AkadVerse has it, otherwise the current one (sign-up needs a current session).
+- **StudentProfile fields**: `userId`, `departmentId`, `programmeId`, `level`, `matricNumber`, `admissionSessionId`. College isn't stored (it follows from the department). `admissionSessionId` is the session they were admitted in when AkadVerse has it, otherwise the current one.
+- **No academic session yet**: students can still sign up, for Productivity and the Marketplace. They get no `StudentProfile`, and E-Learning says the session isn't set up. The profile is made the first time they open E-Learning after DAPU sets the current session (`ensureStudentProfile`).
+- **School emails on the list**: every row uploaded needs one, used once within the school. A new email must be on the school's student domain (lecturers' domain for the staff list). After a domain change, people already on a list or with an account keep the email they have, in uploads, editing and sign-up; they type their whole address at sign-up. Sign-up itself checks only the list. Rows from before the list had emails keep none, and those students can't sign up, until the next upload.
+- **Editing and deleting a student** (`src/services/institutions/school-admin/student-edit.service.ts`): the admin can correct anything except the email of someone who has signed up. Deleting someone who has signed up closes their account (`User.disabledAt`, inactive membership) and keeps their academic records; uploading them again, matched by email or by matric number and name, opens it. Lecturers are the same (`staff-edit.service.ts`), but can't be deleted while they are HOD, DAPU or a level adviser, or move department while HOD or level adviser, and come back by school email only.
 - **Matric and registration numbers**: the list needs at least one per student. Upper-cased without spaces, ≤ 30 characters of `A-Z 0-9 / . _ -`, unique within the school.
 - **OTP**: 6 digits, `crypto.randomInt`; only an HMAC-SHA256 hash (bound to the email, keyed with `NEXTAUTH_SECRET`) is stored; 5-minute expiry; 5 wrong attempts per code; 60-second resend cooldown; a new code invalidates the old one; one-time use (claimed atomically); the code is emailed in the **body only** (never the subject — `sendEmail()` logs subjects) and never returned by an API. Email goes through the existing Resend wrapper.
 - **`PendingSignup`** (Main DB) is the one table added for this: the flow is "verify OTP, then create the User", so before verification there is no `User` row for the OTP to live on, and a stateless token can't enforce attempts/cooldown/single use. Rows are deleted on success and after 24 h.
 - **Two-database safety**: everything is validated before the first write; the User is created first with a pre-generated id, then the StudentProfile; if the profile write fails, the User created in that call is deleted and the OTP is released so the student can retry; an existing account with no profile ("link" mode) only gets a profile attached (no second User, password untouched); an existing account with a non-student role, or a student who is already registered, is refused.
-- **Lecturer sign-up** asks for a **staff ID**, checked with the name against the university's staff list (`StaffRecord`, uploaded on the institution admin's Staff page). The department and names come from the list (`src/services/e-learning/staff/staff-records.ts`). **Being on the list approves nobody**: the account still waits for approval. DAPU is university-wide, isn't on the list and gives no staff ID. Nobody signs up as HOD.
-- **Faculty / HOD / DAPU sign-up** (`start-staff-signup.ts` → OTP → `verify-staff-signup.ts`): the email is rebuilt from local part + account type and re-checked; a lecturer is found on the staff list; an existing email is refused before any email is sent. On a correct code the User is created with the schema's **default role** (choosing Faculty/HOD/DAPU never grants it — `staff-role.ts`), except the dev-test exception below, which also gets its Faculty/HOD profile in the chosen department.
+- **Lecturer sign-up** (`src/services/auth/staff-signup/`) has the same steps, with the university's staff list (`StaffRecord`, uploaded on the institution admin's Staff page; `lecturer-on-list.ts`): school email → code → name, staff ID and department, read only → password. **Being on the list is the approval**: the institution admin put them there, so the account is `APPROVED` at once. Accounts from before that may still be waiting; uploading a staff list with their school email approves them, or their HOD does (`src/services/institutions/staff-approval/`).
+- **DAPU** is a responsibility on a lecturer's account, like HOD: the institution admin gives it and takes it away on the Staff page (`src/services/institutions/school-admin/dapu.service.ts`). The account's role stays `faculty`; a `DapuProfile` makes the session act as `dapu` from the next request (`src/services/e-learning/tenancy/responsibilities.ts`). A school can have several. Nobody is both DAPU and HOD, or DAPU and level adviser. Accounts made when people signed up as DAPU keep working, and become lecturer accounts that keep DAPU when the staff list has their school email.
 
 ## Google
 
@@ -95,15 +99,6 @@ registration number, password → "Send verification code"
 
 `dev/scripts/verify-student-signup.ts` (removed with `dev/` in Dec 2026; in Git history) (service level, both real databases: domain rules, academic validation, OTP send/wrong/attempts/expiry/cooldown/resend/reuse, User + StudentProfile linking, duplicates, link mode, two-database rollback, Google callback, `/api/register` retired; Faculty/HOD/DAPU: OTP sent to the exact address, wrong/resend/reuse, account only after the code, no role granted, dev-test exception) and `dev/scripts/verify-signup-browser.ts` (removed with `dev/` in Dec 2026; in Git history) (real Chrome at phone/tablet/desktop in dark and light: Role field and fixed domain, dropdowns, readable contrast, no overflow, full sign-up flow through the UI, plain login). Not verified: real email delivery (tests replace the sender / disable Resend) and the live Google OAuth round-trip (no browser Google account) — the callback logic is unit-tested, the redirect itself is not.
 
-## The dev-test exception (§7)
+## Making role accounts for local testing
 
-`src/services/auth/staff-signup/staff-role.ts`'s `DEV_TEST_LOCAL_PART = "marvelousifezue31"` (moved from the retired `/api/register`). If, and only if, **both**:
-
-1. `process.env.NODE_ENV !== "production"`, **and**
-2. the new account's email local part is exactly `marvelousifezue31`,
-
-...then the role assigned at creation is taken from the domain actually used (via `accountTypeForEmail`) instead of defaulting to `student`. This lets that one account sign up under each domain — `marvelousifezue31@stu.cu.edu.ng`, `@faculty.cu.edu.ng`, `@HODEIE.cu.stu.ng`, `@DAPU.cu.edu.ng` — and get **real, separately-stored** accounts with real roles, rather than one account pretending to be six roles via a runtime switch. In production this whole branch is dead code — `NODE_ENV=production` alone makes it unreachable regardless of local part.
-
-## Follow-up needed for each new dev-test role account
-
-Creating the Core `User` row (via signup) is not enough — the corresponding E-Learning profile (`StudentProfile`/`FacultyProfile`/`HodProfile`/`DapuProfile`) still has to exist before that account's pages work (`requireStudentProfile` etc. in `src/services/e-learning/shared/auth.ts` throw `403` otherwise — this is the authorization system working correctly, not a bug). To add a missing profile locally, use Prisma Studio (`npm run db:elearning:studio`).
+Sign up as a student or lecturer from a list, or make the Core `User` row directly. Then the corresponding E-Learning profile (`StudentProfile`/`FacultyProfile`/`HodProfile`/`DapuProfile`) still has to exist before that account's pages work (`requireStudentProfile` etc. in `src/services/e-learning/shared/auth.ts` throw `403` otherwise — this is the authorization system working correctly, not a bug). To add a missing profile locally, use Prisma Studio (`npm run db:elearning:studio`).

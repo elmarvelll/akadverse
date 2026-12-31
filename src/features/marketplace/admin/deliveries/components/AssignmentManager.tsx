@@ -14,9 +14,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { isAxiosError } from "axios";
-import { AlertCircle, Loader2, MapPin } from "lucide-react";
+import { AlertCircle, MapPin } from "lucide-react";
 import api from "@/lib/http/axios";
 import { Dropdown } from "@/components/dropdown";
+import { ListPageLoading } from "@/components/skeletons";
 
 interface ReadyItem {
   id: string;
@@ -170,9 +171,7 @@ export default function AssignmentManager({ operation }: { operation?: "MARKETPL
 
   if (loadState === "loading") {
     return (
-      <div className="flex justify-center py-24">
-        <Loader2 size={28} className="animate-spin text-gray-500" />
-      </div>
+      <ListPageLoading />
     );
   }
 

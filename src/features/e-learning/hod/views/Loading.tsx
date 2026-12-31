@@ -1,2 +1,2 @@
-import { FiltersBones, HeaderBones, ListBones, LoadingRegion } from "@/features/e-learning/shared/components/Skeletons";
+import { FiltersBones, HeaderBones, ListBones, LoadingRegion } from "@/components/skeletons";
 export default function Loading() { return <LoadingRegion label="Loading"><HeaderBones /><FiltersBones /><ListBones rows={5} /></LoadingRegion>; }

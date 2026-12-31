@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import api from "@/lib/http/axios";
 import type { AdminOverview } from "@/services/institutions/school-admin/overview.service";
-import { PAGE_ITEMS, matchItems, searchItems, type PendingStaff } from "./search";
+import { PAGE_ITEMS, matchItems, searchItems } from "./search";
 import { loadFailed } from "./ui";
 import { useDismiss } from "./useDismiss";
 
@@ -21,15 +21,12 @@ export default function TopBarSearch() {
   const close = useCallback(() => setOpen(false), []);
   useDismiss(rootRef, open, close);
 
-  // Read again each time the search is opened, so new departments and sign-ups are found.
+  // Read again each time the search is opened, so new departments and admins are found.
   async function start() {
     if (open) return;
     setOpen(true);
     try {
-      const [overview, staff] = await Promise.all([
-        api.get<AdminOverview>("/institution-admin"), api.get<{ pending: PendingStaff[] }>("/institution-admin/staff"),
-      ]);
-      setItems(searchItems(overview.data, staff.data.pending));
+      setItems(searchItems((await api.get<AdminOverview>("/institution-admin")).data));
       setState("ready");
     } catch (err) { setState("failed"); loadFailed("everything in search", err); }
   }

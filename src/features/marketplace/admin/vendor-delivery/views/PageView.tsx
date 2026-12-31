@@ -20,6 +20,7 @@ import { isAxiosError } from "axios";
 import { AlertCircle, CalendarDays, CheckCircle2, ExternalLink, Loader2, Save } from "lucide-react";
 import api from "@/lib/http/axios";
 import PaginationControls from "@/features/marketplace/admin/components/PaginationControls";
+import { FormBones, ListBones, LoadingRegion } from "@/components/skeletons";
 
 interface VendorSlot {
   id: string;
@@ -126,9 +127,7 @@ function SlotCapacityEditor() {
 
   if (loadState === "loading") {
     return (
-      <div className="flex justify-center py-8">
-        <Loader2 size={22} className="animate-spin text-gray-500" />
-      </div>
+      <LoadingRegion><FormBones fields={4} /></LoadingRegion>
     );
   }
   if (loadState === "error") {
@@ -322,9 +321,7 @@ export default function AdminVendorDeliveryPage() {
           <p className="text-gray-500">{loadState === "forbidden" ? "Admin access required." : "Couldn't load bookings."}</p>
         </div>
       ) : loadState === "loading" ? (
-        <div className="flex justify-center py-16">
-          <Loader2 size={24} className="animate-spin text-gray-500" />
-        </div>
+        <LoadingRegion><ListBones rows={5} /></LoadingRegion>
       ) : result && result.items.length === 0 ? (
         <p className="text-sm text-gray-500">No vendor bookings yet.</p>
       ) : (

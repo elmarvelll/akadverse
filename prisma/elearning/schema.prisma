@@ -318,6 +318,9 @@ model StudentRecord {
   firstName     String
   lastName      String
   otherNames    String?
+  // Their school email, in lower case. Every upload needs it; empty only on rows uploaded before the list had emails.
+  // Patch: prisma/elearning/patches/20261231_student_emails.sql.
+  email         String?
   // The year their first session started: 2024 for 2024/2025.
   admissionYear Int
   programme     Programme @relation(fields: [programmeId], references: [id], onDelete: Restrict)
@@ -336,11 +339,13 @@ model StudentRecord {
   @@unique([institutionId, id])
   @@unique([institutionId, regNumber])
   @@unique([institutionId, matricNumber])
+  @@unique([institutionId, email])
   @@index([institutionId, lastName, firstName])
   @@index([programmeId])
 }
 
-// The university's staff list, uploaded by the institution admin. A lecturer's sign-up is checked against it.
+// The university's staff list, uploaded by the institution admin. Everyone on it is a lecturer. Being on it is the approval:
+// they sign up with the email it has. DAPU and HOD are given to a lecturer afterwards.
 model StaffRecord {
   // The school this belongs to (set by the ownership guard from the department).
   institutionId String @default(dbgenerated("academic_owner_required()"))
@@ -350,6 +355,8 @@ model StaffRecord {
   lastName     String
   otherNames   String?
   staffId      String
+  // Their school email, which is how they sign up. Empty on rows saved before the list had emails.
+  email        String?
   department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   departmentId String
   // Core database User.id once they have signed up.
@@ -359,6 +366,7 @@ model StaffRecord {
 
   @@unique([institutionId, id])
   @@unique([institutionId, staffId])
+  @@unique([institutionId, email])
   @@index([institutionId, lastName, firstName])
   @@index([departmentId])
 }

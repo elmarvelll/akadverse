@@ -11,7 +11,6 @@ import StructureSection from "./StructureSection";
 import SemestersSection from "./SemestersSection";
 import AuditLogSection from "./AuditLogSection";
 import TeamSection from "./TeamSection";
-import StaffSection from "./StaffSection";
 import ConfigurationSection from "./ConfigurationSection";
 import DirectorySection from "./DirectorySection";
 import MergeSection from "./MergeSection";
@@ -60,9 +59,6 @@ export default function AdminArea({ initial, page }: { initial: AdminOverview; p
     case "semesters": return <SemestersSection initial={overview.semesterNames} inSetup={inSetup} onSaved={afterSave} />;
     case "students": return <DirectorySection kind="students" />;
     case "directory": return <DirectorySection kind="staff" />;
-    case "staff": return inSetup
-      ? <NotOpenYet title="Staff approvals">Nobody can sign up yet. Once you open staff sign-up, DAPU and lecturers waiting for approval appear here.</NotOpenYet>
-      : <StaffSection />;
     case "auditLog": return <AuditLogSection />;
     case "team": return inSetup && !overview.checklist.complete
       ? <NotOpenYet title="Team">Finish the setup steps first, then you can invite other admins here.</NotOpenYet>

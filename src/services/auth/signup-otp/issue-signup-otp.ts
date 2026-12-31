@@ -1,6 +1,6 @@
 // src/services/auth/signup-otp/issue-signup-otp.ts
 //
-// Step 1 of EVERY sign-up (Student, Faculty, HOD, DAPU): after the caller has validated the details, store them on a
+// Step 1 of every sign-up (students and lecturers): after the caller has validated the details, store them on a
 // PendingSignup (with only a hash of the code) and email a 6-digit OTP to that exact address. No User exists until the
 // code is verified. Applies the resend cooldown and the site-wide circuit breaker on brand-new sign-ups.
 

@@ -1,4 +1,4 @@
-import { HeaderBones, ListBones, LoadingRegion, Bone } from "@/features/e-learning/shared/components/Skeletons";
+import { HeaderBones, ListBones, LoadingRegion, Bone } from "@/components/skeletons";
 export default function Loading() {
   return (
     <LoadingRegion label="Loading course registration">

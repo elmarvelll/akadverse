@@ -1,7 +1,27 @@
 // What the student and staff list uploads share: the shape of a preview, and carrying corrected names to accounts.
 import { prisma } from "@/lib/database/prisma";
 import { badRequest } from "@/lib/service-error";
+import { effectiveDomain } from "@/services/institutions/policy";
+import type { SchoolAdmin } from "@/services/e-learning/tenancy/school-admin";
 import type { CsvError } from "./csv";
+
+/** The domain this school's students or lecturers have: new emails on the lists must be on it. */
+export async function signupDomain(institutionId: string, role: "student" | "faculty") {
+  return effectiveDomain(await prisma.institution.findUniqueOrThrow({ where: { id: institutionId }, select: { defaultDomain: true, roleDomains: { select: { role: true, customDomain: true } } } }), role);
+}
+
+/**
+ * School emails that may stay although they aren't on `domain`: people already on this list, or already with an account
+ * here, from before the university changed its domain. Only emails added from now on have to be on the new one.
+ */
+export async function emailsToKeep(admin: SchoolAdmin, role: "student" | "faculty", domain: string): Promise<ReadonlySet<string>> {
+  const other = { not: { endsWith: `@${domain}` } }, onList = { where: { email: other }, select: { email: true } };
+  const [listed, accounts] = await Promise.all([
+    role === "student" ? admin.db.studentRecord.findMany(onList) : admin.db.staffRecord.findMany(onList),
+    prisma.user.findMany({ where: { email: other, role: { in: role === "student" ? ["student"] : ["faculty", "hod", "dapu"] }, institutionMembership: { is: { institutionId: admin.institutionId } } }, select: { email: true } }),
+  ]);
+  return new Set([...listed, ...accounts].flatMap((row) => row.email ?? []));
+}
 
 const PREVIEW_ROWS = 100;
 export type Change = "new" | "updated" | "unchanged";

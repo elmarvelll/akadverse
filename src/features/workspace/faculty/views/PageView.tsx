@@ -18,8 +18,9 @@
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { BookOpen, Loader2 } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import DashboardNavbar from "@/features/workspace/shared/components/student/DashboardNavbar";
+import WorkspaceLoading from "@/features/workspace/shared/components/shared/WorkspaceLoading";
 
 // Reusing the student portal's navbar deliberately — it's just branding +
 // sign-out (see that file's own header comment), nothing student-specific,
@@ -68,11 +69,7 @@ export default function FacultyDashboardPage() {
   }, [isAuthenticated, isLoading, router]);
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <Loader2 className="animate-spin text-gray-400" size={28} />
-      </div>
-    );
+    return <WorkspaceLoading />;
   }
 
   const displayName = user?.firstName || "Faculty";

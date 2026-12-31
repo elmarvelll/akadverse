@@ -18,6 +18,7 @@ import { isAxiosError } from "axios";
 import { AlertTriangle, CalendarOff, CalendarPlus, CheckCircle2, Loader2, RotateCcw, Save } from "lucide-react";
 import api from "@/lib/http/axios";
 import { Dropdown } from "@/components/dropdown";
+import { FormBones, LoadingRegion } from "@/components/skeletons";
 
 type Weekday = "SUNDAY" | "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY";
 const WEEK: { key: Weekday; short: string; long: string }[] = [
@@ -101,9 +102,7 @@ export default function DeliveryScheduleSection({ businessId, onChanged }: { bus
 
   if (loadState === "loading") {
     return (
-      <div className="flex justify-center py-8">
-        <Loader2 size={22} className="animate-spin text-gray-500" />
-      </div>
+      <LoadingRegion><FormBones fields={4} /></LoadingRegion>
     );
   }
   if (loadState === "error" || !schedule) {

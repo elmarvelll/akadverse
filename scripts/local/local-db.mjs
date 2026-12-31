@@ -50,8 +50,16 @@ if (command === "reset") {
   prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_academic_owner_required.sql"]);
   // The same for AI records (step 17): `npm run elearning:ownership -- --only=ai --apply` first if it refuses.
   prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_ai_owner_required.sql"]);
+  // The student list's emails: adds the column and its unique index before push.
+  prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261231_student_emails.sql"]);
+  // The staff list's emails, the same way.
+  prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261231_staff_emails.sql"]);
   // Several advisers per level (phase 6): swaps the adviser unique index before push. Refuses if a lecturer advises two levels in a session.
   prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_several_advisers.sql"]);
+  // DAPU's tables and unique keys, so push doesn't stop at its unique constraint warnings on an existing database. On a new,
+  // empty one these early tries fail or add only what push would; they all run again after push below.
+  for (const patch of ["20261226_academic_policies", "20261226_curriculum_management", "20261227_course_programme", "20261228_academic_administration", "20261228_academic_operations", "20261229_dapu_imports", "20261229_plain_timetable_venues", "20261229_remove_optional_teaching_days"])
+    prismaTry(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", `prisma/elearning/patches/${patch}.sql`]);
   console.log("\n▶ Creating/updating the E-Learning database schema…");
   prisma(["db", "push", "--skip-generate", `--schema=${ELEARNING_SCHEMA}`]);
 }

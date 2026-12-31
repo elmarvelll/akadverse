@@ -1,6 +1,6 @@
 // Changes to email domains that are already saved. The institution admin asks (saveDomains) and can cancel; a super
-// admin approves or rejects with a reason. Only approval changes the domain people sign up with. Accounts that already
-// exist are never affected: the domain is checked at sign-up only.
+// admin approves or rejects with a reason. Only approval changes the domain new people need. People already on
+// the lists or with an account are never affected: the domain is checked only when a new email goes on a list.
 import { prisma } from "@/lib/database/prisma";
 import { badRequest, conflict, notFound } from "@/lib/service-error";
 import { recordAudit } from "@/services/audit/record-audit";

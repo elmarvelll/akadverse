@@ -10,9 +10,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { isAxiosError } from "axios";
-import { AlertCircle, Loader2, Users, Building2, Sparkles, Truck, PackageSearch, PackageCheck, Settings, ClipboardList, CalendarDays } from "lucide-react";
+import { AlertCircle, Users, Building2, Sparkles, Truck, PackageSearch, PackageCheck, Settings, ClipboardList, CalendarDays } from "lucide-react";
 import api from "@/lib/http/axios";
 import { SKILLS_ENABLED } from "@/features/marketplace/shared/components/marketplace-features";
+import { StatsPageLoading } from "@/components/skeletons";
 
 interface OverviewStats {
   userCount: number;
@@ -42,9 +43,7 @@ export default function AdminOverviewPage() {
 
   if (loadState === "loading") {
     return (
-      <div className="flex justify-center py-24">
-        <Loader2 size={28} className="animate-spin text-gray-500" />
-      </div>
+      <StatsPageLoading />
     );
   }
 

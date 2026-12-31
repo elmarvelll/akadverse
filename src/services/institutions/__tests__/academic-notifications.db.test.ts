@@ -2,6 +2,7 @@ import "@tests/helpers/env";
 import { after, before, it } from "node:test";
 import assert from "node:assert/strict";
 import { prisma } from "@/lib/database/prisma";
+import { elearningDb } from "@/lib/database/elearning";
 import { createTestInstitution, testTag, removeTestData } from "@tests/helpers/institution-fixtures";
 import { canReceiveDapuNotifications, dapuNotifications, readDapuNotifications, resolveDapuNotificationRecipients, DAPU_APPLICATION_REVIEW } from "../academic-notifications";
 import { createNotification, createTransactionalNotification, listNotifications } from "@/services/marketplace/notifications/notification.service";
@@ -26,7 +27,7 @@ before(async () => {
   admin = await user("admin", institutionId, "institution_admin");
   pending = await user("pending", institutionId, "dapu", false);
 });
-after(async () => { await removeTestData(tag); await prisma.$disconnect(); });
+after(async () => { await removeTestData(tag); await Promise.all([prisma.$disconnect(), elearningDb.$disconnect()]); });
 
 it("resolves all authorized DAPU recipients and excludes other institutions, roles and unapproved staff", async () => {
   assert.deepEqual((await resolveDapuNotificationRecipients(institutionId)).sort(), [dapu, colleague].sort());
@@ -35,6 +36,20 @@ it("resolves all authorized DAPU recipients and excludes other institutions, rol
   await prisma.user.update({ where: { id: colleague }, data: { disabledAt: new Date() } });
   assert.equal(await canReceiveDapuNotifications(colleague, institutionId), false);
   await prisma.user.update({ where: { id: colleague }, data: { disabledAt: null } });
+});
+
+it("a lecturer the university made DAPU gets them too, until it is taken away", async () => {
+  const row = await prisma.user.create({ data: { firstName: "Appointed", lastName: tag, email: `appointed-${tag}@example.test`, password: "unusable", role: "faculty",
+    institutionMembership: { create: { institutionId, requestedRole: "faculty", staffStatus: "APPROVED", isActive: true, emailVerifiedAt: new Date() } } } });
+  assert.equal(await canReceiveDapuNotifications(row.id, institutionId), false);
+  await elearningDb.academicWorkspace.create({ data: { institutionId } });
+  await elearningDb.dapuProfile.create({ data: { userId: row.id, institutionId } });
+  assert.ok((await resolveDapuNotificationRecipients(institutionId)).includes(row.id));
+  assert.equal(await canReceiveDapuNotifications(row.id, institutionId), true);
+  await elearningDb.dapuProfile.deleteMany({ where: { userId: row.id, institutionId } });
+  assert.equal(await canReceiveDapuNotifications(row.id, institutionId), false);
+  await elearningDb.academicWorkspace.deleteMany({ where: { institutionId } });
+  await prisma.user.delete({ where: { id: row.id } });
 });
 
 const notify = (recipientId: string, institution = institutionId, type = DAPU_APPLICATION_REVIEW) => createNotification({ recipientId, institutionId: institution, scope: "ELEARNING", type, title: "Review application", message: "An application awaits review.", targetUrl: "/dapu/e-learning/applications-approvals" });

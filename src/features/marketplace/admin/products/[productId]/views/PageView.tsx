@@ -11,8 +11,9 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { isAxiosError } from "axios";
-import { AlertCircle, ArrowLeft, Loader2, Store } from "lucide-react";
+import { AlertCircle, ArrowLeft, Store } from "lucide-react";
 import api from "@/lib/http/axios";
+import { DetailPageLoading } from "@/components/skeletons";
 
 interface AdminProductDetail {
   id: string;
@@ -58,9 +59,7 @@ export default function AdminProductDetailPage({ params }: { params: Promise<{ p
 
   if (loadState === "loading") {
     return (
-      <div className="flex justify-center py-24">
-        <Loader2 size={28} className="animate-spin text-gray-500" />
-      </div>
+      <DetailPageLoading />
     );
   }
 

@@ -12,9 +12,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { isAxiosError } from "axios";
-import { AlertCircle, CheckCircle2, Loader2, Search, ShieldOff, ShieldCheck, Store, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, Search, ShieldOff, ShieldCheck, Store, XCircle } from "lucide-react";
 import api from "@/lib/http/axios";
 import PaginationControls from "@/features/marketplace/admin/components/PaginationControls";
+import { ListBones, LoadingRegion } from "@/components/skeletons";
 
 interface BusinessRow {
   id: string;
@@ -221,9 +222,7 @@ export default function AdminBusinessesPage() {
       {actionError && <div className="mb-4 text-sm p-3 rounded-lg text-red-700 bg-red-100">{actionError}</div>}
 
       {loadState === "loading" && (
-        <div className="flex justify-center py-16">
-          <Loader2 size={24} className="animate-spin text-gray-500" />
-        </div>
+        <LoadingRegion><ListBones rows={5} /></LoadingRegion>
       )}
 
       {loadState === "loaded" && result && (

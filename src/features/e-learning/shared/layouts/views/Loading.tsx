@@ -1,4 +1,4 @@
-import { CardGridBones, HeaderBones, LoadingRegion } from "@/features/e-learning/shared/components/Skeletons";
+import { CardGridBones, HeaderBones, LoadingRegion } from "@/components/skeletons";
 
 // Fallback for any E-Learning page that has no more specific loading.tsx below it.
 export default function Loading() {

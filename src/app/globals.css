@@ -318,3 +318,16 @@ html:has(.dapu-theme[data-theme="dark"]) {
 /* Confirmation dialogs are portalled outside the e-learning shell. */
 .dapu-confirmation label,
 .dapu-confirmation .dapu-confirmation-description { color: var(--color-gray-700); }
+/* The CSV upload's file row (institution admin): it rises in, the file lifts and a bar slides while the server works, and the tick or cross pops. */
+@keyframes csv-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes csv-lift { 50% { transform: translateY(-3px); } }
+@keyframes csv-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@keyframes csv-pop { from { opacity: 0; transform: scale(.4); } 70% { transform: scale(1.15); } }
+.csv-rise { animation: csv-rise .28s ease-out; }
+.csv-lift { animation: csv-lift 1.1s ease-in-out infinite; }
+.csv-slide { animation: csv-slide 1.2s ease-in-out infinite; }
+.csv-pop { animation: csv-pop .3s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .csv-rise, .csv-lift, .csv-pop { animation: none; }
+  .csv-slide { animation: none; width: 100%; opacity: .5; }
+}

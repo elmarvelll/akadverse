@@ -13,7 +13,7 @@ const CATEGORIES = {
   setup: ["INSTITUTION_DOMAINS_SAVED", "DOMAIN_CHANGE_REQUESTED", "DOMAIN_CHANGE_CANCELLED", "DOMAIN_CHANGE_APPROVED", "DOMAIN_CHANGE_REJECTED", "SEMESTER_NAMES_SAVED", "STRUCTURE_CSV_IMPORTED", "INSTITUTION_STAGE_CHANGED", "INSTITUTION_MODULES_CHANGED", "INSTITUTION_REQUEST_APPROVED",
     "INSTITUTION_DETAILS_SAVED", "INSTITUTION_LOGO_CHANGED", "INSTITUTION_LOGO_REMOVED",
     ...KINDS.flatMap((kind) => [`${kind}_CREATED`, `${kind}_RENAMED`]), "DEPARTMENT_MERGE_STARTED", "DEPARTMENT_MERGE_CANCELLED", "DEPARTMENT_MERGE_COMPLETED"],
-  people: ["STUDENT_LIST_IMPORTED", "STAFF_LIST_IMPORTED", "STAFF_APPROVED", "STAFF_REJECTED", "HOD_APPOINTED", "HOD_REMOVED"],
+  people: ["STUDENT_LIST_IMPORTED", "STUDENT_EDITED", "STUDENT_DELETED", "STAFF_LIST_IMPORTED", "STAFF_EDITED", "STAFF_DELETED", "STAFF_APPROVED", "STAFF_REJECTED", "HOD_APPOINTED", "HOD_REMOVED", "DAPU_APPOINTED", "DAPU_REMOVED"],
   team: ["INSTITUTION_ADMIN_INVITED", "INSTITUTION_ADMIN_INVITE_RESENT", "INSTITUTION_ADMIN_REMOVED", "SET_PASSWORD_LINK_RESENT"],
   academic: ["RESULTS_APPROVED", "RESULTS_SENT_BACK", "PROGRAMME_YEARS_SET"],
 } as const satisfies Record<string, readonly string[]>;
@@ -26,6 +26,9 @@ export interface AuditPage { items: AuditItem[]; total: number; page: number; pa
 
 const ROLE_LABEL: Partial<Record<NonNullable<AdminActionLog["actorRole"]>, string>> = { institution_admin: "Admin", dapu: "DAPU", hod: "HOD", faculty: "Lecturer" };
 const MODULES = { elearningEnabled: "E-Learning", productivityEnabled: "Productivity", marketplaceEnabled: "Marketplace" };
+
+// The student and staff lists' columns.
+const PERSON_FIELDS: Record<string, string> = { firstName: "Name", lastName: "Name", otherNames: "Name", email: "School email", admissionYear: "Year of admission", programmeId: "Programme", regNumber: "Reg no", matricNumber: "Matric no", levelShift: "Level", staffId: "Staff ID", departmentId: "Department" };
 
 type Row = Pick<AdminActionLog, "id" | "adminId" | "actorRole" | "action" | "targetType" | "targetId" | "message" | "before" | "after" | "createdAt">;
 export const AUDIT_ROW = { id: true, adminId: true, actorRole: true, action: true, targetType: true, targetId: true, message: true, before: true, after: true, createdAt: true } as const;
@@ -46,7 +49,7 @@ export function describeAction(row: Row, names: Names): { what: string; detail: 
 
   switch (row.action) {
     case "INSTITUTION_REQUEST_APPROVED": return { what: "Approved your university to join AkadVerse", detail: null };
-    case "INSTITUTION_DETAILS_SAVED": return { what: "Changed the university's details", detail: list([before.name !== after.name && `Name: ${text(before.name)} to ${text(after.name)}`, before.website !== after.website && `Website: ${text(after.website) || "removed"}`]) };
+    case "INSTITUTION_DETAILS_SAVED": return { what: "Changed the university's details", detail: list([before.name !== after.name && `Name: ${text(before.name)} to ${text(after.name)}`, before.website !== after.website && `Website: ${text(after.website) || "removed"}`, (before.supportEmail ?? null) !== (after.supportEmail ?? null) && `Student support email: ${text(after.supportEmail) || "removed"}`]) };
     case "INSTITUTION_LOGO_CHANGED": return { what: "Changed the university's logo", detail: null };
     case "INSTITUTION_LOGO_REMOVED": return { what: "Removed the university's logo", detail: null };
     case "INSTITUTION_DOMAINS_SAVED": return { what: "Saved the email domains", detail: list([["student", "Students"], ["faculty", "Lecturers"], ["dapu", "DAPU"]].map(([key, label]) => !!text(after[key]) && `${label}: ${text(after[key])}`)) };
@@ -57,6 +60,8 @@ export function describeAction(row: Row, names: Names): { what: string; detail: 
     case "SEMESTER_NAMES_SAVED": return { what: "Saved the semester names", detail: Array.isArray(row.after) ? row.after.map(text).join(", ") : null };
     case "STRUCTURE_CSV_IMPORTED": return { what: "Uploaded colleges, departments and programmes from a CSV file", detail: list([`${text(after.new) || 0} new`, `${text(after.updated) || 0} updated`]) };
     case "STUDENT_LIST_IMPORTED": case "STAFF_LIST_IMPORTED": return { what: `Uploaded the ${row.action === "STAFF_LIST_IMPORTED" ? "staff" : "student"} list`, detail: list([`${text(after.new) || 0} new`, `${text(after.updated) || 0} updated`]) };
+    case "STUDENT_EDITED": case "STAFF_EDITED": return { what: `Edited the ${row.action === "STAFF_EDITED" ? "lecturer" : "student"} ${text(after.name)}`, detail: list([before.name !== after.name && `Was ${text(before.name)}`, Array.isArray(after.changed) && [...new Set(after.changed.map((key) => PERSON_FIELDS[text(key)]).filter(Boolean))].join(", ")]) };
+    case "STUDENT_DELETED": case "STAFF_DELETED": return { what: `Deleted the ${row.action === "STAFF_DELETED" ? "lecturer" : "student"} ${text(before.name)}`, detail: list([text(before.email), !!before.signedUp && "Account closed"]) };
     case "INSTITUTION_STAGE_CHANGED": return { what: after.stage === "STAFF_OPEN" ? "Opened staff sign-up" : after.stage === "LIVE" ? "Opened student sign-up" : "Changed the sign-up stage", detail: null };
     case "INSTITUTION_MODULES_CHANGED": return { what: "Changed which AkadVerse modules are on", detail: list(Object.entries(MODULES).map(([key, label]) => before[key] !== after[key] && `${label} turned ${after[key] ? "on" : "off"}`)) };
     case "DEPARTMENT_MERGE_STARTED": return { what: `Started merging ${text(after.from)} into ${text(after.into)}`, detail: null };
@@ -64,6 +69,8 @@ export function describeAction(row: Row, names: Names): { what: string; detail: 
     case "DEPARTMENT_MERGE_COMPLETED": return { what: `Merged ${text(after.from)} into ${text(after.into)}`, detail: null };
     case "STAFF_APPROVED": return { what: `Approved ${person()} as ${after.role === "dapu" ? "DAPU" : "a lecturer"}`, detail: null };
     case "STAFF_REJECTED": return { what: `Rejected ${person()} as ${after.role === "dapu" ? "DAPU" : "a lecturer"}`, detail: row.message };
+    case "DAPU_APPOINTED": return { what: `Made ${person()} DAPU`, detail: null };
+    case "DAPU_REMOVED": return { what: `Removed ${person()} as DAPU`, detail: "Still a lecturer" };
     case "HOD_APPOINTED": return { what: `Made ${person()} a HOD`, detail: names.department(text(after.departmentId)) };
     case "HOD_REMOVED": return { what: `Removed ${person()} as HOD`, detail: names.department(text(before.departmentId)) };
     case "INSTITUTION_ADMIN_INVITED": return { what: `Invited ${person()} to the team`, detail: text(after.email) || null };

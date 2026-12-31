@@ -32,8 +32,8 @@ export function getCachedInstitutionConfiguration(id: string): Promise<Instituti
     if (!row?.isApproved || !row.isActive) throw forbidden("This institution is not accepting registrations.");
     return { id: row.id, name: row.name, defaultDomain: row.defaultDomain,
       roleDomains: Object.fromEntries(row.roleDomains.map(item => [item.role, item.customDomain])),
-      academicAvailable: row.elearningEnabled === true, stage: row.stage };
-  }, ["signup-institution-config-v2", signupCacheScope, id], {
+      academicAvailable: row.elearningEnabled === true, stage: row.stage, supportEmail: row.supportEmail };
+  }, ["signup-institution-config-v3", signupCacheScope, id], {
     tags: [institutionConfigurationsTag, institutionConfigurationTag(id)], revalidate: false,
   })();
 }
