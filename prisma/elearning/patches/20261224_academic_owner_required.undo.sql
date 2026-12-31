@@ -50,6 +50,13 @@ BEGIN
   END LOOP;
 END $$;
 
-DROP FUNCTION IF EXISTS academic_owner_required();
+-- Tables added by later patches (StudentRecord, SemesterSlot, TimetableVersion and others) use the function too. It
+-- stays for them; without them, it goes.
+DO $$
+BEGIN
+  DROP FUNCTION IF EXISTS academic_owner_required();
+EXCEPTION WHEN dependent_objects_still_exist THEN
+  RAISE NOTICE 'academic_owner_required() is kept: tables from later patches still use it.';
+END $$;
 
 COMMIT;

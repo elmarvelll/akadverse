@@ -76,12 +76,15 @@ it('edits a published timetable through an isolated draft, rejects stale and ove
  const draft=await revisePublishedTimetable(ctx,{...common,id:published.id});
  assert.equal(draft.status,'DRAFT');assert.equal(await ctx.db.timetableEntry.count({where:{versionId:draft.id}}),153);
  assert.equal(await ctx.db.timetableEntry.count({where:{versionId:published.id,isApproved:true}}),153);
- const entries=await ctx.db.timetableEntry.findMany({where:{versionId:draft.id},include:{audiences:{include:{curriculumCourse:{select:{programmeId:true,level:true}}}}}});const entry=entries[0];
+ const entries=await ctx.db.timetableEntry.findMany({where:{versionId:draft.id},include:{audiences:{include:{curriculumCourse:{select:{programmeId:true,level:true,courseType:true}}}}},orderBy:{id:'asc'}});
+ // Only two compulsory courses of one cohort are refused at the same time; electives are a warning.
+ const cohorts=(e:(typeof entries)[number])=>e.audiences.filter(a=>['CORE','COMPULSORY'].includes(a.curriculumCourse.courseType)).map(a=>`${a.curriculumCourse.programmeId}:${a.curriculumCourse.level}`);
+ const clashing=(e:(typeof entries)[number])=>entries.find(o=>o.id!==e.id&&o.courseId!==e.courseId&&cohorts(o).some(c=>cohorts(e).includes(c)));
+ const entry=entries.find(clashing)!;assert.ok(entry,'The fixture needs two compulsory meetings of one cohort');
  const edit={...common,id:entry.id,expectedUpdatedAt:entry.updatedAt.toISOString(),dayOfWeek:entry.dayOfWeek,startTime:entry.startTime,endTime:entry.endTime,venue:entry.venue};
  await assert.rejects(editTimetableDraftMeeting(ctx,{...edit,dayOfWeek:'INVALID'}),/weekday/i);
  await assert.rejects(editTimetableDraftMeeting(ctx,{...edit,expectedUpdatedAt:'stale'}),/changed/i);
- const another=entries.find(e=>e.id!==entry.id&&e.audiences.some(a=>entry.audiences.some(b=>a.curriculumCourse.programmeId===b.curriculumCourse.programmeId&&a.curriculumCourse.level===b.curriculumCourse.level)))!;
- assert.ok(another,'The conflicting fixture meeting must share a programme and level audience');
+ const another=clashing(entry)!;
  await assert.rejects(editTimetableDraftMeeting(ctx,{...edit,dayOfWeek:another.dayOfWeek,startTime:another.startTime,endTime:another.endTime,venue:another.venue}),/overlap|clash|conflict/i);
  const saved=await editTimetableDraftMeeting(ctx,{...edit,venue:"EI Lab renamed by school"});assert.equal(saved.venue,"EI Lab renamed by school");
  assert.equal(saved.isApproved,false);assert.deepEqual(saved.lecturerUserIds,entry.lecturerUserIds);

@@ -311,7 +311,11 @@ it("Stewart conversations and study context stay in their own school", async () 
 });
 
 // Phase 2 step 14: revision questions.
-it("revision questions and cards stay in their own school, and the same question can exist in both", async () => {
+it("revision questions and cards stay in their own school, and the same question can exist in both", async (t) => {
+  // Cards are checked for teaching evidence only with the workspace on; the test must not depend on the machine's .env.
+  const workspace = process.env.REVISION_WORKSPACE_ENABLED;
+  process.env.REVISION_WORKSPACE_ENABLED = "true";
+  t.after(() => { if (workspace === undefined) delete process.env.REVISION_WORKSPACE_ENABLED; else process.env.REVISION_WORKSPACE_ENABLED = workspace; });
   const { a, b } = world;
   const scopeOf = (institutionId: string) => ({ institutionId, db: scopeAcademicDatabase(institutionId) });
   const scopeA = scopeOf(a.institutionId), scopeB = scopeOf(b.institutionId);
