@@ -1,0 +1,16 @@
+import { publishedTimetable } from "@/services/e-learning/academic-operations/published-timetable";
+import { Dropdown } from "@/components/dropdown";
+import { requireAcademicContext } from '@/services/e-learning/tenancy/context';
+import { publicAcademicUpdates } from '@/services/e-learning/academic-operations/service';
+import CalendarDocument from '@/features/e-learning/dapu/components/CalendarDocument';
+import { getCurrentAcademicContext } from '@/services/e-learning/shared/academic-calendar';
+import { EmptyState, PageHeading, panel } from '@/features/e-learning/dapu/components/PageParts';
+export default async function AcademicUpdates({searchParams}:{searchParams:Promise<{session?:string;semester?:string}>}){
+ const ctx=await requireAcademicContext();const q=await searchParams;const data=await publicAcademicUpdates(ctx,ctx.role,q.session,q.semester);
+ const sessions=await ctx.db.academicSession.findMany({orderBy:{startYear:'desc'},select:{id:true,name:true}});
+ const current=await getCurrentAcademicContext(ctx);
+ const semesters=data.session?await ctx.db.semester.findMany({where:{academicSessionId:data.session.id},select:{id:true,name:true,completedAt:true},orderBy:{sequence:"asc"}}):[];
+ const timetableSemester=q.semester??current?.semester?.id;
+ const entries=data.session&&timetableSemester?await publishedTimetable(ctx,data.session.id,timetableSemester):[];
+ return <div className="space-y-6"><PageHeading title="Academic Calendar & Updates" description="Published institutional calendar, announcements and timetables."/><form method="get" className={`${panel} flex flex-wrap gap-3`}><Dropdown name="session" defaultValue={q.session??''} options={[{value:"",label:"Current academic session"},...sessions.map(s=>({value:s.id,label:`${s.name} · History`}))]}/><Dropdown name="semester" defaultValue={q.semester??""} options={[{value:"",label:"All calendar semesters"},...semesters.map(s=>({value:s.id,label:s.name}))]}/><button className="rounded-lg border px-4 py-2">View session</button></form>{data.calendar?<><h2 className="font-semibold">{data.calendar.title}</h2>{data.calendar.documentPath?<CalendarDocument id={data.calendar.id} name={data.calendar.documentName??`Academic-calendar.${data.calendar.documentPath.split('.').pop()}`}/>:<p className="text-sm text-gray-600">An official calendar document has not been attached to this version yet.</p>}</>:<EmptyState title="No published calendar" description="The academic calendar will appear after DAPU publishes it."/>}<section className={`${panel} space-y-4`}><h2 className="font-semibold">Announcements</h2>{data.announcements.map(n=><article key={n.id}><h3 className="text-sm font-semibold">{n.title}</h3><p className="whitespace-pre-wrap text-sm text-slate-600">{n.body}</p></article>)}{!data.announcements.length&&<p className="text-sm text-slate-500">No published announcements for this period.</p>}</section><section className={`${panel} space-y-3`}><h2 className="font-semibold">{q.session?"Historical published timetables":"Current published timetable"}</h2>{entries.map(e=><p key={e.id} className="text-sm">{e.course.code} · {e.kind} · {e.examinationDate?.toISOString().slice(0,10)??e.dayOfWeek} · {e.startTime}–{e.endTime} · {e.venue}</p>)}{!entries.length&&<p className="text-sm text-slate-500">No current published timetable.</p>}</section></div>;
+}

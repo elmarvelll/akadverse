@@ -34,8 +34,8 @@ function developmentEnv() {
   setEnv("NODE_ENV", "development");
   setEnv("DATABASE_URL", localDatabase); setEnv("DIRECT_URL", localDatabase);
   setEnv("NEXTAUTH_SECRET", "test-secret-for-credentials-verification-only");
-  delete process.env.GOOGLE_CLIENT_ID; delete process.env.GOOGLE_CLIENT_SECRET;
-  delete process.env.AZURE_AD_CLIENT_ID; delete process.env.AZURE_AD_CLIENT_SECRET; delete process.env.AZURE_AD_TENANT_ID;
+  setEnv("GOOGLE_CLIENT_ID", ""); setEnv("GOOGLE_CLIENT_SECRET", "");
+  setEnv("AZURE_AD_CLIENT_ID", ""); setEnv("AZURE_AD_CLIENT_SECRET", ""); setEnv("AZURE_AD_TENANT_ID", "");
   if (origin) process.env.NEXTAUTH_URL = origin;
 }
 

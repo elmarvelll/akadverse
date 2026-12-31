@@ -8,11 +8,11 @@ import { cleanNumber, namesMatch } from "@/services/e-learning/shared/list-match
 type Reader = Pick<AcademicDatabase | AcademicTransaction, "academicSession">;
 
 /** The year a session started: 2026 for "2026/2027". */
-const startYear = (session: { name: string; startDate: Date | null }) => Number(/\d{4}/.exec(session.name)?.[0]) || session.startDate?.getFullYear() || null;
+const startYear = (session: { name: string; startDate: Date | null; startYear: number | null }) => session.startYear ?? (Number(/\d{4}/.exec(session.name)?.[0]) || session.startDate?.getUTCFullYear() || null);
 
 /** The year the school's current session started. With no session yet, the one the calendar is in (from August). */
 export async function currentAcademicYear(db: Reader, now = new Date()): Promise<number> {
-  const session = await (db.academicSession as AcademicDatabase["academicSession"]).findFirst({ where: { isCurrent: true }, select: { name: true, startDate: true } });
+  const session = await (db.academicSession as AcademicDatabase["academicSession"]).findFirst({ where: { isCurrent: true, isActive: true, completedAt: null }, select: { name: true, startDate: true, startYear: true } });
   return (session && startYear(session)) ?? (now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1);
 }
 
@@ -50,7 +50,7 @@ export async function createProfileFromRecord(db: AcademicDatabase, recordId: st
       if (claimed.count !== 1) throw conflict("Your details changed or were already used to sign up. Please start again, or contact your university.");
       const record = await tx.studentRecord.findUniqueOrThrow({ where: { id: recordId }, include: { programme: { select: { departmentId: true, durationYears: true } } } });
       const year = await currentAcademicYear(tx);
-      const admitted = await tx.academicSession.findFirst({ where: { name: { startsWith: `${record.admissionYear}/` } }, select: { id: true } });
+      const admitted = await tx.academicSession.findFirst({ where: { OR: [{ startYear: record.admissionYear }, { startYear: null, name: { startsWith: `${record.admissionYear}/` } }] }, orderBy: [{ isCurrent: "desc" }, { createdAt: "asc" }], select: { id: true } });
       return tx.studentProfile.create({ data: {
         userId, programmeId: record.programmeId, departmentId: record.programme.departmentId, matricNumber: record.matricNumber,
         level: levelInYear(record, record.programme.durationYears, year),

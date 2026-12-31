@@ -12,23 +12,32 @@ import { signOut } from "next-auth/react";
 import type { ElearningRole } from "@/services/e-learning/shared/auth";
 import { ROLE_LABELS, getDashboardHref } from "@/features/e-learning/shared/components/nav-config";
 import { LogOut, Menu, X } from "lucide-react";
+import DapuNotificationBell from "@/features/notifications/DapuNotificationBell";
+import { usePathname } from "next/navigation";
+import { dapuRouteLabel } from "./nav-config";
 
 
 export default function Header({
   role,
   name,
+  notificationIdentity,
+  actualRole,
   menuOpen = false,
   onMenuToggle,
   onBrandClick,
 }: {
   role: ElearningRole;
   name: string;
+  notificationIdentity?: string;
+  actualRole?: ElearningRole;
   menuOpen?: boolean;
   onMenuToggle?: () => void;
   // Called when the AkadVerse logo is clicked (the shell uses it to close the mobile drawer, e.g. when you are already on the dashboard).
   onBrandClick?: () => void;
 }) {
+  const pathname = usePathname();
   const handleSignOut = () => {
+    window.dispatchEvent(new Event("notification-session-end"));
     signOut({ callbackUrl: "/login" });
   };
 
@@ -58,13 +67,15 @@ export default function Header({
           >
             Akadverse
           </Link>
-          <span className="hidden sm:inline text-xs font-medium text-gray-400 border-l border-gray-200 pl-3">E-Learning</span>
-          <span className="hidden md:inline text-xs font-semibold uppercase tracking-wide text-blue-600 bg-blue-50 rounded-full px-2.5 py-1">
+          <span className="hidden sm:inline text-xs font-medium text-gray-400 border-l border-gray-200 pl-3">{role === "dapu" ? dapuRouteLabel(pathname) : "E-Learning"}</span>
+          {role !== "dapu" && <span className="hidden md:inline text-xs font-semibold uppercase tracking-wide text-blue-600 bg-blue-50 rounded-full px-2.5 py-1">
             {ROLE_LABELS[role] ?? role}
-          </span>
+          </span>}
         </div>
         <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-          <span className="hidden md:inline text-sm text-gray-500">{name}</span>
+          {role === "dapu" && actualRole && actualRole !== "dapu" && <button type="button" className="text-xs text-blue-700" onClick={async () => { await fetch("/api/e-learning/dapu/workspace", { method: "DELETE" }); window.location.assign(getDashboardHref(actualRole)); }}>Return to {ROLE_LABELS[actualRole]} workspace</button>}
+          {role === "dapu" && notificationIdentity && <DapuNotificationBell key={notificationIdentity} identity={notificationIdentity} />}
+          <span className="hidden md:inline text-sm text-gray-500">{role === "dapu" ? "DAPU" : name}</span>
           <button
             type="button"
             onClick={handleSignOut}

@@ -5,7 +5,7 @@ import { parseHabits } from "@/services/productivity-layer/shared/habits/storage
 import { parseDataset } from "@/services/productivity-layer/shared/schedule/storage";
 import { eventOutcome } from "@/services/productivity-layer/shared/habits/domain";
 import type { ProductivityData } from "@/services/productivity-layer/types";
-import { timed } from "@/services/productivity-layer/diagnostics";
+import { withDiagnosticPhase } from "@/services/productivity-layer/diagnostics";
 
 export const json = (value: unknown): Prisma.InputJsonValue => JSON.parse(JSON.stringify(value));
 
@@ -46,24 +46,24 @@ export async function loadData(tx: Prisma.TransactionClient, ownerId: string, cr
   if (create === "task" || create === "habit") return { tasks: { version: 2, tasks: [] }, habits: { version: 1, habits: [] }, schedule: { version: 1, schedules: [], events: [] } };
   if (create === "event") {
     const [events, categories] = await Promise.all([
-      timed("data.events", () => tx.productivityEvent.findMany({ where: { ownerId }, orderBy: { id: "asc" } })),
-      timed("data.categories", () => tx.productivityCategory.findMany({ where: { ownerId }, orderBy: { id: "asc" } })),
+      withDiagnosticPhase("data.events", () => tx.productivityEvent.findMany({ where: { ownerId }, orderBy: { id: "asc" } })),
+      withDiagnosticPhase("data.categories", () => tx.productivityCategory.findMany({ where: { ownerId }, orderBy: { id: "asc" } })),
     ]);
     const schedule = parseDataset(JSON.stringify({ version: 1, schedules: categories.map(row => row.data), events: events.map(row => row.data) }));
     // Retain every existing calendar conflict and required source relationship,
     // but do not load unrelated task histories just to create a personal event.
     const taskIds = schedule.events.flatMap(row => row.source.kind === "task" ? [row.source.taskId] : []);
-    const taskRows = await timed("data.linked-tasks", () => tx.productivityTask.findMany({ where: { ownerId, OR: [{ id: { in: taskIds } }, { deletedAt: null, data: { path: ["scheduledSlot", "date"], gte: "0001-01-01" } }] }, orderBy: { id: "asc" } }));
+    const taskRows = await withDiagnosticPhase("data.linked-tasks", () => tx.productivityTask.findMany({ where: { ownerId, OR: [{ id: { in: taskIds } }, { deletedAt: null, data: { path: ["scheduledSlot", "date"], gte: "0001-01-01" } }] }, orderBy: { id: "asc" } }));
     const tasks = parseTaskDataset(JSON.stringify({ version: 2, tasks: taskRows.map(row => row.data) }));
     const habitIds = [...new Set([...schedule.events, ...tasks.tasks].flatMap(row => row.source.kind === "habit" ? [row.source.habitId] : []))];
-    const habitRows = habitIds.length ? await timed("data.linked-habits", () => tx.productivityHabit.findMany({ where: { ownerId, id: { in: habitIds } }, orderBy: { id: "asc" } })) : [];
+    const habitRows = habitIds.length ? await withDiagnosticPhase("data.linked-habits", () => tx.productivityHabit.findMany({ where: { ownerId, id: { in: habitIds } }, orderBy: { id: "asc" } })) : [];
     return { tasks, schedule, habits: parseHabits(JSON.stringify({ version: 1, habits: habitRows.map(row => row.data) })) };
   }
   const [tasks, habits, categories, events] = await Promise.all([
-    timed("data.tasks", () => tx.productivityTask.findMany({ where: { ownerId }, orderBy: { id: "asc" } })),
-    timed("data.habits", () => tx.productivityHabit.findMany({ where: { ownerId }, orderBy: { id: "asc" } })),
-    timed("data.categories", () => tx.productivityCategory.findMany({ where: { ownerId }, orderBy: { id: "asc" } })),
-    timed("data.events", () => tx.productivityEvent.findMany({ where: { ownerId }, orderBy: { id: "asc" } })),
+    withDiagnosticPhase("data.tasks", () => tx.productivityTask.findMany({ where: { ownerId }, orderBy: { id: "asc" } })),
+    withDiagnosticPhase("data.habits", () => tx.productivityHabit.findMany({ where: { ownerId }, orderBy: { id: "asc" } })),
+    withDiagnosticPhase("data.categories", () => tx.productivityCategory.findMany({ where: { ownerId }, orderBy: { id: "asc" } })),
+    withDiagnosticPhase("data.events", () => tx.productivityEvent.findMany({ where: { ownerId }, orderBy: { id: "asc" } })),
   ]);
   return {
     tasks: parseTaskDataset(JSON.stringify({ version: 2, tasks: tasks.map(r => r.data) })),

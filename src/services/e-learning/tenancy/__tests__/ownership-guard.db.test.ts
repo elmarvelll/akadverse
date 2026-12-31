@@ -118,3 +118,22 @@ it("the database refuses an AI record with no school, even from the plain client
 it("the database refuses an academic record with no school, even from the plain client", async () => {
   await assert.rejects(elearningBaseClient.college.create({ data: { name: `No school ${uid()}`, code: `NS${uid()}` } }), { code: "P2011" });
 });
+
+it("refuses a mixed-institution bulk write without saving its valid rows", async () => {
+  const department = await elearningDb.department.findFirstOrThrow({ where: { institutionId: schoolA.id } });
+  const foreignProgramme = await programmeOf(b);
+  const suffix = uid(), valid = `BULK GOOD ${suffix}`, invalid = `BULK BAD ${suffix}`;
+  await assert.rejects(elearningDb.course.createMany({ data: [
+    { code: valid, title: "Valid bulk row", creditUnits: 0, departmentId: department.id, institutionId: schoolA.id },
+    { code: invalid, title: "Mixed bulk row", creditUnits: 0, departmentId: department.id, programmeId: foreignProgramme, institutionId: schoolA.id },
+  ] }), status(404));
+  assert.equal(await elearningDb.course.count({ where: { code: { in: [valid, invalid] } } }), 0);
+});
+
+it("preserves independent ownership for different institutions in one authorized bulk write", async () => {
+  const departments = await elearningDb.department.findMany({ where: { institutionId: { in: [schoolA.id, schoolB.id] } } });
+  const suffix = uid(), codes = [`BULK A ${suffix}`, `BULK B ${suffix}`];
+  await elearningDb.course.createMany({ data: [schoolA.id, schoolB.id].map((id, index) => ({ code: codes[index], title: "Independent bulk course", creditUnits: 0, departmentId: departments.find(row => row.institutionId === id)!.id })) });
+  const courses = await elearningDb.course.findMany({ where: { code: { in: codes } }, orderBy: { code: "asc" } });
+  assert.deepEqual(courses.map(course => course.institutionId), [schoolA.id, schoolB.id]);
+});

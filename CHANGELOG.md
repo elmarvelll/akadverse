@@ -12,9 +12,57 @@ section.
 
 ## Unreleased
 
+- Run staging Vercel functions in Frankfurt, close to the E-Learning database. (Codex)
+
+- Compacted the Teams staff action, removed performance timing instrumentation across the app and Python assistant, and repaired validation fixtures and fresh database setup. (Ifezue Marvelous)
+
+- Made calendar document saving and publication confirmation-only without requiring a typed reason, while retaining change history. (Codex)
+
+- Added non-blocking, session-scoped timetable and calendar upload checkpoints to academic setup progress without changing activation or access rules. (Codex)
+
+- Simplified timetable draft/publication confirmation, kept programme/level/course-code filters, and removed the duplicate published lecture entry list. (Codex)
+
+- Removed optional teaching-day settings, legacy per-course day preferences and weekend gating, and changed timetable workbook preview filters to programme and level with exact audience matching. (Codex)
+
+- Added independent and combined course/level dropdown filters to timetable workbook previews, with clear filters and pagination reset. (Codex)
+
+- Replaced DAPU calendar spreadsheets with private PDF/Word uploads and published downloads/previews, and replaced the venue registry and room checks with plain timetable venue text. Apply the venue-removal migration alongside the updated application. (Codex)
+
+- Fixed DAPU dark-mode form and confirmation text, compacted timetable filtering, aligned calendar filters, and made timeline activities primary with optional names. (Codex)
+
+- Improved DAPU operational dark-mode headings and compact hover links, aligned calendar/timetable import guidance and file selection with curriculum imports, added confirmed timetable draft revisions and schedule filters, and added independent department/level application filters. (Codex)
+
+- Fixed curriculum row navigation while keeping Duplicate version independent, simplified the back link, and repaired missing DAPU Teams and academic import schema updates with safe setup notices. (Codex)
+
 ### Added
 
 - Pages open at once with grey placeholders while their data loads, in every area (students, lecturers, HODs, DAPU, institution admins, super admins, marketplace, Productivity), instead of waiting on the previous page or showing a spinner. (Ysabel)
+- Added semester-bound timetable and calendar Excel previews, explicit audience/venue mapping, signed idempotent drafts and versioned publication; relocated programme settings into the DAPU Configuration Panel, archived retired DAPU course-structure screens, reused the shared theme and confirmation dialogs, and added audited least-privilege Teams delegation. Apply the new Core delegation migration and E-Learning import migration before use. (Codex)
+
+- Added an institution-scoped DAPU application-request notification inbox using the existing Core notification store and broadcaster, with persistent read state, bounded SSE synchronization, hidden-tab cleanup and links to Applications & Requests; actual request-transition triggers await the request workflow. (Codex)
+- Added persisted DAPU calendar/PDF versions and Excel/CSV event imports, role-aware operational timelines, registration application history, lecture/examination timetable editing and publication, academic announcements, shared institutional updates and deadline notifications, with transactional period closure and append-only history. Requires the new academic operations SQL patch. (Codex)
+
+- Added DAPU session lifecycles, automatically generated semesters, level-based curriculum assignments and history, persisted academic readiness with operational access guards, and paginated HOD management with reusable confirmation dialogs; teaching offerings now retain their semester identity. (Codex)
+
+- Documented future AkadVerse timetable integration, including the existing timetable foundation, approval workflow, conflict checks and scoped faculty/student visibility. (Codex)
+
+- Curriculum allocation, import and course selection sections can collapse without resetting their contents; allocation Actions use an upward chevron, and the allocation totals banner is removed. (Codex)
+
+- Course and curriculum upload panels include keyboard-accessible Guidelines tabs and downloadable template guides with institution references; draft allocation actions appear in an animated Actions dropdown with Edit, Deactivate/Activate and Remove. (Codex)
+
+- Curriculum imports accept institution programme full names and Compulsory course types, with updated templates, labels and filters; ambiguous names are rejected and legacy codes/Core values remain compatible. (Codex)
+
+- Course creation, editing, curriculum allocations and Excel/CSV imports accept zero credit units, while rejecting missing, negative and fractional units; the Excel template now allows 0–30. (Codex)
+
+- Course Management supports optional owning programmes on creation, editing and Excel/CSV imports, with institution/department validation and programme-aware catalogue filtering; adds an additive Course programme patch. (Codex)
+
+- DAPU Course Management now imports Excel/CSV files through validation, preview and explicit confirmation, preserving matching existing courses and rejecting conflicts; its template downloads as a styled .xlsx workbook. (Codex)
+- DAPU curriculum course selections now persist across debounced searches, department filters and pagination, with local loading feedback; bulk import appears before manual allocation, file/template controls use buttons, and curriculum panels and dashboard use reduced-motion-aware Framer Motion transitions. (Codex)
+- DAPU Curriculum Management now supports reusable drafts, multi-programme Course Allocations, version history, publication and archiving, inline Course Management creation, and validated CSV/Excel imports with explicit confirmation; an additive E-Learning database patch is required. (Codex)
+- Documented the proposed Curriculum Assignment model, session/programme/level exclusivity and future student curriculum resolution requirements in todo/. (Codex)
+- DAPU Course Management supports programme/level/department/status filters, course editing, archive/restore and deletion only for unused courses; three institution-wide academic policies can now be saved without enabling enforcement. (Codex)
+- Redesigned DAPU academic administration navigation and pages with a read-only 2026/2027 session, existing semester controls, operation availability indicators and labelled frontend previews; tracked future Institutional Admin session ownership in todo/. (Codex)
+- Added a to-do checklist for integrating academic results across student, DAPU, HOD, staff and faculty views. (Codex)
 - Institution admins can upload their student list and staff list as CSV files on the Students and Staff pages, with a template and a preview, and see who on them hasn't signed up yet. (Ysabel)
 - The institution admin area has a dark theme, switched on and off beside the title of the Configuration Panel. It is the same choice as on the sign-in and onboarding pages: changing it in one changes all three. (Ysabel)
 - Toast notifications: in the institution admin area, how a save or other action went now shows in a card at the top right for 5 seconds instead of inside the page. (Ysabel)
@@ -99,6 +147,22 @@ section.
   `--not-ready` closes it. (Ysabel)
 
 ### Changed
+
+- Reset Frankfurt staging courses, curricula and their allocations after a verified backup, preserving other table counts. (Codex)
+
+- Separated the DAPU welcome heading from the academic status card so academic status loads independently beneath it. (Codex)
+
+- Curriculum Management now uses the shared DAPU loading skeleton without a second page-loading spinner. (Codex)
+
+- Merged the DAPU welcome and academic status card, grouped statistics loading into two full-width skeleton rows, and reduced repeated reads and payloads across academic setup pages with expanded timing diagnostics. (Codex)
+
+- Restored pulsing blank gray skeletons for independently loading DAPU Overview sections, matching the shared E-Learning loading style. (Codex)
+
+- Streamed DAPU Overview sections after shared access verification, reused academic/workspace reads, corrected semester readiness guards and registration metrics, and added configurable Prisma pooling with faster local session connections. (Codex)
+
+- Added request-correlated server timings for DAPU Overview and auth-session access checks, academic readiness, and database operations. (Codex)
+
+- Formatted the DAPU Overview source with consistent spacing and indentation for readability. (Codex)
 
 - Students no longer choose their college, programme or level at sign-up, and lecturers no longer choose a department. They give their matric or registration number, or staff ID, and the rest comes from the list their university uploaded. A student's level is worked out from their year of admission. Nobody can sign up as a student or lecturer until that list is uploaded. (Ysabel)
 - The institution admin's bell keeps every notification (staff waiting for approval and every change made at the university) until the admin clears it, one at a time or with Clear all. (Ysabel)
@@ -186,6 +250,20 @@ section.
   `docs/testing.md`. (Ysabel)
 
 ### Fixed
+
+- Fixed dark DAPU sidebar, chart-label and notification contrast, replaced the academic-status gradient with a neutral surface, and kept Configuration Panel settings accessible while operation-setting columns await migration. (Codex)
+
+- Reused Institution Admin’s exact dark palette throughout DAPU and verified nullable reusable-curriculum parents during client generation; E-Learning clients now refresh when their generated schema changes instead of retaining a stale required programme ID. (Codex)
+
+- Marketplace notification streams and read operations now enforce MARKETPLACE scope; disconnected SSE subscribers cannot fail persisted notification creation, and inbox rows/unread counts share one PostgreSQL snapshot. (Codex)
+- Renamed DAPU navigation and page headings to Applications & Requests and Calendar & Timeline while preserving existing URLs. (Codex)
+- Semester date updates, activation and academic operations now reject dates outside the parent session's configured years, using existing loaded data without additional database queries. (Codex)
+
+- Limit Tailwind class scanning to application source so temporary build artifacts cannot generate malformed CSS and break page compilation. (Codex)
+
+- Bulk academic imports batch ownership lookups and reuse workspace/membership checks within each write, reducing repeated database calls while preserving per-row tenant validation and atomic rollback; expired imports return a clear retry message. (Codex)
+
+- Course and curriculum Excel imports now read valid exports with prefixed spreadsheet XML and nonstandard comment/VML metadata, preserving cell values and existing validation limits. (Codex)
 - A student account with no programme or level sees in E-Learning how to add them, instead of an error page. Student sign-up says straight away when the university has no academic session yet, not after the emailed code. (Ysabel)
 - A university that is already live can fill in an email domain it never set. (Ysabel)
 - Locally, a university on the onboarding form can upload its documents; the local file store no longer asks for a sign-in on signed upload links. (Ysabel)

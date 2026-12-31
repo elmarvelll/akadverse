@@ -10,8 +10,9 @@ import { approveAll, approveRegistration, getRegistrationsInScope, rejectRegistr
 import { approveRegistration as hodApprove, getPendingRegistrationApprovals, levelsWithoutAdviser } from "@/services/e-learning/course-registration/hod-approvals.service";
 import { registerCourses } from "@/services/e-learning/course-registration/student-registration.service";
 import { appointHod } from "@/services/e-learning/hod-appointments/hod-appointments.service";
-import { removeTestData, testTag } from "@tests/helpers/institution-fixtures";
-import { cleanStaffSchool, staffSchool } from "@tests/helpers/staff-fixtures";
+import { testTag } from "@tests/helpers/institution-fixtures";
+import { prepareAcademicOperations } from "@tests/helpers/academic-readiness";
+import { staffSchool } from "@tests/helpers/staff-fixtures";
 
 const tag = testTag();
 let s: Awaited<ReturnType<typeof staffSchool>>;
@@ -27,13 +28,13 @@ before(async () => {
   // Levels come from the programme's length since phase 7; these tests use levels up to 700, so seven years.
   await s.db.programme.update({ where: { id: s.programme.id }, data: { durationYears: 7 } });
   lastYear = await s.db.academicSession.create({ data: { name: `2025/2026` } });
-  thisYear = await s.db.academicSession.create({ data: { name: `2026/2027`, isCurrent: true } });
+  thisYear = await s.db.academicSession.create({ data: { name: `2026/2027`, startYear: 2026, endYear: 2027, isCurrent: true } });
   semester = await s.db.semester.create({ data: { academicSessionId: thisYear.id, name: "First", sequence: 1, startDate: new Date(Date.now() - 86400000), endDate: new Date(Date.now() + 86400000 * 90), isCurrent: true } });
   await s.db.academicTimeFrame.create({ data: { type: "COURSE_REGISTRATION", academicSessionId: thisYear.id, semesterId: semester.id, startDate: new Date(Date.now() - 60000), endDate: new Date(Date.now() + 3600000) } });
+  await s.db.academicTimeFrame.create({ data: { type: "COURSE_REGISTRATION_APPROVAL", academicSessionId: thisYear.id, semesterId: semester.id, startDate: new Date(Date.now() - 60000), endDate: new Date(Date.now() + 3600000) } });
 });
 after(async () => {
-  await cleanStaffSchool(s.institution.id);
-  await removeTestData(tag);
+  // Assigned curriculum history remains in the isolated test database until its next reset.
   await Promise.all([prisma.$disconnect(), elearningDb.$disconnect()]);
 });
 
@@ -103,6 +104,7 @@ it("a level with no adviser sends registrations straight to the HOD, and the HOD
   const curriculum = await s.db.curriculum.create({ data: { programmeId: s.programme.id, academicSessionId: thisYear.id, semesterId: semester.id, name: "500 Level structure", status: "PUBLISHED", createdByUserId: hod.userId } });
   await s.db.curriculumCourse.create({ data: { curriculumId: curriculum.id, courseId: course.id, level: 500, creditUnits: 3, courseType: "CORE" } });
 
+  await prepareAcademicOperations(elearningDb, s.institution.id, thisYear.id, await s.member("dapu", "APPROVED"));
   await registerCourses(scope, studentProfile, context() as never, [course.id]);
   const registration = await s.db.courseRegistration.findFirstOrThrow({ where: { studentUserId: userId } });
   assert.equal(registration.status, "PENDING_HOD");

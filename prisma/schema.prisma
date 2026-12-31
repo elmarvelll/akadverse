@@ -27,6 +27,7 @@ enum Role {
 }
 
 model User {
+  dapuDelegations DapuDelegation[] @relation("DapuDelegate")
   institutionMembership InstitutionMembership?
   clearedNotifications ClearedNotification[]
   accountLinkTokens AccountLinkToken[]
@@ -1521,6 +1522,7 @@ enum NotificationScope {
 model Notification {
   id         String            @id @default(uuid())
   userId     String
+  institutionId String?
   scope      NotificationScope @default(MARKETPLACE)
   type       String
   title      String
@@ -1534,6 +1536,7 @@ model Notification {
 
   @@index([userId, read])
   @@index([userId, createdAt])
+  @@index([userId, scope, institutionId, createdAt, id], map: "Notification_institution_inbox_idx")
 }
 
 // Transactional-email outbox for emails that must be sent exactly once and
@@ -2022,6 +2025,7 @@ model BuddyApplication {
 
 // Institutional identity belongs to E-Learning membership, not the global account.
 model Institution {
+  dapuDelegations DapuDelegation[]
   id                 String                  @id @default(cuid())
   name               String
   identityKey        String                  @unique
@@ -2219,4 +2223,23 @@ model InstitutionMembership {
 
   @@index([institutionId, isActive])
   @@index([institutionId, staffStatus])
+}
+
+// DAPU workspace access never changes the member's actual teaching/staff role.
+model DapuDelegation {
+  id String @id @default(cuid())
+  institutionId String
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  userId String
+  user User @relation("DapuDelegate", fields: [userId], references: [id], onDelete: Restrict)
+  preset String @default("VIEW_ONLY")
+  capabilities String[] @default(["VIEW"])
+  isActive Boolean @default(true)
+  grantedByUserId String
+  revokedByUserId String?
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([institutionId, userId])
+  @@index([userId, isActive])
 }

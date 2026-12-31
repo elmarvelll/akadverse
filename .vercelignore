@@ -35,3 +35,6 @@ docs/
 # End-to-end tests run in CI, never on Vercel.
 e2e/
 playwright.config.ts
+
+# Private E-Learning reset inventories and database backups
+.elearning-reset/

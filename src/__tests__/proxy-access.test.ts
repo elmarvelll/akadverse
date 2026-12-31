@@ -2,6 +2,8 @@ import { before, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 let token: unknown = null;
+let delegation: {institutionId:string;capabilities:string[]}|null=null;
+mock.module("@/services/institutions/dapu-delegations",{namedExports:{delegatedDapuAccess:async()=>delegation}});
 mock.module("next-auth/jwt", { namedExports: { getToken: async () => token } });
 let proxy: typeof import("@/proxy").proxy;
 before(async () => { ({ proxy } = await import("@/proxy")); });
@@ -120,4 +122,15 @@ it("requires fresh sign-in for super-admin tokens from before 19 Dec 2026, even 
   token = { id: "legacy-admin", role: "super_admin", isAdmin: true };
   assert.equal(new URL((await proxy(request("/super-admin/dashboard"))).headers.get("location")!).pathname, "/login");
   assert.equal((await proxy(request("/api/admin/institutions"))).status, 401);
+});
+
+it("rechecks delegated DAPU permissions, overwrites untrusted context headers and clears workspace selection on return",async()=>{
+ token={id:"staff",role:"faculty"};delegation={institutionId:"school",capabilities:["VIEW"]};
+ const get=new NextRequest("https://example.test/dapu/e-learning/timetables",{headers:{"x-akadverse-request-path":"/spoofed","x-akadverse-request-method":"GET"}});
+ const response=await proxy(get);assert.equal(response.headers.get("x-middleware-next"),"1");assert.equal(response.headers.get("x-middleware-request-x-akadverse-request-path"),"/dapu/e-learning/timetables");assert.match(response.headers.get("set-cookie")??"",/akadverse-dapu-workspace=1/);
+ assert.equal((await proxy(new NextRequest("https://example.test/api/e-learning/dapu/imports",{method:"POST"}))).status,403);
+ assert.equal((await proxy(request("/api/e-learning/dapu/teams"))).status,403);
+ delegation.capabilities.push("EDIT_OPERATIONS");const mutation=await proxy(new NextRequest("https://example.test/api/e-learning/dapu/imports",{method:"POST",headers:{"x-akadverse-request-method":"GET"}}));assert.equal(mutation.headers.get("x-middleware-request-x-akadverse-request-method"),"POST");
+ const returned=await proxy(new NextRequest("https://example.test/faculty/e-learning",{headers:{cookie:"akadverse-dapu-workspace=1"}}));assert.match(returned.headers.get("set-cookie")??"",/akadverse-dapu-workspace=;/);
+ delegation=null;assert.equal((await proxy(request("/api/e-learning/dapu/imports"))).status,403);
 });

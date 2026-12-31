@@ -1,0 +1,21 @@
+import '@tests/helpers/env';
+import { after, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { staffSchool } from '@tests/helpers/staff-fixtures';
+import { testTag } from '@tests/helpers/institution-fixtures';
+import { prisma } from '@/lib/database/prisma';
+import { elearningDb } from '@/lib/database/elearning';
+import { registrationAudienceFilter } from '../registration-filters';
+after(async()=>{await Promise.all([prisma.$disconnect(),elearningDb.$disconnect()]);});
+it('filters students by department and level independently and together without crossing institutions',async()=>{
+ const school=await staffSchool(testTag(),'RegistrationFilters'),other=await staffSchool(testTag(),'ForeignFilters');
+ const session=await school.db.academicSession.create({data:{name:'2026/2027',startYear:2026,endYear:2027}});
+ const department=await school.db.department.create({data:{name:'Second department',code:'SECOND',collegeId:school.college.id}});
+ const a=await school.member('student','APPROVED'),b=await school.member('student','APPROVED'),c=await school.member('student','APPROVED');
+ await school.db.studentProfile.createMany({data:[{userId:a,departmentId:school.science.id,level:100,admissionSessionId:session.id},{userId:b,departmentId:school.science.id,level:200,admissionSessionId:session.id},{userId:c,departmentId:department.id,level:100,admissionSessionId:session.id}]});
+ const scope={institutionId:school.institution.id,db:school.db};
+ const ids=async(d?:string,l?:string)=>{const filter=await registrationAudienceFilter(scope,d,l);return ((filter.studentUserId as {in:string[]}).in).sort();};
+ assert.deepEqual(await registrationAudienceFilter(scope),{});
+ assert.deepEqual(await ids(school.science.id),[a,b].sort());assert.deepEqual(await ids(undefined,'100'),[a,c].sort());assert.deepEqual(await ids(school.science.id,'100'),[a]);
+ assert.deepEqual(await ids(other.science.id,'100'),[]);await assert.rejects(registrationAudienceFilter(scope,undefined,'invalid'));
+});

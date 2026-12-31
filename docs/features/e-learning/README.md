@@ -26,6 +26,7 @@ A role-based academic portal at `/e-learning/<role>/...` for six roles — Stude
 | Login/signup account-type domains, dev-test role override | [`systems/authentication-and-domains.md`](systems/authentication-and-domains.md) |
 | Common layout/sidebar, role-based nav | [`systems/layout-and-navigation.md`](systems/layout-and-navigation.md) |
 | Academic calendar (session/semester/time frames) | [`systems/academic-calendar-system.md`](systems/academic-calendar-system.md) |
+| DAPU operational calendar, timelines, applications, timetables and announcements | [`systems/academic-operations.md`](systems/academic-operations.md) |
 | Student portal (My Learning, Records & Analytics) | [`systems/student-portal-system.md`](systems/student-portal-system.md) |
 | Study Zone (week tabs and document viewer) | [`systems/study-zone-system.md`](systems/study-zone-system.md) |
 | Stuwart persistent conversations, ownership, retries and titles | [`systems/stewart-conversations.md`](systems/stewart-conversations.md) |

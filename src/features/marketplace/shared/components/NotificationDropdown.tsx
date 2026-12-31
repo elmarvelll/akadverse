@@ -19,7 +19,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", ti
 export default function NotificationDropdown() {
   const { open, setOpen, containerProps, buttonProps } = useDropdown();
   const router = useRouter();
-  const { notifications, unreadCount, markAsRead } = useNotifications();
+  const { notifications, unreadCount, markAsRead, loading, error, retry } = useNotifications();
 
   const handleClick = (notification: (typeof notifications)[number]) => {
     if (!notification.read) markAsRead(notification.id);
@@ -53,7 +53,8 @@ export default function NotificationDropdown() {
             className="fixed left-4 right-4 top-[4.5rem] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 max-h-[75vh] sm:max-h-96 overflow-y-auto bg-white border border-gray-200 rounded-2xl shadow-xl p-4 z-40"
           >
             <p className="font-semibold text-gray-900 text-sm mb-2">Notifications</p>
-            {notifications.length === 0 ? (
+            {error && <p role="alert" className="mb-2 text-xs text-red-700">{error} <button type="button" className="underline" onClick={retry}>Retry</button></p>}
+            {loading ? <div role="status" aria-label="Loading notifications" className="h-14 animate-pulse rounded-lg bg-gray-100" /> : notifications.length === 0 ? (
               <p className="text-sm text-gray-500">You&apos;re all caught up — no notifications yet.</p>
             ) : (
               <ul className="space-y-1 -mx-2">

@@ -10,7 +10,7 @@ import { markNotificationRead } from "@/services/marketplace/notifications/notif
 export async function markNotificationAsRead(notificationId: string): Promise<NextResponse> {
   return runController(async () => {
     const session = await requireSession();
-    await markNotificationRead(session.user.id, notificationId);
+    await markNotificationRead(session.user.id, notificationId, "MARKETPLACE");
     return NextResponse.json({ message: "Marked as read." });
   });
 }

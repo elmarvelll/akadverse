@@ -4,14 +4,15 @@
 // current session/semester, straight from CourseOfferingLecturer — what the HOD's Assign Lecturers writes.
 
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
+import { offeringPeriodFilter } from "../academic-administration/curriculum-resolution";
 import { forbidden, notFound } from "@/lib/service-error";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 
 export async function getMySubjects(scope: AcademicScope, facultyUserId: string, ctx: CurrentAcademicContext | null) {
   if (!ctx?.session || !ctx.semester) return [];
   const rows = await scope.db.courseOfferingLecturer.findMany({
-    where: { facultyUserId, courseOffering: { curriculumCourse: { curriculum: { academicSessionId: ctx.session.id, semesterId: ctx.semester.id } } } },
-    include: { courseOffering: { include: { _count: { select: { materials: true } }, curriculumCourse: { include: { course: true, curriculum: { include: { programme: true } } } } } } },
+    where: { facultyUserId, courseOffering: offeringPeriodFilter(ctx.session.id, ctx.semester.id) },
+    include: { courseOffering: { include: { _count: { select: { materials: true } }, curriculumCourse: { include: { course: true, programme: true, curriculum: { include: { programme: true } } } } } } },
   });
   return rows
     .map((r) => {
@@ -23,7 +24,7 @@ export async function getMySubjects(scope: AcademicScope, facultyUserId: string,
         title: cc.course.title,
         creditUnits: cc.creditUnits,
         level: cc.level,
-        programmeName: cc.curriculum.programme.name,
+        programmeName: (cc.programme ?? cc.curriculum.programme)?.name ?? "Unavailable programme",
         materialCount: r.courseOffering._count.materials,
       };
     })

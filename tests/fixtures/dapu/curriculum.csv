@@ -1,0 +1,575 @@
+course code,course title,credit units,owning department,programme,level,semester,course type
+CHM111,General Chemistry I (Physical and Inorganic),2,CHM,Electrical and Electronics Engineering,100,Alpha,COMPULSORY
+CHM117,General Chemistry Practical I,1,CHM,Electrical and Electronics Engineering,100,Alpha,COMPULSORY
+CIT111,Microsoft Office Specialist on Microsoft Office 2013 in WORD,0,,Electrical and Electronics Engineering,100,Alpha,COMPULSORY
+ENT111,Design Thinking,1,,Electrical and Electronics Engineering,100,Alpha,COMPULSORY
+GET117,Engineering Graphics and Solid Modelling I,2,,Electrical and Electronics Engineering,100,Alpha,COMPULSORY
+GST111,Communication in English I,2,,Electrical and Electronics Engineering,100,Alpha,COMPULSORY
+MTH111,Elementary Mathematics I: Algebra and Trigonometry,2,MAT,Electrical and Electronics Engineering,100,Alpha,COMPULSORY
+PHY111,General Physics I (Mechanics),2,PHY,Electrical and Electronics Engineering,100,Alpha,COMPULSORY
+PHY113,General Physics II (Behaviour of Matter),2,PHY,Electrical and Electronics Engineering,100,Alpha,COMPULSORY
+PHY119,General Physics Practical I,1,PHY,Electrical and Electronics Engineering,100,Alpha,COMPULSORY
+STA112,Introduction to Statistics and Probability,3,MAT,Electrical and Electronics Engineering,100,Alpha,COMPULSORY
+TMC111,Total Man Concept I,1,,Electrical and Electronics Engineering,100,Alpha,COMPULSORY
+TMC112,Total Man Concept - Sports,0,,Electrical and Electronics Engineering,100,Alpha,COMPULSORY
+CHM122,General Chemistry II (Organic Chemistry),2,CHM,Electrical and Electronics Engineering,100,Omega,COMPULSORY
+CHM128,General Chemistry Practical II,1,CHM,Electrical and Electronics Engineering,100,Omega,COMPULSORY
+CIT121,Microsoft Office Specialist on Microsoft Office 2013 in EXCEL,0,,Electrical and Electronics Engineering,100,Omega,COMPULSORY
+EEE121,Introduction to Electrical and Electronics Engineering,2,EIE,Electrical and Electronics Engineering,100,Omega,COMPULSORY
+ENT121,Technopreneurship (Technology and Entrepreneurship),1,,Electrical and Electronics Engineering,100,Omega,COMPULSORY
+GET121,Engineer in Society,1,,Electrical and Electronics Engineering,100,Omega,COMPULSORY
+GST123,Nigerian Peoples and Culture,2,,Electrical and Electronics Engineering,100,Omega,COMPULSORY
+MTH121,Elementary Mathematics II: Calculus,2,MAT,Electrical and Electronics Engineering,100,Omega,COMPULSORY
+MTH123,"Elementary Mathematics III: Vectors, Geometry and Dynamics",2,MAT,Electrical and Electronics Engineering,100,Omega,COMPULSORY
+PHY121,General Physics III (Electricity and Magnetism),2,PHY,Electrical and Electronics Engineering,100,Omega,COMPULSORY
+PHY123,"General Physics Practical IV- (Vibration, Waves and Optics)",2,PHY,Electrical and Electronics Engineering,100,Omega,COMPULSORY
+PHY129,General Practical Physics II,1,PHY,Electrical and Electronics Engineering,100,Omega,COMPULSORY
+TMC121,Total Man Concept II,1,,Electrical and Electronics Engineering,100,Omega,COMPULSORY
+TMC122,Total Man Concept – Sports,0,,Electrical and Electronics Engineering,100,Omega,COMPULSORY
+CIT213,Autodesk Certified User – AutoCAD,0,,Electrical and Electronics Engineering,200,Alpha,COMPULSORY
+ENT211,Entrepreneurship and Innovation,1,,Electrical and Electronics Engineering,200,Alpha,COMPULSORY
+GET210,Engineering Mathematics I,3,,Electrical and Electronics Engineering,200,Alpha,COMPULSORY
+GET214,Applied Mechanics,2,,Electrical and Electronics Engineering,200,Alpha,COMPULSORY
+GET231,Applied Electricity,2,,Electrical and Electronics Engineering,200,Alpha,COMPULSORY
+GET232,Engineering Materials,3,,Electrical and Electronics Engineering,200,Alpha,COMPULSORY
+GET233,Engineering Graphics and Solid Modelling II,3,,Electrical and Electronics Engineering,200,Alpha,COMPULSORY
+GET235,Computing and Software Engineering,3,,Electrical and Electronics Engineering,200,Alpha,COMPULSORY
+GET236,Applied Electricity Laboratory Practical,1,,Electrical and Electronics Engineering,200,Alpha,COMPULSORY
+GET239,Applied Mechanics Laboratory Practical,1,,Electrical and Electronics Engineering,200,Alpha,COMPULSORY
+GST211,"Logic, Philosophy and Human Existence",2,,Electrical and Electronics Engineering,200,Alpha,COMPULSORY
+TMC211,Success Parameters,1,,Electrical and Electronics Engineering,200,Alpha,COMPULSORY
+TMC212,Total Man Concept - Sports,0,,Electrical and Electronics Engineering,200,Alpha,COMPULSORY
+CIT222,Autodesk Certified Professional – AutoCAD,0,,Electrical and Electronics Engineering,200,Omega,COMPULSORY
+EEE241,Electrical Engineering Drawing,2,EIE,Electrical and Electronics Engineering,200,Omega,COMPULSORY
+ENT221,Agripreneurship (Agriculture & Entrepreneurship),1,,Electrical and Electronics Engineering,200,Omega,COMPULSORY
+GET220,Engineering Mathematics II,3,,Electrical and Electronics Engineering,200,Omega,COMPULSORY
+GET224,Strength of Materials,3,,Electrical and Electronics Engineering,200,Omega,COMPULSORY
+GET241,Fundamentals of Thermodynamics,3,,Electrical and Electronics Engineering,200,Omega,COMPULSORY
+GET242,Student Workshop Practice,2,,Electrical and Electronics Engineering,200,Omega,COMPULSORY
+GET243,Fundamentals of Fluid Mechanics,3,,Electrical and Electronics Engineering,200,Omega,COMPULSORY
+GET249,SWEP I: (Student Workshop Experience Programme – SWEP),0,,Electrical and Electronics Engineering,200,Omega,COMPULSORY
+TMC221,Personal Development/Capacity Building,1,,Electrical and Electronics Engineering,200,Omega,COMPULSORY
+TMC222,Total Man Concept - Sports,0,,Electrical and Electronics Engineering,200,Omega,COMPULSORY
+CIT314,"CCNA2: Switching, Routing and wireless Essentials",0,,Electrical and Electronics Engineering,300,Alpha,COMPULSORY
+DLD111,Introduction to Leadership Development,0,,Electrical and Electronics Engineering,300,Alpha,COMPULSORY
+EIE318,Basic Electronics Laboratory Practical I,1,EIE,Electrical and Electronics Engineering,300,Alpha,COMPULSORY
+EIE331,Electric Circuit Theory I,2,EIE,Electrical and Electronics Engineering,300,Alpha,COMPULSORY
+EIE334,Electromagnetic Fields & Waves,2,EIE,Electrical and Electronics Engineering,300,Alpha,COMPULSORY
+EIE335,Communication Engineering Principles,2,EIE,Electrical and Electronics Engineering,300,Alpha,COMPULSORY
+ENT311,Venture Creation I,2,,Electrical and Electronics Engineering,300,Alpha,COMPULSORY
+GET310,Engineering Mathematics III,3,,Electrical and Electronics Engineering,300,Alpha,COMPULSORY
+GET311,Engineering Statistics and Data Analytics,3,,Electrical and Electronics Engineering,300,Alpha,COMPULSORY
+GET312,"Introduction to Artificial Intelligence, Machine Learning and Convergent Technologies",3,,Electrical and Electronics Engineering,300,Alpha,COMPULSORY
+GST312,Peace and Conflict Resolution,2,,Electrical and Electronics Engineering,300,Alpha,COMPULSORY
+TMC311,Man in Spiritual & Socio-Political Contexts,1,,Electrical and Electronics Engineering,300,Alpha,COMPULSORY
+TMC312,Total Man Concept – Sports V,0,,Electrical and Electronics Engineering,300,Alpha,COMPULSORY
+CIT322,Enterprise Network Security and Automation (ENSA),0,,Electrical and Electronics Engineering,300,Omega,COMPULSORY
+DLD121,Dynamics of Leadership Development,0,,Electrical and Electronics Engineering,300,Omega,COMPULSORY
+EIE328,Basic Electronics Laboratory Practical II,1,EIE,Electrical and Electronics Engineering,300,Omega,COMPULSORY
+EIE342,Digital Electronics,2,EIE,Electrical and Electronics Engineering,300,Omega,COMPULSORY
+EIE345,Analogue Electronics,2,EIE,Electrical and Electronics Engineering,300,Omega,COMPULSORY
+ENT321,Entrepreneurial Development Studies VI,1,,Electrical and Electronics Engineering,300,Omega,COMPULSORY
+GET322,Renewable Energy Systems and Technology,3,,Electrical and Electronics Engineering,300,Omega,COMPULSORY
+GET323,Engineering Economics,3,,Electrical and Electronics Engineering,300,Omega,COMPULSORY
+GET340,Engineering Mathematics IV (Numerical Methods),3,,Electrical and Electronics Engineering,300,Omega,COMPULSORY
+GET341,"Engineering Communication, Technical Writing and Presentation",3,,Electrical and Electronics Engineering,300,Omega,COMPULSORY
+GET349,SIWES2 (see400level Omega),0,,Electrical and Electronics Engineering,300,Omega,COMPULSORY
+TMC321,Personal Value System Development,1,,Electrical and Electronics Engineering,300,Omega,COMPULSORY
+TMC322,Sports,0,,Electrical and Electronics Engineering,300,Omega,COMPULSORY
+EEE411,Electronic Circuit Design,2,EIE,Electrical and Electronics Engineering,400,Alpha,COMPULSORY
+EEE433,EEE Laboratory Practical,1,EIE,Electrical and Electronics Engineering,400,Alpha,COMPULSORY
+EEE434,Engineering Systems Modelling and Simulation,2,EIE,Electrical and Electronics Engineering,400,Alpha,COMPULSORY
+EEE436,Electric Machine I,2,EIE,Electrical and Electronics Engineering,400,Alpha,COMPULSORY
+EIE434,Electrical Measurement and Instrumentation,2,EIE,Electrical and Electronics Engineering,400,Alpha,COMPULSORY
+EIE438,Data Communication and networking,2,EIE,Electrical and Electronics Engineering,400,Alpha,COMPULSORY
+EIE452,Electric Circuit Theory II,2,EIE,Electrical and Electronics Engineering,400,Alpha,COMPULSORY
+EIE453,Control System Engineering,2,EIE,Electrical and Electronics Engineering,400,Alpha,COMPULSORY
+ENT411,Product Development and Commercialisation,1,,Electrical and Electronics Engineering,400,Alpha,COMPULSORY
+TMC411,Self-Management Techniques,1,,Electrical and Electronics Engineering,400,Alpha,COMPULSORY
+TMC412,Total man Concept-Sports 7,0,,Electrical and Electronics Engineering,400,Alpha,COMPULSORY
+EEE446,Electric Machine II,2,EIE,Electrical and Electronics Engineering,400,Omega,COMPULSORY
+EEE447,Electric Power principles,2,EIE,Electrical and Electronics Engineering,400,Omega,COMPULSORY
+EIE421,Design and Installation of Electrical and ICT Services,2,EIE,Electrical and Electronics Engineering,400,Omega,COMPULSORY
+ENT421,Entrepreneurship Development Studies,1,,Electrical and Electronics Engineering,400,Omega,COMPULSORY
+GET411,Engineering Project I,2,,Electrical and Electronics Engineering,400,Omega,COMPULSORY
+GET442,Engineering Valuation and Costing/Appraisal,2,,Electrical and Electronics Engineering,400,Omega,COMPULSORY
+GET447,SIWES I,3,,Electrical and Electronics Engineering,400,Omega,COMPULSORY
+GET448,SIWES II,4,,Electrical and Electronics Engineering,400,Omega,COMPULSORY
+GET449,SIWES III,4,,Electrical and Electronics Engineering,400,Omega,COMPULSORY
+TMC421,Issues in Marriage and Family Life I,1,,Electrical and Electronics Engineering,400,Omega,COMPULSORY
+TMC422,Total man Concept – Sport 8,0,,Electrical and Electronics Engineering,400,Omega,COMPULSORY
+DLD211,"Leadership Skills, Styles and Settings",1,,Electrical and Electronics Engineering,500,Alpha,COMPULSORY
+EEE514,Control Engineering,2,EIE,Electrical and Electronics Engineering,500,Alpha,COMPULSORY
+EEE527,Embedded System Design and Programming,2,EIE,Electrical and Electronics Engineering,500,Alpha,ELECTIVE
+EEE532,Advanced Instrumentation,2,EIE,Electrical and Electronics Engineering,500,Alpha,ELECTIVE
+EEE533,Electrical Energy Systems,2,EIE,Electrical and Electronics Engineering,500,Alpha,ELECTIVE
+EEE551,Industrial Electronics Design,2,EIE,Electrical and Electronics Engineering,500,Alpha,COMPULSORY
+EEE572,Electric Power Systems Engineering,3,EIE,Electrical and Electronics Engineering,500,Alpha,COMPULSORY
+EEE588,Software and Computer Applications in Electrical Engineering,2,EIE,Electrical and Electronics Engineering,500,Alpha,ELECTIVE
+EIE510,Research Methodology,1,EIE,Electrical and Electronics Engineering,500,Alpha,COMPULSORY
+EIE539,Digital Signal Processing for Engineering Applications,2,EIE,Electrical and Electronics Engineering,500,Alpha,ELECTIVE
+GET511,Engineering Project Management,3,,Electrical and Electronics Engineering,500,Alpha,COMPULSORY
+GET531,Cost Engineering,1,,Electrical and Electronics Engineering,500,Alpha,COMPULSORY
+TMC511,Pillars of Destiny,1,,Electrical and Electronics Engineering,500,Alpha,COMPULSORY
+TMC512,Total Man Concept-Sports 9,0,,Electrical and Electronics Engineering,500,Alpha,COMPULSORY
+DLD221,Models and Challenges of Leadership,1,,Electrical and Electronics Engineering,500,Omega,COMPULSORY
+EEE542,Switch gear and High Voltage Engineering,2,EIE,Electrical and Electronics Engineering,500,Omega,ELECTIVE
+EEE544,Electrical Engineering Materials,2,EIE,Electrical and Electronics Engineering,500,Omega,ELECTIVE
+EEE547,Advanced Renewable Energy Systems,2,EIE,Electrical and Electronics Engineering,500,Omega,ELECTIVE
+EEE548,Energy Economy,2,EIE,Electrical and Electronics Engineering,500,Omega,ELECTIVE
+EIE541,"Testing, Reliability and Maintainability",2,EIE,Electrical and Electronics Engineering,500,Omega,ELECTIVE
+EIE543,Artificial Intelligence and Engineering Applications,2,EIE,Electrical and Electronics Engineering,500,Omega,ELECTIVE
+EIE549,Final Year Project,6,EIE,Electrical and Electronics Engineering,500,Omega,COMPULSORY
+ENT521,Start-up Growth Strategy,1,,Electrical and Electronics Engineering,500,Omega,COMPULSORY
+GET527,Engineering Law,2,,Electrical and Electronics Engineering,500,Omega,COMPULSORY
+TMC521,Issues in Marriage and Family Life II,1,,Electrical and Electronics Engineering,500,Omega,COMPULSORY
+TMC522,Total Man Concept-Sports 10,0,,Electrical and Electronics Engineering,500,Omega,COMPULSORY
+CHM119,General Chemistry Practical I,1,CHM,Mechanical Engineering,100,Alpha,COMPULSORY
+CHM131,General Chemistry I: (Physical and Inorganic),2,CHM,Mechanical Engineering,100,Alpha,COMPULSORY
+ENT111,Design Thinking,1,,Mechanical Engineering,100,Alpha,COMPULSORY
+GET111,Engineering Graphics and Solid Modelling I,2,,Mechanical Engineering,100,Alpha,COMPULSORY
+GST131,Communication in English,2,,Mechanical Engineering,100,Alpha,COMPULSORY
+MEE111,Introduction to Mechanical Engineering,1,MCE,Mechanical Engineering,100,Alpha,COMPULSORY
+MTH112,Introduction to Statistics and Probability,3,MAT,Mechanical Engineering,100,Alpha,COMPULSORY
+MTH131,Elementary Mathematics I: (Algebra and Trigonometry),2,MAT,Mechanical Engineering,100,Alpha,COMPULSORY
+PHY131,General Physics I: (Mechanics),2,PHY,Mechanical Engineering,100,Alpha,COMPULSORY
+PHY132,General Physics II: (Behaviour of Matter),2,PHY,Mechanical Engineering,100,Alpha,COMPULSORY
+PHY139,General Practical Physics I,1,PHY,Mechanical Engineering,100,Alpha,COMPULSORY
+TMC111,Total Man Concept I,1,,Mechanical Engineering,100,Alpha,COMPULSORY
+CHM129,General Chemistry Practical II,1,CHM,Mechanical Engineering,100,Omega,COMPULSORY
+CHM143,General Chemistry II: (Organic Chemistry),2,CHM,Mechanical Engineering,100,Omega,COMPULSORY
+ENT121,Technopreneurship (Technology and Entrepreneurship),1,,Mechanical Engineering,100,Omega,COMPULSORY
+GET121,Engineer in Society,1,,Mechanical Engineering,100,Omega,COMPULSORY
+GST142,Nigerian Peoples and Cultures,2,,Mechanical Engineering,100,Omega,COMPULSORY
+MEE121,Introduction to Mechanical Engineering II,1,MCE,Mechanical Engineering,100,Omega,COMPULSORY
+MTH141,Elementary Mathematics II: (Calculus),2,MAT,Mechanical Engineering,100,Omega,COMPULSORY
+MTH142,"Elementary Mathematics III: (Vectors, Geometry and Dynamics)",2,MAT,Mechanical Engineering,100,Omega,COMPULSORY
+PHY102,General Physics III: (Electricity and Magnetism),2,PHY,Mechanical Engineering,100,Omega,COMPULSORY
+PHY104,"General Physics IV: (Vibration, Waves and Optics)",2,PHY,Mechanical Engineering,100,Omega,COMPULSORY
+PHY149,General Practical Physics II,1,PHY,Mechanical Engineering,100,Omega,COMPULSORY
+TMC121,Total Man Concept II,1,,Mechanical Engineering,100,Omega,COMPULSORY
+CIT213,Autodesk Certified User – AutoCAD,0,,Mechanical Engineering,200,Alpha,ELECTIVE
+ENT231,Entrepreneurship and Innovation I,1,,Mechanical Engineering,200,Alpha,COMPULSORY
+GET210,Engineering Mathematics I,3,,Mechanical Engineering,200,Alpha,COMPULSORY
+GET214,Applied Mechanics,2,,Mechanical Engineering,200,Alpha,COMPULSORY
+GET231,Applied Electricity,2,,Mechanical Engineering,200,Alpha,COMPULSORY
+GET232,Engineering Materials,3,,Mechanical Engineering,200,Alpha,COMPULSORY
+GET233,Engineering Graphics and Solid Modelling II,3,,Mechanical Engineering,200,Alpha,COMPULSORY
+GET236,Applied Electricity Laboratory Practical,1,,Mechanical Engineering,200,Alpha,COMPULSORY
+GET238,Student Workshop Practice,2,,Mechanical Engineering,200,Alpha,COMPULSORY
+GET239,Applied Mechanics Laboratory Practical,1,,Mechanical Engineering,200,Alpha,COMPULSORY
+TMC211,Success Parameters,1,,Mechanical Engineering,200,Alpha,COMPULSORY
+CIT222,Autodesk Certified Professional – AutoCAD,0,,Mechanical Engineering,200,Omega,ELECTIVE
+ENT221,Agripreneurship (Agriculture & Entrepreneurship),1,,Mechanical Engineering,200,Omega,COMPULSORY
+ENT232,Entrepreneurship and Innovation II,1,,Mechanical Engineering,200,Omega,COMPULSORY
+GET220,Engineering Mathematics II,3,,Mechanical Engineering,200,Omega,COMPULSORY
+GET224,Strength of Materials,3,,Mechanical Engineering,200,Omega,COMPULSORY
+GET241,Fundamentals of Thermodynamics,3,,Mechanical Engineering,200,Omega,COMPULSORY
+GET243,Fundamentals of Fluid Mechanics,3,,Mechanical Engineering,200,Omega,COMPULSORY
+GET245,Computing and Software Engineering,3,,Mechanical Engineering,200,Omega,COMPULSORY
+GET249,SWEP I: (Student Workshop Experience Programme – SWEP),0,,Mechanical Engineering,200,Omega,COMPULSORY
+GST241,"Philosophy, Logic and Human Existence",2,,Mechanical Engineering,200,Omega,COMPULSORY
+TMC221,Personal Development/Capacity Building,1,,Mechanical Engineering,200,Omega,COMPULSORY
+CIT313,Solidworks I,0,,Mechanical Engineering,300,Alpha,ELECTIVE
+DLD111,Introduction to Leadership Development,0,,Mechanical Engineering,300,Alpha,COMPULSORY
+ENT311,Venture Creation I,2,,Mechanical Engineering,300,Alpha,COMPULSORY
+GET310,Engineering Mathematics III,3,,Mechanical Engineering,300,Alpha,COMPULSORY
+GET311,Engineering Statistics and Data Analytics,3,,Mechanical Engineering,300,Alpha,COMPULSORY
+GET312,"Introduction to Artificial Intelligence, Machine Learning and Convergent Technologies",3,,Mechanical Engineering,300,Alpha,COMPULSORY
+GST312,Peace and Conflict Resolution,2,,Mechanical Engineering,300,Alpha,COMPULSORY
+MEE311,Computer-aided Design and Manufacture,1,MCE,Mechanical Engineering,300,Alpha,COMPULSORY
+MEE312,Theory (Mechanics) of Machines I,2,MCE,Mechanical Engineering,300,Alpha,COMPULSORY
+MEE313,Machine Drawing,2,MCE,Mechanical Engineering,300,Alpha,COMPULSORY
+TMC311,Man in Spiritual & Socio-Political Contexts,1,,Mechanical Engineering,300,Alpha,COMPULSORY
+CIT321,Solidworks II,0,,Mechanical Engineering,300,Omega,ELECTIVE
+DLD321,Dynamics of Leadership Development,1,,Mechanical Engineering,300,Omega,COMPULSORY
+GET313,Engineering Economics,3,,Mechanical Engineering,300,Omega,COMPULSORY
+GET322,Renewable Energy Systems and Technology,3,,Mechanical Engineering,300,Omega,COMPULSORY
+GET340,Engineering Mathematics IV (Numerical Methods),3,,Mechanical Engineering,300,Omega,COMPULSORY
+GET341,"Engineering Communication, Technical Writing and Presentation",3,,Mechanical Engineering,300,Omega,COMPULSORY
+GET349,SIWES2 (see400level Omega),0,,Mechanical Engineering,300,Omega,COMPULSORY
+MEE321,Theory (Mechanics) of Machines II,1,MCE,Mechanical Engineering,300,Omega,COMPULSORY
+MEE322,Automotive Engineering,2,MCE,Mechanical Engineering,300,Omega,COMPULSORY
+MEE323,Theory (Mechanics) of Machines Laboratory Practical,1,MCE,Mechanical Engineering,300,Omega,COMPULSORY
+TMC321,Personal Value System Development,1,,Mechanical Engineering,300,Omega,COMPULSORY
+CIT411,Autodesk Certified Professional – Inventor,0,,Mechanical Engineering,400,Alpha,ELECTIVE
+EIE453,Control System Engineering,2,EIE,Mechanical Engineering,400,Alpha,COMPULSORY
+ENT411,Product Development and Commercialisation,1,,Mechanical Engineering,400,Alpha,COMPULSORY
+MEE411,Mechanical (Machine) Engineering Design I,2,MCE,Mechanical Engineering,400,Alpha,COMPULSORY
+MEE412,Applied (Engineering) Thermodynamics I,2,MCE,Mechanical Engineering,400,Alpha,COMPULSORY
+MEE413,Applied Fluid Mechanics I,2,MCE,Mechanical Engineering,400,Alpha,COMPULSORY
+MEE414,Heat and Mass Transfer,3,MCE,Mechanical Engineering,400,Alpha,COMPULSORY
+MEE415,Tribology,2,MCE,Mechanical Engineering,400,Alpha,COMPULSORY
+MEE416,Applied (Engineering) Thermodynamics Laboratory Practical,1,MCE,Mechanical Engineering,400,Alpha,COMPULSORY
+MEE417,Heat and Mass Transfer Laboratory,1,MCE,Mechanical Engineering,400,Alpha,COMPULSORY
+MEE418,Fluid Dynamics: (Aerodynamics and Hydrodynamics) Laboratory,1,MCE,Mechanical Engineering,400,Alpha,COMPULSORY
+TMC411,Self-Management Techniques,1,,Mechanical Engineering,400,Alpha,COMPULSORY
+TMC412,Total man Concept-Sports 7,0,,Mechanical Engineering,400,Alpha,COMPULSORY
+ENT421,Entrepreneurship Development Studies,1,,Mechanical Engineering,400,Omega,COMPULSORY
+GET442,Engineering Valuation and Costing/Appraisal,2,,Mechanical Engineering,400,Omega,COMPULSORY
+GET447,SIWES I,3,,Mechanical Engineering,400,Omega,COMPULSORY
+GET448,SIWES II,4,,Mechanical Engineering,400,Omega,COMPULSORY
+GET449,SIWES III,4,,Mechanical Engineering,400,Omega,COMPULSORY
+MEE421,Advanced Mechanics of Materials,2,MCE,Mechanical Engineering,400,Omega,COMPULSORY
+MEE422,Engineering Project 1,2,MCE,Mechanical Engineering,400,Omega,COMPULSORY
+MEE423,Advanced Mechanics of Material Laboratory,1,MCE,Mechanical Engineering,400,Omega,COMPULSORY
+TMC421,Issues in Marriage and Family Life I,1,,Mechanical Engineering,400,Omega,COMPULSORY
+TMC422,Total man Concept – Sport 8,0,,Mechanical Engineering,400,Omega,COMPULSORY
+CHM111,General Chemistry I (Physical and Inorganic),2,CHM,Civil Engineering,100,Alpha,COMPULSORY
+CHM117,General Chemistry Practical I,1,CHM,Civil Engineering,100,Alpha,COMPULSORY
+CIT111,Microsoft Office Specialist on Microsoft Office 2013 in WORD,0,,Civil Engineering,100,Alpha,COMPULSORY
+CST111,Communication in English,2,,Civil Engineering,100,Alpha,COMPULSORY
+ENT111,Design Thinking,1,,Civil Engineering,100,Alpha,COMPULSORY
+GET117,Engineering Graphics and Solid Modelling I,2,,Civil Engineering,100,Alpha,COMPULSORY
+GST111,Communication in English I,2,,Civil Engineering,100,Alpha,COMPULSORY
+MTH111,Elementary Mathematics I: Algebra and Trigonometry,2,MAT,Civil Engineering,100,Alpha,COMPULSORY
+PHY111,General Physics I (Mechanics),2,PHY,Civil Engineering,100,Alpha,COMPULSORY
+PHY113,General Physics II (Behaviour of Matter),2,PHY,Civil Engineering,100,Alpha,COMPULSORY
+PHY119,General Physics Practical I,1,PHY,Civil Engineering,100,Alpha,COMPULSORY
+STA112,Introduction to Statistics and Probability,3,MAT,Civil Engineering,100,Alpha,COMPULSORY
+TMC111,Total Man Concept I,1,,Civil Engineering,100,Alpha,COMPULSORY
+TMC112,Total Man Concept - Sports,0,,Civil Engineering,100,Alpha,COMPULSORY
+CEE121,Introduction to Civil Engineering,2,CVE,Civil Engineering,100,Omega,COMPULSORY
+CHM122,General Chemistry II (Organic Chemistry),2,CHM,Civil Engineering,100,Omega,COMPULSORY
+CHM128,General Chemistry Practical II,1,CHM,Civil Engineering,100,Omega,COMPULSORY
+CIT121,Microsoft Office Specialist on Microsoft Office 2013 in EXCEL,0,,Civil Engineering,100,Omega,COMPULSORY
+ENT121,Technopreneurship (Technology and Entrepreneurship),1,,Civil Engineering,100,Omega,COMPULSORY
+GET121,Engineer in Society,1,,Civil Engineering,100,Omega,COMPULSORY
+GST123,Nigerian Peoples and Culture,2,,Civil Engineering,100,Omega,COMPULSORY
+MTH121,Elementary Mathematics II: Calculus,2,MAT,Civil Engineering,100,Omega,COMPULSORY
+MTH123,"Elementary Mathematics III: Vectors, Geometry and Dynamics",2,MAT,Civil Engineering,100,Omega,COMPULSORY
+PHY121,General Physics III (Electricity and Magnetism),2,PHY,Civil Engineering,100,Omega,COMPULSORY
+PHY123,"General Physics Practical IV- (Vibration, Waves and Optics)",2,PHY,Civil Engineering,100,Omega,COMPULSORY
+PHY129,General Practical Physics II,1,PHY,Civil Engineering,100,Omega,COMPULSORY
+TMC121,Total Man Concept II,1,,Civil Engineering,100,Omega,COMPULSORY
+TMC122,Total Man Concept – Sports,0,,Civil Engineering,100,Omega,COMPULSORY
+CIT213,Autodesk Certified User – AutoCAD,0,,Civil Engineering,200,Alpha,COMPULSORY
+ENT211,Entrepreneurship and Innovation,1,,Civil Engineering,200,Alpha,COMPULSORY
+GET210,Engineering Mathematics I,3,,Civil Engineering,200,Alpha,COMPULSORY
+GET214,Applied Mechanics,2,,Civil Engineering,200,Alpha,COMPULSORY
+GET231,Applied Electricity,2,,Civil Engineering,200,Alpha,COMPULSORY
+GET232,Engineering Materials,3,,Civil Engineering,200,Alpha,COMPULSORY
+GET233,Engineering Graphics and Solid Modelling II,3,,Civil Engineering,200,Alpha,COMPULSORY
+GET235,Computing and Software Engineering,3,,Civil Engineering,200,Alpha,COMPULSORY
+GET236,Applied Electricity Laboratory Practical,1,,Civil Engineering,200,Alpha,COMPULSORY
+GET239,Applied Mechanics Laboratory Practical,1,,Civil Engineering,200,Alpha,COMPULSORY
+GST211,"Logic, Philosophy and Human Existence",2,,Civil Engineering,200,Alpha,COMPULSORY
+TMC211,Success Parameters,1,,Civil Engineering,200,Alpha,COMPULSORY
+TMC212,Total Man Concept - Sports,0,,Civil Engineering,200,Alpha,COMPULSORY
+CIT222,Autodesk Certified Professional – AutoCAD,0,,Civil Engineering,200,Omega,COMPULSORY
+CVE241,Civil Engineering Drawing,2,CVE,Civil Engineering,200,Omega,COMPULSORY
+ENT221,Agripreneurship (Agriculture & Entrepreneurship),1,,Civil Engineering,200,Omega,COMPULSORY
+GET220,Engineering Mathematics II,3,,Civil Engineering,200,Omega,COMPULSORY
+GET224,Strength of Materials,3,,Civil Engineering,200,Omega,COMPULSORY
+GET241,Fundamentals of Thermodynamics,3,,Civil Engineering,200,Omega,COMPULSORY
+GET242,Student Workshop Practice,2,,Civil Engineering,200,Omega,COMPULSORY
+GET243,Fundamentals of Fluid Mechanics,3,,Civil Engineering,200,Omega,COMPULSORY
+GET249,SWEP I: (Student Workshop Experience Programme – SWEP),0,,Civil Engineering,200,Omega,COMPULSORY
+TMC221,Personal Development/Capacity Building,1,,Civil Engineering,200,Omega,COMPULSORY
+TMC222,Total Man Concept - Sports,0,,Civil Engineering,200,Omega,COMPULSORY
+CEE311,Structural Mechanics I,2,CVE,Civil Engineering,300,Alpha,COMPULSORY
+CEE312,Civil Engineering Materials,3,CVE,Civil Engineering,300,Alpha,COMPULSORY
+CEE313,"Engineering Surveying and Photogrammetry, I",2,CVE,Civil Engineering,300,Alpha,COMPULSORY
+CIT313,Solidworks I,0,,Civil Engineering,300,Alpha,COMPULSORY
+DLD111,Introduction to Leadership Development,0,,Civil Engineering,300,Alpha,COMPULSORY
+ENT312,Venture Creation,2,,Civil Engineering,300,Alpha,COMPULSORY
+GET310,Engineering Mathematics III,3,,Civil Engineering,300,Alpha,COMPULSORY
+GET311,Engineering Statistics and Data Analytics,3,,Civil Engineering,300,Alpha,COMPULSORY
+GET312,"Introduction to Artificial Intelligence, Machine Learning and Convergent Technologies",3,,Civil Engineering,300,Alpha,COMPULSORY
+GST312,Peace and Conflict Resolution,2,,Civil Engineering,300,Alpha,COMPULSORY
+TMC311,Man in Spiritual & Socio-Political Contexts,1,,Civil Engineering,300,Alpha,COMPULSORY
+TMC312,Total Man Concept – Sports V,0,,Civil Engineering,300,Alpha,COMPULSORY
+CEE321,Fluid Mechanics,3,CVE,Civil Engineering,300,Omega,COMPULSORY
+CEE322,Engineering Geology,2,CVE,Civil Engineering,300,Omega,COMPULSORY
+CEE323,Structural Design I,2,CVE,Civil Engineering,300,Omega,COMPULSORY
+CEE324,Soil Mechanics I,2,CVE,Civil Engineering,300,Omega,COMPULSORY
+DLD121,Dynamics of Leadership Development,0,,Civil Engineering,300,Omega,COMPULSORY
+GET322,Renewable Energy Systems and Technology,3,,Civil Engineering,300,Omega,COMPULSORY
+GET323,Engineering Economics,3,,Civil Engineering,300,Omega,COMPULSORY
+GET340,Engineering Mathematics IV (Numerical Methods),3,,Civil Engineering,300,Omega,COMPULSORY
+GET341,"Engineering Communication, Technical Writing and Presentation",3,,Civil Engineering,300,Omega,COMPULSORY
+GET349,SIWES2 (see400level Omega),0,,Civil Engineering,300,Omega,COMPULSORY
+TMC321,Personal Value System Development,1,,Civil Engineering,300,Omega,COMPULSORY
+TMC322,Sports,0,,Civil Engineering,300,Omega,COMPULSORY
+CEE411,Land Surveying and Photogrammetry II,3,CVE,Civil Engineering,400,Alpha,COMPULSORY
+CEE412,Structural Mechanics II,2,CVE,Civil Engineering,400,Alpha,COMPULSORY
+CEE413,Hydraulics,2,CVE,Civil Engineering,400,Alpha,COMPULSORY
+CEE414,Structural Design II,2,CVE,Civil Engineering,400,Alpha,COMPULSORY
+CEE415,Introduction to Highway and Transportation Engineering,2,CVE,Civil Engineering,400,Alpha,COMPULSORY
+CEE416,Soil Mechanics II,2,CVE,Civil Engineering,400,Alpha,COMPULSORY
+ENT411,Product Development and Commercialisation,1,,Civil Engineering,400,Alpha,COMPULSORY
+TMC411,Self-Management Techniques,1,,Civil Engineering,400,Alpha,COMPULSORY
+TMC412,Total man Concept-Sports 7,0,,Civil Engineering,400,Alpha,COMPULSORY
+CEE420,Engineering Project I,2,CVE,Civil Engineering,400,Omega,COMPULSORY
+CEE421,Structural Design and Studio,2,CVE,Civil Engineering,400,Omega,COMPULSORY
+CEE422,Hydrology,2,CVE,Civil Engineering,400,Omega,COMPULSORY
+CEE423,Highway Engineering Design and Management,2,CVE,Civil Engineering,400,Omega,COMPULSORY
+ENT421,Entrepreneurship Development Studies,1,,Civil Engineering,400,Omega,COMPULSORY
+GET442,Engineering Valuation and Costing/Appraisal,2,,Civil Engineering,400,Omega,COMPULSORY
+GET447,SIWES I,3,,Civil Engineering,400,Omega,COMPULSORY
+GET448,SIWES II,4,,Civil Engineering,400,Omega,COMPULSORY
+GET449,SIWES III,4,,Civil Engineering,400,Omega,COMPULSORY
+TMC421,Issues in Marriage and Family Life I,1,,Civil Engineering,400,Omega,COMPULSORY
+TMC422,Total man Concept – Sport 8,0,,Civil Engineering,400,Omega,COMPULSORY
+CEE511,Construction Engineering,3,CVE,Civil Engineering,500,Alpha,COMPULSORY
+CEE512,Geotechnical Engineering,2,CVE,Civil Engineering,500,Alpha,COMPULSORY
+CEE513,Design of Hydraulic Structures,3,CVE,Civil Engineering,500,Alpha,COMPULSORY
+CEE514,Structural Engineering,3,CVE,Civil Engineering,500,Alpha,ELECTIVE
+CEE515,Water Resources Planning and Engineering,3,CVE,Civil Engineering,500,Alpha,ELECTIVE
+DLD211,"Leadership Skills, Styles and Settings",1,,Civil Engineering,500,Alpha,COMPULSORY
+GET511,Engineering Project Management,3,,Civil Engineering,500,Alpha,COMPULSORY
+GET531,Cost Engineering,1,,Civil Engineering,500,Alpha,COMPULSORY
+TMC531,Total Man Concepts IX,1,,Civil Engineering,500,Alpha,COMPULSORY
+TMC532,Sports IX,0,,Civil Engineering,500,Alpha,COMPULSORY
+CEE523,Environmental Engineering Analysis and Management,3,CVE,Civil Engineering,500,Omega,ELECTIVE
+CEE524,Traffic Engineering Control and Management,3,CVE,Civil Engineering,500,Omega,ELECTIVE
+CEE525,Waste Disposal Management and Planning,3,CVE,Civil Engineering,500,Omega,ELECTIVE
+CEE526,Terotechnology,3,CVE,Civil Engineering,500,Omega,ELECTIVE
+CEE527,Introduction to Geosynthetics,3,CVE,Civil Engineering,500,Omega,ELECTIVE
+CEE528,Structural Engineering II,3,CVE,Civil Engineering,500,Omega,ELECTIVE
+CEE529,B.Eng Project,6,CVE,Civil Engineering,500,Omega,COMPULSORY
+DLD221,Models and Challenges of Leadership,1,,Civil Engineering,500,Omega,COMPULSORY
+ENT521,Start-up Growth Strategy,1,,Civil Engineering,500,Omega,COMPULSORY
+GET527,Engineering Law,2,,Civil Engineering,500,Omega,COMPULSORY
+GET528,Engineering Management,2,,Civil Engineering,500,Omega,COMPULSORY
+TMC541,Total Man Concepts X,1,,Civil Engineering,500,Omega,COMPULSORY
+TMC542,Sports X,0,,Civil Engineering,500,Omega,COMPULSORY
+CHM111,General Chemistry I (Physical and Inorganic),2,CHM,Petroleum Engineering,100,Alpha,COMPULSORY
+CHM117,General Chemistry Practical I,1,CHM,Petroleum Engineering,100,Alpha,COMPULSORY
+ENT111,Design Thinking,1,,Petroleum Engineering,100,Alpha,COMPULSORY
+GET111,Engineering Graphics and Solid Modelling I,2,,Petroleum Engineering,100,Alpha,COMPULSORY
+GST111,Communication in English I,2,,Petroleum Engineering,100,Alpha,COMPULSORY
+MTH111,Elementary Mathematics I: Algebra and Trigonometry,2,MAT,Petroleum Engineering,100,Alpha,COMPULSORY
+MTH112,Introduction to Statistics and Probability,3,MAT,Petroleum Engineering,100,Alpha,COMPULSORY
+PEE111,Introduction to Petroleum and Gas Industry,2,PET,Petroleum Engineering,100,Alpha,COMPULSORY
+PHY111,General Physics I (Mechanics),2,PHY,Petroleum Engineering,100,Alpha,COMPULSORY
+PHY113,General Physics II (Behaviour of Matter),2,PHY,Petroleum Engineering,100,Alpha,COMPULSORY
+PHY119,General Physics Practical I,1,PHY,Petroleum Engineering,100,Alpha,COMPULSORY
+TMC111,Total Man Concept I,1,,Petroleum Engineering,100,Alpha,COMPULSORY
+TMC112,Total Man Concept - Sports,0,,Petroleum Engineering,100,Alpha,COMPULSORY
+CHM122,General Chemistry II (Organic Chemistry),2,CHM,Petroleum Engineering,100,Omega,COMPULSORY
+CHM128,General Chemistry Practical II,1,CHM,Petroleum Engineering,100,Omega,COMPULSORY
+CIT121,Microsoft Office Specialist on Microsoft Office 2013 in EXCEL,0,,Petroleum Engineering,100,Omega,COMPULSORY
+ENT121,Technopreneurship (Technology and Entrepreneurship),1,,Petroleum Engineering,100,Omega,COMPULSORY
+GET121,Engineer in Society,1,,Petroleum Engineering,100,Omega,COMPULSORY
+GST123,Nigerian Peoples and Culture,2,,Petroleum Engineering,100,Omega,COMPULSORY
+MTH122,Elementary Mathematics II: (Calculus),2,MAT,Petroleum Engineering,100,Omega,COMPULSORY
+MTH123,"Elementary Mathematics III: Vectors, Geometry and Dynamics",2,MAT,Petroleum Engineering,100,Omega,COMPULSORY
+PHY121,General Physics III (Electricity and Magnetism),2,PHY,Petroleum Engineering,100,Omega,COMPULSORY
+PHY123,"General Physics Practical IV- (Vibration, Waves and Optics)",2,PHY,Petroleum Engineering,100,Omega,COMPULSORY
+PHY129,General Practical Physics II,1,PHY,Petroleum Engineering,100,Omega,COMPULSORY
+TMC121,Total Man Concept II,1,,Petroleum Engineering,100,Omega,COMPULSORY
+TMC122,Total Man Concept – Sports,0,,Petroleum Engineering,100,Omega,COMPULSORY
+CIT213,Autodesk Certified User – AutoCAD,0,,Petroleum Engineering,200,Alpha,COMPULSORY
+ENT231,Entrepreneurship and Innovation I,1,,Petroleum Engineering,200,Alpha,COMPULSORY
+GET210,Engineering Mathematics I,3,,Petroleum Engineering,200,Alpha,COMPULSORY
+GET214,Applied Mechanics,2,,Petroleum Engineering,200,Alpha,COMPULSORY
+GET231,Applied Electricity,2,,Petroleum Engineering,200,Alpha,COMPULSORY
+GET232,Engineering Materials,3,,Petroleum Engineering,200,Alpha,COMPULSORY
+GET233,Engineering Graphics and Solid Modelling II,3,,Petroleum Engineering,200,Alpha,COMPULSORY
+GET235,Computing and Software Engineering,3,,Petroleum Engineering,200,Alpha,COMPULSORY
+GET236,Applied Electricity Laboratory Practical,1,,Petroleum Engineering,200,Alpha,COMPULSORY
+GET238,Student Workshop Practice,2,,Petroleum Engineering,200,Alpha,COMPULSORY
+GET239,Applied Mechanics Laboratory Practical,1,,Petroleum Engineering,200,Alpha,COMPULSORY
+TMC211,Success Parameters,1,,Petroleum Engineering,200,Alpha,COMPULSORY
+ENT221,Agripreneurship (Agriculture & Entrepreneurship),1,,Petroleum Engineering,200,Omega,COMPULSORY
+ENT242,Entrepreneurship and Innovation II,1,,Petroleum Engineering,200,Omega,COMPULSORY
+GET220,Engineering Mathematics II,3,,Petroleum Engineering,200,Omega,COMPULSORY
+GET224,Strength of Materials,3,,Petroleum Engineering,200,Omega,COMPULSORY
+GET241,Fundamentals of Thermodynamics,3,,Petroleum Engineering,200,Omega,COMPULSORY
+GET243,Fundamentals of Fluid Mechanics,3,,Petroleum Engineering,200,Omega,COMPULSORY
+GET249,SWEP I: (Student Workshop Experience Programme – SWEP),0,,Petroleum Engineering,200,Omega,COMPULSORY
+GST241,"Philosophy, Logic and Human Existence",2,,Petroleum Engineering,200,Omega,COMPULSORY
+PEE221,Petroleum Geology,3,PET,Petroleum Engineering,200,Omega,COMPULSORY
+TMC221,Personal Development/Capacity Building,1,,Petroleum Engineering,200,Omega,COMPULSORY
+DLD311,Introduction to Leadership Development,1,,Petroleum Engineering,300,Alpha,COMPULSORY
+ENT311,Venture Creation I,2,,Petroleum Engineering,300,Alpha,COMPULSORY
+GET310,Engineering Mathematics III,3,,Petroleum Engineering,300,Alpha,COMPULSORY
+GET311,Engineering Statistics and Data Analytics,3,,Petroleum Engineering,300,Alpha,COMPULSORY
+GET312,"Introduction to Artificial Intelligence, Machine Learning and Convergent Technologies",3,,Petroleum Engineering,300,Alpha,COMPULSORY
+GST312,Peace and Conflict Resolution,2,,Petroleum Engineering,300,Alpha,COMPULSORY
+PEE331,Rock and Fluid Properties,2,PET,Petroleum Engineering,300,Alpha,COMPULSORY
+PEE332,Petroleum Production Engineering I,2,PET,Petroleum Engineering,300,Alpha,COMPULSORY
+PEE333,"Drilling Technology, I",2,PET,Petroleum Engineering,300,Alpha,COMPULSORY
+TMC311,Man in Spiritual & Socio-Political Contexts,1,,Petroleum Engineering,300,Alpha,COMPULSORY
+TMC312,Total Man Concept – Sports V,0,,Petroleum Engineering,300,Alpha,COMPULSORY
+DLD321,Dynamics of Leadership Development,1,,Petroleum Engineering,300,Omega,COMPULSORY
+GET322,Renewable Energy Systems and Technology,3,,Petroleum Engineering,300,Omega,COMPULSORY
+GET323,Engineering Economics,3,,Petroleum Engineering,300,Omega,COMPULSORY
+GET340,Engineering Mathematics IV (Numerical Methods),3,,Petroleum Engineering,300,Omega,COMPULSORY
+GET341,"Engineering Communication, Technical Writing and Presentation",3,,Petroleum Engineering,300,Omega,COMPULSORY
+GET349,SIWES2 (see400level Omega),0,,Petroleum Engineering,300,Omega,COMPULSORY
+PEE341,Fundamentals of Reservoir Engineering,2,PET,Petroleum Engineering,300,Omega,COMPULSORY
+PEE342,Drilling Fluid Technology Laboratory,1,PET,Petroleum Engineering,300,Omega,COMPULSORY
+PEE343,Python Programming with Petroleum Engineering Applications,2,PET,Petroleum Engineering,300,Omega,COMPULSORY
+TMC321,Personal Value System Development,1,,Petroleum Engineering,300,Omega,COMPULSORY
+TMC322,Sports,0,,Petroleum Engineering,300,Omega,COMPULSORY
+ENT411,Product Development and Commercialisation,1,,Petroleum Engineering,400,Alpha,COMPULSORY
+PEE431,Entrepreneurship and Startup/Oil and Gas Business Project,2,PET,Petroleum Engineering,400,Alpha,ELECTIVE
+PEE432,Introduction to Well Logging and Interpretation,2,PET,Petroleum Engineering,400,Alpha,COMPULSORY
+PEE433,Safety and Environmental Aspects of Energy Production,2,PET,Petroleum Engineering,400,Alpha,ELECTIVE
+PEE434,Rock and Fluid Properties Laboratory,1,PET,Petroleum Engineering,400,Alpha,COMPULSORY
+PEE435,Applied Geophysics and Petroleum Exploration,2,PET,Petroleum Engineering,400,Alpha,COMPULSORY
+PEE436,Rock Physics and Formation Mechanics,2,PET,Petroleum Engineering,400,Alpha,COMPULSORY
+PEE437,Reservoir Engineering Analysis,2,PET,Petroleum Engineering,400,Alpha,COMPULSORY
+PEE438,Reservoir Fluid Properties and Phase Behavior,2,PET,Petroleum Engineering,400,Alpha,COMPULSORY
+TMC411,Self-Management Techniques,1,,Petroleum Engineering,400,Alpha,COMPULSORY
+TMC412,Total man Concept-Sports 7,0,,Petroleum Engineering,400,Alpha,COMPULSORY
+ENT421,Entrepreneurship Development Studies,1,,Petroleum Engineering,400,Omega,COMPULSORY
+GET442,Engineering Valuation and Costing/Appraisal,2,,Petroleum Engineering,400,Omega,COMPULSORY
+GET447,SIWES I,3,,Petroleum Engineering,400,Omega,COMPULSORY
+GET448,SIWES II,4,,Petroleum Engineering,400,Omega,COMPULSORY
+GET449,SIWES III,4,,Petroleum Engineering,400,Omega,COMPULSORY
+PEE441,Engineering Project I,2,PET,Petroleum Engineering,400,Omega,COMPULSORY
+PEE445,Petroleum Production II,2,PET,Petroleum Engineering,400,Omega,COMPULSORY
+TMC421,Issues in Marriage and Family Life I,1,,Petroleum Engineering,400,Omega,COMPULSORY
+TMC422,Total man Concept – Sport 8,0,,Petroleum Engineering,400,Omega,COMPULSORY
+DLD211,"Leadership Skills, Styles and Settings",1,,Petroleum Engineering,500,Alpha,COMPULSORY
+GET511,Engineering Project Management,3,,Petroleum Engineering,500,Alpha,COMPULSORY
+PEE510,Enhanced Oil Recovery,2,PET,Petroleum Engineering,500,Alpha,ELECTIVE
+PEE531,Fluid Flow in Porous Media - Well testing and Fluid Displacement,2,PET,Petroleum Engineering,500,Alpha,COMPULSORY
+PEE532,Natural Gas Engineering and Processing,2,PET,Petroleum Engineering,500,Alpha,COMPULSORY
+PEE533,Drilling Engineering II,2,PET,Petroleum Engineering,500,Alpha,COMPULSORY
+PEE534,Petroleum Economics,2,PET,Petroleum Engineering,500,Alpha,COMPULSORY
+PEE535,Multiphase Flow,2,PET,Petroleum Engineering,500,Alpha,ELECTIVE
+TMC511,Pillars of Destiny,1,,Petroleum Engineering,500,Alpha,COMPULSORY
+TMC512,Total Man Concept-Sports 9,0,,Petroleum Engineering,500,Alpha,COMPULSORY
+DLD221,Models and Challenges of Leadership,1,,Petroleum Engineering,500,Omega,COMPULSORY
+ENT521,Start-up Growth Strategy,1,,Petroleum Engineering,500,Omega,COMPULSORY
+GET527,Engineering Law,2,,Petroleum Engineering,500,Omega,COMPULSORY
+PEE522,Petroleum production & Reservoir Laboratory,2,PET,Petroleum Engineering,500,Omega,COMPULSORY
+PEE523,Field Development Planning,2,PET,Petroleum Engineering,500,Omega,COMPULSORY
+PEE525,Reservoir Simulation,2,PET,Petroleum Engineering,500,Omega,ELECTIVE
+PEE526,Carbon Capture and Underground Storage,2,PET,Petroleum Engineering,500,Omega,ELECTIVE
+PEE529,Final Year Project,6,PET,Petroleum Engineering,500,Omega,COMPULSORY
+TMC521,Issues in Marriage and Family Life II,1,,Petroleum Engineering,500,Omega,COMPULSORY
+TMC522,Total Man Concept-Sports 10,0,,Petroleum Engineering,500,Omega,COMPULSORY
+CHM111,General Chemistry I (Physical and Inorganic),2,CHM,Chemical Engineering,100,Alpha,COMPULSORY
+CHM117,General Chemistry Practical I,1,CHM,Chemical Engineering,100,Alpha,COMPULSORY
+ENT111,Design Thinking,1,,Chemical Engineering,100,Alpha,COMPULSORY
+GET111,Engineering Graphics and Solid Modelling I,2,,Chemical Engineering,100,Alpha,COMPULSORY
+GST111,Communication in English I,2,,Chemical Engineering,100,Alpha,COMPULSORY
+MTH111,Elementary Mathematics I: Algebra and Trigonometry,2,MAT,Chemical Engineering,100,Alpha,COMPULSORY
+PHY111,General Physics I (Mechanics),2,PHY,Chemical Engineering,100,Alpha,COMPULSORY
+PHY113,General Physics II (Behaviour of Matter),2,PHY,Chemical Engineering,100,Alpha,COMPULSORY
+PHY119,General Physics Practical I,1,PHY,Chemical Engineering,100,Alpha,COMPULSORY
+STA112,Introduction to Statistics and Probability,3,MAT,Chemical Engineering,100,Alpha,COMPULSORY
+TCH111,Introduction to Chemical Engineering 1,1,CHE,Chemical Engineering,100,Alpha,COMPULSORY
+TMC111,Total Man Concept I,1,,Chemical Engineering,100,Alpha,COMPULSORY
+CHM122,General Chemistry II (Organic Chemistry),2,CHM,Chemical Engineering,100,Omega,COMPULSORY
+CHM128,General Chemistry Practical II,1,CHM,Chemical Engineering,100,Omega,COMPULSORY
+ENT121,Technopreneurship (Technology and Entrepreneurship),1,,Chemical Engineering,100,Omega,COMPULSORY
+GET121,Engineer in Society,1,,Chemical Engineering,100,Omega,COMPULSORY
+GST123,Nigerian Peoples and Culture,2,,Chemical Engineering,100,Omega,COMPULSORY
+MTH122,Elementary Mathematics II: (Calculus),2,MAT,Chemical Engineering,100,Omega,COMPULSORY
+MTH123,"Elementary Mathematics III: Vectors, Geometry and Dynamics",2,MAT,Chemical Engineering,100,Omega,COMPULSORY
+PHY121,General Physics III (Electricity and Magnetism),2,PHY,Chemical Engineering,100,Omega,COMPULSORY
+PHY123,"General Physics Practical IV- (Vibration, Waves and Optics)",2,PHY,Chemical Engineering,100,Omega,COMPULSORY
+PHY129,General Practical Physics II,1,PHY,Chemical Engineering,100,Omega,COMPULSORY
+TCH121,Introduction to Chemical Engineering 2,1,CHE,Chemical Engineering,100,Omega,COMPULSORY
+TMC121,Total Man Concept II,1,,Chemical Engineering,100,Omega,COMPULSORY
+ENT231,Entrepreneurship and Innovation I,1,,Chemical Engineering,200,Alpha,COMPULSORY
+GET210,Engineering Mathematics I,3,,Chemical Engineering,200,Alpha,COMPULSORY
+GET214,Applied Mechanics,2,,Chemical Engineering,200,Alpha,COMPULSORY
+GET231,Applied Electricity,2,,Chemical Engineering,200,Alpha,COMPULSORY
+GET232,Engineering Materials,3,,Chemical Engineering,200,Alpha,COMPULSORY
+GET233,Engineering Graphics and Solid Modelling II,3,,Chemical Engineering,200,Alpha,COMPULSORY
+GET235,Computing and Software Engineering,3,,Chemical Engineering,200,Alpha,COMPULSORY
+GET236,Applied Electricity Laboratory Practical,1,,Chemical Engineering,200,Alpha,COMPULSORY
+GET239,Applied Mechanics Laboratory Practical,1,,Chemical Engineering,200,Alpha,COMPULSORY
+GST211,"Logic, Philosophy and Human Existence",2,,Chemical Engineering,200,Alpha,COMPULSORY
+TMC211,Success Parameters,1,,Chemical Engineering,200,Alpha,COMPULSORY
+ENT221,Agripreneurship (Agriculture & Entrepreneurship),1,,Chemical Engineering,200,Omega,COMPULSORY
+GET220,Engineering Mathematics II,3,,Chemical Engineering,200,Omega,COMPULSORY
+GET224,Strength of Materials,3,,Chemical Engineering,200,Omega,COMPULSORY
+GET238,Student Workshop Practice,2,,Chemical Engineering,200,Omega,COMPULSORY
+GET241,Fundamentals of Thermodynamics,3,,Chemical Engineering,200,Omega,COMPULSORY
+GET243,Fundamentals of Fluid Mechanics,3,,Chemical Engineering,200,Omega,COMPULSORY
+GET249,SWEP I: (Student Workshop Experience Programme – SWEP),0,,Chemical Engineering,200,Omega,COMPULSORY
+TCH221,Chemical Engineering Fundamentals,3,CHE,Chemical Engineering,200,Omega,COMPULSORY
+TMC221,Personal Development/Capacity Building,1,,Chemical Engineering,200,Omega,COMPULSORY
+DLD311,Introduction to Leadership Development,1,,Chemical Engineering,300,Alpha,COMPULSORY
+ENT311,Venture Creation I,2,,Chemical Engineering,300,Alpha,COMPULSORY
+GET310,Engineering Mathematics III,3,,Chemical Engineering,300,Alpha,COMPULSORY
+GET311,Engineering Statistics and Data Analytics,3,,Chemical Engineering,300,Alpha,COMPULSORY
+GET312,"Introduction to Artificial Intelligence, Machine Learning and Convergent Technologies",3,,Chemical Engineering,300,Alpha,COMPULSORY
+GST312,Peace and Conflict Resolution,2,,Chemical Engineering,300,Alpha,COMPULSORY
+TCH311,Transfer Processes I,2,CHE,Chemical Engineering,300,Alpha,COMPULSORY
+TCH312,Chemical Engineering Laboratories I,1,CHE,Chemical Engineering,300,Alpha,COMPULSORY
+TCH313,Separation Processes I,2,CHE,Chemical Engineering,300,Alpha,COMPULSORY
+TCH314,Chemical Engineering Process Analysis,2,CHE,Chemical Engineering,300,Alpha,COMPULSORY
+TCH315,Chemical Reaction Kinetics,1,CHE,Chemical Engineering,300,Alpha,COMPULSORY
+TMC311,Man in Spiritual & Socio-Political Contexts,1,,Chemical Engineering,300,Alpha,COMPULSORY
+DLD321,Dynamics of Leadership Development,1,,Chemical Engineering,300,Omega,COMPULSORY
+GET322,Renewable Energy Systems and Technology,3,,Chemical Engineering,300,Omega,COMPULSORY
+GET323,Engineering Economics,3,,Chemical Engineering,300,Omega,COMPULSORY
+GET340,Engineering Mathematics IV (Numerical Methods),3,,Chemical Engineering,300,Omega,COMPULSORY
+GET341,"Engineering Communication, Technical Writing and Presentation",3,,Chemical Engineering,300,Omega,COMPULSORY
+GET349,SIWES2 (see400level Omega),0,,Chemical Engineering,300,Omega,COMPULSORY
+TCH321,Chemical Engineering Thermodynamics,2,CHE,Chemical Engineering,300,Omega,COMPULSORY
+TCH322,Process Instrumentation,2,CHE,Chemical Engineering,300,Omega,COMPULSORY
+TCH323,Transport Phenomena 1,2,CHE,Chemical Engineering,300,Omega,COMPULSORY
+TCH324,Chemical Engineering Laboratories II,1,CHE,Chemical Engineering,300,Omega,COMPULSORY
+TMC321,Personal Value System Development,1,,Chemical Engineering,300,Omega,COMPULSORY
+ENT411,Product Development and Commercialisation,1,,Chemical Engineering,400,Alpha,COMPULSORY
+TCH410,Chemical Reaction Engineering I,3,CHE,Chemical Engineering,400,Alpha,ELECTIVE
+TCH411,Plant Design and Economics,3,CHE,Chemical Engineering,400,Alpha,ELECTIVE
+TCH412,Process Modelling and Simulation,2,CHE,Chemical Engineering,400,Alpha,COMPULSORY
+TCH413,Chemical Product Design,3,CHE,Chemical Engineering,400,Alpha,COMPULSORY
+TCH414,Transport Phenomena II,2,CHE,Chemical Engineering,400,Alpha,COMPULSORY
+TCH415,Separation Processes II,2,CHE,Chemical Engineering,400,Alpha,COMPULSORY
+TCH416,Chemical Engineering Laboratories III,1,CHE,Chemical Engineering,400,Alpha,COMPULSORY
+TMC411,Self-Management Techniques,1,,Chemical Engineering,400,Alpha,COMPULSORY
+TMC412,Total man Concept-Sports 7,0,,Chemical Engineering,400,Alpha,COMPULSORY
+ENT421,Entrepreneurship Development Studies,1,,Chemical Engineering,400,Omega,COMPULSORY
+GET442,Engineering Valuation and Costing/Appraisal,2,,Chemical Engineering,400,Omega,COMPULSORY
+GET447,SIWES I,3,,Chemical Engineering,400,Omega,COMPULSORY
+GET448,SIWES II,4,,Chemical Engineering,400,Omega,COMPULSORY
+GET449,SIWES III,4,,Chemical Engineering,400,Omega,COMPULSORY
+TCH420,"Biochemical Engineering, I",1,CHE,Chemical Engineering,400,Omega,COMPULSORY
+TCH441,Engineering Project 1,2,CHE,Chemical Engineering,400,Omega,COMPULSORY
+TMC421,Issues in Marriage and Family Life I,1,,Chemical Engineering,400,Omega,COMPULSORY
+TMC422,Total man Concept – Sport 8,0,,Chemical Engineering,400,Omega,COMPULSORY
+DLD511,"Leadership Skills, Styles, and Settings",1,,Chemical Engineering,500,Alpha,COMPULSORY
+GET511,Engineering Project Management,3,,Chemical Engineering,500,Alpha,COMPULSORY
+GET531,Cost Engineering,1,,Chemical Engineering,500,Alpha,COMPULSORY
+TCH510,Chemical Engineering Research Project 1,1,CHE,Chemical Engineering,500,Alpha,COMPULSORY
+TCH511,Biochemical Engineering,2,CHE,Chemical Engineering,500,Alpha,COMPULSORY
+TCH512,Process Control,2,CHE,Chemical Engineering,500,Alpha,COMPULSORY
+TCH513,Plant Design I,1,CHE,Chemical Engineering,500,Alpha,COMPULSORY
+TCH514,Chemical Reaction Engineering II,2,CHE,Chemical Engineering,500,Alpha,COMPULSORY
+TCH515,Industrial Hazard and Environmental Pollution,2,CHE,Chemical Engineering,500,Alpha,ELECTIVE
+TCH516,Petroleum Refining and Petrochemical Technology,2,CHE,Chemical Engineering,500,Alpha,ELECTIVE
+TCH517,Sugar Technology,2,CHE,Chemical Engineering,500,Alpha,ELECTIVE
+TMC511,Pillars of Destiny,1,,Chemical Engineering,500,Alpha,COMPULSORY
+DLD521,Models and Challenges of Leadership,1,,Chemical Engineering,500,Omega,COMPULSORY
+ENT521,Start-up Growth Strategy,1,,Chemical Engineering,500,Omega,COMPULSORY
+GET517,Engineering Law,2,,Chemical Engineering,500,Omega,COMPULSORY
+GET528,Engineering Management,2,,Chemical Engineering,500,Omega,COMPULSORY
+GET542,Engineering Valuation,1,,Chemical Engineering,500,Omega,COMPULSORY
+TCH520,Chemical Engineering Research Project II,5,CHE,Chemical Engineering,500,Omega,COMPULSORY
+TCH521,Industrial Chemical Processes,2,CHE,Chemical Engineering,500,Omega,ELECTIVE
+TCH522,Corrosion of Metals and Alloys,2,CHE,Chemical Engineering,500,Omega,ELECTIVE
+TCH523,Plant Design II,3,CHE,Chemical Engineering,500,Omega,COMPULSORY
+TCH524,Polymer processing Technology,2,CHE,Chemical Engineering,500,Omega,ELECTIVE
+TMC521,Issues in Marriage and Family Life II,1,,Chemical Engineering,500,Omega,COMPULSORY
+EIE434,Electrical Measurement and Instrumentation,2,EIE,Information and Communication Engineering,400,Alpha,COMPULSORY
+EIE438,Data Communication and networking,2,EIE,Information and Communication Engineering,400,Alpha,COMPULSORY
+EIE452,Electric Circuit Theory II,2,EIE,Information and Communication Engineering,400,Alpha,COMPULSORY
+EIE453,Control System Engineering,2,EIE,Information and Communication Engineering,400,Alpha,COMPULSORY
+ENT411,Product Development and Commercialisation,1,,Information and Communication Engineering,400,Alpha,COMPULSORY
+ICE431,ICE Laboratory Practical and Mini Project,1,EIE,Information and Communication Engineering,400,Alpha,COMPULSORY
+ICE435,Antenna and Wave Propagation,2,EIE,Information and Communication Engineering,400,Alpha,COMPULSORY
+ICE436,Information Theory,2,EIE,Information and Communication Engineering,400,Alpha,COMPULSORY
+ICE437,Queueing Theory,2,EIE,Information and Communication Engineering,400,Alpha,COMPULSORY
+ICE438,Internet Technology & Programming,2,EIE,Information and Communication Engineering,400,Alpha,COMPULSORY
+TMC411,Self-Management Techniques,1,,Information and Communication Engineering,400,Alpha,COMPULSORY
+EIE421,Design and Installation of Electrical and ICT Services,2,EIE,Information and Communication Engineering,400,Omega,COMPULSORY
+EIE441,Engineering Project I,2,EIE,Information and Communication Engineering,400,Omega,COMPULSORY
+ENT421,Entrepreneurship Development Studies,1,,Information and Communication Engineering,400,Omega,COMPULSORY
+GET442,Engineering Valuation and Costing/Appraisal,2,,Information and Communication Engineering,400,Omega,COMPULSORY
+GET447,SIWES I,3,,Information and Communication Engineering,400,Omega,COMPULSORY
+GET448,SIWES II,4,,Information and Communication Engineering,400,Omega,COMPULSORY
+GET449,SIWES III,4,,Information and Communication Engineering,400,Omega,COMPULSORY
+ICE421,Signal and System,2,EIE,Information and Communication Engineering,400,Omega,COMPULSORY
+TMC421,Issues in Marriage and Family Life I,1,,Information and Communication Engineering,400,Omega,COMPULSORY

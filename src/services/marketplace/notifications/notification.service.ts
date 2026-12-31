@@ -12,10 +12,11 @@
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/database/prisma";
 import { publish } from "@/services/marketplace/notifications/sse-broadcaster";
-import type { NotificationScope } from "@prisma/client";
+import { Prisma, type NotificationScope } from "@prisma/client";
 
 export interface CreateNotificationInput {
   recipientId: string;
+  institutionId?: string;
   scope?: NotificationScope;
   type: string;
   title: string;
@@ -68,6 +69,7 @@ export async function createNotification(input: CreateNotificationInput): Promis
   const row = await prisma.notification.create({
     data: {
       userId: input.recipientId,
+      institutionId: input.institutionId,
       scope: input.scope ?? "MARKETPLACE",
       type: input.type,
       title: input.title,
@@ -82,6 +84,14 @@ export async function createNotification(input: CreateNotificationInput): Promis
   return dto;
 }
 
+/** Bounded bulk fan-out: persist each batch before waking recipient streams. */
+export async function createNotifications(inputs: CreateNotificationInput[]): Promise<void> {
+  for (let offset=0; offset<inputs.length; offset+=500) {
+    const rows=await prisma.notification.createManyAndReturn({data:inputs.slice(offset,offset+500).map(input=>({userId:input.recipientId,institutionId:input.institutionId,scope:input.scope??"MARKETPLACE",type:input.type,title:input.title,message:input.message,link:input.targetUrl,orderId:input.orderId,businessId:input.businessId}))});
+    for(const row of rows)publish(row.userId,toDto(row));
+  }
+}
+
 // Fan-out helper for admin-scope events (new business registration,
 // verification request, deliverer application) — every active super
 // admin gets their own Notification row so each admin's own
@@ -91,18 +101,37 @@ export async function notifyAdmins(input: Omit<CreateNotificationInput, "recipie
   await Promise.all(admins.map((admin) => createNotification({ ...input, recipientId: admin.id, scope: "ADMIN" })));
 }
 
-export async function listNotifications(userId: string, scope: NotificationScope, limit = 30) {
-  const [notifications, unreadCount] = await Promise.all([
-    prisma.notification.findMany({ where: { userId, scope }, orderBy: { createdAt: "desc" }, take: limit }),
-    prisma.notification.count({ where: { userId, scope, read: false } }),
-  ]);
-  return { notifications: notifications.map(toDto), unreadCount };
+export interface InboxFilter { institutionId?: string; type?: string }
+
+export async function listNotifications(userId: string, scope: NotificationScope, limit = 30, filter: InboxFilter = {}) {
+  const where = Prisma.sql`"userId" = ${userId} AND "scope" = ${scope}::"NotificationScope"
+    ${filter.institutionId !== undefined ? Prisma.sql`AND "institutionId" = ${filter.institutionId}` : Prisma.empty}
+    ${filter.type !== undefined ? Prisma.sql`AND "type" = ${filter.type}` : Prisma.empty}`;
+  // One PostgreSQL statement gives rows and the exact total unread count from
+  // the same MVCC snapshot. Both subqueries retain their own indexed filters;
+  // never materialize every historical notification to produce a 30-row inbox.
+  const [snapshot] = await prisma.$queryRaw<{ notifications: NotificationDto[]; unreadCount: number; asOf: string }[]>(Prisma.sql`
+    SELECT COALESCE((SELECT json_agg(recent ORDER BY recent."createdAt" DESC, recent.id DESC)
+      FROM (SELECT id, scope, type, title, message, read, link, "orderId", "businessId",
+        to_char("createdAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "createdAt"
+        FROM "Notification" WHERE ${where}
+        ORDER BY "Notification"."createdAt" DESC, id DESC LIMIT ${Math.min(100, Math.max(1, Math.trunc(limit)))}) recent), '[]'::json) AS notifications,
+      (SELECT count(*)::int FROM "Notification" WHERE ${where} AND read = false) AS "unreadCount",
+      to_char(statement_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "asOf"
+  `);
+  return snapshot;
 }
 
-export async function markNotificationRead(userId: string, notificationId: string, scope?: NotificationScope): Promise<void> {
+export async function markNotificationRead(userId: string, notificationId: string, scope?: NotificationScope, filter: InboxFilter = {}): Promise<void> {
   // Scoped to userId too, not just the id — a user must never be able to
   // mark someone else's notification as read by guessing its id.
-  await prisma.notification.updateMany({ where: { id: notificationId, userId, ...(scope ? { scope } : {}) }, data: { read: true } });
+  const { count } = await prisma.notification.updateMany({ where: { id: notificationId, userId, read: false, ...(scope ? { scope } : {}), ...filter }, data: { read: true } });
+  if (count) publish(userId, { scope, ...filter });
+}
+
+export async function markAllNotificationsRead(userId: string, scope: NotificationScope, filter: InboxFilter = {}): Promise<void> {
+  const { count } = await prisma.notification.updateMany({ where: { userId, scope, ...filter, read: false }, data: { read: true } });
+  if (count) publish(userId, { scope, ...filter });
 }
 
 // Persist an idempotent in-app notification inside the caller's transaction.
@@ -115,7 +144,7 @@ export async function createTransactionalNotification(
 ): Promise<void> {
   const id = createHash("sha256").update(key).digest("hex");
   await tx.notification.upsert({ where: { id }, update: {}, create: {
-    id, userId: input.recipientId, scope: input.scope ?? "MARKETPLACE", type: input.type,
+    id, userId: input.recipientId, institutionId: input.institutionId, scope: input.scope ?? "MARKETPLACE", type: input.type,
     title: input.title, message: input.message, link: input.targetUrl, orderId: input.orderId, businessId: input.businessId,
   } });
 }

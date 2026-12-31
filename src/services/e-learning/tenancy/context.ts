@@ -8,13 +8,16 @@
 //   const ctx = await requireAcademicContext(["dapu"]);
 //   await createSession(ctx, name);           // services read and write through ctx.db
 
+import { academicRoleForPath } from "@/config/dashboard.config";
 import { cache } from "react";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/auth";
+import { academicRequestSession } from "./session";
 import { forbidden, unauthorized } from "@/lib/service-error";
 import type { ElearningRole } from "@/services/e-learning/shared/roles";
 import { verifiedMemberships } from "@/lib/database/elearning";
-import { scopeAcademicDatabase, verifiedAcademicSchool, type AcademicDatabase } from "./database";
+import { scopeAcademicDatabase, verifiedAcademicSchool, type AcademicDatabase, type AcademicTransaction } from "./database";
+import { headers, cookies } from "next/headers";
+import { delegatedDapuAccess } from "@/services/institutions/dapu-delegations";
+import { assertDapuCapability, DAPU_WORKSPACE_COOKIE, REQUEST_PATH_HEADER, REQUEST_METHOD_HEADER, type DapuCapability } from "@/lib/academic/dapu-capabilities";
 
 /** One school and its client: what a service needs to read and write that school's records. */
 export interface AcademicScope {
@@ -23,22 +26,47 @@ export interface AcademicScope {
   db: AcademicDatabase;
 }
 
+/** A school-scoped transaction for helpers that must share an existing mutation boundary. */
+export interface AcademicTransactionScope { institutionId: string; db: AcademicTransaction }
+
 export interface AcademicContext extends AcademicScope {
   userId: string;
   role: ElearningRole;
+  actualRole?: ElearningRole;
+  delegated?: boolean;
+  capabilities?: readonly DapuCapability[];
 }
 
 const resolveAcademicContext = cache(async (): Promise<AcademicContext> => {
-  const session = await getServerSession(authOptions);
+  const session = await academicRequestSession();
   if (!session?.user?.id) throw unauthorized();
   const { institutionId, role } = await verifiedAcademicSchool(session.user.id, session.user.role);
-  return { userId: session.user.id, role, institutionId, db: scopeAcademicDatabase(institutionId) };
+  let dapuWorkspace = false;
+  try {
+    const path = (await headers()).get(REQUEST_PATH_HEADER) ?? "";
+    const requestedRole=academicRoleForPath(path);
+    dapuWorkspace = requestedRole === "dapu" || (!requestedRole && path.startsWith("/api/e-learning/") && (await cookies()).get(DAPU_WORKSPACE_COOKIE)?.value === "1");
+  } catch { /* Non-request service contexts retain the actual academic role. */ }
+  if (role !== "dapu" && dapuWorkspace) {
+    const grant = await delegatedDapuAccess(session.user.id, institutionId);
+    if (!grant) throw forbidden("Your DAPU workspace access is unavailable or was revoked.");
+    return { userId: session.user.id, role: "dapu", actualRole: role, delegated: true, capabilities: grant.capabilities, institutionId, db: scopeAcademicDatabase(institutionId) };
+  }
+  return { userId: session.user.id, role, actualRole: role, institutionId, db: scopeAcademicDatabase(institutionId) };
 });
 
 /** The signed-in user's academic context; `allowed` limits it to some roles. */
-export async function requireAcademicContext(allowed?: readonly ElearningRole[]): Promise<AcademicContext> {
+export async function requireAcademicContext(allowed?: readonly ElearningRole[], capability?: DapuCapability): Promise<AcademicContext> {
   const ctx = await resolveAcademicContext();
   if (allowed && !allowed.includes(ctx.role)) throw forbidden("You don't have access to this.");
+  if (ctx.delegated) {
+    let method = "GET", path = "";
+    try { const request = await headers(); method = request.get(REQUEST_METHOD_HEADER) ?? "GET"; path = request.get(REQUEST_PATH_HEADER) ?? ""; } catch { /* Unit/service context. */ }
+    // Every existing DAPU mutation is owner-only unless that action explicitly
+    // names its capability. This also blocks replaying a sensitive Server Action
+    // through an otherwise editable page's POST endpoint.
+    assertDapuCapability(ctx, capability ?? (path.includes("/teams") ? "MANAGE_TEAMS" : !["GET", "HEAD"].includes(method) ? "MANAGE_CONFIGURATION" : "VIEW"));
+  }
   return ctx;
 }
 

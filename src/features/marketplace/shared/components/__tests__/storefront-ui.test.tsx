@@ -4,8 +4,6 @@
 import "@tests/helpers/env";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ProductGrid, SpotlightList, toCardProduct } from "@/features/marketplace/shared/components/ProductGrid";
 import ProductCard from "@/features/marketplace/shared/components/ProductCard";

@@ -59,7 +59,6 @@ Observed Prisma delegates in service queries (static, not exhaustive model relat
 - `src/features/productivity-layer/habits/presentation.ts`
 - `src/features/productivity-layer/notifications.ts`
 - `src/features/productivity-layer/read-cache.ts`
-- `src/features/productivity-layer/save-timing.ts`
 - `src/features/productivity-layer/schedule/EventBackup.tsx`
 - `src/features/productivity-layer/schedule/Forms.tsx`
 - `src/features/productivity-layer/schedule/ScheduleManager.tsx`
@@ -96,7 +95,6 @@ Observed Prisma delegates in service queries (static, not exhaustive model relat
 - `src/services/productivity-layer/assistant/security.ts`
 - `src/services/productivity-layer/assistant/service.ts`
 - `src/services/productivity-layer/assistant/store.ts`
-- `src/services/productivity-layer/assistant/timing.ts`
 - `src/services/productivity-layer/assistant/tools.ts`
 - `src/services/productivity-layer/auth.ts`
 - `src/services/productivity-layer/buddy-system/service.ts`

@@ -131,7 +131,6 @@ Paystack's webhook can't reach `localhost`; the checkout page verifies the payme
 | `APP_BASE_URL` | Public origin for links in emails; falls back to `NEXTAUTH_URL` |
 | `SIGNUP_CACHE_WEBHOOK_SECRET` | Supabase webhook that clears the sign-up cache, see [Institutions](features/institutions.md#sign-up-caching) |
 | `DELIVERY_CODE_SECRET`, `MARKETPLACE_VENDOR_BRIEFING_ENABLED` | Marketplace delivery codes and vendor briefings |
-| `DB_TIMING_DEBUG` | `1` logs Core query timings |
 | `TEST_DATABASE_URL` | Optional test database override. The E-Learning test database is derived from it |
 
 `VERCEL_*`, `TURBO_*` and `NX_*` are set by Vercel; never set them yourself.

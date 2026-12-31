@@ -1,6 +1,6 @@
 "use client";
 import { productivityErrorMessage } from "@/services/productivity-layer/shared/errors";
-import { saveTiming } from "@/features/productivity-layer/save-timing";
+
 import { useSectionActive } from "@/features/productivity-layer/workspace/queries";
 import {
   useEffect,
@@ -128,13 +128,12 @@ export function EventForm({
     e.preventDefault();
     if (saving.current) return;
     saving.current = true;
-    const started = performance.now();
     setBusy(true);
     setError("");
     try {
       const options = scheduling.mode === "manual" ? { ...scheduling, allowConflicts: allowConflicts && conflictSlot === JSON.stringify(draft.slot) } : scheduling;
       await onSave(draft, event?.id, options);
-      saveTiming("schedule.save", "submit-to-confirmed-ui", started);
+
       onClose();
     } catch (e) {
       setError(productivityErrorMessage(e, "These schedule changes could not be saved. Review the fields and try again."));

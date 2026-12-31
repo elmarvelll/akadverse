@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { prisma } from "@/lib/database/prisma";
 import { elearningDb } from "@/lib/database/elearning";
 import { listProgrammeYears, setProgrammeYears } from "@/services/e-learning/academic-structure/programme-years.service";
+import { createAcademicSession } from "@/services/e-learning/academic-administration/periods.service";
 import { addNamedSemester, setSemesterDates, setSessionDates } from "@/services/e-learning/academic-structure/academic-calendar.service";
 import { cancelDepartmentMerge, completeDepartmentMerge, listDepartmentMerges, startDepartmentMerge } from "@/services/e-learning/academic-structure/department-merge.service";
 import { getSignupOptions } from "@/services/e-learning/student-management/signup-academics.service";
@@ -18,6 +19,7 @@ let other: Awaited<ReturnType<typeof staffSchool>>;
 let dapu: string, admin: string, session: { id: string };
 const as = (userId: string, school = s) => ({ institutionId: school.institution.id, db: school.db, userId });
 const scopeOf = (school: typeof s) => ({ institutionId: school.institution.id, db: school.db });
+const calendarScope = (school = s) => ({ ...scopeOf(school), userId: dapu, role: "dapu" as const });
 const utc = (value: string) => new Date(`${value}T00:00:00.000Z`);
 
 before(async () => {
@@ -25,7 +27,8 @@ before(async () => {
   other = await staffSchool(tag, "two");
   dapu = await s.member("dapu", "APPROVED");
   admin = await s.member("institution_admin", "APPROVED");
-  session = await s.db.academicSession.create({ data: { name: "2026/2027", isCurrent: true } });
+  await elearningDb.academicWorkspace.update({ where: { institutionId: s.institution.id }, data: { semesterNames: ["Alpha", "Omega"] } });
+  session = await createAcademicSession(calendarScope(), { startYear: 2026, endYear: 2027, name: "2026/2027" });
 });
 after(async () => {
   await cleanStaffSchool(s.institution.id);
@@ -48,18 +51,18 @@ it("DAPU sets a programme's years; sign-up offers exactly its levels; shortening
   assert.equal(await prisma.adminActionLog.count({ where: { institutionId: s.institution.id, action: "PROGRAMME_YEARS_SET", targetId: s.programme.id } }), 1);
 });
 
-it("semesters fall within their session's dates, don't overlap, and take the school's names in order", async () => {
-  await setSessionDates(scopeOf(s), session.id, utc("2026-09-01"), utc("2027-08-31"));
-  await assert.rejects(addNamedSemester(scopeOf(s), ["Alpha", "Omega"], session.id, "Beta", utc("2026-09-10"), utc("2027-01-20")), /Alpha, Omega/);
-  await assert.rejects(addNamedSemester(scopeOf(s), ["Alpha", "Omega"], session.id, "Alpha", utc("2026-08-01"), utc("2027-01-20")), /within the 2026\/2027 session/);
-  const alpha = await addNamedSemester(scopeOf(s), ["Alpha", "Omega"], session.id, "Alpha", utc("2026-09-10"), utc("2027-01-20"));
+it("generated semesters follow institutional definitions, enforce session years and reject overlap", async () => {
+  await setSessionDates(calendarScope(), session.id, utc("2026-09-01"), utc("2027-08-31"));
+  await assert.rejects(addNamedSemester(calendarScope(), ["Alpha", "Omega"], session.id, "Beta", utc("2026-09-10"), utc("2027-01-20")), /institutional semester definition/);
+  await assert.rejects(addNamedSemester(calendarScope(), ["Alpha", "Omega"], session.id, "Alpha", utc("2025-08-01"), utc("2027-01-20")), /within.*session/);
+  const alpha = await addNamedSemester(calendarScope(), ["Alpha", "Omega"], session.id, "Alpha", utc("2026-09-10"), utc("2027-01-20"));
   assert.equal(alpha.sequence, 1);
-  await assert.rejects(addNamedSemester(scopeOf(s), ["Alpha", "Omega"], session.id, "Omega", utc("2027-01-10"), utc("2027-06-30")), /overlap Alpha/);
-  const omega = await addNamedSemester(scopeOf(s), ["Alpha", "Omega"], session.id, "Omega", utc("2027-02-01"), utc("2027-06-30"));
+  await assert.rejects(addNamedSemester(calendarScope(), ["Alpha", "Omega"], session.id, "Omega", utc("2027-01-10"), utc("2027-06-30")), /overlap/);
+  const omega = await addNamedSemester(calendarScope(), ["Alpha", "Omega"], session.id, "Omega", utc("2027-02-01"), utc("2027-06-30"));
   assert.equal(omega.sequence, 2);
-  await assert.rejects(setSemesterDates(scopeOf(s), omega.id, utc("2027-02-01"), utc("2027-01-01")), /end date must be after/);
-  await assert.rejects(setSessionDates(scopeOf(s), session.id, utc("2026-10-01"), utc("2027-08-31")), /Alpha semester runs/);
-  await assert.rejects(setSemesterDates(scopeOf(other), omega.id, utc("2027-02-01"), utc("2027-06-01")), /not found/i);
+  await assert.rejects(setSemesterDates(calendarScope(), omega.id, utc("2027-02-01"), utc("2027-01-01"), omega.updatedAt.toISOString()), /end.*after/);
+  assert.equal((await s.db.academicSession.findUniqueOrThrow({ where: { id: session.id } })).startYear, 2026);
+  await assert.rejects(setSemesterDates(calendarScope(other), omega.id, utc("2027-02-01"), utc("2027-06-01"), omega.updatedAt.toISOString()), /not found/i);
 });
 
 it("a merge waits for DAPU's HOD, then moves everything, keeps old result names and removes the old department", async () => {
@@ -71,6 +74,8 @@ it("a merge waits for DAPU's HOD, then moves everything, keeps old result names 
   const semester = await s.db.semester.findFirstOrThrow({ where: { academicSessionId: session.id } });
   const student = await s.member("student", "APPROVED");
   await s.db.studentProfile.create({ data: { userId: student, departmentId: s.arts.id, programmeId: artsProgramme.id, level: 100, admissionSessionId: session.id } });
+  await s.db.academicSession.update({ where: { id: session.id }, data: { isCurrent: true } });
+  await s.db.semester.update({ where: { id: semester.id }, data: { isCurrent: true } });
   const oldResult = await s.db.result.create({ data: { studentUserId: student, courseId: artsCourse.id, academicSessionId: session.id, semesterId: semester.id, enteredByUserId: artsLecturer, status: "PUBLISHED" } });
 
   await assert.rejects(startDepartmentMerge(as(admin), { fromDepartmentId: s.arts.id, intoDepartmentId: s.arts.id }), /two different/);

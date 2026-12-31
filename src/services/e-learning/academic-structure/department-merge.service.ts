@@ -19,7 +19,7 @@ import { routeToHodIfNoAdviser } from "@/services/e-learning/level-advisory/appo
 
 type Actor = AcademicScope & { userId: string };
 const text = (value: unknown) => (typeof value === "string" ? value : "");
-const liveAdvising = (userId: string) => ({ facultyUserId: userId, academicSession: { OR: [{ isCurrent: true }, { startDate: { gt: new Date() } }] } });
+const liveAdvising = (userId: string) => ({ facultyUserId: userId, academicSession: { isActive: true, completedAt: null, OR: [{ isCurrent: true }, { startDate: { gt: new Date() } }, { startYear: { gte: new Date().getUTCFullYear() } }] } });
 
 async function audit(actor: Actor, actorRole: AuditEntry["actorRole"], action: string, mergeId: string, after: NonNullable<AuditEntry["after"]>) {
   await prisma.$transaction((tx) => recordAudit(tx, { actorId: actor.userId, actorRole, institutionId: actor.institutionId, action, targetType: "DepartmentMerge", targetId: mergeId, after }));
@@ -76,16 +76,16 @@ export async function cancelDepartmentMerge(admin: Actor, input: Record<string, 
 }
 
 /** Merges of this school, newest first, with the lecturers DAPU may choose as HOD for those still waiting. */
-export async function listDepartmentMerges(scope: AcademicScope) {
-  const merges = await scope.db.departmentMerge.findMany({ orderBy: { createdAt: "desc" }, take: 20 });
+export async function listDepartmentMerges(scope: AcademicScope, options: { waitingOnly?: boolean } = {}) {
+  const merges = await scope.db.departmentMerge.findMany({ ...(options.waitingOnly ? { where: { status: "WAITING_FOR_HOD" } } : {}), orderBy: { createdAt: "desc" }, take: 20 });
   const waiting = merges.filter((m) => m.status === "WAITING_FOR_HOD");
   const departmentIds = [...new Set(waiting.flatMap((m) => [m.fromDepartmentId, m.intoDepartmentId].filter((id): id is string => !!id)))];
   const profiles = departmentIds.length ? await scope.db.facultyProfile.findMany({ where: { departmentId: { in: departmentIds } }, select: { userId: true, departmentId: true } }) : [];
   const userIds = profiles.map((p) => p.userId);
   const [approved, hods, advising, identities] = await Promise.all([
     approvedLecturerIds(scope.institutionId, userIds),
-    scope.db.hodProfile.findMany({ where: { userId: { in: userIds } }, select: { userId: true, departmentId: true } }),
-    scope.db.levelAdvisorAssignment.findMany({ where: { facultyUserId: { in: userIds }, academicSession: { OR: [{ isCurrent: true }, { startDate: { gt: new Date() } }] } }, select: { facultyUserId: true } }),
+    userIds.length ? scope.db.hodProfile.findMany({ where: { userId: { in: userIds } }, select: { userId: true, departmentId: true } }) : [],
+    userIds.length ? scope.db.levelAdvisorAssignment.findMany({ where: { facultyUserId: { in: userIds }, academicSession: { isActive: true, completedAt: null, OR: [{ isCurrent: true }, { startDate: { gt: new Date() } }, { startYear: { gte: new Date().getUTCFullYear() } }] } }, select: { facultyUserId: true } }) : [],
     resolveIdentities([...userIds, ...merges.flatMap((m) => (m.hodUserId ? [m.hodUserId] : []))]),
   ]);
   const hodOf = new Map(hods.map((h) => [h.userId, h.departmentId]));

@@ -1,1 +1,2 @@
-export { default } from "@/features/e-learning/dapu/programmes/views/PageView";
+import { redirect } from "next/navigation";
+export default function ProgrammeSettingsRedirect() { redirect("/dapu/e-learning/academic-policies#programme-settings"); }

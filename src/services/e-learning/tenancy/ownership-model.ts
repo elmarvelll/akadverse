@@ -92,6 +92,7 @@ export const NOT_LINKS: Record<string, Record<string, string>> = {
   Programme: { ccmasProgrammeId: "shared CCMAS reference data, which belongs to no school" },
   CurriculumCourse: { ccmasProgrammeCourseId: "shared CCMAS reference data, which belongs to no school" },
   FacultyProfile: { staffId: "the school's own staff number" },
+  StaffRecord: { staffId: "the school's own staff number on its uploaded list" },
   DepartmentMerge: { startedByAdminId: "the institution admin's Core user ID; admin accounts aren't members of the school" },
   AiIngestTask: { documentId: "the AI service's document ID" },
   StewartAttachment: { attachmentId: "the AI service's attachment ID" },
@@ -119,7 +120,7 @@ function parseTarget(spec: string) {
   return { target, field, optional };
 }
 
-/** Every E-Learning model that gets an owner: 35 academic and 32 AI. */
+/** Every reviewed E-Learning model that gets an institution owner. */
 export function buildElearningModels(models: readonly DmmfModel[] = elearningModels()): ModelSpec[] {
   const byName = new Map(models.map((m) => [m.name, m]));
   const owned = models.filter((m) => m.name !== "AcademicWorkspace" && m.fields.some((f) => f.name === "institutionId"));

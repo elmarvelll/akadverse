@@ -1,3 +1,5 @@
+import { operationalWrite } from "../academic-administration/operational-write";
+import { notFound } from "@/lib/service-error";
 // src/services/e-learning/academic-structure/timetable.service.ts
 //
 // DAPU — Timetable Review / Approve / Send to HODs (AGENTS.md §28).
@@ -39,9 +41,12 @@ export async function createTimetableEntry(scope: AcademicScope, params: {
   venue: string;
 }) {
   if (!params.venue.trim()) throw badRequest("Venue is required.");
-  return scope.db.timetableEntry.create({ data: params });
+  return operationalWrite(scope, params.academicSessionId, params.semesterId, tx => tx.timetableEntry.create({ data: params }));
 }
 
 export async function approveTimetableEntry(scope: AcademicScope, entryId: string) {
-  return scope.db.timetableEntry.update({ where: { id: entryId }, data: { isApproved: true } });
+  const entry = await scope.db.timetableEntry.findUnique({ where: { id: entryId } });
+  if (!entry) throw notFound("Timetable entry not found.");
+  if (entry.versionId) throw badRequest("Publish imported timetable versions through the reviewed publication workflow.");
+  return operationalWrite(scope, entry.academicSessionId, entry.semesterId, tx => tx.timetableEntry.update({ where: { id: entryId }, data: { isApproved: true } }));
 }

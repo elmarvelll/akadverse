@@ -1,0 +1,9 @@
+"use client";
+import { useId, useState, type ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+const defaultLabels = ["Session Management", "Curriculum Assignments", "Semester Configuration", "History"];
+export default function WorkspaceTabs({ children, initialTab = 0, labels = defaultLabels }: { children: ReactNode[]; initialTab?: number; labels?: string[] }) {
+  const [active, setActive] = useState(initialTab);
+  const id = useId(); const still = useReducedMotion();
+  return <div className="space-y-5"><div role="tablist" aria-label="Academic configuration" className="flex flex-wrap gap-2 rounded-2xl bg-slate-100 p-2">{labels.map((label, index) => <button key={label} id={`${id}-tab-${index}`} role="tab" type="button" aria-selected={active === index} aria-controls={`${id}-panel-${index}`} tabIndex={active === index ? 0 : -1} onClick={() => setActive(index)} onKeyDown={event => { const next = event.key === "ArrowRight" ? (index + 1) % labels.length : event.key === "ArrowLeft" ? (index + labels.length - 1) % labels.length : event.key === "Home" ? 0 : event.key === "End" ? labels.length - 1 : null; if (next !== null) { event.preventDefault(); setActive(next); document.getElementById(`${id}-tab-${next}`)?.focus(); } }} className={`relative rounded-xl px-4 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-blue-600 ${active === index ? "text-blue-800" : "text-slate-600"}`}>{active === index && <motion.span layoutId={`${id}-active`} transition={{ duration: still ? 0 : 0.2 }} className="absolute inset-0 rounded-xl bg-white shadow-sm" />}<span className="relative">{label}</span></button>)}</div>{children.map((child, index) => <div key={index} id={`${id}-panel-${index}`} role="tabpanel" aria-labelledby={`${id}-tab-${index}`} hidden={active !== index} inert={active !== index} tabIndex={0}>{child}</div>)}</div>;
+}

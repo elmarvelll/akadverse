@@ -48,7 +48,16 @@ import { twoSchoolScenario } from "@tests/helpers/elearning-fixtures";
 import { removeTestData } from "@tests/helpers/institution-fixtures";
 
 let world: Awaited<ReturnType<typeof twoSchoolScenario>>;
-before(async () => { installFakeProviders(); world = await twoSchoolScenario(); });
+const dapus = new Map<string, string>();
+const asDapu = (institutionId: string) => ({ institutionId, db: scopeAcademicDatabase(institutionId), role: "dapu" as const, userId: dapus.get(institutionId)! });
+before(async () => {
+  installFakeProviders(); world = await twoSchoolScenario();
+  for (const school of [world.a, world.b]) {
+    const user = await prisma.user.create({ data: { firstName: "Test", lastName: "DAPU", email: `dapu-${school.institutionId}@legacy.example.test`, password: "unused", role: "dapu", institutionMembership: { create: { institutionId: school.institutionId, requestedRole: "dapu", emailVerifiedAt: new Date() } } } });
+    dapus.set(school.institutionId, user.id);
+    await elearningDb.academicWorkspace.update({ where: { institutionId: school.institutionId }, data: { semesterNames: ["First"] } });
+  }
+});
 // A HOD is a lecturer of the school with a verified account; the school's client refuses changes recorded by anyone else.
 async function hodIn(institutionId: string, userId: string, departmentId: string) {
   await prisma.user.upsert({ where: { id: userId }, update: {}, create: {
@@ -85,7 +94,7 @@ it("creating a session or course checks only the same school for a duplicate", a
   const { a, b, names } = world;
   const year = 4000 + Math.floor(Math.random() * 4000);
   const name = `${year}/${year + 1}`;
-  const scope = (institutionId: string) => ({ institutionId, db: scopeAcademicDatabase(institutionId) });
+  const scope = asDapu;
   const sessionA = await createSession(scope(a.institutionId), name);
   const sessionB = await createSession(scope(b.institutionId), name);
   assert.notEqual(sessionA.id, sessionB.id);
@@ -108,16 +117,16 @@ it("a matric number is taken only within its own school", async () => {
   await assertMatricAvailable(b.institutionId, `MAT/OTHER-${names}`);
 });
 
-it("making a session or semester current in one school leaves the other school's alone", async () => {
+it("activation refuses implicit switches and leaves the other school's period unchanged", async () => {
   const { a, b } = world;
   const { setCurrentSession, setCurrentSemester } = await import("@/services/e-learning/academic-structure/academic-calendar.service");
   const { getCurrentAcademicContext } = await import("@/services/e-learning/shared/academic-calendar");
-  const scopeA = { institutionId: a.institutionId, db: scopeAcademicDatabase(a.institutionId) };
-  const scopeB = { institutionId: b.institutionId, db: scopeAcademicDatabase(b.institutionId) };
-  await setCurrentSession(scopeB, b.ctx.session!.id);
-  await setCurrentSemester(scopeB, b.ctx.semester!.id);
-  await setCurrentSession(scopeA, a.ctx.session!.id);
-  await setCurrentSemester(scopeA, a.ctx.semester!.id);
+  const scopeA = asDapu(a.institutionId);
+  const scopeB = asDapu(b.institutionId);
+  await assert.rejects(setCurrentSession(scopeB, b.ctx.session!.id), /already active/);
+  await assert.rejects(setCurrentSemester(scopeB, b.ctx.semester!.id), /activation unavailable/);
+  await assert.rejects(setCurrentSession(scopeA, a.ctx.session!.id), /already active/);
+  await assert.rejects(setCurrentSemester(scopeA, a.ctx.semester!.id), /activation unavailable/);
   const [currentA, currentB] = await Promise.all([getCurrentAcademicContext(scopeA), getCurrentAcademicContext(scopeB)]);
   assert.equal(currentA?.session?.id, a.ctx.session!.id);
   assert.equal(currentB?.session?.id, b.ctx.session!.id);
@@ -242,7 +251,19 @@ it("live classes, their state and join tokens stay in their own school", async (
   const notFound = { status: 404 };
 
   await assert.rejects(startClass(scopeA, a.lecturerId, b.offering.id), notFound);
-  const classB = await startClass(scopeB, b.lecturerId, b.offering.id);
+  // A ready, institution-wide assignment is required for live operations; old unassigned history remains readable.
+  await assert.rejects(startClass(scopeB, b.lecturerId, b.offering.id), /Academic Operations is locked/);
+  const profile = await scopeB.db.studentProfile.findUniqueOrThrow({ where: { userId: b.studentId }, include: { programme: true } });
+  const slot = await scopeB.db.semesterSlot.findFirstOrThrow({ where: { name: b.ctx.semester!.name } });
+  await scopeB.db.semester.update({ where: { id: b.ctx.semester!.id }, data: { semesterSlotId: slot.id } });
+  const blueprint = await scopeB.db.curriculum.create({ data: { name: `Classroom readiness ${world.tag}`, createdByUserId: asDapu(b.institutionId).userId, status: "PUBLISHED", publishedAt: new Date() } });
+  const levels = Array.from({ length: profile.programme!.durationYears }, (_, index) => (index + 1) * 100);
+  for (const level of levels) await scopeB.db.curriculumCourse.create({ data: { curriculumId: blueprint.id, programmeId: profile.programmeId, semesterSlotId: slot.id, level, creditUnits: 3, courseId: b.course.id } });
+  const { saveCurriculumAssignments } = await import("@/services/e-learning/academic-administration/periods.service");
+  await saveCurriculumAssignments(asDapu(b.institutionId), b.ctx.session!.id, levels.map(level => ({ level, curriculumId: blueprint.id })));
+  const allocation = await scopeB.db.curriculumCourse.findFirstOrThrow({ where: { curriculumId: blueprint.id, level: 100 } });
+  const offering = await scopeB.db.courseOffering.create({ data: { curriculumCourseId: allocation.id, semesterId: b.ctx.semester!.id, lecturers: { create: { facultyUserId: b.lecturerId, role: "COORDINATOR" } } } });
+  const classB = await startClass(scopeB, b.lecturerId, offering.id);
   assert.equal(classB.institutionId, b.institutionId);
 
   // A's users get "not found" for B's class, whatever they try.
@@ -261,6 +282,12 @@ it("live classes, their state and join tokens stay in their own school", async (
     assert.equal(grant.video.room, `${b.institutionId}:${classB.id}`);
   } finally {
     process.env.LIVEKIT_URL = saved.url; process.env.LIVEKIT_API_KEY = saved.key; process.env.LIVEKIT_API_SECRET = saved.secret;
+    await scopeB.db.classroomSession.deleteMany({ where: { courseOfferingId: offering.id } });
+    await scopeB.db.courseOfferingLecturer.deleteMany({ where: { courseOfferingId: offering.id } });
+    await scopeB.db.courseOffering.delete({ where: { id: offering.id } });
+    await scopeB.db.curriculumAssignment.deleteMany({ where: { curriculumId: blueprint.id } });
+    await scopeB.db.curriculumCourse.deleteMany({ where: { curriculumId: blueprint.id } });
+    await scopeB.db.curriculum.delete({ where: { id: blueprint.id } });
   }
 });
 
@@ -317,7 +344,9 @@ it("revision questions and cards stay in their own school, and the same question
   // B's card is invisible from A, even with B's student ID.
   await assert.rejects(revealRevisionCard(scopeA, b.studentId, inB.card.id), notFound);
   assert.deepEqual(await dueRevisionCards(scopeA, b.studentId), []);
-  assert.deepEqual((await dueRevisionCards(scopeB, b.studentId)).map((c) => c.id), [inB.card.id]);
+  // This ownership-only fixture has no passed teaching evidence or published governance.
+  assert.deepEqual(await dueRevisionCards(scopeB, b.studentId), []);
+  assert.deepEqual(await scopeB.db.revisionStudentCard.findMany({ where: { studentId: b.studentId }, select: { id: true } }), [{ id: inB.card.id }]);
 
   // Webhook deliveries take the school from our own teaching event, so B's event can't be validated on A's client.
   assert.equal(await schoolOfRow("revisionTeachingEvent", inB.event.id), b.institutionId);

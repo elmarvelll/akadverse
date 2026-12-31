@@ -4,12 +4,14 @@
 
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import type { CurriculumStatus } from "@/generated/prisma-elearning";
+import { operationalCurriculum } from "@/services/e-learning/shared/curriculum/operational-context";
 
 // Review Course: every non-archived structure (optionally filtered), complete with ALL its
 // courses, per-level subtotals and overall totals. Curriculum is the source of truth.
 export async function listStructuresForReview(scope: AcademicScope, filter: { departmentId?: string; programmeId?: string; academicSessionId?: string; semesterId?: string; status?: CurriculumStatus } = {}) {
   const list = await scope.db.curriculum.findMany({
     where: {
+      programmeId: { not: null }, academicSessionId: { not: null }, semesterId: { not: null },
       status: filter.status ?? { notIn: ["ARCHIVED", "DRAFT"] },
       ...(filter.academicSessionId ? { academicSessionId: filter.academicSessionId } : {}),
       ...(filter.semesterId ? { semesterId: filter.semesterId } : {}),
@@ -23,7 +25,7 @@ export async function listStructuresForReview(scope: AcademicScope, filter: { de
     },
     orderBy: [{ academicSession: { name: "desc" } }, { semester: { sequence: "asc" } }, { programme: { name: "asc" } }],
   });
-  return list.map((c) => {
+  return list.map(operationalCurriculum).map((c) => {
     const levels = [...new Set(c.courses.map((x) => x.level))].sort((a, b) => a - b);
     return {
       ...c,

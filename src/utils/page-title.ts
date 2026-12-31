@@ -16,7 +16,11 @@ const TITLES: Record<string, string> = {
 
   "/e-learning/dean": "Dean Portal",
   "/e-learning/vc": "VC Portal",
-  "/dapu/e-learning": "DAPU Dashboard",
+  "/dapu/e-learning": "Overview",
+  "/dapu/e-learning/academic-policies": "Configuration Panel",
+  "/dapu/e-learning/calendar-timelines": "Calendar & Timeline",
+  "/dapu/e-learning/applications-approvals": "Applications & Requests",
+  "/dapu/e-learning/teams": "Teams",
   "/dapu/e-learning/ai-ingestion": "Lecture Note AI Processing",
   "/dapu/e-learning/course-structure/review": "Review Saved Courses",
   "/dapu/e-learning/timeframes/change-of-course": "Change of Course Timeframe",

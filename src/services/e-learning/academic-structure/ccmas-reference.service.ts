@@ -1,3 +1,4 @@
+import { cache } from "react";
 // src/services/e-learning/academic-structure/ccmas-reference.service.ts
 //
 // Selector data + the explicit Programme -> CCMAS programme link for the DAPU
@@ -8,18 +9,18 @@ import { badRequest, notFound } from "@/lib/service-error";
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 
 // The DAPU's own school's colleges, departments and programmes.
-export async function getAcademicTree(scope: AcademicScope) {
+export const getAcademicTree = cache(async (scope: AcademicScope) => {
   return scope.db.college.findMany({
     orderBy: { name: "asc" },
     select: {
       id: true, code: true, name: true,
       departments: {
         orderBy: { name: "asc" },
-        select: { id: true, name: true, programmes: { orderBy: { name: "asc" }, select: { id: true, code: true, name: true, ccmasProgrammeId: true, durationYears: true } } },
+        select: { id: true, code: true, name: true, programmes: { orderBy: { name: "asc" }, select: { id: true, code: true, name: true, ccmasProgrammeId: true, durationYears: true } } },
       },
     },
   });
-}
+});
 
 // CCMAS is shared reference data, read-only through the school's client.
 export async function listCcmasProgrammes(scope: AcademicScope) {

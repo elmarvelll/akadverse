@@ -22,7 +22,7 @@ const receiverEnabled = () => process.env.REVISION_QUESTIONS_ENABLED === "true" 
 const authFailures = new Map<string, number>();
 const headers = { "Cache-Control": "no-store", "Content-Type": "application/json" };
 export async function handleRevisionWebhook(request: Request) {
-  const correlationId = crypto.randomUUID(), start = Date.now();
+  const correlationId = crypto.randomUUID();
   let claim: RevisionClaim | undefined;
   let scope: AcademicScope | undefined;
   try {
@@ -39,7 +39,7 @@ export async function handleRevisionWebhook(request: Request) {
     const prepared = await prepareRevisionBatch(scope, payload, event);
     const response = await persistRevisionBatch(scope, payload, event, claim, prepared);
     const results = JSON.parse(response).results as { outcome: string }[];
-    revisionLog("processed", { correlationId, teachingEventId: event.id, studentId: payload.student_id, idempotencyKey: authenticated.idempotencyKey, durationMs: Date.now() - start, generatedCount: results.length, createdCount: results.filter(r => r.outcome === "created" || r.outcome === "created_variant").length, reusedCount: results.filter(r => r.outcome === "reused_existing").length, rejectedCount: results.filter(r => r.outcome === "rejected_invalid").length });
+    revisionLog("processed", { correlationId, teachingEventId: event.id, studentId: payload.student_id, idempotencyKey: authenticated.idempotencyKey, generatedCount: results.length, createdCount: results.filter(r => r.outcome === "created" || r.outcome === "created_variant").length, reusedCount: results.filter(r => r.outcome === "reused_existing").length, rejectedCount: results.filter(r => r.outcome === "rejected_invalid").length });
     return new Response(response, { status: 200, headers });
   } catch (error) {
     unstable_rethrow(error);
@@ -55,7 +55,7 @@ export async function handleRevisionWebhook(request: Request) {
         if (count === 5) await queueRevisionAlert("REPEATED_AUTHENTICATION_FAILURE", bucket).catch(() => console.warn("[revision-questions] auth alert persistence unavailable", { correlationId }));
       }
     }
-    revisionLog("rejected", { correlationId, failureCode: code, invalidField: known && code === "INVALID_PAYLOAD" ? /^Invalid revision payload field: ([a-zA-Z0-9_.\[\]-]+)\.$/.exec(error.message)?.[1] : undefined, durationMs: Date.now() - start });
+    revisionLog("rejected", { correlationId, failureCode: code, invalidField: known && code === "INVALID_PAYLOAD" ? /^Invalid revision payload field: ([a-zA-Z0-9_.\[\]-]+)\.$/.exec(error.message)?.[1] : undefined });
     return Response.json({ error: { code, message: known ? error.message : "Revision processing failed. Retry the same delivery after the service recovers.", correlation_id: correlationId } }, { status, headers: { ...headers, ...(known && error.retryAfter ? { "Retry-After": String(error.retryAfter) } : {}) } });
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 import { productivityErrorMessage } from "@/services/productivity-layer/shared/errors";
 import { useRef, useState, type FormEvent } from "react";
-import { saveTiming } from "@/features/productivity-layer/save-timing";
+
 import { Dialog } from "@/features/productivity-layer/schedule/Forms";
 import { localNow } from "@/services/productivity-layer/shared/schedule/domain";
 import { inTimezone } from "@/services/productivity-layer/shared/schedule/time";
@@ -13,8 +13,7 @@ export function TaskForm({ task, timezone, onSave, onClose }: { task?: Task; tim
   const saving = useRef(false);
   async function submit(event: FormEvent) {
     event.preventDefault(); if (saving.current) return; saving.current = true; setBusy(true); setError("");
-    const started = performance.now();
-    try { await onSave(input); saveTiming(task ? "tasks.update" : "tasks.create", "submit-to-confirmed-ui", started); onClose(); } catch (error) { setError(productivityErrorMessage(error, "This task could not be saved. Review the fields and try again.")); } finally { saving.current = false; setBusy(false); }
+    try { await onSave(input);  onClose(); } catch (error) { setError(productivityErrorMessage(error, "This task could not be saved. Review the fields and try again.")); } finally { saving.current = false; setBusy(false); }
   }
   return <Dialog title={task ? "Edit task" : "New task"} onClose={() => { if (!busy) onClose(); }}>
     <form onSubmit={submit}>

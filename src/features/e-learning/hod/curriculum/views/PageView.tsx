@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { requireElearningRole, requireHodProfile } from "@/services/e-learning/shared/auth";
-import { listCurriculaForHod } from "@/services/e-learning/courses/curriculum-review.service";
+import { assignedDepartmentCurriculum, listCurriculaForHod } from "@/services/e-learning/courses/curriculum-review.service";
 import { Dropdown } from "@/components/dropdown";
 import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
 
@@ -22,6 +22,8 @@ export default async function ViewCourseStructuresPage({ searchParams }: { searc
     programmeId: q.programme || undefined,
     level: Number.isInteger(level) && level > 0 ? level : undefined,
   });
+  const assigned = await assignedDepartmentCurriculum(await requireAcademicContext(["hod"]), hod, { programmeId: q.programme || undefined, level: Number.isInteger(level) && level > 0 ? level : undefined });
+  const visibleLevels = [...new Set([...levels, ...assigned.map(a => a.level)])].sort((a, b) => a - b);
   const filtered = !!(q.programme || q.level);
 
   return (
@@ -36,7 +38,7 @@ export default async function ViewCourseStructuresPage({ searchParams }: { searc
           <Dropdown name="programme" defaultValue={q.programme ?? ""} options={[{ value: "", label: "All programmes" }, ...programmes.map((p) => ({ value: p.id, label: `${p.name} (${p.code})` }))]} className="mt-1" />
         </label>
         <label className="block text-xs font-semibold text-gray-800 space-y-1">Level
-          <Dropdown name="level" defaultValue={q.level ?? ""} options={[{ value: "", label: "All levels" }, ...levels.map((l) => ({ value: String(l), label: `${l} Level` }))]} className="mt-1" />
+          <Dropdown name="level" defaultValue={q.level ?? ""} options={[{ value: "", label: "All levels" }, ...visibleLevels.map((l) => ({ value: String(l), label: `${l} Level` }))]} className="mt-1" />
         </label>
         <div className="flex gap-2">
           <button className="px-4 py-2 rounded-lg bg-gray-900 text-white text-sm font-semibold hover:bg-black">Apply filters</button>
@@ -44,6 +46,7 @@ export default async function ViewCourseStructuresPage({ searchParams }: { searc
         </div>
       </form>
 
+      {assigned.length > 0 && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5"><h2 className="font-semibold">Session-assigned curriculum courses</h2><p className="text-sm text-slate-600">Published versions assigned by DAPU to each level. Only your department&apos;s programme courses are shown; these requirements are read-only.</p><div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-xs"><thead><tr>{["Session", "Level", "Curriculum", "Programme", "Semester", "Course", "Units"].map(h => <th key={h} className="p-3">{h}</th>)}</tr></thead><tbody>{assigned.map(a => <tr key={a.id} className="border-t border-slate-100"><td className="p-3">{a.session}</td><td className="p-3">{a.level}</td><td className="p-3">{a.curriculum}</td><td className="p-3">{a.programme}</td><td className="p-3">{a.semester}</td><td className="p-3">{a.code} · {a.title}</td><td className="p-3">{a.creditUnits}</td></tr>)}</tbody></table></div></section>}
       {structures.length === 0 ? (
         <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-800">
           {filtered ? "No course structures match these filters." : "No course structures have been submitted for your department yet."}

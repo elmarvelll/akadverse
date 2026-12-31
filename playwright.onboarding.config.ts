@@ -7,17 +7,19 @@
 // printed instead of emailed and nothing reaches a real service. Run `npm run test:db:setup` first.
 //
 //   npm run test:e2e:onboarding
+//   E2E_PRODUCTION_BUILD=1 npm run test:e2e:onboarding  # uses the completed npm run build output
 import { defineConfig, devices } from "@playwright/test";
 import { testDatabaseUrls } from "./tests/helpers/test-database.mjs";
 
 const { url, elearningUrl } = testDatabaseUrls();
+const productionBuild = process.env.E2E_PRODUCTION_BUILD === "1";
 const port = 3110;
 const baseURL = `http://localhost:${port}`;
 // Known to the specs, so they can set a sign-up code's hash in the test database (e2e/onboarding/support.ts).
 export const E2E_SECRET = "e2e-onboarding-secret-local-only";
 
 const serverEnv: Record<string, string> = {
-  NEXT_DIST_DIR: ".next-e2e",
+  NEXT_DIST_DIR: productionBuild ? ".next" : ".next-e2e",
   DATABASE_URL: url,
   DIRECT_URL: url,
   ELEARNING_DATABASE_URL: elearningUrl,
@@ -61,7 +63,7 @@ export default defineConfig({
   use: { baseURL, trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], channel: process.env.E2E_CHANNEL ?? "chrome" } }],
   webServer: {
-    command: `npx next dev -p ${port}`,
+    command: `node node_modules/next/dist/bin/next ${productionBuild ? "start" : "dev"} -p ${port}`,
     url: `${baseURL}/login`,
     // Never reuse a server: one already on this port might be using another database.
     reuseExistingServer: false,

@@ -1,1 +1,2 @@
-export { default } from "@/features/e-learning/dapu/course-structure/receive/views/PageView";
+import { redirect } from "next/navigation";
+export default function RetiredCourseStructures() { redirect("/dapu/e-learning/curriculum-management"); }

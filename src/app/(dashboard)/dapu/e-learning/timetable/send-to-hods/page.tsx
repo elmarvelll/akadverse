@@ -1,1 +1,2 @@
-export { default } from "@/features/e-learning/dapu/timetable/send-to-hods/views/PageView";
+import { redirect } from "next/navigation";
+export default function LegacyTimetable(){redirect("/dapu/e-learning/timetables");}

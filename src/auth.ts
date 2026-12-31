@@ -1,3 +1,5 @@
+import { readAcademicIdentity } from "@/services/institutions/academic-identity";
+
 // src/auth.ts
 //
 // Central NextAuth configuration, shared by:
@@ -157,7 +159,7 @@ export const authOptions: NextAuthOptions = {
       if (user?.email) {
         const dbUser = await prisma.user.findUnique({
           where: {
-            email: user.email.toLowerCase(),
+            email: user.email!.toLowerCase(),
           },
           select: {
             id: true,
@@ -197,7 +199,7 @@ export const authOptions: NextAuthOptions = {
       // with no recorded sign-in time counts as before it), so re-enabling an account
       // never brings back a session from before the disable.
       if (!user?.email && token.id) {
-        const current = await prisma.user.findUnique({ where: { id: token.id }, select: { id: true, role: true, disabledAt: true, sessionsRevokedAt: true, institutionMembership: { select: { institutionId: true, isActive: true, staffStatus: true } } } });
+        const current = await readAcademicIdentity(token.id);
         if (!current || current.disabledAt) throw new Error("SessionRequired");
         if (current.sessionsRevokedAt && !(typeof token.authAt === "number" && token.authAt > current.sessionsRevokedAt.getTime())) throw new Error("SessionRequired");
         token.role = await sessionRole(current);

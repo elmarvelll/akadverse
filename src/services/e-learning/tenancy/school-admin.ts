@@ -36,12 +36,7 @@ export async function requireSchoolAdmin(): Promise<SchoolAdmin> {
 
 // The workspace row has the school as its key, so it is read and written here, always by that key.
 
-export interface WorkspaceState { isReady: boolean; semesterNames: string[] }
-
-export async function readWorkspace(institutionId: string): Promise<WorkspaceState> {
-  const row = await elearningDb.academicWorkspace.findUnique({ where: { institutionId }, select: { isReady: true, semesterNames: true } });
-  return row ?? { isReady: false, semesterNames: [] };
-}
+export { readWorkspace, type WorkspaceState } from "./workspace";
 
 export async function saveSemesterNames(institutionId: string, semesterNames: string[]) {
   await elearningDb.academicWorkspace.upsert({ where: { institutionId }, create: { institutionId, semesterNames }, update: { semesterNames } });

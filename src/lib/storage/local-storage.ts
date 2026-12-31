@@ -12,7 +12,7 @@
 // src/app/api/storage/local/[...key]/route.ts, which verifies the signature before touching the disk.
 
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { mkdir, rm, stat } from "node:fs/promises";
+import { mkdir, open, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { ServiceError } from "@/lib/service-error";
 
@@ -103,4 +103,11 @@ export async function localEnsureBucket(bucket: string) {
     await mkdir(dir, { recursive: true });
     return "created" as const;
   }
+}
+
+/** Server-side bounded inspection of an already authorized object; never relaxes the HTTP download gate. */
+export async function localReadObjectPrefix(bucket:string,objectPath:string,count:number){
+ if(!Number.isInteger(count)||count<1||count>8*1024*1024)throw new ServiceError(400,"Invalid object inspection size.");
+ const handle=await open(/* turbopackIgnore: true */ localFilePath(bucket,objectPath),'r');
+ try{const bytes=Buffer.alloc(count);const result=await handle.read(bytes,0,count,0);return bytes.subarray(0,result.bytesRead);}finally{await handle.close();}
 }

@@ -1,3 +1,6 @@
+import { readAcademicIdentity } from "@/services/institutions/academic-identity";
+import { readWorkspace } from "./workspace";
+
 // src/services/e-learning/tenancy/database.ts
 //
 // The school-scoped E-Learning database client (phase 2, todo/phase-2-academic-separation.md).
@@ -10,7 +13,7 @@
 // Another school's record is never "forbidden": a direct ID, a failed connect, a cross-school user reference or
 // a foreign key that points at another school all give "not found" (404).
 
-import { elearningBaseClient, elearningDb, verifiedMemberships } from "@/lib/database/elearning";
+import { elearningBaseClient, verifiedMemberships } from "@/lib/database/elearning";
 import { sessionRole } from "./responsibilities";
 import { prisma } from "@/lib/database/prisma";
 import { forbidden, notFound, ServiceError } from "@/lib/service-error";
@@ -98,7 +101,7 @@ export type AcademicTransaction = Omit<AcademicDatabase, "$connect" | "$disconne
 
 export async function verifiedAcademicSchool(userId: string, role: string): Promise<{ institutionId: string; role: ElearningRole }> {
   if (!(ELEARNING_ROLES as readonly string[]).includes(role)) throw forbidden("This account doesn't have E-Learning access.");
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, institutionMembership: { include: { institution: true } } } });
+  const user = await readAcademicIdentity(userId);
   if (!user) throw forbidden("Your permissions changed. Please sign in again.");
   // Staff check first, so a lecturer waiting for approval is told so rather than "permissions changed".
   assertAcademicMembership(user.institutionMembership, user.role);
@@ -106,7 +109,7 @@ export async function verifiedAcademicSchool(userId: string, role: string): Prom
   const acting = role === "hod" && user.role === "faculty" ? await sessionRole(user) : user.role;
   if (acting !== role) throw forbidden("Your permissions changed. Please sign in again.");
   const institutionId = user.institutionMembership!.institutionId;
-  const workspace = await elearningDb.academicWorkspace.findUnique({ where: { institutionId }, select: { isReady: true } });
+  const workspace = await readWorkspace(institutionId);
   if (!workspace?.isReady) throw forbidden("Your institution's academic workspace is not available. Contact your administrator.");
   return { institutionId, role: role as ElearningRole };
 }

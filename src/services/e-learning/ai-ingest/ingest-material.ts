@@ -1,4 +1,5 @@
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
+import { operationalCurriculum } from "@/services/e-learning/shared/curriculum/operational-context";
 import { systemAcademicDatabase, type AcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { schoolOfRow } from "@/services/e-learning/tenancy/system-lookups";
 import { notFound, ServiceError } from "@/lib/service-error";
@@ -19,7 +20,8 @@ type MaterialForIngestion = NonNullable<Awaited<ReturnType<typeof loadMaterialFo
 
 // Exported for tests: exactly what the microservice receives. `metadata` is copied onto every chunk.
 export function buildIngestPayload(m: MaterialForIngestion, fileUrl: string): AiIngestPayload {
-  const { course, curriculum } = m.courseOffering.curriculumCourse;
+  const { course } = m.courseOffering.curriculumCourse;
+  const curriculum = operationalCurriculum(m.courseOffering.curriculumCourse.curriculum);
   return {
     document_id: m.id,
     file_url: fileUrl,

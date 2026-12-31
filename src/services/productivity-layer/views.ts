@@ -16,7 +16,7 @@ import type { WorkspaceInitial, WorkspaceSnapshot, ViewOptions, TaskPages } from
 import { saveProjectionData } from "@/services/productivity-layer/repository";
 import { officialClasses } from "@/services/productivity-layer/academics";
 import { publicProductivityError } from "@/services/productivity-layer/errors";
-import { timed, diagnosticReference, diagnosticFailure } from "@/services/productivity-layer/diagnostics";
+import { withDiagnosticPhase, diagnosticReference, diagnosticFailure } from "@/services/productivity-layer/diagnostics";
 import type { requireProductivityUser } from "@/services/productivity-layer/auth";
 import * as v from "@/services/productivity-layer/validation";
 
@@ -31,7 +31,7 @@ const orders: Record<string, Prisma.Sql> = {
   "due-latest": Prisma.sql`("dueDate" IS NULL) ASC, "dueDate" DESC, ("data"->>'dueTime' IS NULL) DESC, "data"->>'dueTime' DESC, "createdAt" ASC, "id" ASC`,
 };
 export async function workspaceContext(user: User) {
-  const preference = await timed("context.preferences", () => prisma.productivityPreferences.findUnique({ where: { ownerId: user.id }, select: { timezone: true } }));
+  const preference = await withDiagnosticPhase("context.preferences", () => prisma.productivityPreferences.findUnique({ where: { ownerId: user.id }, select: { timezone: true } }));
   const student: Student = { id: user.id, name: `${user.firstName} ${user.lastName}`.trim(), timezone: preference?.timezone || "Africa/Lagos", development: false };
   return { student, email: user.email, serverTime: new Date().toISOString() };
 }
@@ -55,7 +55,7 @@ async function taskPages(user: User, context: Context, scope: ViewOptions, all =
   const historyFilter = scope.period === "all" || !scope.period ? Prisma.empty : Prisma.sql`AND ("outcome" = 'unrecorded' OR "data"->'source'->>'kind' <> 'habit' OR "data"->'source'->>'scheduledDate' BETWEEN ${period.start} AND ${period.end})`;
   // SQL equivalent of isTaskListEligible: recorded outcomes remain historical;
   // unresolved habit plans enter the workload only on their scheduled local date.
-  const [result] = await timed("read.task-pages", () => prisma.$queryRaw<{ rows: { status: TaskViewStatus; data: unknown; ordinal: number }[]; counts: Record<TaskViewStatus, number> | null; completedToday: number; openToday: number }[]>`
+  const [result] = await withDiagnosticPhase("read.task-pages", () => prisma.$queryRaw<{ rows: { status: TaskViewStatus; data: unknown; ordinal: number }[]; counts: Record<TaskViewStatus, number> | null; completedToday: number; openToday: number }[]>`
     WITH owned AS (
       SELECT *, CASE WHEN "outcome" <> 'unrecorded' THEN "outcome"::text
         WHEN "dueDate" IS NULL THEN 'active'
@@ -79,11 +79,11 @@ async function taskPages(user: User, context: Context, scope: ViewOptions, all =
   return { tasks, pages, counts, serverTime: instant.toISOString(), todayCounts: { completedTasks: result?.completedToday || 0, openTasks: result?.openToday || 0 } };
 }
 async function loadRange(user: User, context: Context, scope: ViewOptions, range: DateRange): Promise<WorkspaceSnapshot> {
-  return timed("view.transaction", () => prisma.$transaction(async tx => {
-    await timed("view.user-lock", () => tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${user.id} FOR UPDATE`);
+  return withDiagnosticPhase("view.transaction", () => prisma.$transaction(async tx => {
+    await withDiagnosticPhase("view.user-lock", () => tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${user.id} FOR UPDATE`);
     if ((await tx.user.findUnique({ where: { id: user.id }, select: { role: true } }))?.role !== "student") throw forbidden();
     const today = localNow(context.student.timezone).date, bounds = dayBounds(today, context.student.timezone);
-    const [taskRows, todayRows, habits, categories, events, scheduledTasks] = await timed("view.range-reads", () => Promise.all([
+    const [taskRows, todayRows, habits, categories, events, scheduledTasks] = await withDiagnosticPhase("view.range-reads", () => Promise.all([
       tx.productivityTask.findMany({ where: { ownerId: user.id, dueDate: { gte: range.start, lte: range.end }, data: { path: ["source", "kind"], equals: "habit" } }, select: { data: true } }),
       tx.productivityTask.findMany({ where: { ownerId: user.id, ...(scope.taskId ? { OR: [{ id: scope.taskId }, { dueDate: today }] } : { OR: [{ dueDate: today }, { outcome: "unrecorded", OR: [{ dueDate: null }, { dueDate: { lte: today } }] }, { data: { path: ["completedAt"], gte: new Date(bounds.start).toISOString(), lt: new Date(bounds.end).toISOString() } }] }) }, select: { data: true }, orderBy: { createdAt: "desc" }, take: pageSize }),
       tx.productivityHabit.findMany({ where: { ownerId: user.id }, select: { data: true } }),
@@ -100,8 +100,8 @@ async function loadRange(user: User, context: Context, scope: ViewOptions, range
     const data = structuredClone(before), identity = { getCurrentStudent: async () => context.student };
     const taskService = new TaskService({ load: async () => structuredClone(data.tasks), save: async value => { data.tasks = structuredClone(value); } }, identity);
     const habitService = new HabitService({ load: async () => structuredClone(data.habits), save: async value => { data.habits = structuredClone(value); } }, taskService, { load: async () => structuredClone(data.schedule), save: async value => { data.schedule = structuredClone(value); } }, identity, { getClassSessions: async () => [] });
-    const occurrences = await timed("recurrence.visible-range", () => habitService.synchronize(range, { tasks: scope.section === "habits" ? "all" : "today", reconcile: "range" }));
-    await timed("view.persist-projections", () => saveProjectionData(tx, user.id, before, data));
+    const occurrences = await withDiagnosticPhase("recurrence.visible-range", () => habitService.synchronize(range, { tasks: scope.section === "habits" ? "all" : "today", reconcile: "range" }));
+    await withDiagnosticPhase("view.persist-projections", () => saveProjectionData(tx, user.id, before, data));
     if (scope.taskId && !data.tasks.tasks.some(task => task.id === scope.taskId)) throw notFound("This task is unavailable in your workspace.");
     if (scope.eventId && !data.schedule.events.some(event => event.id === scope.eventId)) throw notFound("This event is unavailable in your workspace.");
     const display = (event: typeof schedule.events[number]) => ({ ...event, slot: inTimezone(event.slot, context.student.timezone), backup: event.backup ? inTimezone(event.backup, context.student.timezone) : undefined });

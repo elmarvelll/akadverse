@@ -7,32 +7,31 @@ import { body } from "@/services/productivity-layer/assistant/http";
 import { executeTool, performMutation, resultProjection } from "@/services/productivity-layer/assistant/tools";
 
 import { assistantContext } from "@/services/productivity-layer/assistant/context";
-import { assistantTiming } from "@/services/productivity-layer/assistant/timing";
+
 
 export async function serviceCallback(scope: Delegation, input: Record<string, unknown>) {
-  const [actor] = await assistantTiming("callback.authorize", scope.turn, () => Promise.all([
+  const [actor] = await Promise.all([
     requireProductivityActor(scope.sub), assertTurn(prisma, scope),
-  ]));
-  if (input.action === "context") return assistantTiming("callback.context", scope.turn, () => assistantContext(scope, actor));
+  ]);
+  if (input.action === "context") return assistantContext(scope, actor);
   if (input.action === "tool" && typeof input.name === "string" && typeof input.step === "number") {
     const { step, name, arguments: args } = input;
-    return assistantTiming("callback.tool", scope.turn, () => executeTool(scope, step, name, args));
+    return executeTool(scope, step, name, args);
   }
   throw badRequest("Unsupported assistant service action.");
 }
 export async function chat(ownerId: string, conversationId: string, clientKey: string, content: string) {
   // Configuration is checked before accepting a user turn, so setup errors are actionable.
   const url = assistantServiceUrl(), secret = serviceSecret();
-  const reference = crypto.randomUUID();
-  const started = await assistantTiming("chat.begin", reference, () => beginTurn(ownerId, conversationId, clientKey, content));
+  const started = await beginTurn(ownerId, conversationId, clientKey, content);
   if (!started.started) return conversationView(ownerId, conversationId);
   const scope: Scope = { sub: ownerId, cid: conversationId, turn: started.turn };
   try {
-    const response = await assistantTiming("chat.service", started.turn, () => fetch(new URL("/api/v1/assistant/chat", url), {
+    const response = await fetch(new URL("/api/v1/assistant/chat", url), {
       method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(65000),
       headers: { "Content-Type": "application/json", "X-Productivity-Service-Token": secret, Authorization: `Bearer ${signDelegation(ownerId, conversationId, started.turn, "akadverse-productivity-ai")}` },
       body: JSON.stringify({ conversation_id: conversationId, turn_id: started.turn, callback_token: signDelegation(ownerId, conversationId, started.turn, "akadverse-productivity-backend") }),
-    }));
+    });
     if (!response.ok) throw new ServiceError(503, "The assistant service could not finish this message.");
     const value: unknown = await body(response);
     if (!value || typeof value !== "object" || !("message" in value) || typeof value.message !== "string" || value.message.length > 8000) throw new Error("invalid response");
@@ -41,11 +40,11 @@ export async function chat(ownerId: string, conversationId: string, clientKey: s
     const status = typeof rawStatus === "string" && ["completed", "awaiting_clarification", "awaiting_confirmation", "failed"].includes(rawStatus) ? rawStatus : "completed";
     // Tool records are authoritative; provider output cannot remove a pending confirmation.
     const pending = await prisma.productivityAIPendingAction.count({ where: { ownerId, conversationId, status: "pending", expiresAt: { gt: new Date() } } });
-    await assistantTiming("chat.finish", started.turn, () => finishTurn(scope, message, pending ? "awaiting_confirmation" : status));
+    await finishTurn(scope, message, pending ? "awaiting_confirmation" : status);
   } catch {
     await finishTurn(scope, "The assistant could not finish this message. Any confirmed changes are listed in the operation results. Review them before repeating a request.", "failed");
   }
-  return assistantTiming("chat.view", started.turn, () => conversationView(ownerId, conversationId));
+  return conversationView(ownerId, conversationId);
 }
 export async function decide(ownerId: string, conversationId: string, clientKey: string, pendingId: string, confirm: boolean) {
   const pending = await prisma.productivityAIPendingAction.findFirst({ where: { id: pendingId, ownerId, conversationId }, include: { execution: true } });

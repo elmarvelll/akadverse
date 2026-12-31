@@ -18,7 +18,8 @@
     "scripts/backfills/revision-scope-keys.ts",
     "src/services/e-learning/learning-ai/worker.ts",
     "src/services/e-learning/learning-ai/snapshot.ts",
-    "scripts/backfills/hod-responsibility.ts"
+    "scripts/backfills/hod-responsibility.ts",
+    "src/services/e-learning/academic-operations/notifications.ts"
   ],
   "queueFiles": {
     "src/services/e-learning/ai-ingest/worker.ts": [
@@ -49,6 +50,9 @@
     ],
     "src/services/e-learning/learning-ai/snapshot.ts": [
       "learningSnapshot"
+    ],
+    "src/services/e-learning/academic-operations/notifications.ts": [
+      "academicTimeFrame"
     ]
   },
   "_about": "Phase 2 (todo/phase-2-academic-separation.md section 9). Read by eslint.config.mjs, scripts/check-architecture.mjs and src/services/e-learning/tenancy/__tests__/write-sources.test.ts. systemClientFiles may import systemAcademicDatabase (cron jobs, webhooks, workers, replays and scripts). queueFiles map each reviewed queue worker or super-admin overview to the only models it may use on the global client; everything else uses the request's or the job's school client."

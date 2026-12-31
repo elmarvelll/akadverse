@@ -25,11 +25,13 @@
 import { Fragment, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ArrowLeft, ChevronDown, LockKeyhole, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useAcademicAvailability } from "./AcademicAvailabilityContext";
 import { SidebarBackLink } from "@/components/sidebar-back-link";
 import type { ElearningRole } from "@/services/e-learning/shared/auth";
 import type { NavLeaf, NavSection } from "@/features/e-learning/shared/components/nav-config";
 import { getBackLink, getStudentNav, getFacultyNav, getHodNav, getDapuNav, getDeanNav, getVcNav } from "@/features/e-learning/shared/components/nav-config";
+import { useDapuAccess } from "./DapuAccess";
 
 const leafHrefs = (leaf: NavLeaf): string[] => (leaf.href ? [leaf.href] : (leaf.children ?? []).flatMap(leafHrefs));
 
@@ -54,6 +56,9 @@ export default function Sidebar({
   onToggleCollapsed?: () => void;
 }) {
   const pathname = usePathname();
+  const can = useDapuAccess();
+  const lockedPaths = useAcademicAvailability();
+  const isLocked = (href?: string) => !!href && lockedPaths.some(path => href === path || href.startsWith(`${path}/`));
 
   const sections =
     role === "student"
@@ -63,7 +68,7 @@ export default function Sidebar({
         : role === "hod"
           ? getHodNav()
           : role === "dapu"
-            ? getDapuNav()
+            ? getDapuNav().filter(item => item.label !== "Teams" || can("MANAGE_TEAMS"))
             : role === "dean"
               ? getDeanNav()
               : getVcNav();
@@ -158,10 +163,11 @@ export default function Sidebar({
     // Direct link (e.g. "Dashboard") — no expand/collapse.
     if (section.href) {
       return (
-        <Link key={section.label} href={section.href} aria-current={active ? "page" : undefined} className={`${row} ${active ? rowActive : rowIdle}`}>
+        <Link key={section.label} href={section.href} aria-current={active ? "page" : undefined} title={isLocked(section.href) ? "Active session and semester required. Historical records remain available." : undefined} className={`${row} ${active ? rowActive : rowIdle}`}>
           {active && <AccentBar />}
           <Icon size={18} aria-hidden className={active ? iconActive : iconIdle} />
           {section.label}
+          {isLocked(section.href) && <LockKeyhole size={13} className="ml-auto shrink-0 text-amber-600" aria-label="Setup required" />}
         </Link>
       );
     }
@@ -214,8 +220,9 @@ export default function Sidebar({
             <Fragment key={section.label}>
               {index > 0 && headingFor(index) && <span aria-hidden className="my-2 h-px w-6 shrink-0 bg-gray-200" />}
               {section.href ? (
-                <Link href={section.href} aria-label={section.label} aria-current={active ? "page" : undefined} title={section.label} className={cls}>
+                <Link href={section.href} aria-label={`${section.label}${isLocked(section.href) ? " — setup required" : ""}`} aria-current={active ? "page" : undefined} title={`${section.label}${isLocked(section.href) ? " — active session and semester required" : ""}`} className={cls}>
                   <Icon size={18} aria-hidden />
+                  {isLocked(section.href) && <LockKeyhole size={10} className="absolute right-0 bottom-0 text-amber-600" aria-hidden />}
                 </Link>
               ) : (
                 <button

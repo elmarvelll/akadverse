@@ -34,6 +34,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { dashboardForRole, academicRoleForPath, workspaceRoleForPath, isAdminWorkspacePath, isAdminApiPath, isInstitutionAdminPath, isMemberWorkspacePage, isAdminRole, adminSessionIsCurrent } from "@/config/dashboard.config";
+import { DAPU_WORKSPACE_COOKIE, REQUEST_PATH_HEADER, REQUEST_METHOD_HEADER, delegatedRouteAllowed } from "@/lib/academic/dapu-capabilities";
 
 // Page routes that must stay reachable without being signed in.
 // /onboard: a university asks to join; /set-password: one-time links for new admins (roles plan, phase 3).
@@ -68,6 +69,20 @@ const MARKETPLACE_PATH_PREFIXES = ["/student/marketplace", "/marketplace", "/api
 
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const route = request.nextUrl.pathname;
+  const forwarded = new Headers(request.headers);
+  forwarded.set(REQUEST_PATH_HEADER, route);
+  forwarded.set(REQUEST_METHOD_HEADER, request.method);
+  const forward = (response: NextResponse) => {
+    if (response.headers.get("x-middleware-next") !== "1") return response;
+    const next = NextResponse.next({ request: { headers: forwarded } });
+    for (const cookie of response.cookies.getAll()) next.cookies.set(cookie);
+    return next;
+  };
+  return forward(await protectRequest(request));
+}
+
+async function protectRequest(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   const isPublicPage = PUBLIC_PAGE_PATHS.includes(pathname);
   // Exact service callback only. Its route independently requires service credentials
@@ -152,12 +167,25 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     // security", enforced here rather than trusted).
     const requiredRole = academicRoleForPath(pathname) ?? workspaceRoleForPath(pathname);
     if (requiredRole && token.role !== requiredRole) {
+      if (requiredRole === "dapu" && ["faculty", "hod"].includes(String(token.role)) && token.id) {
+        const { delegatedDapuAccess } = await import("@/services/institutions/dapu-delegations");
+        const grant = await delegatedDapuAccess(String(token.id));
+        if (grant && delegatedRouteAllowed(pathname, request.method, grant.capabilities)) {
+          const response = NextResponse.next();
+          response.cookies.set(DAPU_WORKSPACE_COOKIE, "1", { httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/" });
+          return response;
+        }
+      }
       if (pathname.startsWith("/api/")) {
         return NextResponse.json({ error: "You don't have access to this." }, { status: 403 });
       }
       return NextResponse.redirect(new URL(homePath, request.url));
     }
 
+    // Selecting the actual staff workspace clears the delegated API context too.
+    if(requiredRole&&requiredRole!=="dapu"&&requiredRole===token.role&&request.cookies.has(DAPU_WORKSPACE_COOKIE)){
+      const response=NextResponse.next();response.cookies.delete(DAPU_WORKSPACE_COOKIE);return response;
+    }
     // Signed in and hitting anything else: let the request through.
     return NextResponse.next();
   }

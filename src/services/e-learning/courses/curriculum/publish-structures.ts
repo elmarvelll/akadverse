@@ -3,6 +3,7 @@
 // DAPU: "Publish to HOD(s)" — SAVED -> PENDING_HOD for one or many structures, and the single-structure form.
 
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
+import { operationalCurriculum } from "@/services/e-learning/shared/curriculum/operational-context";
 import { badRequest, conflict, notFound } from "@/lib/service-error";
 import { notifyUsers } from "@/services/e-learning/shared/identity";
 import { label } from "@/services/e-learning/shared/curriculum/load-curriculum";
@@ -22,10 +23,11 @@ export interface PublishResult {
 export async function publishStructuresToHods(scope: AcademicScope, curriculumIds: string[]): Promise<PublishResult> {
   const ids = [...new Set(curriculumIds)];
   if (ids.length === 0) throw badRequest("Select at least one saved course structure.");
-  const list = await scope.db.curriculum.findMany({
+  const rows = await scope.db.curriculum.findMany({
     where: { id: { in: ids } },
     include: { programme: true, semester: true, academicSession: true, courses: true },
   });
+  const list = rows.map(operationalCurriculum);
   if (list.length !== ids.length) throw notFound("One or more course structures were not found.");
 
   const hods = await scope.db.hodProfile.findMany({ where: { departmentId: { in: [...new Set(list.map((c) => c.programme.departmentId))] } } });
