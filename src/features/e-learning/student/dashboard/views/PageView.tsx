@@ -12,6 +12,7 @@ import Link from "next/link";
 import { requireElearningRole } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
+import { ensureStudentProfile } from "@/services/e-learning/student-management/student-records";
 import { findRegistration } from "@/services/e-learning/course-registration/student-registration.service";
 import { getRegisteredCourses } from "@/services/e-learning/courses/registered-courses.service";
 
@@ -24,6 +25,8 @@ const STATUS_LABELS: Record<string, string> = {
 
 export default async function StudentDashboardPage() {
   const session = await requireElearningRole(["student"]);
+  // The layout does this too, but may still be running.
+  await ensureStudentProfile((await requireAcademicContext()).db, session.user.id);
   const [academicContext, profile] = await Promise.all([
     getCurrentAcademicContext(await requireAcademicContext()),
     (await requireAcademicContext()).db.studentProfile.findUnique({

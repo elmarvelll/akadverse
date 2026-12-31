@@ -14,6 +14,7 @@
 
 import { createNotifications } from "@/services/marketplace/notifications/notification.service";
 import { prisma } from "@/lib/database/prisma";
+import { dapuUserIds, isDapu } from "@/services/e-learning/tenancy/responsibilities";
 
 export interface ResolvedIdentity {
   id: string;
@@ -73,6 +74,13 @@ export async function approvedLecturerIds(institutionId: string, userIds: string
   return new Set(rows.map((row) => row.id));
 }
 
+/** Of these users, the approved lecturers who can be made HOD or level adviser: nobody holds one of those and DAPU. */
+export async function appointableLecturerIds(institutionId: string, userIds: string[]): Promise<Set<string>> {
+  const [approved, dapu] = await Promise.all([approvedLecturerIds(institutionId, userIds), dapuUserIds(institutionId)]);
+  for (const id of dapu) approved.delete(id);
+  return approved;
+}
+
 /** Paginated identity search restricted to already department-scoped eligible profile IDs. */
 export async function searchApprovedLecturers(institutionId: string, userIds: string[], search: string, page: number, take = 10) {
   const words = search.trim().slice(0, 100).split(/\s+/).filter(Boolean);
@@ -85,7 +93,8 @@ export async function searchApprovedLecturers(institutionId: string, userIds: st
 export async function notifyInstitutionAcademics(institutionId: string, audience: string, notification: Parameters<typeof notifyUsers>[1], recipientIds?:string[]) {
   try {
   const roles: import("@prisma/client").Role[] = (audience === 'ALL' ? ['student','faculty','hod','dapu'] : ['HOD','FACULTY'].includes(audience) ? ['faculty','hod'] : [audience.toLowerCase()]) as import("@prisma/client").Role[];
-  const members = await prisma.institutionMembership.findMany({where:{institutionId,isActive:true,emailVerifiedAt:{not:null},OR:[{user:{role:"student"}},{staffStatus:"APPROVED"}],user:{disabledAt:null,role:{in:roles}}},select:{userId:true}});
+  const who = audience === 'DAPU' ? await isDapu(institutionId) : { role: { in: roles } };
+  const members = await prisma.institutionMembership.findMany({where:{institutionId,isActive:true,emailVerifiedAt:{not:null},OR:[{user:{role:"student"}},{staffStatus:"APPROVED"}],user:{disabledAt:null,...who}},select:{userId:true}});
   const ids=members.map(m=>m.userId);
   await notifyUsers(recipientIds ? ids.filter(id=>recipientIds.includes(id)) : ids,notification,institutionId);
   } catch(error) { console.error("Academic notification lookup failed",error instanceof Error?error.name:"Unknown"); }

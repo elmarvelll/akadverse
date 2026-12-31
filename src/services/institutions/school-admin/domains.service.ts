@@ -1,5 +1,5 @@
-// Email domains for students, lecturers and DAPU (roles plan, phase 4 checklist). There is no HOD domain: nobody
-// signs up as HOD. The institution admin chooses them. A domain that was never set is saved straight away; changing a
+// Email domains for students and lecturers (roles plan, phase 4 checklist). HOD and DAPU have none: nobody signs up as
+// either, they are lecturers. The institution admin chooses them. A domain that was never set is saved straight away; changing a
 // saved one becomes a request that a super admin decides (domain-changes.service.ts), and the saved one stays in use
 // until then. Any domain is allowed, on the school's AkadVerse record or not, except a public provider such as
 // gmail.com, a shared ending such as edu.ng, or one that overlaps another school's.
@@ -13,9 +13,10 @@ import { notifyAdmins } from "@/services/marketplace/notifications/notification.
 import type { SchoolAdmin } from "@/services/e-learning/tenancy/school-admin";
 import { domainWithin } from "./shared";
 
-export const DOMAIN_ROLES = ["student", "faculty", "dapu"] as const;
+export const DOMAIN_ROLES = ["student", "faculty"] as const;
 export type DomainRole = (typeof DOMAIN_ROLES)[number];
-export const DOMAIN_ROLE_LABEL: Record<DomainRole, string> = { student: "Students", faculty: "Lecturers", dapu: "DAPU" };
+// "dapu" is only for changes asked for before DAPU became a lecturer's responsibility.
+export const DOMAIN_ROLE_LABEL: Record<DomainRole | "dapu", string> = { student: "Students", faculty: "Lecturers", dapu: "DAPU" };
 // Endings many organisations share, such as edu.ng or ac.uk. No school owns one.
 const SHARED_ENDING = /^(ac|co|com|edu|gov|mil|net|org|sch)\.[a-z]{2}$/;
 

@@ -175,9 +175,11 @@ Inventory derived from route files and exported methods; not a claim of complete
 | `/api/productivity` | POST | `src/app/api/productivity/route.ts` |
 | `/api/register` | POST | `src/app/api/register/route.ts` |
 | `/api/signup/institutions` | GET | `src/app/api/signup/institutions/route.ts` |
+| `/api/signup/staff/complete` | POST | `src/app/api/signup/staff/complete/route.ts` |
 | `/api/signup/staff/resend` | POST | `src/app/api/signup/staff/resend/route.ts` |
 | `/api/signup/staff/start` | POST | `src/app/api/signup/staff/start/route.ts` |
 | `/api/signup/staff/verify` | POST | `src/app/api/signup/staff/verify/route.ts` |
+| `/api/signup/student/complete` | POST | `src/app/api/signup/student/complete/route.ts` |
 | `/api/signup/student/google-context` | GET | `src/app/api/signup/student/google-context/route.ts` |
 | `/api/signup/student/options` | GET | `src/app/api/signup/student/options/route.ts` |
 | `/api/signup/student/resend` | POST | `src/app/api/signup/student/resend/route.ts` |

@@ -16,25 +16,24 @@ mock.module("@/services/marketplace/notifications/email-outbox", {
 });
 
 let service: typeof import("@/services/institutions/staff-approval/staff-approval.service");
-let notifications: typeof import("@/services/institutions/staff-approval/notifications");
 let tenancy: typeof import("@/services/e-learning/tenancy/database");
 let responsibilities: typeof import("@/services/e-learning/tenancy/responsibilities");
 const tag = testTag();
 let a: Awaited<ReturnType<typeof staffSchool>>, b: Awaited<ReturnType<typeof staffSchool>>;
-let adminA: string, adminB: string, hodA: string;
+let adminA: string, hodA: string, hodB: string;
 
 before(async () => {
   service = await import("@/services/institutions/staff-approval/staff-approval.service");
-  notifications = await import("@/services/institutions/staff-approval/notifications");
   tenancy = await import("@/services/e-learning/tenancy/database");
   responsibilities = await import("@/services/e-learning/tenancy/responsibilities");
   a = await staffSchool(tag, "a");
   b = await staffSchool(tag, "b");
   adminA = await a.member("institution_admin", "APPROVED");
-  adminB = await b.member("institution_admin", "APPROVED");
   // Arts has a HOD (an approved lecturer of Arts with the appointment); Science has none.
   hodA = await a.member("faculty", "APPROVED", a.arts.id);
   await a.db.hodProfile.create({ data: { userId: hodA, departmentId: a.arts.id } });
+  hodB = await b.member("faculty", "APPROVED", b.arts.id);
+  await b.db.hodProfile.create({ data: { userId: hodB, departmentId: b.arts.id } });
 });
 beforeEach(() => { emails.length = 0; });
 after(async () => {
@@ -44,43 +43,32 @@ after(async () => {
   await Promise.all([prisma.$disconnect(), elearningDb.$disconnect()]);
 });
 
-const asAdmin = (userId: string, institutionId: string) => ({ kind: "admin" as const, userId, institutionId });
-const asHod = () => ({ kind: "hod" as const, userId: hodA, institutionId: a.institution.id });
+/** What uploading a staff list with these accounts' school emails does. */
+const list = async (school: typeof a, userIds: string[], email?: string) => service.approveStaffOnList({ userId: adminA, institutionId: school.institution.id },
+  (await prisma.user.findMany({ where: { id: { in: userIds } } })).map((user) => ({ userId: user.id, email: email ?? user.email, departmentId: school.science.id })));
+const asHod = () => ({ userId: hodA, institutionId: a.institution.id });
 const statusOf = async (userId: string) => (await prisma.institutionMembership.findUniqueOrThrow({ where: { userId } })).staffStatus;
 
 it("pending staff can't use E-Learning, and an approved lecturer can", async () => {
   const lecturer = await a.member("faculty", "PENDING", a.science.id);
   await assert.rejects(tenancy.verifiedAcademicSchool(lecturer, "faculty"), /waiting for approval/);
-  await service.decideStaff(asAdmin(adminA, a.institution.id), lecturer, { action: "approve" });
+  await list(a, [lecturer]);
   assert.equal((await tenancy.verifiedAcademicSchool(lecturer, "faculty")).institutionId, a.institution.id);
   assert.equal(responsibilities.staffAwaitingApproval({ role: "faculty", institutionMembership: { institutionId: a.institution.id, isActive: true, staffStatus: "PENDING" } }), true);
   assert.equal(responsibilities.staffAwaitingApproval({ role: "student", institutionMembership: { institutionId: a.institution.id, isActive: true, staffStatus: "PENDING" } }), false);
 });
 
-it("the institution admin approves DAPU and lecturers of departments with no HOD, and is emailed about them", async () => {
+it("being on the uploaded list with their own email approves waiting and rejected accounts, once", async () => {
   const dapu = await a.member("dapu", "PENDING");
-  const science = await a.member("faculty", "PENDING", a.science.id);
   const arts = await a.member("faculty", "PENDING", a.arts.id);
-  await notifications.notifyStaffReviewers(a.institution.id, science, "faculty", a.science.id);
-  await notifications.notifyStaffReviewers(a.institution.id, arts, "faculty", a.arts.id);
-  const adminEmail = (await prisma.user.findUniqueOrThrow({ where: { id: adminA } })).email;
-  const hodEmail = (await prisma.user.findUniqueOrThrow({ where: { id: hodA } })).email;
-  assert.ok(emails.some((email) => email.to === adminEmail && email.type === "staff_waiting"), "no HOD in Science: the admins are told");
-  assert.ok(emails.some((email) => email.to === hodEmail && email.type === "staff_waiting"), "Arts has a HOD: the HOD is told");
-
-  const { pending } = await service.listPendingStaff(asAdmin(adminA, a.institution.id));
-  const row = (id: string) => pending.find((item) => item.userId === id);
-  assert.equal(row(dapu)?.canDecide, true);
-  assert.equal(row(science)?.canDecide, true);
-  assert.equal(row(arts)?.canDecide, false);
-
-  await service.decideStaff(asAdmin(adminA, a.institution.id), dapu, { action: "approve" });
-  await service.decideStaff(asAdmin(adminA, a.institution.id), science, { action: "approve" });
-  await assert.rejects(service.decideStaff(asAdmin(adminA, a.institution.id), arts, { action: "approve" }), /has a HOD now/);
-  assert.equal(await statusOf(dapu), "APPROVED");
-  assert.equal(await statusOf(arts), "PENDING");
-  assert.ok(emails.some((email) => email.type === "staff_approved"));
-  assert.equal(await prisma.adminActionLog.count({ where: { institutionId: a.institution.id, action: "STAFF_APPROVED", targetId: { in: [dapu, science] } } }), 2);
+  const refused = await a.member("faculty", "REJECTED", a.science.id);
+  const stranger = await a.member("faculty", "PENDING", a.science.id);
+  await list(a, [stranger], "someone@else.test");
+  assert.equal(await statusOf(stranger), "PENDING", "the list has another person's email");
+  await Promise.all([list(a, [dapu, arts, refused]), list(a, [dapu, arts, refused])]);
+  for (const id of [dapu, arts, refused]) assert.equal(await statusOf(id), "APPROVED");
+  assert.equal(emails.filter((email) => email.type === "staff_approved").length, 3);
+  assert.equal(await prisma.adminActionLog.count({ where: { institutionId: a.institution.id, action: "STAFF_APPROVED", adminId: adminA, targetId: { in: [dapu, arts, refused] } } }), 3);
 });
 
 it("the HOD approves lecturers of their own department only", async () => {
@@ -98,32 +86,33 @@ it("the HOD approves lecturers of their own department only", async () => {
   assert.equal(log.actorRole, "hod");
 });
 
-it("another school's admin can't see or decide this school's applicants", async () => {
-  const lecturer = await a.member("faculty", "PENDING", a.science.id);
-  assert.ok(!(await service.listPendingStaff(asAdmin(adminB, b.institution.id))).pending.some((item) => item.userId === lecturer));
-  await assert.rejects(service.decideStaff(asAdmin(adminB, b.institution.id), lecturer, { action: "approve" }), /Applicant not found/);
+it("another school can't see, decide or list this school's applicants", async () => {
+  const lecturer = await a.member("faculty", "PENDING", a.arts.id);
+  const asHodB = { userId: hodB, institutionId: b.institution.id };
+  assert.ok(!(await service.listPendingStaff(asHodB)).pending.some((item) => item.userId === lecturer));
+  await assert.rejects(service.decideStaff(asHodB, lecturer, { action: "approve" }), /Applicant not found/);
+  await list(b, [lecturer]);
   assert.equal(await statusOf(lecturer), "PENDING");
 });
 
-it("rejecting needs a reason the applicant reads; a decision is final; two reviewers at once: one wins", async () => {
-  const lecturer = await a.member("faculty", "PENDING", a.science.id);
-  await assert.rejects(service.decideStaff(asAdmin(adminA, a.institution.id), lecturer, { action: "reject", reason: "no" }), /reason/);
-  await service.decideStaff(asAdmin(adminA, a.institution.id), lecturer, { action: "reject", reason: "Not on our staff list." });
+it("rejecting needs a reason the applicant reads; a decision is final; two decisions at once: one wins", async () => {
+  const lecturer = await a.member("faculty", "PENDING", a.arts.id);
+  await assert.rejects(service.decideStaff(asHod(), lecturer, { action: "reject", reason: "no" }), /reason/);
+  await service.decideStaff(asHod(), lecturer, { action: "reject", reason: "Not on our staff list." });
   assert.equal(await statusOf(lecturer), "REJECTED");
   assert.ok(emails.some((email) => email.type === "staff_rejected" && email.html.includes("Not on our staff list.")));
   assert.deepEqual((await service.myStaffStatus(lecturer))?.reason, "Not on our staff list.");
   await assert.rejects(tenancy.verifiedAcademicSchool(lecturer, "faculty"), /wasn't approved/);
-  await assert.rejects(service.decideStaff(asAdmin(adminA, a.institution.id), lecturer, { action: "approve" }), /already rejected/);
+  await assert.rejects(service.decideStaff(asHod(), lecturer, { action: "approve" }), /already rejected/);
 
-  const raced = await a.member("dapu", "PENDING");
-  const secondAdmin = await a.member("institution_admin", "APPROVED");
+  const raced = await a.member("faculty", "PENDING", a.arts.id);
   const results = await Promise.allSettled([
-    service.decideStaff(asAdmin(adminA, a.institution.id), raced, { action: "approve" }),
-    service.decideStaff(asAdmin(secondAdmin, a.institution.id), raced, { action: "reject", reason: "Rejected by the other admin." }),
+    service.decideStaff(asHod(), raced, { action: "approve" }),
+    service.decideStaff(asHod(), raced, { action: "reject", reason: "Rejected in the other tab." }),
   ]);
   assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
   assert.equal(await prisma.adminActionLog.count({ where: { targetId: raced, action: { in: ["STAFF_APPROVED", "STAFF_REJECTED"] } } }), 1);
-  const history = await service.staffReviewHistory(asAdmin(adminA, a.institution.id));
+  const history = await service.staffReviewHistory(asHod());
   assert.ok(history.some((item) => item.reason === "Not on our staff list." && item.decision === "rejected"));
 });
 

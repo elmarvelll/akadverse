@@ -14,7 +14,7 @@ export async function PUT(request: Request) {
   });
 }
 
-// Cancels the change waiting for approval: ?role=student|faculty|dapu.
+// Cancels the change waiting for approval: ?role=student|faculty.
 export async function DELETE(request: Request) {
   return runController(async () => {
     const admin = await requireSchoolAdmin();

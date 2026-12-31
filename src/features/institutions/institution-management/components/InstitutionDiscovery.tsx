@@ -18,7 +18,7 @@ export function InstitutionDiscovery({ directory, query, page, busy, onPageChang
   const [domains, setDomains] = useState<Record<string, string>>({});
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-500">Directory inclusion does not establish accreditation. Approval enables account registration; academic onboarding is a separate step.</p>
+      <p className="text-sm text-gray-500">Directory inclusion does not establish accreditation. Approval starts setup only: nobody can sign up until the school&apos;s admin finishes setup and opens sign-up.</p>
       {!results.length && <p className={`${cardClass} text-sm text-gray-500`}>{query.trim() ? "No matching institutions found." : "The university directory is empty."}</p>}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {results.map(institution => {

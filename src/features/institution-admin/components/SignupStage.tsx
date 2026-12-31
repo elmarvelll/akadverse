@@ -13,14 +13,14 @@ export default function SignupStage({ overview, onSaved }: { overview: AdminOver
 
   async function advance() {
     setBusy(true);
-    try { await api.post("/institution-admin/stage", { to: next }); setConfirming(false); toast.success(next === "LIVE" ? "Student sign-up is open" : "Staff sign-up is open", { id: "signup", description: next === "LIVE" ? "Your university is live." : "Approve DAPU as they join." }); await onSaved(); }
+    try { await api.post("/institution-admin/stage", { to: next }); setConfirming(false); toast.success(next === "LIVE" ? "Student sign-up is open" : "Staff sign-up is open", { id: "signup", description: next === "LIVE" ? "Your university is live." : "Lecturers on your staff list can sign up now." }); await onSaved(); }
     catch (err) { toast.error("Sign-up not opened", { id: "signup", description: messageOf(err) }); } finally { setBusy(false); }
   }
 
   const text = {
-    SETUP: { now: "Nobody from your university can sign up yet.", action: "Open staff sign-up", effect: "Lecturers and DAPU will see your university when they sign up, and can start using E-Learning once approved. You approve DAPU." },
-    STAFF_OPEN: { now: "Lecturers and DAPU can sign up. Students can't yet.", action: "Open student sign-up", effect: "Students will see your university when they sign up. This needs at least one programme whose courses DAPU has published." },
-    LIVE: { now: "Your university is live: students, lecturers and DAPU can all sign up.", action: "", effect: "" },
+    SETUP: { now: "Nobody from your university can sign up yet.", action: "Open staff sign-up", effect: "Lecturers on your staff list can sign up with their school email and start using E-Learning. Then choose who is DAPU on the Staff page." },
+    STAFF_OPEN: { now: "Lecturers can sign up. Students can't yet.", action: "Open student sign-up", effect: "Students will see your university when they sign up. This needs at least one programme whose courses DAPU has published." },
+    LIVE: { now: "Your university is live: students and lecturers can sign up.", action: "", effect: "" },
   }[stage];
 
   const unfinished = !overview.checklist.complete;

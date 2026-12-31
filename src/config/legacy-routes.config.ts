@@ -22,5 +22,7 @@ export const LEGACY_REDIRECTS = [
   ...["student", "faculty", "hod", "dapu"].map(role => ({
     source: `/${role}`, destination: role === "hod" || role === "dapu" ? `/${role}/e-learning` : `/${role}/dashboard`, permanent: false,
   })),
+  // Staff approvals was a page of its own; old emails still link to it.
+  { source: "/institution-admin/staff", destination: "/institution-admin/staff-directory", permanent: false },
   { source: "/dashboard", destination: "/", permanent: false },
 ];

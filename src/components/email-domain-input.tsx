@@ -1,7 +1,8 @@
 // src/components/email-domain-input.tsx
 //
 // Signup receives the effective institution/role domain from the backend: the person types only the part before the @,
-// the domain sits fixed at the end of the field, and the complete address is shown underneath.
+// the domain sits fixed at the end of the field, and the complete address is shown underneath. Someone whose school email
+// ends differently (it was given before the university changed its domain) types all of it, and the fixed ending goes away.
 // Login continues to accept a complete stored email address.
 
 "use client";
@@ -16,6 +17,7 @@ interface EmailDomainInputProps {
 }
 
 export function EmailDomainInput({ domain, localPart, onLocalPartChange }: EmailDomainInputProps) {
+  const whole = localPart.includes("@");
   return (
     <div>
       <TextInput
@@ -29,21 +31,21 @@ export function EmailDomainInput({ domain, localPart, onLocalPartChange }: Email
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
-        aria-describedby="su-email-domain"
-        trailing={
+        aria-describedby={whole ? undefined : "su-email-domain"}
+        trailing={whole ? undefined : (
           <span id="su-email-domain" data-testid="email-domain" title={`@${domain} (set by your institution and role)`} className="akv-suffix">
             @{domain}
           </span>
-        }
+        )}
       />
       {localPart.trim() ? (
         // The complete address — deliberately prominent (not a small caption): it is exactly what will be used.
         <div className="akv-chip">
           <MailIcon size={16} className="shrink-0" />
-          <span className="min-w-0 break-all" data-testid="full-email">{localPart.trim()}@{domain}</span>
+          <span className="min-w-0 break-all" data-testid="full-email">{whole ? localPart.trim() : `${localPart.trim()}@${domain}`}</span>
         </div>
       ) : (
-        <p className="akv-hint">Type the part before the @ — the domain is set by the institution and role you choose above.</p>
+        <p className="akv-hint">Type the part before the @. If your school email ends differently, type all of it.</p>
       )}
     </div>
   );

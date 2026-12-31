@@ -64,7 +64,7 @@ it("the server refuses Productivity when the student's university switched it of
 
 it("sign-up stages: SETUP accepts nobody, STAFF_OPEN accepts staff only, LIVE accepts everyone", async () => {
   assert.equal(stageAcceptsRole("SETUP", "faculty"), false);
-  assert.equal(stageAcceptsRole("STAFF_OPEN", "dapu"), true);
+  assert.equal(stageAcceptsRole("STAFF_OPEN", "faculty"), true);
   assert.equal(stageAcceptsRole("STAFF_OPEN", "student"), false);
   assert.equal(stageAcceptsRole("LIVE", "student"), true);
   assert.equal(stageAcceptsRole(null, "student"), false);
@@ -76,7 +76,7 @@ it("sign-up stages: SETUP accepts nobody, STAFF_OPEN accepts staff only, LIVE ac
     await setSchool({ stage: "STAFF_OPEN" });
     await assert.rejects(registrationInstitution(schoolId, "student"), /Student sign-up opens/);
     assert.equal((await registrationInstitution(schoolId, "faculty")).institution.id, schoolId);
-    assert.equal((await registrationInstitution(schoolId, "dapu")).institution.id, schoolId);
+    for (const role of ["dapu", "hod"]) await assert.rejects(registrationInstitution(schoolId, role as "faculty"), /given to lecturers by their university/);
     await setSchool({ stage: "LIVE" });
     assert.equal((await registrationInstitution(schoolId, "student")).institution.id, schoolId);
   } finally {

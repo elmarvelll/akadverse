@@ -22,6 +22,7 @@ import { redirect } from "next/navigation";
 import { ServiceError } from "@/lib/service-error";
 import { requireElearningSession, isElearningRole } from "@/services/e-learning/shared/auth";
 import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
+import { ensureStudentProfile } from "@/services/e-learning/student-management/student-records";
 import Shell from "@/features/e-learning/shared/components/Shell";
 import { SIDEBAR_COOKIE } from "@/features/e-learning/shared/components/nav-config";
 import { THEME_COOKIE } from "@/utils/theme-cookie";
@@ -49,8 +50,12 @@ export default async function ElearningLayout({ children }: { children: React.Re
   // letting each page fail.
   if (role === "student") {
     const ctx = await requireAcademicContext(["student"]).catch((error) => { if (error instanceof ServiceError && error.status === 403) return null; throw error; });
-    const profile = await ctx?.db.studentProfile.findUnique({ where: { userId: session.user.id }, select: { id: true } });
-    if (ctx && !profile) return <ElearningUnavailable message="Your account has no programme or level at your university yet. To add them, sign out and sign up again with the same email. You keep this account and its password." />;
+    // Someone who signed up before the school's academic session was set gets their record here, once it is.
+    if (ctx && !(await ensureStudentProfile(ctx.db, session.user.id))) {
+      const listed = await ctx.db.studentRecord.findFirst({ where: { userId: session.user.id }, select: { id: true } });
+      if (listed) return <ElearningUnavailable message="Your university hasn't set up its academic session yet. E-Learning opens here as soon as it does. You can use the rest of AkadVerse in the meantime." />;
+      return <ElearningUnavailable message="Your account has no programme or level at your university yet. To add them, sign out and sign up again with the same email. You keep this account and its password." />;
+    }
   }
   const isLevelAdviser =
     role === "faculty"

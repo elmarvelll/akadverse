@@ -12,15 +12,15 @@ import { recordAudit } from "@/services/audit/record-audit";
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { syncFacultyAdvisorState } from "@/services/e-learning/shared/level-advisor-state";
 import { routeToHodIfNoAdviser } from "@/services/e-learning/level-advisory/appointments.service";
-import { approvedLecturerIds, fullName, resolveIdentities } from "@/services/e-learning/shared/identity";
+import { appointableLecturerIds, fullName, resolveIdentities } from "@/services/e-learning/shared/identity";
 
 type Dapu = AcademicScope & { userId: string };
 const isUnique = (error: unknown) => (error as { code?: string } | null)?.code === "P2002";
 
-const approvedLecturers = approvedLecturerIds;
+const approvedLecturers = appointableLecturerIds;
 
 /** Advising in the current session or a later one (earlier sessions are history and stay). */
-const liveAdvising = (userId: string) => ({ facultyUserId: userId, academicSession: { isActive: true, completedAt: null, OR: [{ isCurrent: true }, { startDate: { gt: new Date() } }, { startYear: { gte: new Date().getUTCFullYear() } }] } });
+export const liveAdvising = (userId: string) => ({ facultyUserId: userId, academicSession: { isActive: true, completedAt: null, OR: [{ isCurrent: true }, { startDate: { gt: new Date() } }, { startYear: { gte: new Date().getUTCFullYear() } }] } });
 
 /** Every department with its HOD (if any) and the approved lecturers who could be appointed. */
 export async function listDepartmentHods(dapu: Dapu) {
@@ -69,6 +69,9 @@ export async function appointHod(dapu: Dapu, input: Record<string, unknown>) {
   try {
     await dapu.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Department" WHERE "id" = ${departmentId} AND "institutionId" = ${dapu.institutionId} FOR UPDATE`;
+      // The institution admin takes the same lock to make a lecturer DAPU, so nobody ends up both.
+      await tx.$queryRaw`SELECT "id" FROM "FacultyProfile" WHERE "userId" = ${userId} AND "institutionId" = ${dapu.institutionId} FOR UPDATE`;
+      if (await tx.dapuProfile.findUnique({ where: { userId }, select: { id: true } })) throw conflict("This lecturer is DAPU, so they can't be HOD too. Choose another lecturer.");
       if (await tx.hodProfile.findUnique({ where: { departmentId }, select: { id: true } })) throw conflict(`${department.name} already has a HOD. Remove them first.`);
       if (await tx.hodProfile.findUnique({ where: { userId }, select: { id: true } })) throw conflict("This lecturer is already HOD of another department.");
       // Ends the adviser role first (never both), keeping earlier sessions as history.

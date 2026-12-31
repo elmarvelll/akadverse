@@ -14,15 +14,13 @@ import InstitutionAdminSidebar, { type Stage } from "./InstitutionAdminSidebar";
 import NotificationBell from "./NotificationBell";
 import TopBarSearch from "./TopBarSearch";
 import { ThemeContext } from "./theme";
-import { INSTITUTION_SIDEBAR_COOKIE, PAGE_HREF, PAGE_LABEL, type InstitutionAdminPageKey } from "./pages";
-
-const pageKeys = Object.keys(PAGE_HREF) as InstitutionAdminPageKey[];
+import { INSTITUTION_SIDEBAR_COOKIE, PAGE_HREF, PAGE_LABEL, pageAt } from "./pages";
 
 export default function InstitutionAdminShell({ institutionName, logo = null, stage, adminName, initialCollapsed, initialDark = false, children }: {
   institutionName: string; logo?: string | null; stage: Stage; adminName: string; initialCollapsed: boolean; initialDark?: boolean; children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const title = PAGE_LABEL[pageKeys.find((key) => PAGE_HREF[key] === pathname) ?? "overview"];
+  const title = PAGE_LABEL[pageAt(pathname)];
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   function toggleCollapsed() {
     setCollapsed(!collapsed);

@@ -1,6 +1,6 @@
 # Institutions
 
-A school is on AkadVerse once a platform admin approves it from the university directory. Approval records its email domain, and optionally a different domain per role (for example a student-only `stu.` subdomain). Sign-up then only accepts emails on that institution's domain for the chosen role, and confirms them with an emailed code.
+A school is on AkadVerse once a platform admin approves it from the university directory. Approval records its email domain, and optionally a different domain per role (for example a student-only `stu.` subdomain). Approval alone doesn't open sign-up: a new school starts in `SETUP`, its admin opens staff sign-up (`STAFF_OPEN`), then student sign-up (`LIVE`). Sign-up only accepts emails on the list that institution uploaded for the chosen role, and confirms them with an emailed code. New emails on a list must be on the institution's domain for that role.
 
 ## Where it lives
 
@@ -20,7 +20,8 @@ The directory comes from the public [university-domains-list](https://github.com
 - The Core institution, membership and domain records decide access. A requested role or an email domain on its own grants nothing.
 - Academic pages need a fresh, active, verified membership, checked on every request.
 - Each institution has an E-Learning switch. When it is off, its members can sign in but see a "not available" message in E-Learning.
-- Staff sign-up stores the account as `student` until staff approval exists. See phase 5 of `todo/roles-and-onboarding.md`.
+- Only students and lecturers sign up, with the school email their university's uploaded list has. Being on the list is the approval. The institution admin then chooses which lecturers are DAPU, and DAPU appoints HODs.
+- A school has two email domains: one for students and one for lecturers. HOD and DAPU have none of their own. Changing one never affects people already on a list or with an account.
 
 ## Sign-up caching
 

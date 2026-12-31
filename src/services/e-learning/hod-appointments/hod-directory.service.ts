@@ -21,7 +21,9 @@ export async function departmentalHodCandidates(scope: AcademicContext, departme
   if (!await scope.db.department.findUnique({ where: { id: departmentId }, select: { id: true } })) throw notFound("Department not found.");
   const profiles = await scope.db.facultyProfile.findMany({ where: { departmentId }, select: { userId: true } });
   const appointments = await scope.db.hodProfile.findMany({ where: { userId: { in: profiles.map(p => p.userId) } }, select: { userId: true } });
-  const occupied = new Set(appointments.map(a => a.userId));
+  // Nobody is HOD and DAPU at once.
+  const dapus = await scope.db.dapuProfile.findMany({ select: { userId: true } });
+  const occupied = new Set([...appointments, ...dapus].map(a => a.userId));
   const page = directoryPage(requestedPage);
   const result = await searchApprovedLecturers(scope.institutionId, profiles.filter(p => !occupied.has(p.userId)).map(p => p.userId), search, page);
   const advising = await scope.db.levelAdvisorAssignment.findMany({ where: { facultyUserId: { in: result.rows.map(p => p.id) }, academicSession: { isActive: true, completedAt: null, OR: [{ isCurrent: true }, { startDate: { gt: new Date() } }, { startYear: { gte: new Date().getUTCFullYear() } }] } }, select: { facultyUserId: true, level: true } });

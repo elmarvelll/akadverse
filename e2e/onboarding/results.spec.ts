@@ -32,7 +32,7 @@ test("6. results are sent back with a note, corrected and approved", async ({ pa
 
   await signIn(page, school.lecturer.email, school.lecturer.password);
   await page.goto(resultsPage);
-  await expect(page.getByText("The exam score looks too low. Please check the script.")).toBeVisible();
+  await expect(page.getByText("The exam score looks too low. Please check the script.").filter({ visible: true })).toBeVisible();
   const again = page.getByRole("row").filter({ hasText: `Tolu Test ${tag}` });
   await again.locator('input[name="test1"]').fill("10");
   await again.locator('input[name="test2"]').fill("10");

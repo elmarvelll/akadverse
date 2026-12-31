@@ -10,23 +10,28 @@ import { namesMatch } from "@/services/e-learning/shared/list-matching";
 import { currentAcademicYear, levelInYear, shiftFor } from "@/services/e-learning/student-management/student-records";
 import { auditAcademicChange, isUniqueViolation } from "./shared";
 import type { CsvError } from "./csv";
-import { csvText, describe, fixFirst, renameAccounts, type Change } from "./list-import";
+import { csvText, describe, emailsToKeep, fixFirst, renameAccounts, signupDomain, type Change } from "./list-import";
 import { readStudentCsv, studentCsvTemplate, type StudentRow } from "./student-csv";
 
 type Reader = Pick<AcademicTransaction, "programme" | "studentRecord" | "academicSession">;
-interface Details { firstName: string; lastName: string; otherNames: string | null; admissionYear: number; programmeId: string; regNumber: string | null; matricNumber: string | null; levelShift: number }
+interface Details { firstName: string; lastName: string; otherNames: string | null; email: string; admissionYear: number; programmeId: string; regNumber: string | null; matricNumber: string | null; levelShift: number }
 interface Step { id: string | null; userId: string | null; data: Details; departmentId: string; level: number; change: Change; line: number; programme: string }
 
+/** The domain this school's students have, the one sign-up asks for. */
+export const studentDomain = (institutionId: string) => signupDomain(institutionId, "student");
+
 async function plan(db: Reader, rows: StudentRow[]) {
+  const emails = rows.map((row) => row.email);
   const regs = rows.flatMap((row) => row.regNumber ?? []), matrics = rows.flatMap((row) => row.matricNumber ?? []);
   const [programmes, existing, year] = await Promise.all([
     db.programme.findMany({ select: { id: true, code: true, name: true, departmentId: true, durationYears: true } }),
-    db.studentRecord.findMany({ where: { OR: [{ regNumber: { in: regs } }, { matricNumber: { in: matrics } }] } }),
+    db.studentRecord.findMany({ where: { OR: [{ regNumber: { in: regs } }, { matricNumber: { in: matrics } }, { email: { in: emails } }] } }),
     currentAcademicYear(db),
   ]);
   const byCode = new Map(programmes.map((item) => [item.code.toUpperCase(), item]));
   const byName = Map.groupBy(programmes, (item) => item.name.toLowerCase());
   const byReg = new Map(existing.map((item) => [item.regNumber, item])), byMatric = new Map(existing.map((item) => [item.matricNumber, item]));
+  const byEmail = new Map(existing.map((item) => [item.email, item]));
 
   const errors: CsvError[] = [];
   const steps: Step[] = [];
@@ -42,11 +47,14 @@ async function plan(db: Reader, rows: StudentRow[]) {
     if (sameReg && sameMatric && sameReg.id !== sameMatric.id) { fail(`Reg no ${row.regNumber} belongs to ${sameReg.firstName} ${sameReg.lastName}, but matric no ${row.matricNumber} to ${sameMatric.firstName} ${sameMatric.lastName}.`); continue; }
     const current = sameReg ?? sameMatric;
     if (current && used.has(current.id)) { fail(`This is the same student as row ${used.get(current.id)}.`); continue; }
+    // Students are told apart by their numbers, so an email can be corrected but never moves to someone else.
+    const sameEmail = byEmail.get(row.email);
+    if (sameEmail && sameEmail.id !== current?.id) { fail(`School email ${row.email} already belongs to ${sameEmail.firstName} ${sameEmail.lastName} (${sameEmail.matricNumber ?? sameEmail.regNumber}).`); continue; }
     if (current) used.set(current.id, row.line);
 
     // An empty number in the file never removes one already saved.
     const data: Details = {
-      firstName: row.firstName, lastName: row.lastName, otherNames: row.otherNames, admissionYear: row.admissionYear, programmeId: programme.id,
+      firstName: row.firstName, lastName: row.lastName, otherNames: row.otherNames, email: row.email, admissionYear: row.admissionYear, programmeId: programme.id,
       regNumber: row.regNumber ?? current?.regNumber ?? null, matricNumber: row.matricNumber ?? current?.matricNumber ?? null,
       levelShift: 0,
     };
@@ -59,30 +67,61 @@ async function plan(db: Reader, rows: StudentRow[]) {
   return { errors, steps };
 }
 
-const cells = ({ data, programme, level }: Step) => [`${data.firstName} ${data.lastName}`, data.matricNumber ?? data.regNumber ?? "", programme, String(level)];
+const cells = ({ data, programme, level }: Step) => [`${data.firstName} ${data.lastName}`, data.email, data.matricNumber ?? data.regNumber ?? "", programme, String(level)];
 
-/** The template, with one of the school's own programme codes in the example rows. */
+/** The template, with the school's own student domain and one of its programme codes in the example rows. */
 export async function studentTemplate(admin: SchoolAdmin) {
-  return studentCsvTemplate((await admin.db.programme.findFirst({ orderBy: { code: "asc" }, select: { code: true } }))?.code);
+  const [programme, domain] = await Promise.all([admin.db.programme.findFirst({ orderBy: { code: "asc" }, select: { code: true } }), studentDomain(admin.institutionId)]);
+  return studentCsvTemplate(programme?.code, domain);
+}
+
+async function readList(admin: SchoolAdmin, input: Record<string, unknown>) {
+  const csv = csvText(input), domain = await studentDomain(admin.institutionId);
+  return readStudentCsv(csv, domain, await emailsToKeep(admin, "student", domain));
 }
 
 /** What saving would do, with every error and its row number. Changes nothing. */
 export async function previewStudentCsv(admin: SchoolAdmin, input: Record<string, unknown>) {
-  const { rows, errors } = readStudentCsv(csvText(input));
+  const { rows, errors } = await readList(admin, input);
   const planned = await plan(admin.db, rows);
   return describe(planned.steps, [...errors, ...planned.errors], cells);
 }
 
+/**
+ * Students who were deleted (student-edit.service.ts) and are on the list again get their closed account back. They are the
+ * same person when the school email is, or when the matric number and the name are. If this stops halfway, the next upload finishes it.
+ */
+async function reopenAccounts(admin: SchoolAdmin, steps: Step[]) {
+  const waiting = steps.filter((step) => !step.userId);
+  if (!waiting.length) return;
+  const closed = await prisma.user.findMany({ where: { role: "student", institutionMembership: { is: { institutionId: admin.institutionId, isActive: false } } }, select: { id: true, email: true, firstName: true, lastName: true } });
+  if (!closed.length) return;
+  const profiles = await admin.db.studentProfile.findMany({ where: { userId: { in: closed.map((user) => user.id) } }, select: { userId: true, matricNumber: true } });
+  const matric = new Map(profiles.map((row) => [row.userId, row.matricNumber]));
+  for (const user of closed) {
+    const step = waiting.find((item) => !item.userId && item.data.email === user.email)
+      ?? waiting.find((item) => !item.userId && item.data.matricNumber && item.data.matricNumber === matric.get(user.id) && namesMatch(user, item.data));
+    if (!step) continue;
+    await prisma.$transaction([
+      prisma.institutionMembership.update({ where: { userId: user.id }, data: { isActive: true } }),
+      prisma.user.update({ where: { id: user.id }, data: { disabledAt: null } }),
+    ]);
+    await admin.db.studentRecord.updateMany({ where: { email: step.data.email, userId: null }, data: { userId: user.id } });
+    await admin.db.studentProfile.updateMany({ where: { userId: user.id }, data: { programmeId: step.data.programmeId, departmentId: step.departmentId, level: step.level, ...(step.data.matricNumber ? { matricNumber: step.data.matricNumber } : {}) } });
+    step.userId = user.id;
+  }
+}
+
 /** Saves the whole file or nothing. Refused while any row has an error. */
 export async function saveStudentCsv(admin: SchoolAdmin, input: Record<string, unknown>) {
-  const { rows, errors } = readStudentCsv(csvText(input));
+  const { rows, errors } = await readList(admin, input);
   if (errors.length) throw fixFirst(errors.length);
   await ensureWorkspace(admin.institutionId);
 
   // Accounts from before the list existed have a matric number the student typed. They are joined to the list only when
   // the name on the account is the same person's.
   const profiles = await admin.db.studentProfile.findMany({ where: { matricNumber: { in: rows.flatMap((row) => row.matricNumber ?? []) } }, select: { userId: true, matricNumber: true } });
-  const accounts = new Map((await prisma.user.findMany({ where: { id: { in: profiles.map((row) => row.userId) } }, select: { id: true, firstName: true, lastName: true } })).map((user) => [user.id, user]));
+  const accounts = new Map((await prisma.user.findMany({ where: { id: { in: profiles.map((row) => row.userId) }, institutionMembership: { is: { institutionId: admin.institutionId, isActive: true } } }, select: { id: true, firstName: true, lastName: true } })).map((user) => [user.id, user]));
   const accountByMatric = new Map(profiles.map((row) => [row.matricNumber, accounts.get(row.userId)]));
 
   let steps: Step[];
@@ -105,9 +144,10 @@ export async function saveStudentCsv(admin: SchoolAdmin, input: Record<string, u
       return checked.steps;
     }, { timeout: 60_000 });
   } catch (error) {
-    if (isUniqueViolation(error)) throw conflict("A reg no or matric no in the file is already used by another student. Preview again to see where.");
+    if (isUniqueViolation(error)) throw conflict("A school email, reg no or matric no in the file is already used by another student. Preview again to see where.");
     throw error;
   }
+  await reopenAccounts(admin, steps);
   await renameAccounts(steps);
   const result = describe(steps, [], cells);
   await auditAcademicChange(admin, { action: "STUDENT_LIST_IMPORTED", targetType: "Institution", targetId: admin.institutionId, after: { rows: rows.length, ...result.totals } });

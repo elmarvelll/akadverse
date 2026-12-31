@@ -37,14 +37,12 @@ let admins: typeof import("@/services/institutions/school-admin/admins.service")
 let stage: typeof import("@/services/institutions/school-admin/stage.service");
 let links: typeof import("@/services/institutions/onboarding/account-links");
 let settings: typeof import("@/services/institutions/school-admin/settings.service");
-let notifications: typeof import("@/services/institutions/staff-approval/notifications");
 let auditLog: typeof import("@/services/institutions/school-admin/audit-log.service");
 let bell: typeof import("@/services/institutions/school-admin/notifications.service");
 let directory: typeof import("@/services/institutions/school-admin/directory.service");
 let overview: typeof import("@/services/institutions/school-admin/overview.service");
 before(async () => {
   settings = await import("@/services/institutions/school-admin/settings.service");
-  notifications = await import("@/services/institutions/staff-approval/notifications");
   auditLog = await import("@/services/institutions/school-admin/audit-log.service");
   bell = await import("@/services/institutions/school-admin/notifications.service");
   directory = await import("@/services/institutions/school-admin/directory.service");
@@ -95,7 +93,7 @@ after(async () => {
   await Promise.all([prisma.$disconnect(), elearningDb.$disconnect()]);
 });
 
-it("overview: counts only this school's people, with waiting staff apart from approved ones", async () => {
+it("overview: counts only this school's people, approved ones only", async () => {
   const person = (label: string, role: "student" | "faculty" | "hod", institutionId: string, membership: object = {}, user: object = {}) => prisma.user.create({ data: {
     email: `${label}-${tag}@example.test`, firstName: label, lastName: "Count", password: "unusable", role, ...user,
     institutionMembership: { create: { institutionId, requestedRole: role, emailVerifiedAt: new Date(), ...membership } } } });
@@ -110,7 +108,7 @@ it("overview: counts only this school's people, with waiting staff apart from ap
     person("lecturer-refused", "faculty", adminB.institutionId, { staffStatus: "REJECTED" }),
   ]);
   try {
-    assert.deepEqual(await overview.countPeople(adminB.institutionId), { students: 1, lecturers: 2, dapu: 0, waiting: 1 });
+    assert.deepEqual(await overview.countPeople(adminB), { students: 1, lecturers: 2, dapu: 0, staffNotSignedUp: 0 });
   } finally {
     await prisma.user.deleteMany({ where: { id: { in: made.map((user) => user.id) } } });
   }
@@ -154,9 +152,13 @@ it("directories: only this school's approved people, with their academic details
     assert.deepEqual(await ids("lecturers"), [hod.id, lecturer.id]);
     assert.deepEqual(await ids("dapu"), [dapu.id]);
     await assert.rejects(directory.listPeople(adminB, { group: "super_admin" }), /Choose students or staff/);
-    // The overview's cards show the same numbers.
-    assert.deepEqual(await overview.countPeople(institutionId), { students: 26, lecturers: 2, dapu: 1, waiting: 1 });
+    // The overview's cards show the same numbers. DAPU given to a lecturer counts as both.
+    await db.staffRecord.createMany({ data: [{ firstName: "Not", lastName: "Yet", staffId: "S1", departmentId: department.id }, { firstName: "Lola", lastName: "Lecturer", staffId: "S2", departmentId: department.id, userId: lecturer.id }] });
+    await db.dapuProfile.create({ data: { userId: lecturer.id } });
+    assert.deepEqual(await overview.countPeople(adminB), { students: 26, lecturers: 2, dapu: 2, staffNotSignedUp: 1 });
+    assert.deepEqual((await directory.listPeople(adminB, { group: "dapu" })).people.map((row) => [row.name, row.role, row.userId]), [["Dayo Dapu", "DAPU", dapu.id], ["Lola Lecturer", "DAPU", lecturer.id]]);
   } finally {
+    await db.dapuProfile.deleteMany({}); await db.staffRecord.deleteMany({});
     await db.hodProfile.deleteMany({}); await db.facultyProfile.deleteMany({}); await db.studentProfile.deleteMany({});
     await db.academicSession.deleteMany({}); await db.programme.deleteMany({}); await db.department.deleteMany({}); await db.college.deleteMany({});
     await prisma.user.deleteMany({ where: { id: { in: [ada, elsewhere, hod, lecturer, dapu, waiting, ...many].map((user) => user.id) } } });
@@ -164,20 +166,20 @@ it("directories: only this school's approved people, with their academic details
 });
 
 it("email domains: refuses public providers, shared endings and another school's; saves the first time and audits", async () => {
-  const valid = { student: `stu.${rootA}`, faculty: `staff.off-record-${tag}.test`, dapu: rootA };
+  const valid = { student: `stu.${rootA}`, faculty: `staff.off-record-${tag}.test` };
   await assert.rejects(domains.saveDomains(adminA, { ...valid, student: "gmail.com" }), /public email provider/);
   await assert.rejects(domains.saveDomains(adminA, { ...valid, faculty: "edu.ng" }), /shared by many organisations/);
-  await assert.rejects(domains.saveDomains(adminA, { ...valid, dapu: "not a domain" }), /DAPU: enter the part after @/);
+  await assert.rejects(domains.saveDomains(adminA, { ...valid, faculty: "not a domain" }), /Lecturers: enter the part after @/);
   await assert.rejects(domains.saveDomains(adminA, { ...valid, student: rootB }), /belongs to another university/);
   await assert.rejects(domains.saveDomains(adminA, { ...valid, faculty: `staff.${rootB}` }), /belongs to another university/);
-  await assert.rejects(domains.saveDomains(adminA, { student: "", faculty: "", dapu: "" }), /Enter at least one/);
-  // One at a time is fine, and so is a domain that isn't on the school's record. Being live makes no difference.
-  assert.deepEqual((await domains.saveDomains(adminA, { student: valid.student, faculty: "", dapu: "" })).saved, ["student"]);
-  assert.deepEqual(await domains.saveDomains(withStage(adminA, "LIVE"), valid), { domains: valid, saved: ["faculty", "dapu"], requested: [] });
+  await assert.rejects(domains.saveDomains(adminA, { student: "", faculty: "" }), /Enter at least one/);
+  // One at a time is fine, and so is a domain that isn't on the school's record. Being live makes no difference, and DAPU has none.
+  assert.deepEqual((await domains.saveDomains(adminA, { student: valid.student, faculty: "" })).saved, ["student"]);
+  assert.deepEqual(await domains.saveDomains(withStage(adminA, "LIVE"), { ...valid, dapu: rootB }), { domains: valid, saved: ["faculty"], requested: [] });
   assert.equal(await prisma.adminActionLog.count({ where: { institutionId: adminA.institutionId, action: "INSTITUTION_DOMAINS_SAVED" } }), 2);
   // School B can't claim a domain that belongs to school A, even when it's listed among B's own.
   const sneaky: SchoolAdmin = { ...adminB, institution: { ...adminB.institution, discoveredDomains: [rootB, rootA] } };
-  await assert.rejects(domains.saveDomains(sneaky, { student: rootA, faculty: rootB, dapu: rootB }), /belongs to another university/);
+  await assert.rejects(domains.saveDomains(sneaky, { student: rootA, faculty: rootB }), /belongs to another university/);
 });
 
 it("email domains: changing a saved one waits for a super admin, who approves or rejects it once", async () => {
@@ -365,10 +367,9 @@ it("audit log: this school's changes only, in plain words, without AkadVerse sta
 it("notifications: everything stays until this admin clears it, for them only", async () => {
   const admin = await makeAdmin("bell", testDomain("root-bell", tag));
   const { institutionId, userId } = admin;
-  const member = (role: "institution_admin" | "dapu", first: string) => prisma.user.create({ data: { email: `${first}-bell-${tag}@example.test`.toLowerCase(), firstName: first, lastName: "Bell", password: "unusable", role,
-    institutionMembership: { create: { institutionId, requestedRole: role, emailVerifiedAt: new Date(), staffStatus: role === "dapu" ? "PENDING" : "APPROVED" } } } });
+  const member = (role: "institution_admin", first: string) => prisma.user.create({ data: { email: `${first}-bell-${tag}@example.test`.toLowerCase(), firstName: first, lastName: "Bell", password: "unusable", role,
+    institutionMembership: { create: { institutionId, requestedRole: role, emailVerifiedAt: new Date(), staffStatus: "APPROVED" } } } });
   const colleague: SchoolAdmin = { ...admin, userId: (await member("institution_admin", "Colleague")).id };
-  const waiting = await member("dapu", "Waiting");
   const start = Date.now();
   const log = (adminId: string, after: string[], minutes: number) => prisma.adminActionLog.create({ data: { adminId, actorRole: "institution_admin", institutionId, action: "SEMESTER_NAMES_SAVED", targetType: "Institution", targetId: institutionId, after, createdAt: new Date(start + minutes * 60_000) } });
   try {
@@ -376,16 +377,14 @@ it("notifications: everything stays until this admin clears it, for them only", 
     const own = await log(userId, ["Alpha"], 1);
     const other = await log(colleague.userId, ["Omega"], 2);
     const shown = async (as = admin) => (await bell.listNotifications(as)).items.map(({ title, detail, who }) => [title, detail, who]);
-    const staffRow = ["Waiting Bell is waiting for approval", null, "DAPU"];
-    assert.deepEqual(await shown(), [staffRow, ["Saved the semester names", "Omega", "Colleague Bell"], ["Saved the semester names", "Alpha", "You"]]);
-    assert.equal((await bell.listNotifications(admin)).count, 2, "their own change isn't counted on the bell");
+    assert.deepEqual(await shown(), [["Saved the semester names", "Omega", "Colleague Bell"], ["Saved the semester names", "Alpha", "You"]]);
+    assert.equal((await bell.listNotifications(admin)).count, 1, "their own change isn't counted on the bell");
 
     await bell.clearNotification(admin, other.id);
     await bell.clearNotification(admin, other.id);
-    assert.deepEqual(await shown(), [staffRow, ["Saved the semester names", "Alpha", "You"]]);
-    assert.equal((await shown(colleague)).length, 3, "a colleague still has all of them");
+    assert.deepEqual(await shown(), [["Saved the semester names", "Alpha", "You"]]);
+    assert.equal((await shown(colleague)).length, 2, "a colleague still has all of them");
     await assert.rejects(bell.clearNotification(adminB, own.id), /not found/);
-    await assert.rejects(bell.clearNotification(adminB, `staff:${waiting.id}`), /not found/);
 
     await assert.rejects(bell.clearNotifications(admin, "whenever"), /Refresh the page/);
     // Clear all hides what was shown, and not a change made after that. Times here are in the past so none is "later than now".
@@ -394,8 +393,7 @@ it("notifications: everything stays until this admin clears it, for them only", 
     await log(colleague.userId, ["Arrived since"], -100);
     await bell.clearNotifications(admin, new Date(start - 200 * 60_000).toISOString());
     assert.deepEqual(await shown(), [["Saved the semester names", "Arrived since", "Colleague Bell"]]);
-    assert.equal((await shown(colleague)).length, 4);
-    assert.equal(await prisma.institutionMembership.count({ where: { userId: waiting.id, staffStatus: "PENDING" } }), 1, "clearing never decides a sign-up");
+    assert.equal((await shown(colleague)).length, 3);
   } finally { await prisma.adminActionLog.deleteMany({ where: { institutionId } }); }
 });
 
@@ -410,6 +408,16 @@ it("configuration: name and website are checked, kept unique and audited", async
   assert.match((await auditLog.listAuditLog(adminB, { category: "setup" })).items[0].detail ?? "", /Renamed · Website: https:\/\/school\.test/);
   assert.notEqual((await settings.readSettings(adminA)).details.website, "https://school.test/");
   await save({ name: before.name, website: "" });
+});
+
+it("configuration: the student support email is checked, reaches sign-up settings, and can be removed", async () => {
+  const { name, website } = (await settings.readSettings(adminB)).details;
+  const save = (supportEmail?: string) => settings.saveSettings(adminB, { action: "details", name, website, supportEmail });
+  await assert.rejects(save("ict office"), /full support email/);
+  await assert.rejects(save("ict@university.test?cc=someone@else.test"), /full support email/);
+  assert.equal((await save(" ICT@University.test ")).details.supportEmail, "ict@university.test");
+  assert.equal((await save(undefined)).details.supportEmail, "ict@university.test");
+  assert.equal((await save("")).details.supportEmail, "");
 });
 
 it("configuration: a logo must be this school's own finished upload; a new one replaces the old file", async () => {
@@ -449,18 +457,4 @@ it("configuration: admins switch E-Learning and Productivity, never Marketplace;
     assert.equal((await elearningDb.academicWorkspace.findUniqueOrThrow({ where: { institutionId } })).isReady, true);
     await prisma.institution.update({ where: { id: institutionId }, data: was });
   } finally { await prisma.institution.update({ where: { id: adminB.institutionId }, data: { stage: "SETUP", elearningEnabled: true } }); }
-});
-
-it("configuration: an admin who turns off staff emails gets none; the others still do", async () => {
-  // Two fresh admins: adminA may have been removed by the test where two admins remove each other.
-  const fresh = (label: string) => prisma.user.create({ data: { email: `${label}-admin-${tag}@example.test`, firstName: label, lastName: "Admin", password: "unusable", role: "institution_admin",
-    institutionMembership: { create: { institutionId: adminA.institutionId, requestedRole: "institution_admin", emailVerifiedAt: new Date() } } } });
-  const [mine, other] = [await fresh("mine"), await fresh("other")];
-  const me = mine.email;
-  const told = async () => { emails.length = 0; await notifications.notifyStaffReviewers(adminA.institutionId, dapuA, "dapu", null); return emails.map((email) => email.to); };
-  const both = await told();
-  assert.ok(both.includes(me) && both.includes(other.email));
-  assert.equal((await settings.saveSettings({ ...adminA, userId: mine.id }, { action: "emails", staffWaiting: false })).emails.staffWaiting, false);
-  const after = await told();
-  assert.ok(!after.includes(me) && after.includes(other.email));
 });

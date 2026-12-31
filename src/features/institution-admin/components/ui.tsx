@@ -2,7 +2,8 @@
 // The institution admin area's building blocks. Every page is a Page (big heading and a line under it) with Cards in it;
 // a Card's list is made of Rows. The overview set the look, so change it here and every page follows.
 import { isAxiosError } from "axios";
-import { CloudOff, Lock } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, CloudOff, Lock } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "@/components/toast";
 import { SpinnerIcon } from "@/features/auth/shared/components/spinner";
@@ -22,12 +23,12 @@ export function Busy({ children }: { children: string }) {
   return <span className="inline-flex items-center justify-center gap-2.5 align-top"><SpinnerIcon size={17} className="shrink-0" />{children}</span>;
 }
 
-/** A page's big heading, `side` at the right of it, the line under it, and its cards. */
+/** A page's big heading, `side` at the right of it (under it on phones when marked data-below), the line under it, and its cards. */
 export function Page({ title, description, side, children }: { title: ReactNode; description: ReactNode; side?: ReactNode; children: ReactNode }) {
   return (
     <div className="space-y-6">
       <header className="mb-8">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-4 max-sm:has-[[data-below]]:flex-wrap">
           <h2 className="min-w-0 text-2xl font-semibold tracking-tight text-gray-900 sm:text-[34px] sm:leading-tight">{title}</h2>
           {side}
         </div>
@@ -130,6 +131,15 @@ export function Field({ id, label, hint, children }: { id: string; label: string
       {hint && <p id={`${id}-hint`} className="mt-1.5 text-xs text-gray-500">{hint}</p>}
     </div>
   );
+}
+
+/** Above a page's heading, to the page it was opened from. */
+export function BackLink({ href, children }: { href: string; children: string }) {
+  return <Link href={href} className={`mb-4 inline-flex items-center gap-2 rounded text-sm font-medium text-gray-600 hover:text-gray-900 ${focusRing}`}><ArrowLeft size={16} aria-hidden />{children}</Link>;
+}
+/** Why a form or a dialog's action was refused, next to its buttons so it stays while it is being fixed. */
+export function Problem({ children }: { children: string }) {
+  return children && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{children}</p>;
 }
 
 /** Says in a toast that something couldn't be read. Messages are never shown inside a page; LoadFailed takes the empty space. */

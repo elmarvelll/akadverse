@@ -1,11 +1,10 @@
 // src/services/e-learning/student-management/signup-academics.service.ts
 //
-// The academic side of sign-up, read from the E-Learning database: what a school offers (getSignupOptions) and the checks
-// before a student's code is sent. Who the student is comes from the university's list (student-records.ts), never from
+// The academic side of sign-up, read from the E-Learning database: what a school offers (getSignupOptions) and the matric
+// number check before a student's code is sent. Who the student is comes from the university's list (student-records.ts), never from
 // the browser. Who may sign up at all is decided by the school's stage (policy.ts).
 
-import { badRequest, conflict } from "@/lib/service-error";
-import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
+import { conflict } from "@/lib/service-error";
 import { systemAcademicDatabase } from "@/services/e-learning/tenancy/database";
 import { levelOptions, levelsFor, levelsOfProgrammes } from "@/services/e-learning/shared/levels";
 
@@ -44,12 +43,4 @@ export async function getSignupOptionsSnapshot(institutionId: string) { return l
 export async function assertMatricAvailable(institutionId: string, matricNumber: string, exceptUserId?: string) {
   const owner = await schoolDb(institutionId).studentProfile.findFirst({ where: { matricNumber } });
   if (owner && owner.userId !== exceptUserId) throw conflict("A student with that matric number is already registered.");
-}
-
-// A student profile needs the school's current session. Sign-up checks it before sending a code, so nobody gets to the end
-// of the form only to be refused.
-export async function requireCurrentSession(institutionId: string) {
-  const session = (await getCurrentAcademicContext({ institutionId, db: schoolDb(institutionId) }))?.session;
-  if (!session) throw badRequest("Your university hasn't set up its academic session yet, so students can't sign up. Please try again later.");
-  return session;
 }

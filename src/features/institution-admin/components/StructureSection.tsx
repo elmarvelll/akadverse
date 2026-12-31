@@ -132,7 +132,7 @@ export default function StructureSection({ overview, onSaved, children }: { over
   return (
     <Page title="Colleges & departments" description="Type them in one at a time, or upload them all as a CSV file.">
       <CsvImport<ImportPlan> path="structure" columns={["Programme", "Department"]} onSaved={onSaved}
-        description="One row per programme. Uploading again updates names by code; it never makes duplicates and never deletes anything."
+        notes={["One row per programme.", "Uploading again updates names by their code.", "It never makes duplicates and never deletes anything."]}
         rowsOf={(plan) => plan.programmes.map(({ line, code, name, departmentCode, change }) => ({ line, change, cells: [`${code} · ${name}`, departmentCode] }))} />
       {groups.map((group) => <GroupCard key={group.kind} group={group} onSaved={onSaved} />)}
       {children}

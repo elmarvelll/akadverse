@@ -3,20 +3,20 @@ import { useEffect, useState } from "react";
 import api from "@/lib/http/axios";
 import { AuthSelect } from "@/components/auth-select";
 import { SignupLoadError } from "@/features/auth/signup/SignupFormLoading";
-import type { AccountTypeRole } from "@/lib/account-domains";
+import type { SignupRole } from "@/services/institutions/policy";
 
-export interface InstitutionSelection { id: string; role: AccountTypeRole; domain: string; academicAvailable: boolean }
+export interface InstitutionSelection { id: string; role: SignupRole; domain: string; academicAvailable: boolean; supportEmail: string | null }
 interface ApprovedInstitution { id: string; name: string; country: string }
 
 export default function InstitutionPicker({ role, onChange, onLoadingChange }: {
-  role: AccountTypeRole;
+  role: SignupRole;
   onChange: (selection: InstitutionSelection | null) => void;
   onLoadingChange: (loading: boolean) => void;
 }) {
   const [rows, setRows] = useState<ApprovedInstitution[]>([]);
   const [id, setId] = useState("");
   const [listError, setListError] = useState("");
-  const [configurationError, setConfigurationError] = useState<{ id: string; role: AccountTypeRole; message: string } | null>(null);
+  const [configurationError, setConfigurationError] = useState<{ id: string; role: SignupRole; message: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [listAttempt, setListAttempt] = useState(0);
   const [configurationAttempt, setConfigurationAttempt] = useState(0);
@@ -52,7 +52,7 @@ export default function InstitutionPicker({ role, onChange, onLoadingChange }: {
     getInstitutionConfiguration(id).then(configuration => {
       if (!active) return;
       setConfigurationError(null);
-      onChange({ id, role, domain: configuration.roleDomains[role] ?? configuration.defaultDomain, academicAvailable: configuration.academicAvailable });
+      onChange({ id, role, domain: configuration.roleDomains[role] ?? configuration.defaultDomain, academicAvailable: configuration.academicAvailable, supportEmail: configuration.supportEmail ?? null });
     }).catch(() => {
       if (!active) return;
       onChange(null);

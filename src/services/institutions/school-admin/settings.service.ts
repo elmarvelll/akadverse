@@ -1,5 +1,5 @@
-// The institution admin's Configuration Panel: the university's name, website and logo, its modules, and which emails
-// the signed-in admin gets. Changes to the university are audited; an admin's own email choices aren't.
+// The institution admin's Configuration Panel: the university's name, website and logo, and its modules. Every change
+// is audited.
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/database/prisma";
@@ -26,7 +26,7 @@ const versionOf = (logoPath: string | null) => logoPath?.split("/").pop() ?? nul
 /** Locks the school's row, so two admins saving at once apply one after the other, and returns it as it is now. */
 async function lockSchool(tx: Prisma.TransactionClient, id: string) {
   await tx.$queryRaw`SELECT "id" FROM "Institution" WHERE "id" = ${id} FOR UPDATE`;
-  return tx.institution.findUniqueOrThrow({ where: { id }, select: { name: true, website: true, logoPath: true, elearningEnabled: true, productivityEnabled: true } });
+  return tx.institution.findUniqueOrThrow({ where: { id }, select: { name: true, website: true, supportEmail: true, logoPath: true, elearningEnabled: true, productivityEnabled: true } });
 }
 const audit = (tx: Prisma.TransactionClient, admin: SchoolAdmin, action: string, before: Prisma.InputJsonValue, after: Prisma.InputJsonValue) =>
   recordAudit(tx, { actorId: admin.userId, actorRole: "institution_admin", institutionId: admin.institutionId, action, targetType: "Institution", targetId: admin.institutionId, before, after });
@@ -36,19 +36,17 @@ export async function readLogoVersion(institutionId: string) {
 }
 
 export async function readSettings(admin: SchoolAdmin) {
-  const [school, workspace, membership] = await Promise.all([
-    prisma.institution.findUniqueOrThrow({ where: { id: admin.institutionId }, select: { name: true, website: true, logoPath: true, stage: true, elearningEnabled: true, productivityEnabled: true, marketplaceEnabled: true } }),
+  const [school, workspace] = await Promise.all([
+    prisma.institution.findUniqueOrThrow({ where: { id: admin.institutionId }, select: { name: true, website: true, supportEmail: true, logoPath: true, stage: true, elearningEnabled: true, productivityEnabled: true, marketplaceEnabled: true } }),
     readWorkspace(admin.institutionId),
-    prisma.institutionMembership.findUnique({ where: { userId: admin.userId }, select: { staffWaitingEmails: true } }),
   ]);
   return {
-    details: { name: school.name, website: school.website ?? "", logo: versionOf(school.logoPath) },
+    details: { name: school.name, website: school.website ?? "", supportEmail: school.supportEmail ?? "", logo: versionOf(school.logoPath) },
     modules: {
       // Past setup, E-Learning works only once the school's workspace is open, so until then it shows as off.
       elearning: school.elearningEnabled && (school.stage === "SETUP" || workspace.isReady),
       productivity: school.productivityEnabled, marketplace: school.marketplaceEnabled,
     },
-    emails: { staffWaiting: membership?.staffWaitingEmails ?? true },
   };
 }
 export type SchoolSettings = Awaited<ReturnType<typeof readSettings>>;
@@ -59,13 +57,17 @@ async function saveDetails(admin: SchoolAdmin, input: Record<string, unknown>) {
   const typed = typeof input.website === "string" ? input.website.trim() : "";
   const website = typed ? safeWebsite(/^https?:\/\//i.test(typed) ? typed : `https://${typed}`) : null;
   if (typed && !website) throw badRequest("Enter your university's website, for example https://university.edu.");
+  const support = typeof input.supportEmail === "string" ? input.supportEmail.trim().toLowerCase() : "";
+  if (support && (support.length > 254 || !/^[^\s@<>?&]+@[^\s@<>?&]+\.[a-z]{2,}$/.test(support))) throw badRequest("Enter a full support email, for example ict@university.edu, or leave it empty.");
   await prisma.$transaction(async (tx) => {
     const before = await lockSchool(tx, admin.institutionId);
-    if (before.name === name && before.website === website) return;
+    // Left out by the caller: stays as it is.
+    const supportEmail = input.supportEmail === undefined ? before.supportEmail : support || null;
+    if (before.name === name && before.website === website && before.supportEmail === supportEmail) return;
     // People choose their school by name when they sign up, so no two may look the same.
     if (before.name !== name && await tx.institution.findFirst({ where: { id: { not: admin.institutionId }, name: { equals: name, mode: "insensitive" } }, select: { id: true } })) throw conflict("Another university on AkadVerse already uses this name.");
-    await tx.institution.update({ where: { id: admin.institutionId }, data: { name, website } });
-    await audit(tx, admin, "INSTITUTION_DETAILS_SAVED", { name: before.name, website: before.website }, { name, website });
+    await tx.institution.update({ where: { id: admin.institutionId }, data: { name, website, supportEmail } });
+    await audit(tx, admin, "INSTITUTION_DETAILS_SAVED", { name: before.name, website: before.website, supportEmail: before.supportEmail }, { name, website, supportEmail });
   });
 }
 
@@ -130,18 +132,14 @@ export async function logoLink(admin: SchoolAdmin) {
   return { url: await createSignedDownloadUrl(onboardingBucket(), school.logoPath, null, LOGO_LINK_SECONDS), seconds: LOGO_LINK_SECONDS };
 }
 
-/** { action: "details", name, website } | { action: "module", module, on } | { action: "logo", path } | { action: "emails", staffWaiting } */
+/** { action: "details", name, website, supportEmail } | { action: "module", module, on } | { action: "logo", path } */
 export async function saveSettings(admin: SchoolAdmin, input: Record<string, unknown>) {
   switch (input.action) {
     case "details": await saveDetails(admin, input); break;
     case "module": await setModule(admin, input); break;
     case "logo": await saveLogo(admin, input.path ?? null); break;
-    case "emails":
-      if (typeof input.staffWaiting !== "boolean") throw badRequest("Turn the email on or off.");
-      await prisma.institutionMembership.update({ where: { userId: admin.userId }, data: { staffWaitingEmails: input.staffWaiting } });
-      break;
     default: throw badRequest("Choose what to change.");
   }
-  if (input.action !== "emails") invalidateInstitutionSignupCache(admin.institutionId);
+  invalidateInstitutionSignupCache(admin.institutionId);
   return readSettings(admin);
 }

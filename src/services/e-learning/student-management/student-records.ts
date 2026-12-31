@@ -1,9 +1,9 @@
-// The university's student list (StudentRecord): working out a level, and finding the person who is signing up.
+// The university's student list (StudentRecord): working out a level, and the academic profile made from it at sign-up, or
+// the first time the student opens E-Learning when the school had no academic session yet.
 // The institution admin uploads it (services/institutions/school-admin/student-import.service.ts).
 import { badRequest, conflict } from "@/lib/service-error";
 import type { AcademicDatabase, AcademicTransaction } from "@/services/e-learning/tenancy/database";
 import { levelsFor } from "@/services/e-learning/shared/levels";
-import { cleanNumber, namesMatch } from "@/services/e-learning/shared/list-matching";
 
 type Reader = Pick<AcademicDatabase | AcademicTransaction, "academicSession">;
 
@@ -26,28 +26,46 @@ export function levelInYear(student: { admissionYear: number; levelShift?: numbe
 /** The shift that makes `level` the student's level this year. */
 export const shiftFor = (level: number, admissionYear: number, academicYear: number) => level / 100 - 1 - (academicYear - admissionYear);
 
-const RECORD = { id: true, firstName: true, lastName: true, otherNames: true, matricNumber: true, regNumber: true, userId: true } as const;
+/** Marks the person on the list as signed up. Two people using the same record at once: only one of them changes the row. */
+export async function claimStudentRecord(db: AcademicDatabase | AcademicTransaction, recordId: string, userId: string) {
+  const claimed = await (db as AcademicTransaction).studentRecord.updateMany({ where: { id: recordId, OR: [{ userId: null }, { userId }] }, data: { userId } });
+  if (claimed.count !== 1) throw conflict("Your details changed or were already used to sign up. Please start again, or contact your university.");
+}
 
-/** The person on the school's list with this number and name. The same message whichever is wrong, so nobody can test numbers. */
-export async function findStudentRecord(db: AcademicDatabase, input: { firstName: string; lastName: string; studentNumber: unknown }) {
-  if (!String(input.studentNumber ?? "").trim()) throw badRequest("Enter your matric or registration number.");
-  const number = cleanNumber(input.studentNumber);
-  const rows = number ? await db.studentRecord.findMany({ where: { OR: [{ matricNumber: number }, { regNumber: number }] }, select: RECORD, take: 5 }) : [];
-  const found = rows.filter((row) => namesMatch(input, row));
-  if (found.length === 1) return found[0];
-  if (!rows.length && !(await db.studentRecord.findFirst({ select: { id: true } }))) throw badRequest("Your university hasn't added its student list yet, so students can't sign up. Please try again later.");
-  throw badRequest("We couldn't find you on your university's student list. Check that your name and your matric or registration number are the same as in your university's records, or contact your university.");
+const CURRENT_SESSION = { where: { isCurrent: true, isActive: true, completedAt: null }, select: { id: true } } as const;
+
+/** Whether an academic profile can be made: it needs the school's current session, which DAPU sets. */
+export async function hasCurrentSession(db: AcademicDatabase) {
+  return !!(await db.academicSession.findFirst(CURRENT_SESSION));
+}
+
+/**
+ * The student's academic profile, made now if they signed up before the school had a session (or E-Learning). Null while
+ * there still is no session, or when they aren't on the school's list.
+ */
+export async function ensureStudentProfile(db: AcademicDatabase, userId: string) {
+  const find = () => db.studentProfile.findUnique({ where: { userId } });
+  const profile = await find();
+  if (profile) return profile;
+  const record = await db.studentRecord.findFirst({ where: { userId }, select: { id: true } });
+  if (!record || !(await hasCurrentSession(db))) return null;
+  try {
+    return await createProfileFromRecord(db, record.id, userId);
+  } catch (error) {
+    // A page and its layout can both get here first: use the one the other made.
+    const made = await find();
+    if (made) return made;
+    throw error;
+  }
 }
 
 /** Gives the account its academic profile from the list, and marks the person on the list as signed up. All or nothing. */
 export async function createProfileFromRecord(db: AcademicDatabase, recordId: string, userId: string) {
-  const session = await db.academicSession.findFirst({ where: { isCurrent: true }, select: { id: true } });
-  if (!session) throw badRequest("Your university hasn't set up its academic session yet, so students can't sign up. Please try again later.");
+  const session = await db.academicSession.findFirst(CURRENT_SESSION);
+  if (!session) throw badRequest("Your university hasn't set up its academic session yet.");
   try {
     return await db.$transaction(async (tx) => {
-      // Two people using the same record at once: only one of these changes the row.
-      const claimed = await tx.studentRecord.updateMany({ where: { id: recordId, OR: [{ userId: null }, { userId }] }, data: { userId } });
-      if (claimed.count !== 1) throw conflict("Your details changed or were already used to sign up. Please start again, or contact your university.");
+      await claimStudentRecord(tx, recordId, userId);
       const record = await tx.studentRecord.findUniqueOrThrow({ where: { id: recordId }, include: { programme: { select: { departmentId: true, durationYears: true } } } });
       const year = await currentAcademicYear(tx);
       const admitted = await tx.academicSession.findFirst({ where: { OR: [{ startYear: record.admissionYear }, { startYear: null, name: { startsWith: `${record.admissionYear}/` } }] }, orderBy: [{ isCurrent: "desc" }, { createdAt: "asc" }], select: { id: true } });

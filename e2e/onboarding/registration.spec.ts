@@ -16,19 +16,18 @@ async function studentSignUp(page: Page, school: School, first: string) {
   await openSignup(page, tag);
   await pick(page, "su-role", "Student");
   await pick(page, "su-institution", school.institution.name);
-  await page.locator("#su-first").fill(first);
-  await page.locator("#su-last").fill(`Test ${tag}`);
+  const email = `${local}@${school.domain}`;
   // Programme and level come from the university's list, never from the form.
   const matricNumber = `MAT/${tag}/${first.slice(0, 3)}`.toUpperCase();
-  await academic.studentRecord.create({ data: { institutionId: school.institutionId, firstName: first, lastName: `Test ${tag}`, admissionYear: 2026, programmeId: school.programme.id, matricNumber } });
-  await expect(page.locator("#su-college, #su-programme, #su-level")).toHaveCount(0);
-  await page.locator("#su-matric").fill(matricNumber.toLowerCase());
+  await academic.studentRecord.create({ data: { institutionId: school.institutionId, firstName: first, lastName: `Test ${tag}`, email, admissionYear: 2026, programmeId: school.programme.id, matricNumber } });
   await page.locator("#su-email").fill(local);
-  await page.locator("#su-password").fill(password);
-  await page.getByRole("button", { name: /Send verification code/ }).click();
-  const email = `${local}@${school.domain}`;
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByTestId("otp-step")).toBeVisible();
   await setKnownCode(email);
-  await enterCode(page, "Verify and create account");
+  await enterCode(page, "Verify");
+  await expect(page.getByTestId("student-details")).toContainText(matricNumber);
+  await page.locator("#su-password").fill(password);
+  await page.getByRole("button", { name: "Confirm and create account" }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/signup"));
   return { email, password };
 }
@@ -44,7 +43,7 @@ async function registerCourse(page: Page, school: School) {
 async function hodApproves(page: Page, school: School, studentName: string, expectNoAdviser: boolean) {
   await signIn(page, school.hod.email, school.hod.password);
   await page.goto("/hod/e-learning/approvals/course-registration");
-  if (expectNoAdviser) await expect(page.getByText("Levels without a level adviser")).toBeVisible();
+  if (expectNoAdviser) await expect(page.getByText("Levels without a level adviser").filter({ visible: true })).toBeVisible();
   const card = page.locator("div.rounded-2xl").filter({ hasText: studentName }).first();
   if (expectNoAdviser) await expect(card.getByText("No level adviser")).toBeVisible();
   else await expect(card.getByText(/Approved by level adviser/)).toBeVisible();

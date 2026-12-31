@@ -1,7 +1,7 @@
 import "@tests/helpers/env";
 import { it } from "node:test";
 import assert from "node:assert/strict";
-import { assertAcademicMembership, effectiveDomain, emailMatchesDomain, identityKey, institutionalEmail, institutionRole, normalizeDomain } from "@/services/institutions/policy";
+import { assertAcademicMembership, effectiveDomain, emailMatchesDomain, identityKey, institutionalEmail, institutionRole, normalizeDomain, typedSchoolEmail } from "@/services/institutions/policy";
 import { parseDirectory, safeWebsite } from "@/services/institutions/directory";
 
 it("normalizes domains and rejects emails, paths, wildcards, malformed or overlong hosts", () => {
@@ -13,6 +13,11 @@ it("compares exact parsed email domains, including negative spoofing cases", () 
   for (const email of ["s@fake-stu.cu.edu.ng.example.com", "s@fake-stu.cu.edu.ng", "s@stu.cu.edu.ng.evil.test", "s@@stu.cu.edu.ng", "s@cu.edu.ng", "s @stu.cu.edu.ng"]) assert.equal(emailMatchesDomain(email, "stu.cu.edu.ng"), false);
   assert.equal(institutionalEmail(" Student ", "STU.CU.EDU.NG"), "student@stu.cu.edu.ng");
   assert.throws(() => institutionalEmail("s@attacker.test", "stu.cu.edu.ng"));
+});
+it("takes the part before the @, or a whole address from before a domain change", () => {
+  assert.equal(typedSchoolEmail(" Ada ", "new.edu.ng"), "ada@new.edu.ng");
+  assert.equal(typedSchoolEmail(" Ada@OLD.edu.ng ", "new.edu.ng"), "ada@old.edu.ng");
+  for (const value of ["", null, "a b", "ada@", "@old.edu.ng", "a@b@c.ng", "ada@localhost"]) assert.throws(() => typedSchoolEmail(value, "new.edu.ng"));
 });
 it("resolves each role independently; removal restores default exclusively", () => {
   const institution = { defaultDomain: "university.edu.ng", roleDomains: [{ role: "student", customDomain: "students.edu.ng" }] };

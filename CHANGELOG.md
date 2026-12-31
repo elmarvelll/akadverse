@@ -36,6 +36,7 @@ section.
 
 ### Added
 
+- The student list CSV has a required school email column. It must be on the university's student email domain and used once. The Students page shows and searches it. Files made from the old template need the new column. Needs the E-Learning patch `20261231_student_emails.sql`, before `prisma db push`. (Ysabel)
 - Pages open at once with grey placeholders while their data loads, in every area (students, lecturers, HODs, DAPU, institution admins, super admins, marketplace, Productivity), instead of waiting on the previous page or showing a spinner. (Ysabel)
 - Added semester-bound timetable and calendar Excel previews, explicit audience/venue mapping, signed idempotent drafts and versioned publication; relocated programme settings into the DAPU Configuration Panel, archived retired DAPU course-structure screens, reused the shared theme and confirmation dialogs, and added audited least-privilege Teams delegation. Apply the new Core delegation migration and E-Learning import migration before use. (Codex)
 
@@ -164,8 +165,25 @@ section.
 
 - Formatted the DAPU Overview source with consistent spacing and indentation for readability. (Codex)
 
-- Students no longer choose their college, programme or level at sign-up, and lecturers no longer choose a department. They give their matric or registration number, or staff ID, and the rest comes from the list their university uploaded. A student's level is worked out from their year of admission. Nobody can sign up as a student or lecturer until that list is uploaded. (Ysabel)
-- The institution admin's bell keeps every notification (staff waiting for approval and every change made at the university) until the admin clears it, one at a time or with Clear all. (Ysabel)
+- Lecturers sign up the way students do: university, school email, emailed code, their details from the staff list (read only), password. Being on the list is the approval, so nobody waits. (Ysabel)
+- The staff list CSV has a required school email column, and names, staff ID and department as before. Files made from the old template need it, and a list uploaded before has to be uploaded again with emails before those lecturers can sign up. Needs the E-Learning patch `20261231_staff_emails.sql`, before `prisma db push`. (Ysabel)
+- DAPU is a responsibility on a lecturer's account, like HOD, and no longer something to sign up as. The institution admin gives it and takes it away on the Staff page. Existing DAPU accounts keep working, and become lecturer accounts that keep DAPU once the staff list has their school email. (Ysabel)
+- Sign-up offers two roles, Student and Lecturer, and a university has an email domain for each. DAPU's own email domain is gone. (Ysabel)
+- Removed the institution admin's Staff approvals page, with its notifications and email setting. Uploading a staff list with their school email approves anyone still waiting, and the Overview shows how many staff haven't signed up. (Ysabel)
+- In the institution admin area, the upload instructions are bullet points, Download the template shows a spinner until the file arrives, and the grey placeholders on the student pages match their layout. (Ysabel)
+- Student sign-up asks only for the role, university and school email. After the emailed code, students see their details from their university's list, read only, choose a password and create the account. An email that isn't on the list is refused, with a link to write to the school's admin. This now applies to schools with E-Learning off too, so every school needs a student list with emails before students can sign up. (Ysabel)
+- Each student on the list has a page in the institution admin area with their details, course registrations and activity: sign-ins, registrations and approvals, and changes by the university. Students' sign-ins are recorded from now on. Needs the Core migration `20261231180000_sign_ins`. (Ysabel)
+- The Staff page opens on the uploaded staff list, with everyone on it whether or not they have signed up. It used to open on people who had signed up, so a new list seemed to disappear. (Ysabel)
+- Each lecturer on the staff list has a page in the institution admin area like students do, with their details, courses and activity, and can be edited and deleted there. Lecturers' sign-ins are recorded from now on. Someone who is HOD, DAPU or a level adviser can't be deleted until that ends. (Ysabel)
+- Changing a university's email domain no longer stops people already on its lists from signing up, being uploaded again or being edited: they keep the email they have, and type all of it at sign-up. Only new emails need the new domain. (Ysabel)
+- Institution admins can edit a student on their student list, on a page of its own, and delete one. Someone who has signed up gets the corrected details on their account; deleting them closes it and keeps their records, and uploading them again opens it. (Ysabel)
+- Students can sign up before their university has an academic session, and use Productivity and the Marketplace. Their academic record is made the first time they open E-Learning after the session is set. (Ysabel)
+- The picture on the sign-in and sign-up pages has 24px corners. (Ysabel)
+- `npm run db:local:setup` updates an existing local database to the DAPU schema instead of stopping at a unique constraint warning. (Ysabel)
+- Institution admins can set a student support email in the Configuration Panel; it is where that link goes. Needs the Core migration `20261231120000_student_support_email` first. (Ysabel)
+- Uploading a CSV in the institution admin area shows the file with what is happening to it: a moving bar while it is checked or saved, then a tick, or what went wrong with a Try again button. (Ysabel)
+- Students no longer choose their college, programme or level at sign-up, and lecturers no longer choose a department. It comes from the list their university uploaded. A student's level is worked out from their year of admission. Nobody can sign up as a student or lecturer until that list is uploaded. (Ysabel)
+- The institution admin's bell keeps every change made at the university until the admin clears it, one at a time or with Clear all. (Ysabel)
 - One graduation cap icon across the app (institution admin, marketplace tutoring category, official classes in the schedule), and a new Students icon in the institution admin sidebar. (Ysabel)
 - Institution admins set any email domain their university uses, at any stage. Changing a saved one now needs a super admin's approval, in a new Domain changes tab under E-Learning; until then the current one stays in use. (Ysabel)
 - New icons for the four steps in the /onboard sidebar. (Ysabel)
@@ -264,6 +282,7 @@ section.
 - Bulk academic imports batch ownership lookups and reuse workspace/membership checks within each write, reducing repeated database calls while preserving per-row tenant validation and atomic rollback; expired imports return a clear retry message. (Codex)
 
 - Course and curriculum Excel imports now read valid exports with prefixed spreadsheet XML and nonstandard comment/VML metadata, preserving cell values and existing validation limits. (Codex)
+- A university approved from the super admin directory no longer opens to students straight away: it starts in setup, like one approved from a request, and nobody can sign up until its admin opens sign-up. (Ysabel)
 - A student account with no programme or level sees in E-Learning how to add them, instead of an error page. Student sign-up says straight away when the university has no academic session yet, not after the emailed code. (Ysabel)
 - A university that is already live can fill in an email domain it never set. (Ysabel)
 - Locally, a university on the onboarding form can upload its documents; the local file store no longer asks for a sign-in on signed upload links. (Ysabel)

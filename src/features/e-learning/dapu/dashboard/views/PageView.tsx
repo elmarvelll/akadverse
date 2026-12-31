@@ -1,4 +1,4 @@
-import { Bone, LoadingRegion } from "@/features/e-learning/shared/components/Skeletons";
+import { Bone, LoadingRegion } from "@/components/skeletons";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Check, ArrowRight } from "lucide-react";

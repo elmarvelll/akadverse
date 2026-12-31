@@ -1,17 +1,15 @@
-// Shared Google signup identity, checked against the selected institution and role.
+// The verified Google email to show on the sign-up form, once the school accepts sign-ups for the role.
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/controller-helpers";
 import { readGoogleSignupToken } from "@/services/auth/google-signup/google-signup-token";
 import { registrationInstitution } from "@/services/institutions/access";
-import { emailMatchesDomain } from "@/services/institutions/policy";
-import { badRequest } from "@/lib/service-error";
 
 export async function GET(request: Request) {
   return runController(async () => {
     const params = new URL(request.url).searchParams;
     const identity = await readGoogleSignupToken(params.get("token") ?? "");
-    const { domain } = await registrationInstitution(params.get("institutionId"), params.get("role"));
-    if (!emailMatchesDomain(identity.email, domain)) throw badRequest("Your verified Google email does not match the selected institution and role. Choose a compatible role or use another Google account.");
+    // Whether the email is on the school's list is checked when they continue (start-student- and start-staff-signup.ts).
+    await registrationInstitution(params.get("institutionId"), params.get("role"));
     return NextResponse.json(identity, { headers: { "Cache-Control": "no-store" } });
   });
 }

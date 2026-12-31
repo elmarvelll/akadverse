@@ -4,7 +4,8 @@
 import { usePathname } from "next/navigation";
 import { Bone, LoadingRegion } from "@/components/skeletons";
 import { CardBones, StatBones } from "@/features/institution-admin/components/Skeletons";
-import { PAGE_HREF, PAGE_LABEL, type InstitutionAdminPageKey } from "@/features/institution-admin/components/pages";
+import { StaffDetailsBones, StaffEditBones, StudentDetailsBones, StudentEditBones } from "@/features/institution-admin/components/PersonBones";
+import { PAGE_HREF, PAGE_LABEL, pageAt, type InstitutionAdminPageKey } from "@/features/institution-admin/components/pages";
 import { Page } from "@/features/institution-admin/components/ui";
 
 const CARDS: Record<InstitutionAdminPageKey, React.ReactNode> = {
@@ -14,7 +15,6 @@ const CARDS: Record<InstitutionAdminPageKey, React.ReactNode> = {
   semesters: <CardBones rows={2} field />,
   students: <><CardBones /><CardBones rows={6} /></>,
   directory: <><CardBones /><CardBones rows={6} /></>,
-  staff: <CardBones rows={4} />,
   auditLog: <CardBones rows={6} />,
   team: <CardBones rows={3} />,
   configuration: <><CardBones rows={3} field /><CardBones rows={3} /></>,
@@ -23,7 +23,11 @@ const CARDS: Record<InstitutionAdminPageKey, React.ReactNode> = {
 
 export default function Loading() {
   const pathname = usePathname();
-  const key = (Object.keys(PAGE_HREF) as InstitutionAdminPageKey[]).find((item) => PAGE_HREF[item] === pathname) ?? "overview";
+  const key = pageAt(pathname);
+  // One student's or lecturer's page, or the page for editing them.
+  const [person, edit] = key === "students" || key === "directory" ? (pathname ?? "").slice(PAGE_HREF[key].length + 1).split("/") : [];
+  if (person && key === "students") return <LoadingRegion label="Loading student">{edit ? <StudentEditBones id={person} /> : <StudentDetailsBones />}</LoadingRegion>;
+  if (person) return <LoadingRegion label="Loading lecturer">{edit ? <StaffEditBones id={person} /> : <StaffDetailsBones />}</LoadingRegion>;
   // The FAQs page is only a line of text for now, so there is nothing to outline.
   if (key === "faqs") return <LoadingRegion>{null}</LoadingRegion>;
   return (

@@ -9,7 +9,7 @@ import { RowBones } from "./Skeletons";
 import { Card, Empty, IconTile, LoadFailed, Page, Pager, loadFailed } from "./ui";
 
 const FILTERS: { value: AuditCategory; label: string }[] = [
-  { value: "all", label: "All changes" }, { value: "setup", label: "Setup" }, { value: "people", label: "Staff approvals & HODs" }, { value: "team", label: "Team" }, { value: "academic", label: "Results & programmes" },
+  { value: "all", label: "All changes" }, { value: "setup", label: "Setup" }, { value: "people", label: "Students & staff" }, { value: "team", label: "Team" }, { value: "academic", label: "Results & programmes" },
 ];
 const ICONS: Record<AuditCategory, LucideIcon> = { all: History, setup: SlidersHorizontal, people: UserCheck, team: ShieldCheck, academic: BookOpenCheck };
 const when = (value: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));

@@ -16,6 +16,7 @@ import { academicRequestSession } from "../tenancy/session";
 import type { Role } from "@prisma/client";
 import { unauthorized, forbidden } from "@/lib/service-error";
 import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
+import { ensureStudentProfile } from "@/services/e-learning/student-management/student-records";
 
 import { ELEARNING_ROLES, type ElearningRole } from "@/services/e-learning/shared/roles";
 export { ELEARNING_ROLES, type ElearningRole };
@@ -72,7 +73,7 @@ async function schoolDb(session: Session) {
 }
 
 export async function requireStudentProfile(session: Session) {
-  const profile = await (await schoolDb(session)).studentProfile.findUnique({ where: { userId: session.user.id } });
+  const profile = await ensureStudentProfile(await schoolDb(session), session.user.id);
   if (!profile) throw forbidden("No student profile found for this account.");
   return profile;
 }

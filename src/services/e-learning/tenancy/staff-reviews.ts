@@ -14,14 +14,6 @@ export async function lecturerDepartments(institutionId: string, userIds: string
   return new Map(profiles.map((profile) => [profile.userId, profile.department]));
 }
 
-/** Department ID -> HOD's user ID, for the departments given (all of the school's when omitted). */
-export async function departmentHods(institutionId: string, departmentIds?: string[]) {
-  const rows = await scopeAcademicDatabase(institutionId).hodProfile.findMany({
-    where: departmentIds ? { departmentId: { in: departmentIds } } : {}, select: { departmentId: true, userId: true },
-  });
-  return new Map(rows.map((row) => [row.departmentId, row.userId]));
-}
-
 /** The department a HOD heads, or null. */
 export async function hodDepartment(institutionId: string, userId: string) {
   const row = await scopeAcademicDatabase(institutionId).hodProfile.findUnique({ where: { userId }, select: { department: { select: { id: true, name: true, code: true } } } });

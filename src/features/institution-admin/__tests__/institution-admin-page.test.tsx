@@ -23,7 +23,7 @@ before(async () => {
 
 it("shows the admin's own school only after the server check passes", async () => {
   result = "allowed";
-  assert.match(renderToStaticMarkup(await Page({ page: "staff" })), /staff for School of school-a/);
+  assert.match(renderToStaticMarkup(await Page({ page: "directory" })), /directory for School of school-a/);
   result = 403;
   const denied = renderToStaticMarkup(await Page({ page: "overview" }));
   assert.match(denied, /Institution admin access required/);

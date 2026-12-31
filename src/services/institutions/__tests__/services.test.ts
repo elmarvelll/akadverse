@@ -72,6 +72,13 @@ it("approves only validated directory data and rejects duplicate or tampered app
   assert.deepEqual(cacheInvalidations, ["1"], "Only the successful approval invalidates signup caches");
   assert.equal(institutions.get("1")?.elearningEnabled, false);
 });
+it("keeps sign-up closed for a newly approved school until it has been onboarded", async () => {
+  assert.equal(institutions.get("1")?.stage, "SETUP");
+  await assert.rejects(access.registrationInstitution("1", "student"), /still setting up/);
+  await assert.rejects(access.registrationInstitution("1", "faculty"), /still setting up/);
+  institutions.get("1")!.stage = "LIVE"; // onboarded: the tests below sign people up
+  assert.equal((await access.registrationInstitution("1", "student")).institution.id, "1");
+});
 it("resolves overrides independently and immediately observes reset and suspension without stale auth caches", async () => {
   await admin.updateInstitution("1", { action: "domain", role: "student", customDomain: " STU.CU.EDU.NG " });
   assert.equal((await access.registrationInstitution("1", "student")).domain, "stu.cu.edu.ng");

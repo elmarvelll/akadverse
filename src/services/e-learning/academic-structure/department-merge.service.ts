@@ -13,7 +13,7 @@ import { badRequest, conflict, notFound } from "@/lib/service-error";
 import { recordAudit, type AuditEntry } from "@/services/audit/record-audit";
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import type { AcademicTransaction } from "@/services/e-learning/tenancy/database";
-import { approvedLecturerIds, fullName, notifyUsers, resolveIdentities } from "@/services/e-learning/shared/identity";
+import { appointableLecturerIds, fullName, notifyUsers, resolveIdentities } from "@/services/e-learning/shared/identity";
 import { syncFacultyAdvisorState } from "@/services/e-learning/shared/level-advisor-state";
 import { routeToHodIfNoAdviser } from "@/services/e-learning/level-advisory/appointments.service";
 
@@ -83,7 +83,7 @@ export async function listDepartmentMerges(scope: AcademicScope, options: { wait
   const profiles = departmentIds.length ? await scope.db.facultyProfile.findMany({ where: { departmentId: { in: departmentIds } }, select: { userId: true, departmentId: true } }) : [];
   const userIds = profiles.map((p) => p.userId);
   const [approved, hods, advising, identities] = await Promise.all([
-    approvedLecturerIds(scope.institutionId, userIds),
+    appointableLecturerIds(scope.institutionId, userIds),
     userIds.length ? scope.db.hodProfile.findMany({ where: { userId: { in: userIds } }, select: { userId: true, departmentId: true } }) : [],
     userIds.length ? scope.db.levelAdvisorAssignment.findMany({ where: { facultyUserId: { in: userIds }, academicSession: { isActive: true, completedAt: null, OR: [{ isCurrent: true }, { startDate: { gt: new Date() } }, { startYear: { gte: new Date().getUTCFullYear() } }] } }, select: { facultyUserId: true } }) : [],
     resolveIdentities([...userIds, ...merges.flatMap((m) => (m.hodUserId ? [m.hodUserId] : []))]),
@@ -107,7 +107,7 @@ export async function completeDepartmentMerge(dapu: Actor, input: Record<string,
   const mergeId = text(input.mergeId);
   const hodUserId = text(input.hodUserId);
   if (!mergeId || !hodUserId) throw badRequest("Choose the lecturer who will be HOD of the merged department.");
-  if (!(await approvedLecturerIds(dapu.institutionId, [hodUserId])).has(hodUserId)) throw badRequest("Choose an approved lecturer of one of the two departments.");
+  if (!(await appointableLecturerIds(dapu.institutionId, [hodUserId])).has(hodUserId)) throw badRequest("Choose an approved lecturer of one of the two departments.");
 
   const result = await dapu.db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "DepartmentMerge" WHERE "id" = ${mergeId} AND "institutionId" = ${dapu.institutionId} FOR UPDATE`;

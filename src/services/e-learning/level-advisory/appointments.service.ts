@@ -11,7 +11,7 @@ import type { HodProfile } from "@/generated/prisma-elearning";
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import type { AcademicTransaction } from "@/services/e-learning/tenancy/database";
 import { badRequest, conflict, forbidden, notFound } from "@/lib/service-error";
-import { approvedLecturerIds, fullName, resolveIdentities } from "@/services/e-learning/shared/identity";
+import { appointableLecturerIds, fullName, resolveIdentities } from "@/services/e-learning/shared/identity";
 import { syncFacultyAdvisorState } from "@/services/e-learning/shared/level-advisor-state";
 import { assertProgrammeLevel, levelsOfProgrammes } from "@/services/e-learning/shared/levels";
 
@@ -49,7 +49,7 @@ export async function assignOrChangeLevelAdvisor(scope: AcademicScope,
   if (!session) throw badRequest("That academic session doesn't exist.");
   if (!faculty || faculty.departmentId !== hod.departmentId) throw badRequest("Choose a lecturer from your department.");
   if (isHod) throw conflict("A HOD can't also be a level adviser. Choose another lecturer.");
-  if (!(await approvedLecturerIds(scope.institutionId, [faculty.userId])).has(faculty.userId)) throw badRequest("Choose an approved lecturer from your department.");
+  if (!(await appointableLecturerIds(scope.institutionId, [faculty.userId])).has(faculty.userId)) throw badRequest("Choose an approved lecturer from your department.");
 
   const key = { programmeId: p.programmeId, level: p.level, academicSessionId: p.academicSessionId };
   try {
@@ -107,7 +107,7 @@ export async function listAdvisorContexts(scope: AcademicScope, hod: HodProfile,
   ]);
   // Only approved lecturers who aren't HOD can be appointed (roles plan, phases 5 and 6).
   const [approved, hods] = await Promise.all([
-    approvedLecturerIds(scope.institutionId, facultyProfiles.map((f) => f.userId)),
+    appointableLecturerIds(scope.institutionId, facultyProfiles.map((f) => f.userId)),
     scope.db.hodProfile.findMany({ where: { userId: { in: facultyProfiles.map((f) => f.userId) } }, select: { userId: true } }),
   ]);
   const hodIds = new Set(hods.map((h) => h.userId));
@@ -207,7 +207,7 @@ async function carryOverPlan(scope: AcademicScope, hod: HodProfile, academicSess
   const [profiles, hods, approved, identities] = await Promise.all([
     scope.db.facultyProfile.findMany({ where: { userId: { in: userIds } }, select: { userId: true, departmentId: true } }),
     scope.db.hodProfile.findMany({ where: { userId: { in: userIds } }, select: { userId: true } }),
-    approvedLecturerIds(scope.institutionId, userIds),
+    appointableLecturerIds(scope.institutionId, userIds),
     resolveIdentities(userIds),
   ]);
   const departmentOf = new Map(profiles.map((p) => [p.userId, p.departmentId]));
