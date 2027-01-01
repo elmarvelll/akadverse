@@ -6,7 +6,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { getCart, addToCart } from "./route.controller";
+import { getCart, addToCart } from "@/app/api/marketplace/cart/route.controller";
 
 export async function GET() {
   return getCart();

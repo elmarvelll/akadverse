@@ -4,7 +4,7 @@
 // ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { apply } from "./route.controller";
+import { apply } from "@/app/api/marketplace/deliverer/apply/route.controller";
 
 export async function POST(request: NextRequest) {
   return apply(request);

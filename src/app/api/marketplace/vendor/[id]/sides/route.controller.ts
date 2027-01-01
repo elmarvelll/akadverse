@@ -1,7 +1,7 @@
 // .../vendor/[id]/sides/route.controller.ts
 //
 // Controller for GET/POST .../sides. See
-// services/marketplace/vendor/side/side.service.ts.
+// src/services/marketplace/vendor/side/side.service.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

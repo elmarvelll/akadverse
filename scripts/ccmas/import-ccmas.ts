@@ -11,8 +11,8 @@
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { elearningDb as db } from "../../src/lib/db/elearning";
-import type { Prisma } from "../../src/generated/prisma-elearning";
+import { elearningDb as db } from "@/lib/database/elearning";
+import type { Prisma } from "@/generated/prisma-elearning";
 
 const DEFAULT_JSON = "src/lib/resources/ccmas/Engineering-CCMAS-2023.json";
 

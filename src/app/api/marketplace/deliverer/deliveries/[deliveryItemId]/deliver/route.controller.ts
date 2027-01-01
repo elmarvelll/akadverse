@@ -1,12 +1,12 @@
 // .../deliveries/[deliveryItemId]/deliver/route.controller.ts
 //
 // Controller for POST .../deliver. See
-// services/marketplace/delivery/confirm-delivery.ts.
+// src/services/marketplace/delivery/confirm-delivery.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";
 import { badRequest } from "@/lib/service-error";
-import { requireDelivererId } from "../../../shared/require-deliverer";
+import { requireDelivererId } from "@/app/api/marketplace/deliverer/shared/require-deliverer";
 import { confirmDelivery as confirmDeliveryAction } from "@/services/marketplace/delivery/confirm-delivery";
 
 export async function confirmDelivery(deliveryItemId: string, request: NextRequest): Promise<NextResponse> {

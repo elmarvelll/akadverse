@@ -3,7 +3,7 @@
 // Controller for GET/PATCH .../vendor/[id]/profile — the vendor owner's
 // OWN profile view/edit, separate from the public storefront
 // (GET .../vendor/[id]) and from Business's own profile route. See
-// services/marketplace/vendor/{get-vendor-profile,update-vendor-profile}.ts.
+// src/services/marketplace/vendor/{get-vendor-profile,update-vendor-profile}.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody, requireSessionUserId } from "@/lib/marketplace-controller-helpers";

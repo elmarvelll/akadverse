@@ -3,7 +3,7 @@
 // GET -> the signed-in admin's recent ADMIN-scope notifications + unread
 // count. Thin route — see ./route.controller.ts.
 
-import { listAdminNotifications } from "./route.controller";
+import { listAdminNotifications } from "@/app/api/marketplace/admin/notifications/route.controller";
 
 export async function GET() {
   return listAdminNotifications();

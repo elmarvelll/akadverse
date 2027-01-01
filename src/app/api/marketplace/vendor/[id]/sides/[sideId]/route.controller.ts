@@ -1,7 +1,7 @@
 // .../vendor/[id]/sides/[sideId]/route.controller.ts
 //
 // Controller for PATCH/DELETE .../sides/[sideId]. See
-// services/marketplace/vendor/side/side.service.ts.
+// src/services/marketplace/vendor/side/side.service.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

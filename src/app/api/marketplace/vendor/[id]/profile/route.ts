@@ -6,7 +6,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { getProfile, patchProfile } from "./route.controller";
+import { getProfile, patchProfile } from "@/app/api/marketplace/vendor/[id]/profile/route.controller";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

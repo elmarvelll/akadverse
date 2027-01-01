@@ -3,7 +3,7 @@
 // Runs hourly (see vercel.json) — spec §52/§56-57. Two idempotent jobs in
 // one run: finalize orders past their 24h buyer dispute window, then
 // release/process deliverer payout for handoffs that just became
-// eligible. See services/marketplace/vendor-delivery/dispute-window-sweep.ts
+// eligible. See src/services/marketplace/vendor-delivery/dispute-window-sweep.ts
 // and .../payout/run-deliverer-payout-sweep.ts.
 
 import { NextRequest, NextResponse } from "next/server";

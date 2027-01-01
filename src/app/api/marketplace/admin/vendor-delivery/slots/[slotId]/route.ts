@@ -4,7 +4,7 @@
 // state. Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { updateSlot } from "./route.controller";
+import { updateSlot } from "@/app/api/marketplace/admin/vendor-delivery/slots/[slotId]/route.controller";
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ slotId: string }> }) {
   const { slotId } = await params;

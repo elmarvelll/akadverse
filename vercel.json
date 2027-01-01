@@ -1,4 +1,7 @@
 {
+  "regions": [
+    "fra1"
+  ],
   "crons": [
     {
       "path": "/api/cron/deliverer-inventory",
@@ -18,6 +21,14 @@
     },
     {
       "path": "/api/cron/learning-ai",
+      "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/onboarding-cleanup",
+      "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/academic-timelines",
       "schedule": "0 0 * * *"
     }
   ]

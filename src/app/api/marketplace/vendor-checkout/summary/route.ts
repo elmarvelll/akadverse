@@ -5,7 +5,7 @@
 // see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { getVendorCheckoutSummary } from "./route.controller";
+import { getVendorCheckoutSummary } from "@/app/api/marketplace/vendor-checkout/summary/route.controller";
 
 export async function GET(request: NextRequest) {
   return getVendorCheckoutSummary(request);

@@ -4,7 +4,7 @@
 // route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { reportFailedAttempt } from "./route.controller";
+import { reportFailedAttempt } from "@/app/api/marketplace/deliverer/deliveries/[deliveryItemId]/fail-attempt/route.controller";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ deliveryItemId: string }> }) {
   const { deliveryItemId } = await params;

@@ -6,7 +6,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { listBusinesses, createBusiness } from "./route.controller";
+import { listBusinesses, createBusiness } from "@/app/api/marketplace/businesses/route.controller";
 
 export async function GET() {
   return listBusinesses();

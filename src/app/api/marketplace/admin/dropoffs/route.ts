@@ -4,7 +4,7 @@
 // handoff and is waiting for the coordinator to verify their OTP. Thin
 // route — see ./route.controller.ts.
 
-import { listPendingDropoffs } from "./route.controller";
+import { listPendingDropoffs } from "@/app/api/marketplace/admin/dropoffs/route.controller";
 
 export async function GET() {
   return listPendingDropoffs();

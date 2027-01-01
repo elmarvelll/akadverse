@@ -4,7 +4,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { rejectOrderItem } from "./route.controller";
+import { rejectOrderItem } from "@/app/api/marketplace/businesses/[id]/orders/[orderId]/items/[itemId]/reject/route.controller";
 
 export async function POST(
   request: NextRequest,

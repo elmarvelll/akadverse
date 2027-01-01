@@ -20,7 +20,3 @@ export interface SignupFormValues {
   collegeId?: string;
   departmentId?: string;
 }
-
-// The login form no longer has its own type here: it builds the email from
-// a local part + account type (see src/lib/account-domains.ts) and tracks
-// password separately — see src/app/login/page.tsx.

@@ -5,11 +5,14 @@
 *.key
 secrets/
 
+# Local course-material files (STORAGE_DRIVER=local)
+.local-storage/
+
 # Node / TypeScript
 node_modules/
 dist/
 build/
-.next/
+.next*/
 out/
 .turbo/
 *.tsbuildinfo
@@ -67,19 +70,26 @@ Thumbs.db
 .local-development/
 
 # Environment templates contain only placeholders / local-only values and MUST be committed
-# (the `.env*` rules above would otherwise ignore them). See for_Developers/.env.example.
+# (the `.env*` rules above would otherwise ignore them). See scripts/local/.env.example.
 !.env.example
 
 # Private branch archives, local diagnostics, and reset inventories
 .local/
-.elearning-reset/
 
 # Browser profiles contain cookies, login databases, and downloaded vendor bundles.
 **/browser-profile/
 **/browser-profile-*/
 # Private curriculum/reset inventories and database backups
 .local/ccmas/
-.elearning-reset/
 
 # Generated runtime union; public migrations still use prisma/schema.prisma.
 /prisma/marketplace-runtime/schema.prisma
+
+# Additional machine-local browser automation state
+**/browser-profiles/
+**/playwright/.auth/
+**/user-data-dir/
+**/browser-check-profile/
+
+# Private E-Learning reset inventories and database backups
+.elearning-reset/

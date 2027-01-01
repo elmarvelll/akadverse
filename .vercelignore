@@ -5,7 +5,6 @@
 checkpoints/
 
 .local/
-.elearning-reset/
 .cleanup-backups/
 .claude/
 .codex/
@@ -23,3 +22,19 @@ akadverse-productivity-ai/.venv/
 akadverse-productivity-ai/.env*
 akadverse-productivity-ai/.pytest_cache/
 **/__pycache__/
+
+**/browser-profiles/
+**/playwright/.auth/
+**/user-data-dir/
+**/browser-check-profile/
+
+# TypeScript checks dev scripts during builds; keep their helper dependencies.
+scripts/local/
+docs/
+
+# End-to-end tests run in CI, never on Vercel.
+e2e/
+playwright.config.ts
+
+# Private E-Learning reset inventories and database backups
+.elearning-reset/

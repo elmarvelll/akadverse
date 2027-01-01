@@ -6,7 +6,7 @@
 // such as cron-job.org — see README "Scheduled jobs"). Safe to call more
 // often or from two schedulers: every notice is sent at most once. Only this
 // app runs it (AkadVerse has no equivalent), so it ignores
-// MARKETPLACE_SCHEDULED_JOBS. See services/marketplace/vendor-delivery/slot-briefing.ts.
+// MARKETPLACE_SCHEDULED_JOBS. See src/services/marketplace/vendor-delivery/slot-briefing.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { requireCronSecret } from "@/lib/cron-auth";

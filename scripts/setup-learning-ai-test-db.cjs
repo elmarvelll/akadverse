@@ -2,7 +2,7 @@
 // Focused local fixture setup. Never reads a production database URL.
 require('../tests/helpers/env.ts');
 const { spawnSync } = require('node:child_process');
-const { elearningDb } = require('../src/lib/db/elearning.ts');
+const { elearningDb } = require('@/lib/database/elearning');
 async function exists(table) {
   const rows = await elearningDb.$queryRawUnsafe('SELECT to_regclass($1)::text AS name', `public."${table}"`);
   return !!rows[0].name;

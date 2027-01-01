@@ -1,7 +1,7 @@
 // .../orders/[orderId]/accept/route.controller.ts
 //
 // Controller for POST .../orders/[orderId]/accept. See
-// services/marketplace/order/accept-order.ts.
+// src/services/marketplace/order/accept-order.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

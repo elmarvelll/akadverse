@@ -4,7 +4,7 @@
 // Works for both MARKETPLACE and ADMIN scope notifications — ownership is
 // what's checked, not scope. Thin route — see ./route.controller.ts.
 
-import { markNotificationAsRead } from "./route.controller";
+import { markNotificationAsRead } from "@/app/api/marketplace/notifications/[id]/read/route.controller";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

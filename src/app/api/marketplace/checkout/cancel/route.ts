@@ -4,7 +4,7 @@
 // ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { cancelCheckout } from "./route.controller";
+import { cancelCheckout } from "@/app/api/marketplace/checkout/cancel/route.controller";
 
 export async function POST(request: NextRequest) {
   return cancelCheckout(request);

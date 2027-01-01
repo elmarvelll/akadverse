@@ -64,7 +64,7 @@ export const storage = {
   },
 };
 
-// In-memory AI ingestion microservice (services/e-learning/ai-ingest/client.ts), at AI_SERVICE_URL=https://ai.akadverse.test.
+// In-memory AI ingestion microservice (src/services/e-learning/ai-ingest/client.ts), at AI_SERVICE_URL=https://ai.akadverse.test.
 export const aiService = {
   requests: [] as { method: string; path: string; auth: string | null; body: unknown }[],
   // Next responses, in order; when empty: POST /ingest -> 202 queued, DELETE -> 204.

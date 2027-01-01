@@ -1,17 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { unstable_rethrow } from "next/navigation";
-import { requireAdmin } from "@/lib/admin";
-import { elearningDb } from "@/lib/db/elearning";
+import { requireSuperAdmin } from "@/lib/admin";
+import { elearningDb } from "@/lib/database/elearning";
 import { ServiceError } from "@/lib/service-error";
-import { boundedStewartRequest } from "../../stewart/shared";
+import { boundedStewartRequest } from "@/app/api/e-learning/stewart/shared";
 import { requireLearning } from "@/services/e-learning/learning-ai/lessons";
 import { json } from "@/services/e-learning/learning-ai/plans";
 import { dirtySnapshot } from "@/services/e-learning/learning-ai/snapshot";
+import { systemAcademicDatabase } from "@/services/e-learning/tenancy/database";
+import { schoolOfRow } from "@/services/e-learning/tenancy/system-lookups";
+// Super admins operate the platform: the read-only overview spans schools (global client, listed in
+// scripts/architecture/elearning-access.json); a change runs on the school of the lesson it changes.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
-async function handle(work: (admin: Awaited<ReturnType<typeof requireAdmin>>) => Promise<unknown>) {
-  try { const admin = await requireAdmin(); requireLearning(); return Response.json({ result: await work(admin) }, { headers }); }
+async function handle(work: (admin: Awaited<ReturnType<typeof requireSuperAdmin>>) => Promise<unknown>) {
+  try { const admin = await requireSuperAdmin(); requireLearning(); return Response.json({ result: await work(admin) }, { headers }); }
   catch (error) { unstable_rethrow(error); return Response.json({ error: error instanceof ServiceError ? error.message : "Learning operations are unavailable." }, { status: error instanceof ServiceError ? error.status : 503, headers }); }
 }
 export async function GET() {
@@ -27,8 +31,10 @@ export async function POST(request: Request) {
     if (request.headers.get("content-type")?.split(";")[0] !== "application/json") throw new ServiceError(415, "Send JSON.");
     const input = await (await boundedStewartRequest(request, 8192)).json();
     if (!input || !["resolve_review", "reconcile_uncertain"].includes(input.action) || typeof input.runId !== "string" || typeof input.reason !== "string" || !input.reason.trim() || input.reason.length > 1000) throw new ServiceError(400, "Provide the lesson, operation and review reason.");
-    return elearningDb.$transaction(async tx => {
-      await tx.$queryRaw`SELECT "id" FROM "LearningLessonRun" WHERE "id" = ${input.runId} FOR UPDATE`;
+    const institutionId = await schoolOfRow("learningLessonRun", input.runId);
+    if (!institutionId) throw new ServiceError(404, "Lesson not found.");
+    return systemAcademicDatabase(institutionId, "learning review").$transaction(async tx => {
+      await tx.$queryRaw`SELECT "id" FROM "LearningLessonRun" WHERE "institutionId" = ${institutionId} AND "id" = ${input.runId} FOR UPDATE`;
       const run = await tx.learningLessonRun.findUnique({ where: { id: input.runId } });
       if (!run || run.busy) throw new ServiceError(409, "Select an idle lesson.");
       if (input.action === "reconcile_uncertain") {

@@ -1,7 +1,7 @@
 // .../vendor/[id]/pause/route.controller.ts
 //
 // Controller for POST .../pause and DELETE .../pause (unpause). See
-// services/marketplace/vendor/pause-vendor.ts.
+// src/services/marketplace/vendor/pause-vendor.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

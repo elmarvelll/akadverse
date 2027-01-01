@@ -3,7 +3,7 @@
 // GET -> the signed-in user's deliverer application state. Thin route —
 // see ./route.controller.ts.
 
-import { getStatus } from "./route.controller";
+import { getStatus } from "@/app/api/marketplace/deliverer/status/route.controller";
 
 export async function GET() {
   return getStatus();

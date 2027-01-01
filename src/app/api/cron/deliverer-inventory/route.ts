@@ -2,7 +2,7 @@
 //
 // Runs at 12:00 AM (see vercel.json). Reports ready/picked-up DeliveryItem
 // counts per business as a diagnostic. Thin route — see
-// services/marketplace/delivery/get-inventory-snapshot.ts.
+// src/services/marketplace/delivery/get-inventory-snapshot.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { requireCronSecret } from "@/lib/cron-auth";

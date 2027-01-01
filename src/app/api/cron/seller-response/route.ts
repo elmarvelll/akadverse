@@ -2,7 +2,7 @@
 //
 // Runs every 5 hours (see vercel.json). Auto-rejects orders still
 // PENDING_SELLER more than 24 hours after creation. Thin route — see
-// services/marketplace/order/run-seller-response-sweep.ts.
+// src/services/marketplace/order/run-seller-response-sweep.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { requireCronSecret } from "@/lib/cron-auth";

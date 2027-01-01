@@ -1,0 +1,15 @@
+import '@tests/helpers/env';
+import {before,it,mock} from 'node:test';
+import assert from 'node:assert/strict';
+import {assertDapuCapability} from '@/lib/academic/dapu-capabilities';
+import {unauthorized} from '@/lib/service-error';
+let authenticated=true,capabilities=['VIEW','EDIT_OPERATIONS'],calls=0;
+mock.module('@/services/e-learning/tenancy/context',{namedExports:{requireAcademicContext:async(_roles:string[],capability:Parameters<typeof assertDapuCapability>[1])=>{if(!authenticated)throw unauthorized();const ctx={role:'dapu',delegated:true,capabilities,userId:'actor',institutionId:'tenant'};assertDapuCapability(ctx,capability);return ctx;}}});
+mock.module('@/services/e-learning/academic-operations/imports/service',{namedExports:{previewAcademicImport:async()=>{calls++;return {token:'signed',issues:[]};},confirmAcademicImport:async()=>{calls++;return {id:'draft'};},publishAcademicImport:async()=>{calls++;return {id:'published'};}}});
+mock.module('next/cache',{namedExports:{revalidatePath:()=>{}}});
+let route:typeof import('../route');before(async()=>{route=await import('../route');});
+const json=(body:unknown,origin='https://imports.test')=>new Request('https://imports.test/api/e-learning/dapu/imports',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(body)});
+it('authenticates direct imports and rejects view-only mutations',async()=>{authenticated=false;assert.equal((await route.POST(json({action:'confirm'}))).status,401);authenticated=true;capabilities=['VIEW'];assert.equal((await route.POST(json({action:'confirm'}))).status,403);assert.equal(calls,0);});
+it('separates editing from publishing and rejects cross-origin requests',async()=>{capabilities=['VIEW','EDIT_OPERATIONS'];assert.equal((await route.POST(json({action:'publish'}))).status,403);assert.equal((await route.POST(json({action:'confirm'},'https://foreign.test'))).status,403);assert.equal(calls,0);assert.equal((await route.POST(json({action:'confirm'}))).status,200);assert.equal(calls,1);capabilities.push('PUBLISH_OPERATIONS');assert.equal((await route.POST(json({action:'publish'}))).status,200);assert.equal(calls,2);});
+it('rejects malformed and oversized request bodies before import mutation',async()=>{const before=calls;assert.equal((await route.POST(json(null))).status,400);assert.equal((await route.POST(json({action:'other'}))).status,400);const request=json({action:'confirm'});request.headers.set('Content-Length',String(4*1024*1024));assert.equal((await route.POST(request)).status,413);assert.equal(calls,before);});
+it('rejects invalid multipart preview options with a useful client error',async()=>{const fd=new FormData();fd.set('kind','TIMETABLE');fd.set('file',new File(['test'],'file.xlsx'));fd.set('options','null');assert.equal((await route.POST(new Request('https://imports.test/api/e-learning/dapu/imports',{method:'POST',headers:{origin:'https://imports.test'},body:fd}))).status,400);});

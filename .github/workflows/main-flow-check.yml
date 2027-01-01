@@ -22,12 +22,15 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # The branch name goes through env, never straight into the script: a branch name can contain shell syntax.
       - name: Check source branch
+        env:
+          HEAD_REF: ${{ github.head_ref }}
         run: |
-          echo "Pull request source: ${{ github.head_ref }}"
+          echo "Pull request source: $HEAD_REF"
           echo "Pull request destination: main"
 
-          if [ "${{ github.head_ref }}" != "staging" ]; then
+          if [ "$HEAD_REF" != "staging" ]; then
             echo "::error::Only staging may open a pull request into main."
             exit 1
           fi

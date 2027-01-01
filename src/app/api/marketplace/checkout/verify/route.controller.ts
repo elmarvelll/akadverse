@@ -3,7 +3,7 @@
 // Controller for POST /api/marketplace/checkout/verify { reference } — used
 // by both the Business and the Vendor checkout pages after the Paystack
 // popup reports success. See
-// services/marketplace/checkout/reconcile-checkout-payment.ts.
+// src/services/marketplace/checkout/reconcile-checkout-payment.ts.
 //
 // The popup's word is never trusted: this asks Paystack server-side, and the
 // checkout is finalized only if the reference, amount, and currency match

@@ -4,7 +4,7 @@
 // route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { confirmDropoff } from "./route.controller";
+import { confirmDropoff } from "@/app/api/marketplace/businesses/[id]/orders/[orderId]/drop-off/route.controller";
 
 export async function POST(_request: NextRequest, { params }: { params: Promise<{ id: string; orderId: string }> }) {
   const { id, orderId } = await params;

@@ -4,7 +4,7 @@
 // ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { confirmPickup } from "./route.controller";
+import { confirmPickup } from "@/app/api/marketplace/deliverer/handoffs/[handoffId]/confirm-pickup/route.controller";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ handoffId: string }> }) {
   const { handoffId } = await params;

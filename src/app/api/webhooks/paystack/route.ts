@@ -10,7 +10,7 @@
 // verify call is what actually confirms payment in local development.
 
 import { NextRequest } from "next/server";
-import { handleWebhook } from "./route.controller";
+import { handleWebhook } from "@/app/api/webhooks/paystack/route.controller";
 
 export async function POST(request: NextRequest) {
   return handleWebhook(request);

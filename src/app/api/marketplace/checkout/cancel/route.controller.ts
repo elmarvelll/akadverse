@@ -19,7 +19,7 @@ import { badRequest } from "@/lib/service-error";
 import { loadOwnedCheckoutPayment } from "@/services/marketplace/checkout/load-owned-checkout-payment";
 import { reconcileLoadedPayment } from "@/services/marketplace/checkout/reconcile-checkout-payment";
 import { scheduleCheckoutBackgroundWork } from "@/lib/schedule-checkout-background";
-import { paymentResultResponse } from "../verify/route.controller";
+import { paymentResultResponse } from "@/app/api/marketplace/checkout/verify/route.controller";
 
 export async function cancelCheckout(request: NextRequest): Promise<NextResponse> {
   return runController(async () => {

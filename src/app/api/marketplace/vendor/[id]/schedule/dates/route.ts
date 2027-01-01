@@ -5,7 +5,7 @@
 // again). Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { deleteDateOverride, putDateOverride } from "./route.controller";
+import { deleteDateOverride, putDateOverride } from "@/app/api/marketplace/vendor/[id]/schedule/dates/route.controller";
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -1,6 +1,6 @@
 // Existing payment/lifecycle tests opt into explicit zero-priced ranges. Pricing-specific
 // tests use production services directly and cover missing/nonzero/inactive fees.
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/database/prisma";
 import { createOrdersForCheckout as create } from "@/services/marketplace/checkout/create-orders-for-checkout";
 import { getCheckoutSummary as summary } from "@/services/marketplace/checkout/get-checkout-summary";
 import { calculateBusinessQuote } from "@/services/marketplace/pricing/business-pricing";

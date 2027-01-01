@@ -1,28 +1,23 @@
 // tests/helpers/env.ts
 //
-// MUST be the first import of every test file. Points Prisma at a LOCAL
-// throwaway database before any app module (and its Prisma client) loads, and
-// replaces every provider secret with a dummy, so a test run can never touch
-// the real database, Paystack, or Resend — whatever is in .env.
+// MUST be the first import of every test file. Points Prisma at the tests' own
+// throwaway databases (akadverse_test / akadverse_test_elearning by default —
+// see test-database.mjs; never the app's database) before any app module (and
+// its Prisma client) loads, and replaces every provider secret with a dummy, so
+// a test run can never touch the app's data, Paystack, or Resend — whatever is in .env.
 //
-//   npm run db:local:up            # for_Developers/docker-compose.yml (127.0.0.1:5433)
-//   npm run test:db:setup          # applies prisma/migrations to it
+//   npm run test:db:setup          # creates + empties the test databases, applies the schema
 //   npm test
 
-const LOCAL_DEFAULT = "postgresql://akadverse:akadverse_local_only@127.0.0.1:5433/akadverse";
-const url = process.env.TEST_DATABASE_URL || LOCAL_DEFAULT;
+import { testDatabaseUrls } from "./test-database.mjs";
 
-const host = new URL(url).hostname;
-if (host !== "127.0.0.1" && host !== "localhost") {
-  throw new Error(`Refusing to run tests against a non-local database host (${host}). Set TEST_DATABASE_URL to a local Postgres.`);
-}
-
-// The E-Learning database (separate DB, same local server).
-const elearningUrl = process.env.TEST_ELEARNING_DATABASE_URL || url.replace(/\/akadverse(\?|$)/, "/akadverse_elearning$1");
-if (new URL(elearningUrl).hostname !== host) throw new Error("Refusing to run tests against a non-local E-Learning database.");
+const { url, elearningUrl } = testDatabaseUrls();
 process.env.ELEARNING_DATABASE_URL = elearningUrl;
 process.env.ELEARNING_DIRECT_URL = elearningUrl;
 // Storage and the AI provider are faked in tests (tests/helpers/fake-providers.ts); these are never real.
+// Pinned so a developer's STORAGE_DRIVER=local in .env (which Prisma loads into this process) can't swap the faked
+// Supabase storage for the local-disk driver mid-test.
+process.env.STORAGE_DRIVER = "supabase";
 process.env.SUPABASE_URL = "https://storage.akadverse.test";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
 process.env.SUPABASE_COURSE_MATERIALS_BUCKET = "course-materials";

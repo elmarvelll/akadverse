@@ -1,0 +1,31 @@
+/* How a field looks while it's being typed in, everywhere in the app: a blue edge and a soft light blue ring around it.
+   Imported by globals.css, so a new <input> or <textarea> gets it with no classes of its own.
+
+   A field with no border, sitting in a box that has one (a chat box, a search bar with an icon): put `field-box` on the
+   box and the ring goes around that. The shared Dropdown and the sign-in pages' fields use the same variables.
+
+   !important, because areas such as Productivity and E-Learning style every input inside them. */
+:root {
+  --field-focus-line: #5b8df6;
+  --field-focus-ring: 0 0 0 3px rgb(91 141 246 / 0.3);
+  --field-error-line: #d64545;
+  --field-error-ring: 0 0 0 3px rgb(214 69 69 / 0.22);
+}
+
+:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="submit"], [type="button"]), textarea):focus:not(.field-box *, .akv-control *, .akv-otp *, .dropdown-search *),
+.field-box:has(input:focus, textarea:focus) {
+  border-color: var(--field-focus-line) !important;
+  box-shadow: var(--field-focus-ring) !important;
+  /* Invisible, except in Windows' high contrast mode, which removes shadows. */
+  outline: 2px solid transparent !important;
+  outline-offset: 0 !important;
+}
+:is(input, textarea)[aria-invalid="true"]:focus:not(.field-box *, .akv-control *, .akv-otp *, .dropdown-search *),
+.field-box[data-invalid="true"]:has(input:focus, textarea:focus) {
+  border-color: var(--field-error-line) !important;
+  box-shadow: var(--field-error-ring) !important;
+}
+.field-box :is(input, textarea):focus {
+  outline: none !important;
+  box-shadow: none !important;
+}

@@ -4,7 +4,7 @@
 // ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { applyAsVendor } from "./route.controller";
+import { applyAsVendor } from "@/app/api/marketplace/vendor/apply/route.controller";
 
 export async function POST(request: NextRequest) {
   return applyAsVendor(request);

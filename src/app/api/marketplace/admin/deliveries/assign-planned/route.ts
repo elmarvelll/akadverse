@@ -4,7 +4,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { assignPlanned } from "./route.controller";
+import { assignPlanned } from "@/app/api/marketplace/admin/deliveries/assign-planned/route.controller";
 
 export async function POST(request: NextRequest) {
   return assignPlanned(request);

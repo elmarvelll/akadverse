@@ -3,7 +3,7 @@
 // PATCH -> edits a central (Marketplace) delivery slot (label, times, positions, active).
 
 import { NextRequest } from "next/server";
-import { patchCentralSlot } from "../../route.controller";
+import { patchCentralSlot } from "@/app/api/marketplace/admin/delivery-roster/route.controller";
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ slotId: string }> }) {
   const { slotId } = await params;

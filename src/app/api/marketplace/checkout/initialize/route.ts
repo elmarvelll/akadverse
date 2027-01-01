@@ -4,7 +4,7 @@
 // see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { initializeCheckout } from "./route.controller";
+import { initializeCheckout } from "@/app/api/marketplace/checkout/initialize/route.controller";
 
 export async function POST(request: NextRequest) {
   return initializeCheckout(request);

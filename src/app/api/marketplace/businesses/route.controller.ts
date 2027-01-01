@@ -1,7 +1,7 @@
 // src/app/api/marketplace/businesses/route.controller.ts
 //
 // Controller for GET/POST /api/marketplace/businesses. See
-// services/marketplace/business/{list-user-businesses,create-business}.ts.
+// src/services/marketplace/business/{list-user-businesses,create-business}.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody, requireSessionUserId } from "@/lib/marketplace-controller-helpers";

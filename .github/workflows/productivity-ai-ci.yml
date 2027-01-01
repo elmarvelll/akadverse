@@ -1,0 +1,49 @@
+name: Productivity AI service
+
+on:
+  pull_request:
+    paths:
+      - akadverse-productivity-ai/**
+      - .github/workflows/productivity-ai-ci.yml
+  push:
+    branches:
+      - main
+      - staging
+    paths:
+      - akadverse-productivity-ai/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: productivity-ai-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: pytest
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: akadverse-productivity-ai
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # Matches the service's Dockerfile (python:3.13-slim).
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            akadverse-productivity-ai/requirements.lock
+            akadverse-productivity-ai/requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Test
+        run: python -m pytest

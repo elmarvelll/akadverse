@@ -2,7 +2,7 @@
 //
 // Controllers for a vendor's own delivery schedule (recurring weekdays +
 // upcoming dates with capacity and usage). See
-// services/marketplace/vendor/capacity/vendor-delivery-schedule.ts — every
+// src/services/marketplace/vendor/capacity/vendor-delivery-schedule.ts — every
 // function there is owner-scoped (requireOwnedVendor), so a vendor can only
 // ever read or change its own schedule.
 

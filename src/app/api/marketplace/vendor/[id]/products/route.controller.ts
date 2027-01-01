@@ -3,7 +3,7 @@
 // Controller for GET/POST .../vendor/[id]/products — the vendor's own
 // product API, separate from Business's .../businesses/[id]/products
 // (spec §14: Vendor gets its own dedicated API handling). See
-// services/marketplace/vendor/product/vendor-product.service.ts.
+// src/services/marketplace/vendor/product/vendor-product.service.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

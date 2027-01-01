@@ -1,7 +1,7 @@
 // src/app/api/marketplace/deliverer/apply/route.controller.ts
 //
 // Controller for POST /api/marketplace/deliverer/apply. See
-// services/marketplace/deliverer/apply-for-deliverer.ts.
+// src/services/marketplace/deliverer/apply-for-deliverer.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody, requireSessionUserId } from "@/lib/marketplace-controller-helpers";

@@ -4,7 +4,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { getProduct } from "./route.controller";
+import { getProduct } from "@/app/api/marketplace/admin/products/[productId]/route.controller";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ productId: string }> }) {
   const { productId } = await params;

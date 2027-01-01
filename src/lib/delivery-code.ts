@@ -2,7 +2,7 @@
 //
 // The student handover code for a Vendor delivery booking: six digits the
 // student gives the deliverer at the door. Pure crypto helpers — persistence
-// and state live in services/marketplace/vendor-delivery/handover/.
+// and state live in src/services/marketplace/vendor-delivery/handover/.
 //
 //   - generated with crypto.randomInt (never derived from ids, phones, times);
 //   - verified via an HMAC bound to the booking id, so a code can never

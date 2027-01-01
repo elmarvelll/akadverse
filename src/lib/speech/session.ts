@@ -1,4 +1,4 @@
-import { SpeechDraft, type SpeechTurn } from "./draft";
+import { SpeechDraft, type SpeechTurn } from "@/lib/speech/draft";
 export type VoicePhase="idle"|"connecting"|"recording"|"transcribing"|"error";
 export interface VoiceConfiguration { sessionId:string;token:string;webSocketUrl:string;speechModel:string;sampleRate:number;maxDurationSeconds:number;silenceTimeoutSeconds:number }
 export interface VoiceCallbacks { onPhase:(phase:VoicePhase)=>void;onText:(text:string)=>void;onError:(message:string)=>void;onNotice:(message:string)=>void;onDuration:(seconds:number)=>void }

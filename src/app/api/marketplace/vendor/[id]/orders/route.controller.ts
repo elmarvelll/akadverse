@@ -1,7 +1,7 @@
 // .../vendor/[id]/orders/route.controller.ts
 //
 // Controller for GET .../vendor/[id]/orders. See
-// services/marketplace/vendor/order/list-vendor-orders.ts.
+// src/services/marketplace/vendor/order/list-vendor-orders.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

@@ -4,7 +4,7 @@
 // (including the still-valid pickupOtp) and active delivery items. Thin
 // route — see ./route.controller.ts.
 
-import { listDelivererAssignments } from "./route.controller";
+import { listDelivererAssignments } from "@/app/api/marketplace/admin/deliverers/assignments/route.controller";
 
 export async function GET() {
   return listDelivererAssignments();

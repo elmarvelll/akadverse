@@ -5,7 +5,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { listSlots, createSlot } from "./route.controller";
+import { listSlots, createSlot } from "@/app/api/marketplace/admin/vendor-delivery/slots/route.controller";
 
 export async function GET() {
   return listSlots();

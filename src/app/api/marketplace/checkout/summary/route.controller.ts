@@ -1,7 +1,7 @@
 // src/app/api/marketplace/checkout/summary/route.controller.ts
 //
 // Controller for GET /api/marketplace/checkout/summary. See
-// services/marketplace/checkout/get-checkout-summary.ts.
+// src/services/marketplace/checkout/get-checkout-summary.ts.
 
 import { badRequest } from "@/lib/service-error";
 import { NextResponse } from "next/server";

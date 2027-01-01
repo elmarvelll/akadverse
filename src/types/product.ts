@@ -8,7 +8,7 @@
 // { name: "Small", price: 2000, stock: 10 }. Persisted as one implicit
 // VariantField + one VariantValue + one ProductVariant (with its own
 // price/stock) per row, joined via VariantValueOnProductVariant — see
-// services/marketplace/product/shared/product-variants.ts. Deliberately
+// src/services/marketplace/product/shared/product-variants.ts. Deliberately
 // NOT a multi-attribute matrix (no Size x Color combinations) — every
 // variant is independently named and priced.
 export interface ProductVariantRow {
@@ -30,7 +30,7 @@ export interface ProductVariantSummary {
 }
 
 // One product image, for the multi-image gallery — see
-// services/marketplace/product/shared/product-images.ts. `position` 0 is
+// src/services/marketplace/product/shared/product-images.ts. `position` 0 is
 // the primary image (mirrored onto Product.image/public_id/secure_url so
 // every single-image consumer keeps working unchanged).
 export interface ProductImageRow {

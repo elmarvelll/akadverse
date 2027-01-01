@@ -1,8 +1,8 @@
 // .../vendor-cart/[itemId]/route.controller.ts
 //
 // Controller for PATCH/DELETE /api/marketplace/vendor-cart/[itemId]. See
-// services/marketplace/vendor-cart/update-vendor-cart-item-quantity.ts.
-// Removal reuses services/marketplace/cart/remove-cart-item.ts as-is — a
+// src/services/marketplace/vendor-cart/update-vendor-cart-item-quantity.ts.
+// Removal reuses src/services/marketplace/cart/remove-cart-item.ts as-is — a
 // plain (id, userId)-scoped delete has no Business/Vendor distinction to
 // make.
 

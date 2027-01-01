@@ -1,7 +1,7 @@
 // src/app/api/marketplace/businesses/[id]/orders/route.controller.ts
 //
 // Controller for GET .../businesses/[id]/orders. See
-// services/marketplace/order/list-seller-orders.ts.
+// src/services/marketplace/order/list-seller-orders.ts.
 
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/marketplace-controller-helpers";

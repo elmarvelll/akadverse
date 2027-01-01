@@ -1,7 +1,7 @@
 // src/app/api/marketplace/vendor/popular-items/route.controller.ts
 //
 // Controller for GET /api/marketplace/vendor/popular-items?limit=. See
-// services/marketplace/vendor/get-popular-vendor-items.ts.
+// src/services/marketplace/vendor/get-popular-vendor-items.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, requireSession } from "@/lib/marketplace-controller-helpers";

@@ -1,7 +1,7 @@
 // src/lib/stewart/config.ts
 //
 // Limits and supported formats for Stuart (the Study Zone AI assistant), shared by the browser (fast feedback) and
-// the server (the actual enforcement — every limit here is re-checked in services/e-learning/student/stewart/*).
+// the server (the actual enforcement — every limit here is re-checked in src/services/e-learning/stuwart/*).
 
 // Concept Explainer accepts these formats, up to eight references per explanation.
 export const STEWART_ATTACHMENT_TYPES = {

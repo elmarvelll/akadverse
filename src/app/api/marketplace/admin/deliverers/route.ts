@@ -3,7 +3,7 @@
 // GET -> every deliverer application. Thin route — see
 // ./route.controller.ts.
 
-import { listDeliverers } from "./route.controller";
+import { listDeliverers } from "@/app/api/marketplace/admin/deliverers/route.controller";
 
 export async function GET() {
   return listDeliverers();

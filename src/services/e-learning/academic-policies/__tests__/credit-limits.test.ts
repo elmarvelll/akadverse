@@ -1,0 +1,5 @@
+import {it} from 'node:test';
+import assert from 'node:assert/strict';
+import {effectiveCreditLimits} from '../policies.service';
+it('intersects institutional and programme limits without weakening either',()=>{assert.deepEqual(effectiveCreditLimits({minCreditUnits:12,maxCreditUnits:28},{minimumCreditUnits:15,maximumCreditUnits:24}),{minCreditUnits:15,maxCreditUnits:24});assert.deepEqual(effectiveCreditLimits({minCreditUnits:18,maxCreditUnits:20},{minimumCreditUnits:15,maximumCreditUnits:24}),{minCreditUnits:18,maxCreditUnits:20});});
+it('preserves programme-only and institution-only rules and rejects incompatible policies',()=>{assert.deepEqual(effectiveCreditLimits({minCreditUnits:0,maxCreditUnits:20},null),{minCreditUnits:0,maxCreditUnits:20});assert.deepEqual(effectiveCreditLimits(null,{minimumCreditUnits:0,maximumCreditUnits:25}),{minCreditUnits:0,maxCreditUnits:25});assert.equal(effectiveCreditLimits(null,null),null);assert.throws(()=>effectiveCreditLimits({minCreditUnits:26,maxCreditUnits:30},{minimumCreditUnits:12,maximumCreditUnits:24}),/conflict/);});

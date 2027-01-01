@@ -1,7 +1,7 @@
 // .../orders/[orderId]/items/[itemId]/reject/route.controller.ts
 //
 // Controller for POST .../items/[itemId]/reject. See
-// services/marketplace/order/reject-order-item.ts.
+// src/services/marketplace/order/reject-order-item.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

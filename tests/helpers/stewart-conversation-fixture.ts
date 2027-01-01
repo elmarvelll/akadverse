@@ -1,5 +1,5 @@
 // In-memory conversation HTTP fixture for UI-only browser scripts. Real DB coverage lives in stewart-conversations.test.ts.
-import { conversationTitle, temporaryConversationTitle } from "../../services/e-learning/student/stewart/conversation-title";
+import { conversationTitle, temporaryConversationTitle } from "@/services/e-learning/stuwart/conversation-title";
 interface FixtureMessage { id: string; requestId: string; role: "USER" | "ASSISTANT"; status: string; content: string; createdAt: string; metadata?: unknown }
 interface FixtureConversation { id: string; clientKey: string; title: string; createdAt: string; updatedAt: string; courseId: string; courseCode: string; weekNumber: number; documentId: string | null; documentTitle: string | null; messages: FixtureMessage[] }
 export function conversationFixture() {

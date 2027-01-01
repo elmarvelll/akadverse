@@ -4,7 +4,7 @@
 // Thin route — see ./route.controller.ts.
 
 import { NextRequest } from "next/server";
-import { resolveAccount } from "./route.controller";
+import { resolveAccount } from "@/app/api/marketplace/paystack/resolve-account/route.controller";
 
 export async function GET(request: NextRequest) {
   return resolveAccount(request);

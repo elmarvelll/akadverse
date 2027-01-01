@@ -1,4 +1,4 @@
-// POST /api/signup/staff/start — Faculty / HOD / DAPU: validate the sign-up and email the OTP. Never returns the code.
+// POST /api/signup/staff/start — lecturers: find the email on the staff list and email the code. Never returns the code.
 import { NextResponse } from "next/server";
 import { readJsonBody, runController } from "@/lib/controller-helpers";
 import { startStaffSignup, type StartStaffSignupInput } from "@/services/auth/staff-signup/start-staff-signup";

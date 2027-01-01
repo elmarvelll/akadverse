@@ -1,7 +1,7 @@
 // .../fines/[fineId]/initialize/route.controller.ts
 //
 // Controller for POST .../fines/[fineId]/initialize. See
-// services/marketplace/fines/initialize-fine-payment.ts.
+// src/services/marketplace/fines/initialize-fine-payment.ts.
 
 import { NextResponse } from "next/server";
 import { getActiveSession } from "@/lib/marketplace-session";

@@ -2,7 +2,7 @@
 //
 // Controller for GET/PUT .../vendor/[id]/capacity — "Set Product
 // Deliveries Per Time Range" (spec §3), now date-specific (spec §7). See
-// services/marketplace/vendor/capacity/manage-vendor-capacity.ts.
+// src/services/marketplace/vendor/capacity/manage-vendor-capacity.ts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { runController, readJsonBody } from "@/lib/marketplace-controller-helpers";

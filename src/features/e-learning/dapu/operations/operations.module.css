@@ -1,0 +1,17 @@
+.workspace { color: var(--color-gray-900); }
+.workspace :is(h1,h2,h3,h4,legend) { color: var(--color-gray-900); }
+.workspace :global(a):not(:global(.bg-blue-600)), .textLink {
+  color: var(--color-gray-600); font-size: .75rem; text-decoration: none;
+  transition: color 150ms; border-radius: 3px;
+}
+.workspace :global(a):hover, .textLink:hover { color: var(--color-gray-900); text-decoration: underline; text-underline-offset: 4px; }
+.workspace :global(a):focus-visible, .textLink:focus-visible { outline: 2px solid var(--color-blue-600); outline-offset: 4px; }
+:global(.dapu-theme[data-theme="dark"]) .workspace :is(:global(.text-blue-600),:global(.text-blue-700),:global(.text-blue-800),:global(.text-blue-950)) { color: var(--color-gray-800); }
+.fileButton { display: inline-flex; align-items: center; gap: .5rem; border: 1px solid var(--color-gray-200); border-radius: .5rem; background: var(--color-surface,white); padding: .5rem .75rem; font-size: .75rem; font-weight: 600; color: var(--color-gray-700); }
+.fileButton:hover { background: var(--color-gray-100); }
+.fileButton:focus-visible { outline: 2px solid var(--color-blue-600); outline-offset: 3px; }
+.fileButton:disabled { opacity: .5; }
+
+.filterButton { align-self: end; justify-self: start; display: inline-flex; align-items: center; justify-content: center; gap: .375rem; width: fit-content; border: 1px solid var(--color-gray-200); border-radius: .5rem; padding: .5rem .875rem; background: var(--color-gray-50); color: var(--color-gray-800); font-size: .75rem; font-weight: 600; transition: background-color 150ms, border-color 150ms; }
+.filterButton:hover { background: var(--color-gray-100); border-color: var(--color-gray-400); }
+.filterButton:focus-visible { outline: 2px solid var(--color-blue-600); outline-offset: 3px; }
