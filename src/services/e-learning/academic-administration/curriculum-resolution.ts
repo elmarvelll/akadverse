@@ -1,15 +1,21 @@
 import type { AcademicTransaction } from "../tenancy/database";
-import type { AcademicScope } from "../tenancy/context";
 import type { Prisma } from "@/generated/prisma-elearning";
 import { requireAcademicOperations } from "./readiness";
 import { conflict } from "@/lib/service-error";
 
-export async function assignedCourseFilter(scope: AcademicScope, sessionId: string, semesterId: string, programmeId: string, level: number): Promise<Prisma.CurriculumCourseWhereInput> {
+export async function assignedCourseFilter(scope: { institutionId: string; db: AcademicTransaction }, sessionId: string, semesterId: string, programmeId: string, level: number): Promise<Prisma.CurriculumCourseWhereInput> {
   const [assignment, semester] = await Promise.all([
     scope.db.curriculumAssignment.findUnique({ where: { institutionId_academicSessionId_level: { institutionId: scope.institutionId, academicSessionId: sessionId, level } } }),
     scope.db.semester.findUnique({ where: { id: semesterId } }),
   ]);
-  if (!assignment || !semester || semester.academicSessionId !== sessionId) return { id: "__unassigned_curriculum__" };
+  if (!semester || semester.academicSessionId !== sessionId) return { id: "__unassigned_curriculum__" };
+  if (!assignment) {
+    // Pre-blueprint schools used a single published programme/session curriculum.
+    // Preserve that exact legacy context only when it is unambiguous; never guess
+    // a reusable version or choose between multiple published versions.
+    const legacy = await scope.db.curriculum.findMany({where:{programmeId,academicSessionId:sessionId,semesterId,status:"PUBLISHED",isActive:true},select:{id:true},take:2});
+    return legacy.length === 1 ? { curriculumId:legacy[0].id, level, isActive:true, course:{isActive:true}, curriculum:{status:"PUBLISHED"} } : { id:"__unassigned_curriculum__" };
+  }
   return { curriculumId: assignment.curriculumId, programmeId, level, isActive: true, course: { isActive: true }, curriculum: { status: "PUBLISHED" }, ...(semester.semesterSlotId ? { semesterSlotId: semester.semesterSlotId } : { semesterSlot: { name: semester.name } }) };
 }
 

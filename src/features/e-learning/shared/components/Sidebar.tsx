@@ -1,3 +1,6 @@
+"use client";
+import { AkadverseMark } from "@/features/auth/shared/components/brand";
+import { useAdminTheme } from "@/features/institution-admin/components/theme";
 // src/features/e-learning/shared/components/Sidebar.tsx
 //
 // Renders one of the role-specific nav trees from nav-config.ts, with
@@ -20,7 +23,7 @@
 // the sidebar with that group open. Below `lg` (the mobile drawer) the full
 // tree is always shown, whatever the desktop choice is.
 
-"use client";
+
 
 import { Fragment, useState } from "react";
 import Link from "next/link";
@@ -55,6 +58,7 @@ export default function Sidebar({
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
 }) {
+  const { dark } = useAdminTheme();
   const pathname = usePathname();
   const can = useDapuAccess();
   const lockedPaths = useAcademicAvailability();
@@ -246,6 +250,7 @@ export default function Sidebar({
         <button type="button" onClick={onToggleCollapsed} aria-label="Expand sidebar" title="Expand sidebar" aria-expanded={false} className={`flex h-10 w-10 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 ${focusRing}`}>
           <PanelLeftOpen size={18} aria-hidden />
         </button>
+        <AkadverseMark size={25} onDark={dark}/>
       </div>
     </div>
   );
@@ -268,10 +273,9 @@ export default function Sidebar({
         </nav>
 
         {onToggleCollapsed && (
-          <div className="hidden shrink-0 border-t border-gray-100 p-3 lg:block">
-            <button type="button" onClick={onToggleCollapsed} aria-expanded className={`${row} ${rowIdle}`}>
+          <div className="flex shrink-0 items-center gap-2 border-t border-gray-100 p-3"><AkadverseMark size={27} onDark={dark}/><span className="text-base font-bold text-gray-900">AkadVerse</span>
+            <button type="button" onClick={onToggleCollapsed} aria-expanded aria-label="Collapse sidebar" title="Collapse sidebar" className={`${row} ${rowIdle} hidden justify-end lg:flex`}>
               <PanelLeftClose size={18} aria-hidden className={iconIdle} />
-              Collapse
             </button>
           </div>
         )}

@@ -2441,6 +2441,10 @@ model AcademicAnnouncement {
   updatedAt DateTime @updatedAt
   @@unique([institutionId,id])
   @@index([institutionId,academicSessionId,semesterId,status])
+  authorRole String @default("dapu")
+  targeting Json @default("{}")
+  reads AcademicAnnouncementRead[]
+
 }
 
 // Append-only snapshots record publication, document replacement, event changes and timeline decisions.
@@ -2500,4 +2504,17 @@ model TimetableAudience {
   @@unique([institutionId,id])
   @@unique([institutionId,timetableEntryId,curriculumCourseId])
   @@index([institutionId,curriculumCourseId])
+}
+
+// Durable message read state is independent of notification delivery or read state.
+model AcademicAnnouncementRead {
+  id String @id @default(cuid())
+  institutionId String @default(dbgenerated("academic_owner_required()"))
+  announcementId String
+  announcement AcademicAnnouncement @relation(fields: [institutionId, announcementId], references: [institutionId, id], onDelete: Restrict)
+  userId String
+  readAt DateTime @default(now())
+  @@unique([institutionId, id])
+  @@unique([institutionId, announcementId, userId])
+  @@index([institutionId, userId])
 }

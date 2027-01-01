@@ -21,12 +21,12 @@ export interface CurrentAcademicContext {
 // hasn't set a current session, or a fresh environment has no data at all.
 // Callers render an empty/"not configured" state for that rather than
 // treating it as an error.
-export async function getCurrentAcademicContext(scope: AcademicScope): Promise<CurrentAcademicContext | null> {
+export async function getCurrentAcademicContext(scope: { db: Pick<AcademicScope["db"], "academicSession" | "semester"> }): Promise<CurrentAcademicContext | null> {
   const session = await scope.db.academicSession.findFirst({ where: { isCurrent: true, isActive: true, completedAt: null } });
   if (!session) return null;
 
   const semester = await scope.db.semester.findFirst({
-    where: { academicSessionId: session.id, isCurrent: true, isActive: true },
+    where: { academicSessionId: session.id, isCurrent: true, isActive: true, completedAt: null },
   });
 
   return { session, semester };

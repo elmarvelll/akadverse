@@ -1,7 +1,7 @@
 import type { Prisma } from "@/generated/prisma-elearning";
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
-import { getRegisteredCourses } from "@/services/e-learning/courses/registered-courses.service";
+import { getStudentEligibleCourses } from "@/services/e-learning/courses/eligible-courses.service";
 import { hash, scopeKey, teachingPassed, type Evaluation } from "@/services/e-learning/revision-questions/policy";
 import type { RevisionPayload } from "@/services/e-learning/revision-questions/contract";
 import { RevisionWebhookError } from "@/services/e-learning/revision-questions/errors";
@@ -13,11 +13,11 @@ export function sourceSnapshot(m: { id: string; courseOfferingId: string; storag
 export const sourceFingerprint = (m: Parameters<typeof sourceSnapshot>[0]) => hash(sourceSnapshot(m));
 export async function revisionCourses(scope: AcademicScope, studentId: string) {
   const ctx = await getCurrentAcademicContext(scope);
-  return ctx?.session && ctx.semester ? getRegisteredCourses(scope, studentId, ctx, { includeLecturerNames: false }) : [];
+  return ctx?.session && ctx.semester ? getStudentEligibleCourses(scope, studentId, ctx, { includeLecturerNames: false }) : [];
 }
 export async function coveragePool(scope: AcademicScope, studentId: string, offeringId?: string) {
   const courses = await revisionCourses(scope, studentId);
-  if (offeringId && !courses.some(c => c.offeringId === offeringId)) throw new RevisionWebhookError(404, "COURSE_UNAVAILABLE", "Select one of your registered courses.");
+  if (offeringId && !courses.some(c => c.offeringId === offeringId)) throw new RevisionWebhookError(404, "COURSE_UNAVAILABLE", "Select one of your eligible learning courses.");
   const offerings = courses.flatMap(c => c.offeringId && (!offeringId || c.offeringId === offeringId) ? [c.offeringId] : []);
   const events = await scope.db.revisionTeachingEvent.findMany({ where: { studentId, concept: { active: true, material: { courseOfferingId: { in: offerings }, aiIngestStatus: "INGESTED" } } }, include: { concept: { include: { material: true } }, practiceAttempt: { select: { evaluation: true } } }, orderBy: { passedAt: "desc" }, take: 500 });
   const scopes = new Map<string, typeof events[number]>();

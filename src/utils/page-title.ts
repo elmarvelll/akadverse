@@ -52,6 +52,7 @@ const TITLES: Record<string, string> = {
   "/student/e-learning": "E-Learning Dashboard",
   "/student/e-learning/classroom/*": "Classroom Session",
   "/student/e-learning/course-control/add-drop": "Add / Drop Course",
+  "/student/e-learning/my-courses": "My Courses",
   "/student/e-learning/course-control/registration": "Course Registration",
   "/student/e-learning/my-learning/*": "Course",
 

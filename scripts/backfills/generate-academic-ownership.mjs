@@ -12,7 +12,7 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const ACADEMIC = [
-  "TimetableVersion", "TimetableAudience", "AcademicCalendar", "AcademicAnnouncement", "AcademicOperationChange", "AcademicSession", "Semester", "College", "Department", "Programme", "StudentProfile", "FacultyProfile", "HodProfile",
+  "TimetableVersion", "TimetableAudience", "AcademicCalendar", "AcademicAnnouncement", "AcademicAnnouncementRead", "AcademicOperationChange", "AcademicSession", "Semester", "College", "Department", "Programme", "StudentProfile", "FacultyProfile", "HodProfile",
   "DapuProfile", "SemesterSlot", "Course", "CourseAssignment", "LearningResource", "Syllabus", "CourseRegistration", "CourseRegistrationItem",
   "Result", "AcademicTimeFrame", "TimetableEntry", "Curriculum", "CurriculumAssignment", "CurriculumCourse", "AcademicRule", "AcademicPolicy", "LevelAdvisorAssignment",
   "LevelAdvisorAssignmentChange", "CourseOffering", "CourseOfferingLecturer", "StudentCourseRegistration",

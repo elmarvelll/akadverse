@@ -66,6 +66,13 @@ it("expires all list pages and only the selected institution's configuration", a
   await cache.getCachedInstitutionConfiguration("b"); assert.equal(configReads, 3);
   await cache.getCachedInstitutionListPage(1); await cache.getCachedInstitutionListPage(2); assert.equal(listReads, 4);
 });
+it("reads current signup domains even when an older configuration is cached", async () => {
+  await cache.getCachedInstitutionConfiguration("a");
+  institutions.get("a")!.roleDomains = [{ role: "faculty", customDomain: "covenantuniversity.edu.ng" }];
+  assert.equal((await cache.getCurrentInstitutionConfiguration("a")).roleDomains.faculty, "covenantuniversity.edu.ng");
+  institutions.get("a")!.isActive = false;
+  await assert.rejects(cache.getCurrentInstitutionConfiguration("a"));
+});
 it("broad invalidation clears all tagged signup entries", async () => {
   await cache.getCachedInstitutionConfiguration("a"); await cache.getCachedInstitutionConfiguration("b");
   invalidate(); await cache.getCachedInstitutionConfiguration("a"); await cache.getCachedInstitutionConfiguration("b"); assert.equal(configReads, 4);

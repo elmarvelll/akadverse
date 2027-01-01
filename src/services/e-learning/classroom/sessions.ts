@@ -5,7 +5,7 @@
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { requireLecturer } from "@/services/e-learning/shared/course-materials/offering-access";
 import { getMySubjects } from "@/services/e-learning/courses/faculty-subjects.service";
-import { getRegisteredCourses } from "@/services/e-learning/courses/registered-courses.service";
+import { getStudentEligibleCourses } from "@/services/e-learning/courses/eligible-courses.service";
 import { requireCurrentClassroomOffering, requireTeacher } from "@/services/e-learning/classroom/access";
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 
@@ -53,7 +53,7 @@ export async function listTeacherClassrooms(scope: AcademicScope, facultyUserId:
 }
 
 export async function listStudentClassrooms(scope: AcademicScope, studentUserId: string, ctx: CurrentAcademicContext) {
-  const courses = (await getRegisteredCourses(scope, studentUserId, ctx)).filter((c) => c.offeringId);
+  const courses = (await getStudentEligibleCourses(scope, studentUserId, ctx)).filter((c) => c.offeringId);
   const live = await scope.db.classroomSession.findMany({
     where: { status: "LIVE", courseOfferingId: { in: courses.map((c) => c.offeringId!) } },
   });

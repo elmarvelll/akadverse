@@ -12,7 +12,26 @@ section.
 
 ## Unreleased
 
+- Added announcement result loading states for author/read/view filters and pagination, shared with student and faculty timetable loading indicators. (Codex)
+
+- Redesigned announcement filters with selectable author chips, an All/Unread toggle, clear filters, and responsive spacing. (Codex)
+
+- Added an accessible timetable loading skeleton while student and faculty filters update their results. (Codex)
+
+- Added segment-only student/faculty timetable filtering, staff-role and read-status announcement filters, clearer inactive-semester guidance, and simplified registration status text. (Codex)
+
+- Added My Courses with a standalone registration/deadline countdown, reshaped the student overview around academic status, timelines, recent announcements and today’s timetable, and documented the independent student–adviser–HOD registration architecture. (Codex)
+
+- Applied and verified the approved staging announcement metadata and independent read-state schema update. (Codex)
+
+- Separated eligible student learning from registration approval, added independent DAPU/lecturer announcements and read state, shared academic timelines, Applications, calendars, scoped timetables, profiles and themes; requires the student/lecturer operations SQL patch. (Codex)
+
+- Provisioned the two Covenant University staging test staff accounts as approved lecturers with DAPU appointments, with explicit test-provisioning audit records and private local credentials. (Codex)
+
+- Read current institution email domains during signup so database updates no longer leave the previous faculty domain cached. (Codex)
+
 - Run staging Vercel functions in Frankfurt, close to the E-Learning database. (Codex)
+- Redirect signed-out users visiting DAPU E-Learning to login instead of showing a server error. (Codex)
 
 - Compacted the Teams staff action, removed performance timing instrumentation across the app and Python assistant, and repaired validation fixtures and fresh database setup. (Ifezue Marvelous)
 

@@ -1,0 +1,95 @@
+import "@tests/helpers/env";
+import { before, after, it } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { createTestInstitution } from "@tests/helpers/institution-fixtures";
+import { courseScenario } from "@tests/helpers/elearning-fixtures";
+import { prepareAcademicOperations } from "@tests/helpers/academic-readiness";
+import { scopeAcademicDatabase } from "../../tenancy/database";
+import { prisma } from "@/lib/database/prisma";
+import { elearningDb } from "@/lib/database/elearning";
+import { getCurrentAcademicContext } from "../../shared/academic-calendar";
+import { getStudentEligibleCourses, assertStudentLearningAccess } from "../../courses/eligible-courses.service";
+import { getRegisteredCourses } from "../../courses/registered-courses.service";
+import { registerCourses } from "../../course-registration/student-registration.service";
+import { saveAcademicAnnouncement, listAcademicAnnouncements, markAnnouncementRead } from "../announcements";
+import { publishedTimetable } from "../published-timetable";
+import type { AcademicContext } from "../../tenancy/context";
+let scenario:Awaited<ReturnType<typeof courseScenario>>,student:AcademicContext,lecturer:AcademicContext,offeringId:string,allocationId:string;
+before(async()=>{
+  scenario=await courseScenario({school:await createTestInstitution(randomUUID(),"eligible-learning",{elearningEnabled:true})});
+  await prepareAcademicOperations(elearningDb,scenario.institutionId,scenario.ctx.session!.id,scenario.lecturerId);
+  const db=scopeAcademicDatabase(scenario.institutionId);
+  const studentId=await scenario.makeStudent(null);
+  student={institutionId:scenario.institutionId,db,userId:studentId,role:"student"};
+  lecturer={...student,userId:scenario.lecturerId,role:"faculty"};
+  const current=await getCurrentAcademicContext(student);
+  const allocation=await db.curriculumCourse.findFirstOrThrow({where:{programmeId:(await db.studentProfile.findUniqueOrThrow({where:{userId:studentId}})).programmeId,level:100,semesterSlotId:current!.semester!.semesterSlotId,curriculum:{programmeId:null}}});
+  allocationId=allocation.id;
+  const offering=await db.courseOffering.create({data:{curriculumCourseId:allocationId,semesterId:current!.semester!.id,lecturers:{create:{facultyUserId:scenario.lecturerId,role:"COORDINATOR"}}}});offeringId=offering.id;
+});
+after(async()=>{await Promise.all([prisma.$disconnect(),elearningDb.$disconnect()])});
+it("opens eligible learning before submission without creating official registration",async()=>{
+  const current=(await getCurrentAcademicContext(student))!;
+  assert.ok((await getStudentEligibleCourses(student,student.userId,current)).some(c=>c.offeringIds.includes(offeringId)));
+  assert.equal((await getRegisteredCourses(student,student.userId,current)).length,0);
+  assert.equal(await student.db.courseRegistration.count({where:{studentUserId:student.userId}}),0);
+  await assertStudentLearningAccess(student,student.userId,{id:offeringId,curriculumCourse:{courseId:scenario.course.id}});
+  await assert.rejects(assertStudentLearningAccess(student,student.userId,{id:scenario.offering.id,curriculumCourse:{courseId:scenario.course.id}}),{status:403});
+  const profile=await student.db.studentProfile.findUniqueOrThrow({where:{userId:student.userId}});
+  await assert.rejects(registerCourses(student,profile,current,[scenario.course.id]));
+});
+it("preserves learning through pending, rejection and closed registration",async()=>{
+  const current=(await getCurrentAcademicContext(student))!;
+  const timeline=await student.db.academicTimeFrame.create({data:{type:"COURSE_REGISTRATION",academicSessionId:current.session!.id,semesterId:current.semester!.id,startDate:new Date(Date.now()-60000),endDate:new Date(Date.now()+3600000)}});
+  await student.db.academicTimeFrame.create({data:{type:"COURSE_REGISTRATION_APPROVAL",academicSessionId:current.session!.id,semesterId:current.semester!.id,startDate:new Date(Date.now()-60000),endDate:new Date(Date.now()+3600000)}});
+  const registration=await student.db.courseRegistration.create({data:{studentUserId:student.userId,academicSessionId:current.session!.id,semesterId:current.semester!.id,status:"PENDING_HOD",items:{create:{courseId:scenario.course.id}}}});
+  for(const status of ["PENDING_HOD","REJECTED"] as const){await student.db.courseRegistration.update({where:{id:registration.id},data:{status}});assert.equal((await getStudentEligibleCourses(student,student.userId,current)).length,1);assert.equal((await getRegisteredCourses(student,student.userId,current)).length,0)}
+  await student.db.academicTimeFrame.update({where:{id:timeline.id},data:{state:"CLOSED"}});
+  assert.equal((await getStudentEligibleCourses(student,student.userId,current)).length,1);
+});
+it("publishes lecturer messages independently and enforces exact audience and ownership",async()=>{
+  const current=(await getCurrentAcademicContext(student))!;
+  const input={sessionId:current.session!.id,semesterId:current.semester!.id,title:"Lecture preparation",body:"Please read the first chapter.",audience:"STUDENT",publish:true,reason:"Class message",targeting:{allocationIds:[allocationId]}};
+  await assert.rejects(saveAcademicAnnouncement(student,input),{status:403});
+  await assert.rejects(saveAcademicAnnouncement(lecturer,{...input,targeting:{allocationIds:["unassigned"]}}),{status:403});
+  const notificationsBefore=await prisma.notification.count({where:{userId:student.userId}});
+  const message=await saveAcademicAnnouncement(lecturer,input);
+  assert.ok((await listAcademicAnnouncements(student)).announcements.some(a=>a.id===message.id));
+  await markAnnouncementRead(student,message.id);
+  const read=(await listAcademicAnnouncements(student)).announcements.find(a=>a.id===message.id)!;
+  assert.equal(read.reads.length,1);
+  assert.ok((await listAcademicAnnouncements(student)).announcements.some(a=>a.id===message.id));
+  await assert.rejects(saveAcademicAnnouncement({...lecturer,userId:scenario.otherLecturerId},{...input,id:message.id,expectedUpdatedAt:message.updatedAt.toISOString()}),{status:403});
+  const delegatedMessage=await saveAcademicAnnouncement({...lecturer,role:"dapu",delegated:true,capabilities:["EDIT_OPERATIONS","PUBLISH_OPERATIONS"]},{...input,title:"DAPU communication",audience:"ALL",targeting:{}});
+  assert.ok((await listAcademicAnnouncements(student,{source:"lecturer"})).announcements.some(a=>a.id===message.id));
+  assert.ok(!(await listAcademicAnnouncements(student,{source:"staff"})).announcements.some(a=>a.id===message.id));
+  assert.ok((await listAcademicAnnouncements(student,{source:"staff"})).announcements.some(a=>a.id===delegatedMessage.id));
+  assert.ok(!(await listAcademicAnnouncements(student,{source:"lecturer",unread:true})).announcements.some(a=>a.id===message.id));
+  assert.equal((await listAcademicAnnouncements(student,{source:"hod"})).announcements.length,0);
+  assert.equal((await listAcademicAnnouncements(lecturer,{source:"lecturer"})).announcements.length,0,"author filters cannot override the authorized received feed");
+  await assert.rejects(saveAcademicAnnouncement(lecturer,{...input,id:delegatedMessage.id,expectedUpdatedAt:delegatedMessage.updatedAt.toISOString()}),{status:403});
+  assert.equal(await prisma.notification.count({where:{userId:student.userId}}),notificationsBefore,"announcement publication does not depend on notifications");
+  const other=await courseScenario();
+  await assert.rejects(markAnnouncementRead({institutionId:other.institutionId,db:scopeAcademicDatabase(other.institutionId),userId:other.studentId,role:"student"},message.id),{status:404});
+});
+it("shows published timetable before approval and removes lecturer access after unassignment",async()=>{
+  const current=(await getCurrentAcademicContext(student))!;
+  const version=await student.db.timetableVersion.create({data:{academicSessionId:current.session!.id,semesterId:current.semester!.id,kind:"LECTURE",version:1,status:"PUBLISHED",idempotencyKey:"eligibility-test",sourceFileHash:"fixture",createdByUserId:scenario.lecturerId}});
+  const meeting=await student.db.timetableEntry.create({data:{academicSessionId:current.session!.id,semesterId:current.semester!.id,versionId:version.id,courseId:scenario.course.id,dayOfWeek:"MONDAY",startTime:"09:00",endTime:"10:00",venue:"Room A",isApproved:true,audiences:{create:{curriculumCourseId:allocationId}}}});
+  assert.ok((await publishedTimetable(student,current.session!.id,current.semester!.id)).some(e=>e.id===meeting.id));
+  assert.equal((await publishedTimetable(student,current.session!.id,current.semester!.id,{day:"TUESDAY"})).length,0);
+  assert.ok((await publishedTimetable(lecturer,current.session!.id,current.semester!.id)).some(e=>e.id===meeting.id));
+  await lecturer.db.courseOfferingLecturer.deleteMany({where:{courseOfferingId:offeringId,facultyUserId:lecturer.userId}});
+  assert.ok(!(await publishedTimetable(lecturer,current.session!.id,current.semester!.id)).some(e=>e.id===meeting.id));
+  assert.equal((await listAcademicAnnouncements(student,{source:"courses"})).announcements.length,0);
+});
+
+it("preserves previously delivered announcements after a semester transition",async()=>{
+  await lecturer.db.courseOfferingLecturer.create({data:{courseOfferingId:offeringId,facultyUserId:lecturer.userId,role:"COORDINATOR"}});
+  const current=(await getCurrentAcademicContext(student))!;
+  await student.db.semester.update({where:{id:current.semester!.id},data:{isCurrent:false}});
+  assert.ok((await listAcademicAnnouncements(student,{source:"courses"})).announcements.some(a=>a.title==="Lecture preparation"));
+  const after=await getCurrentAcademicContext(student);
+  assert.equal((await getStudentEligibleCourses(student,student.userId,after!)).length,0);
+});

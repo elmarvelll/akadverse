@@ -27,15 +27,18 @@ function validateId(id: string) {
 }
 export function getCachedInstitutionConfiguration(id: string): Promise<InstitutionConfiguration> {
   validateId(id);
-  return unstable_cache(async () => {
-    const row = await prisma.institution.findUnique({ where: { id }, include: { roleDomains: true } });
-    if (!row?.isApproved || !row.isActive) throw forbidden("This institution is not accepting registrations.");
-    return { id: row.id, name: row.name, defaultDomain: row.defaultDomain,
-      roleDomains: Object.fromEntries(row.roleDomains.map(item => [item.role, item.customDomain])),
-      academicAvailable: row.elearningEnabled === true, stage: row.stage, supportEmail: row.supportEmail };
-  }, ["signup-institution-config-v3", signupCacheScope, id], {
+  return unstable_cache(() => getCurrentInstitutionConfiguration(id), ["signup-institution-config-v3", signupCacheScope, id], {
     tags: [institutionConfigurationsTag, institutionConfigurationTag(id)], revalidate: false,
   })();
+}
+/** Signup must reflect domain changes even when they were made outside the app's cache invalidation. */
+export async function getCurrentInstitutionConfiguration(id: string): Promise<InstitutionConfiguration> {
+  validateId(id);
+  const row = await prisma.institution.findUnique({ where: { id }, include: { roleDomains: true } });
+  if (!row?.isApproved || !row.isActive) throw forbidden("This institution is not accepting registrations.");
+  return { id: row.id, name: row.name, defaultDomain: row.defaultDomain,
+    roleDomains: Object.fromEntries(row.roleDomains.map(item => [item.role, item.customDomain])),
+    academicAvailable: row.elearningEnabled === true, stage: row.stage, supportEmail: row.supportEmail };
 }
 class UnownedAcademicOptions extends Error {
   constructor(readonly options: AcademicSignupOptions) { super("Academic ownership is not ready for caching."); }

@@ -361,28 +361,9 @@ Do not create completely separate authentication systems for each role.
 
 # 11. Student Sidebar
 
-Student navigation should cover:
+Student navigation includes Dashboard, My Learning, Study Zone, Announcements, Calendar, Timetable, My Courses, Revisions and Classroom. My Courses shows semester courses with formal registration status and a View Course Registration button. The standalone course-registration page retains its central DAPU deadline/countdown and adviser/HOD approval flow. Status/history and add/drop remain accessible; the previous Applications URL redirects to My Courses.
 
-```text
-Dashboard
-
-Study Zone
-├── My Courses
-├── Learning Resources
-└── Syllabus
-
-Academic Records
-├── Results
-├── GPA / CGPA
-└── Academic History
-
-Course Control
-├── Course Registration
-├── Add / Drop Course
-└── Registration Status
-```
-
-The original conceptual requirement was that Study Zone and Course Control contain expandable sections.
+The sidebar shares institutional branding, an icon-only collapse control, active styles, tooltips and responsive navigation. The navbar profile icon opens a read-only academic profile and persistent appearance settings.
 
 Keep the UI clean and intuitive.
 
@@ -406,6 +387,8 @@ It should be capable of displaying information such as:
 
 Do not hard-code academic session/semester data.
 
+Use a central overview layout consistent with DAPU: current academic status, distinct eligible-learning and approved-registration counts, academic timelines, recent authorized announcements, and today's published timetable using the institution's local date/timezone.
+
 ---
 
 # 13. Student Study Zone
@@ -428,7 +411,9 @@ Semester
 
 ## Learning Resources
 
-Provide access to academic materials associated with the student's registered courses.
+Provide access to academically eligible courses as soon as the assigned semester is active, independently of formal registration submission, approval, rejection or deadlines. My Learning, Study Zone, documents, course AI, practice/revision and classrooms use the same backend eligibility service. Eligibility respects the assigned curriculum, programme/level, explicit elective choices, published results and applicable outstanding-course allocations. Registration approval continues to govern official administrative records.
+
+DAPU and lecturers publish durable announcements independently of notifications. Lecturers target only their assigned teaching allocations; students cannot publish. Student and lecturer Calendar and Timetable views consume DAPU publications, with role-scoped audience filtering and historical records preserved. Dashboard Academic Timelines use DAPU-configured deadlines and the institutional timezone; submissions are always rechecked by the server.
 
 Resources can include:
 

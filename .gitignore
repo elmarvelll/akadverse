@@ -12,8 +12,7 @@ secrets/
 node_modules/
 dist/
 build/
-.next/
-.next-e2e/
+.next*/
 out/
 .turbo/
 *.tsbuildinfo

@@ -1,3 +1,5 @@
+import TimelineCards from "@/features/e-learning/shared/academic-operations/TimelineCards";
+import { viewerTimelines } from "@/services/e-learning/academic-operations/viewer-timelines";
 // src/features/e-learning/faculty/views/PageView.tsx
 //
 // Faculty dashboard (AGENTS.md §16/§17): current session/semester, Level
@@ -33,8 +35,11 @@ export default async function FacultyDashboardPage() {
     getFacultyTimetable(await requireAcademicContext(), session.user.id, academicContext),
   ]);
 
+  const timelines = await viewerTimelines(await requireAcademicContext());
+
   return (
     <div className="space-y-6">
+      <TimelineCards {...timelines}/>
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Welcome, {session.user.firstName}</h1>
         <p className="text-gray-500 text-sm mt-1">
@@ -77,7 +82,7 @@ export default async function FacultyDashboardPage() {
               <li key={entry.id} className="py-2.5 flex flex-wrap items-center justify-between text-sm gap-2">
                 <span className="text-gray-800">
                   <span className="font-medium">{DAY_LABELS[entry.dayOfWeek]}</span> {entry.startTime}–{entry.endTime} ·{" "}
-                  {entry.course.code} · {entry.course.department?.name ?? "Shared"}
+                  {entry.course.code} · {entry.course.title}
                 </span>
                 <span className="text-gray-500">{entry.venue}</span>
               </li>

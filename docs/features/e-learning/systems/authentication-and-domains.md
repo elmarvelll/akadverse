@@ -6,6 +6,8 @@
 > no longer promotes the development email account. Existing credentials remain
 > valid; academic access requires a reviewed verified membership.
 
+Signup reads the institution's current role domains from the database on each selection or settings refresh, without retaining the configuration in the server or browser cache. Covenant University's faculty signup domain is `covenantuniversity.edu.ng`; existing account email addresses remain unchanged. The domain examples below describe the historical configuration.
+
 ## Purpose
 
 One AkadVerse-wide login (NextAuth — `src/auth.ts`) serves both Marketplace and E-Learning. This doc covers **sign-up**: the Role field that fixes the email domain, the emailed OTP that **every account type** (Student, Faculty, HOD, DAPU) must enter before its account exists, and how a new student is created across the two databases. **Login is a normal email + password form that accepts any email** — it has no role or domain selector.

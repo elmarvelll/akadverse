@@ -58,7 +58,7 @@ if (command === "reset") {
   prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261224_several_advisers.sql"]);
   // DAPU's tables and unique keys, so push doesn't stop at its unique constraint warnings on an existing database. On a new,
   // empty one these early tries fail or add only what push would; they all run again after push below.
-  for (const patch of ["20261226_academic_policies", "20261226_curriculum_management", "20261227_course_programme", "20261228_academic_administration", "20261228_academic_operations", "20261229_dapu_imports", "20261229_plain_timetable_venues", "20261229_remove_optional_teaching_days"])
+  for (const patch of ["20261226_academic_policies", "20261226_curriculum_management", "20261227_course_programme", "20261228_academic_administration", "20261228_academic_operations", "20261229_dapu_imports", "20261229_plain_timetable_venues", "20261229_remove_optional_teaching_days", "20270101_student_lecturer_operations"])
     prismaTry(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", `prisma/elearning/patches/${patch}.sql`]);
   console.log("\n▶ Creating/updating the E-Learning database schema…");
   prisma(["db", "push", "--skip-generate", `--schema=${ELEARNING_SCHEMA}`]);
@@ -84,6 +84,7 @@ prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elear
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261229_dapu_imports.sql"]);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261229_plain_timetable_venues.sql"]);
 prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20261229_remove_optional_teaching_days.sql"]);
+prisma(["db", "execute", `--schema=${ELEARNING_SCHEMA}`, "--file", "prisma/elearning/patches/20270101_student_lecturer_operations.sql"]);
 
 console.log(`\n✔ Local databases ready. Add data through the app or Prisma Studio (npm run db:core:studio, npm run db:elearning:studio).\n`);
 

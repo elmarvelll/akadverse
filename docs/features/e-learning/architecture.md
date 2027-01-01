@@ -40,6 +40,43 @@ A form field's `courseId`/`registrationId`/`facultyUserId` is always routing inf
 
 **Known rough edge**: an authorization failure currently surfaces as an unstyled 500 page (a thrown `ServiceError` in a server component, not caught into a friendly boundary) rather than a polished "forbidden" screen. It's correctly *rejected*, just not nicely presented — see [`todo/roadmap.md`](todo/roadmap.md).
 
+## Student, level adviser and HOD course registration
+
+Formal course registration remains a required academic record, separate from permission to study eligible courses. The student opens **My Courses**, then **View Course Registration**. The registration page displays the DAPU-controlled opening/closing dates and a central live countdown. **Registration Status & History** and **Add / Drop Courses** remain accessible from My Courses.
+
+```mermaid
+flowchart TD
+    C[Active semester and assigned curriculum] --> L[Eligible learning courses and materials]
+    C --> M[My Courses]
+    M --> B[View Course Registration]
+    B --> W{Registration window open?}
+    W -->|No| V[View courses and deadline; submission disabled]
+    W -->|Yes| S[Student submits selected courses]
+    S --> A{Level adviser assigned?}
+    A -->|Yes| P[PENDING_LEVEL_ADVISOR]
+    A -->|No| H[PENDING_HOD]
+    P -->|Adviser approves| H
+    P -->|Adviser rejects with a note| R[REJECTED]
+    H -->|HOD approves| F[APPROVED: officially registered courses]
+    H -->|HOD rejects with a note| R
+    R -->|Correct and resubmit while registration is open| S
+```
+
+The learning branch is independent of the approval branch. Pending, rejected, closed or not-yet-open registration does not revoke otherwise eligible learning access. Conversely, opening materials never fabricates an approved registration.
+
+| Actor | Responsibility | Existing implementation |
+|---|---|---|
+| Student | Select courses from the applicable published curriculum and submit during the registration window; inspect decisions and correct rejected submissions. | `course-registration/student-registration.service.ts`, student `RegistrationWorkspace` and course-control actions. |
+| Level adviser | Review students in the assigned programme/level/session, compare their submitted courses with the curriculum, and approve to the HOD or reject with a note. Any assigned adviser can make the decision; the decision maker is recorded. | `course-registration/level-adviser.service.ts`; `/faculty/e-learning/level-adviser/registrations` and `/approvals`. |
+| HOD | Make the final department-scoped approval or rejection. Approval records who decided and makes the submitted courses officially registered. | `course-registration/hod-approvals.service.ts`; `/hod/e-learning/approvals/course-registration`. |
+| DAPU | Configure registration and the separate registration-approval timelines; maintain academic context and curriculum. DAPU is not an additional approver in this chain. | Existing academic timeline services and `/dapu/e-learning/calendar-timelines`. |
+
+`CourseRegistration` identifies a student's submission for one session/semester; `CourseRegistrationItem` holds its selected courses. The record stores adviser and HOD decision identities/times, notes, submission status and the no-adviser flag. Rejected submissions can be corrected and resubmitted during an open registration window; prior attempts remain in registration history. With no level adviser, submission goes directly to the HOD. Existing approval notifications remain part of this workflow and are separate from the independent announcements feature.
+
+Authenticated submission handlers resolve institutional membership and academic context; the registration service checks the published curriculum, credit limits and authoritative server timing. Adviser/HOD decisions recheck their own programme/level or department scope, the expected pending status and the separate approval window. PostgreSQL timing guards continue to protect these transitions.
+
+`courses/registered-courses.service.ts` remains the official approved-registration read model for counts and administrative records. `courses/eligible-courses.service.ts` authorizes learning. The student overview shows these separately, followed by shared DAPU timelines, recent authorized announcements and the published classes scheduled for today's date in the institution's timezone.
+
 ## Service layer
 
 Business logic lives in `src/services/e-learning/`, split by role tier (`shared/`, `dapu/`, `hod/`, `level-adviser/`, `faculty/`, `student/`), one capability per file, and imported as `@/services/e-learning/...`. Pages and actions are thin callers. The full map, import rules and "how to add a service" are in [`services.md`](services.md).
@@ -47,14 +84,21 @@ Business logic lives in `src/services/e-learning/`, split by role tier (`shared/
 ## Route structure
 
 ```text
-/e-learning
-├── student/{dashboard,my-learning,my-learning/[courseId],academic-records/*,course-control/*}
-├── faculty/{dashboard,my-subjects,my-subjects/[offeringId],results,results/[courseId],level-adviser/*}
-├── hod/{dashboard,curriculum/*,assignments/*,approvals/*,results/*}
-├── dapu/{dashboard,course-structure/*,timeframes/*,timetable/*}
-api/e-learning/documents/[id]/access   (signed URL for a course document)
-├── dean          (placeholder)
-└── vc            (placeholder)
+/student/e-learning
+├── my-courses                         (semester courses and registration status)
+├── course-control/registration        (selection, deadline/countdown, submission)
+├── course-control/registration-status (decisions and history)
+├── course-control/add-drop
+├── my-learning, study-zone, revisions, classroom
+└── announcements, calendar, timetable, profile
+/faculty/e-learning
+├── my-subjects, results, classroom
+├── level-adviser/registrations
+├── level-adviser/approvals
+└── announcements, calendar, timetable, profile
+/hod/e-learning/approvals/course-registration
+/dapu/e-learning/calendar-timelines
+/api/e-learning/documents/[id]/access   (authorized signed document URL)
 ```
 
 `src/features/e-learning/shared/layouts/views/Layout.tsx` renders the shared Header + Sidebar shell for every route above. The nav tree per role lives in `src/features/e-learning/shared/components/nav-config.ts`; `Sidebar.tsx` is a client component that **builds its own nav tree from plain `role`/`isLevelAdviser` props** rather than receiving a built tree from the server layout — lucide-react icon components can't cross the server→client prop boundary (React error: "Functions cannot be passed directly to Client Components"). This was a real bug caught by testing, not a preemptive design choice — see [`todo/roadmap.md`](todo/roadmap.md)'s log if a similar pattern is being added elsewhere.
