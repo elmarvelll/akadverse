@@ -11,7 +11,7 @@
 // expand/collapse state + the active-route highlight) is "use client".
 
 import type { LucideIcon } from "lucide-react";
-import {
+import { Bell,
   LayoutDashboard,
   BookOpen,
   FileText,
@@ -93,34 +93,23 @@ export interface NavSection {
 export function getStudentNav(): NavSection[] {
   return [
     { label: "Dashboard", icon: LayoutDashboard, href: "/student/e-learning" },
-    { label: "Academic Calendar & Updates", icon: CalendarClock, href: "/e-learning/academic-updates" },
-    {
-      label: "Academic Essentials",
-      group: "Learning",
-      icon: BookOpen,
-      children: [
-        {
-          label: "Course Control",
-          icon: ListChecks,
-          children: [
-            { label: "Course Registration", href: "/student/e-learning/course-control/registration" },
-            { label: "Add / Drop Course", href: "/student/e-learning/course-control/add-drop" },
-            { label: "Registration Status", href: "/student/e-learning/course-control/registration-status" },
-          ],
-        },
-        { label: "My Learning", icon: BookOpen, href: "/student/e-learning/my-learning" },
-      ],
-    },
+    { label: "My Learning", group: "Learning", icon: BookOpen, href: "/student/e-learning/my-learning" },
     { label: "Study Zone", group: "Learning", icon: Library, href: "/student/e-learning/study-zone", activeOnSubpaths: true },
     { label: "Revisions", group: "Learning", icon: History, href: "/student/e-learning/revisions", activeOnSubpaths: true },
     { label: "Classroom", group: "Learning", icon: ClassroomKidsIcon, href: "/student/e-learning/classroom", activeOnSubpaths: true },
+    { label: "Announcements", group: "Academic", icon: Bell, href: "/student/e-learning/announcements" },
+    { label: "Calendar", group: "Academic", icon: CalendarClock, href: "/student/e-learning/calendar" },
+    { label: "Timetable", group: "Academic", icon: CalendarClock, href: "/student/e-learning/timetable" },
+    { label: "My Courses", group: "Academic", icon: ListChecks, href: "/student/e-learning/my-courses" },
   ];
 }
 
 export function getFacultyNav(isLevelAdviser: boolean): NavSection[] {
   const nav: NavSection[] = [
     { label: "Overview", icon: LayoutDashboard, href: "/faculty/e-learning" },
-    { label: "Academic Calendar & Updates", icon: CalendarClock, href: "/e-learning/academic-updates" },
+    { label: "Announcements", icon: Bell, href: "/faculty/e-learning/announcements" },
+    { label: "Calendar", icon: CalendarClock, href: "/faculty/e-learning/calendar" },
+    { label: "Timetable", icon: CalendarClock, href: "/faculty/e-learning/timetable" },
     { label: "My Subjects", group: "Teaching", icon: BookOpen, href: "/faculty/e-learning/my-subjects" },
     { label: "Classroom", group: "Teaching", icon: ClassroomKidsIcon, href: "/faculty/e-learning/classroom", activeOnSubpaths: true },
     { label: "Results Record", group: "Teaching", icon: FileText, href: "/faculty/e-learning/results" },

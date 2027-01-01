@@ -34,8 +34,8 @@ export default async function StudyZonePage() {
       {courses === null ? (
         <EmptyState message="Your academic information is not available yet." />
       ) : courses.length === 0 ? (
-        <EmptyState message="You don't have any registered courses yet. Once your course registration is approved, your courses will appear here.">
-          <Link href="/student/e-learning/course-control/registration" className="text-blue-800 text-sm font-semibold underline">Go to Course Registration →</Link>
+        <EmptyState message="No eligible courses are available for this semester yet. Your university must publish and assign the applicable curriculum.">
+          <Link href="/student/e-learning/applications" className="text-blue-800 text-sm font-semibold underline">View Applications →</Link>
         </EmptyState>
       ) : (
         <section aria-labelledby="study-zone-courses" className="space-y-3">

@@ -95,5 +95,5 @@ export default function Shell({
       </div>
     </div>
   );
-  return role === "dapu" ? <DapuTheme initialDark={initialDark}><DapuAccessProvider capabilities={capabilities}>{content}</DapuAccessProvider></DapuTheme> : content;
+  return <DapuTheme initialDark={initialDark}><DapuAccessProvider capabilities={capabilities}>{content}</DapuAccessProvider></DapuTheme>;
 }

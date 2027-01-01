@@ -9,6 +9,8 @@
 // Every write is re-checked on the server against the server clock.
 
 import Link from "next/link";
+import { readOperationSettings } from "@/services/e-learning/academic-policies/operation-settings";
+import RefreshAcademicData from "@/features/e-learning/shared/academic-operations/RefreshAcademicData";
 import { requireElearningRole, requireStudentProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
@@ -27,10 +29,11 @@ export default async function CourseRegistrationPage() {
   const session = await requireElearningRole(["student"]);
   const profile = await requireStudentProfile(session);
   const academicContext = await getCurrentAcademicContext(await requireAcademicContext());
-  const view = await getRegistrationView(await requireAcademicContext(), profile, academicContext);
+  const scope = await requireAcademicContext();
+  const [view, settings] = await Promise.all([getRegistrationView(scope, profile, academicContext), readOperationSettings(scope)]);
 
   if (view.state === "NO_CONTEXT") {
-    return <p className="text-sm text-gray-800">Your academic information is not available yet.</p>;
+    return <div className="mx-auto max-w-7xl space-y-6"><RefreshAcademicData/><Link href="/student/e-learning/my-courses" className="text-sm font-semibold text-blue-700">← My Courses</Link><h1 className="text-2xl font-bold text-gray-900">Course Registration</h1><section aria-label="Course registration deadline" data-testid="registration-deadline"><RegistrationPeriod centered phase="NOT_CONFIGURED" startAt={null} endAt={null}/></section><p className="text-sm text-gray-600">Your university must activate an academic session and semester before you can submit course registration.</p><Link href="/student/e-learning/course-control/registration-status" className="text-sm font-semibold text-blue-700">Registration Status &amp; History →</Link></div>;
   }
 
   const { period, registration, courses, registered, units } = view;
@@ -39,13 +42,19 @@ export default async function CourseRegistrationPage() {
   const canSelect = period.phase === "ACTIVE" && !inProgress;
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6">
+      <RefreshAcademicData/>
       <div>
+        <Link href="/student/e-learning/my-courses" className="mb-4 inline-block text-sm font-semibold text-blue-700">← My Courses</Link>
         <h1 className="text-2xl font-bold text-gray-900">Course Registration</h1>
         <p className="text-gray-800 text-sm mt-1">{academicContext!.session!.name} · {academicContext!.semester!.name}</p>
       </div>
 
-      <RegistrationPeriod phase={period.phase} startAt={period.startAt?.toISOString() ?? null} endAt={period.endAt?.toISOString() ?? null} />
+      <section aria-label="Course registration deadline" className="space-y-3" data-testid="registration-deadline">
+        <h2 className="text-center text-sm font-semibold uppercase tracking-wider text-gray-500">Course registration deadline</h2>
+        <RegistrationPeriod centered timeZone={settings.available ? settings.values.timeZone : "UTC"} phase={period.phase} startAt={period.startAt?.toISOString() ?? null} endAt={period.endAt?.toISOString() ?? null} />
+      </section>
+      <p className="text-center text-sm text-gray-500">Submit your courses for level adviser and HOD approval. Your eligible learning materials remain available throughout this process.</p>
 
       {inProgress && (
         <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950">

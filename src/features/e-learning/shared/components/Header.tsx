@@ -11,7 +11,7 @@ import Link from "next/link";
 import { signOut } from "next-auth/react";
 import type { ElearningRole } from "@/services/e-learning/shared/auth";
 import { ROLE_LABELS, getDashboardHref } from "@/features/e-learning/shared/components/nav-config";
-import { LogOut, Menu, X } from "lucide-react";
+import { LogOut, Menu, X, CircleUserRound } from "lucide-react";
 import DapuNotificationBell from "@/features/notifications/DapuNotificationBell";
 import { usePathname } from "next/navigation";
 import { dapuRouteLabel } from "./nav-config";
@@ -75,7 +75,7 @@ export default function Header({
         <div className="flex items-center gap-3 sm:gap-4 shrink-0">
           {role === "dapu" && actualRole && actualRole !== "dapu" && <button type="button" className="text-xs text-blue-700" onClick={async () => { await fetch("/api/e-learning/dapu/workspace", { method: "DELETE" }); window.location.assign(getDashboardHref(actualRole)); }}>Return to {ROLE_LABELS[actualRole]} workspace</button>}
           {role === "dapu" && notificationIdentity && <DapuNotificationBell key={notificationIdentity} identity={notificationIdentity} />}
-          <span className="hidden md:inline text-sm text-gray-500">{role === "dapu" ? "DAPU" : name}</span>
+          {["student", "faculty"].includes(role) ? <Link href={`/${role}/e-learning/profile`} aria-label="Open your profile" title="Profile" className="rounded-full p-2 text-gray-600 hover:bg-gray-100"><CircleUserRound size={23} aria-hidden/></Link> : <span className="hidden md:inline text-sm text-gray-500">{role === "dapu" ? "DAPU" : name}</span>}
           <button
             type="button"
             onClick={handleSignOut}

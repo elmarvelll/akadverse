@@ -69,7 +69,7 @@ export default async function ElearningLayout({ children }: { children: React.Re
   const dapu = role === "dapu" ? await requireAcademicContext(["dapu"]) : null;
 
   return (
-    <Shell role={role} actualRole={dapu?.actualRole} capabilities={dapu?.capabilities} name={session.user.firstName || session.user.name} notificationIdentity={`${session.user.id}:${session.user.institutionId ?? ""}:${role}`} isLevelAdviser={isLevelAdviser} initialCollapsed={sidebarCollapsed} initialDark={role === "dapu" && saved.get(THEME_COOKIE)?.value === "dark"}>
+    <Shell role={role} actualRole={dapu?.actualRole} capabilities={dapu?.capabilities} name={session.user.firstName || session.user.name} notificationIdentity={`${session.user.id}:${session.user.institutionId ?? ""}:${role}`} isLevelAdviser={isLevelAdviser} initialCollapsed={sidebarCollapsed} initialDark={saved.get(THEME_COOKIE)?.value === "dark"}>
       {children}
     </Shell>
   );

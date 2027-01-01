@@ -2,7 +2,7 @@
 //
 // One registered course: Overview · Syllabus / Learning Outcomes (real CCMAS data only, each block shown
 // only if it exists) · Weekly Course Content. Authorization: the course must be in THIS student's
-// APPROVED registration for the current session/semester (getRegisteredCourses enforces it), and the
+// eligible allocation for the current active session/semester (getStudentEligibleCourses enforces it), and the
 // materials come from that course's own offering — never from another offering or session.
 
 import Link from "next/link";
@@ -11,7 +11,7 @@ import CourseMeta from "@/features/e-learning/shared/components/CourseMeta";
 import { requireElearningRole, requireStudentProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
-import { getRegisteredCourses } from "@/services/e-learning/courses/registered-courses.service";
+import { getStudentEligibleCourses } from "@/services/e-learning/courses/eligible-courses.service";
 import { getOfferingDetail } from "@/services/e-learning/shared/offering-detail";
 import { MATERIAL_LABELS, MATERIAL_TYPES, weekRangeLabel } from "@/lib/course-materials/config";
 import WeekSlider, { type WeekData } from "@/features/e-learning/student/my-learning/WeekSlider";
@@ -23,8 +23,8 @@ export default async function MyLearningCoursePage({ params }: { params: Promise
   const ctx = await getCurrentAcademicContext(await requireAcademicContext());
   if (!ctx?.session || !ctx.semester) notFound();
 
-  const course = (await getRegisteredCourses(await requireAcademicContext(), session.user.id, ctx)).find((c) => c.id === courseId);
-  if (!course) notFound(); // not registered (or not approved): the page doesn't exist for this student
+  const course = (await getStudentEligibleCourses(await requireAcademicContext(), session.user.id, ctx)).find((c) => c.id === courseId);
+  if (!course) notFound(); // Ineligible courses do not exist for this student.
 
   const d = course.offeringId ? await getOfferingDetail(await requireAcademicContext(), course.offeringId) : null;
   const weeks: WeekData[] = d

@@ -2,7 +2,7 @@ import { calendarDocumentExtension } from "./calendar-document-types";
 import { validateCalendarAudiences } from "./calendar-audience";
 import { isDeepStrictEqual } from "node:util";
 import { randomUUID } from 'node:crypto';
-import type { AcademicContext, AcademicScope } from '../tenancy/context';
+import type { AcademicContext } from '../tenancy/context';
 import type { AcademicTransaction } from '../tenancy/database';
 import type { Prisma, TimeFrameType, DayOfWeek } from '@/generated/prisma-elearning';
 import { assertDapu, withAcademicPeriod } from '../academic-administration/periods.service';
@@ -84,18 +84,7 @@ export async function actOnTimeline(ctx:AcademicContext,id:string,action:string,
   const saved=await tx.academicTimeFrame.update({where:{id},data:{...data,notificationPhase:''}});await change(tx,ctx,old.academicSessionId,old.semesterId,'TIMELINE',id,action,reason,old,saved);return saved;
  });await notify(ctx,`Academic timeline ${action}`,`${timelineActivityLabel(row.type)}${row.name?` · ${row.name}`:''}: ${reason}`,row.audience);return row;
 }
-export async function saveAnnouncement(ctx:AcademicContext,input:{id?:string;sessionId:string;semesterId?:string;title:string;body:string;audience:string;publish:boolean;expiresAt?:string;reason:string;expectedUpdatedAt?:string;archive?:boolean}){
- assertDapu(ctx);assertDapuCapability(ctx,input.publish||input.archive?'PUBLISH_OPERATIONS':'EDIT_OPERATIONS');if(!['ALL','STUDENT','FACULTY','HOD','DAPU'].includes(input.audience))throw badRequest('Choose an audience.');
- const saved=await withAcademicPeriod(ctx,async tx=>{
-  await editablePeriod(tx,input.sessionId,input.semesterId);
-  const old=input.id?await tx.academicAnnouncement.findUnique({where:{id:input.id}}):null;
-  if(input.id&&!old)throw notFound();if(old&&(old.updatedAt.toISOString()!==input.expectedUpdatedAt||old.academicSessionId!==input.sessionId||old.semesterId!==(input.semesterId||null)))throw conflict('Announcement changed or academic scope differs. Refresh.');
-  const data={title:text(input.title,'Title',200),body:text(input.body,'Announcement',12000),audience:input.audience,status:input.archive?'ARCHIVED':input.publish?'PUBLISHED':'DRAFT',expiresAt:input.expiresAt?instant(input.expiresAt):null,publishedAt:input.publish?new Date():old?.publishedAt};
-  if(data.expiresAt&&data.expiresAt<=new Date()&&!input.archive)throw badRequest('Expiry must be in the future.');
-  const row=old?await tx.academicAnnouncement.update({where:{id:old.id},data}):await tx.academicAnnouncement.create({data:{...data,academicSessionId:input.sessionId,semesterId:input.semesterId||null,createdByUserId:ctx.userId}});
-  await change(tx,ctx,input.sessionId,input.semesterId||null,'ANNOUNCEMENT',row.id,input.archive?'ARCHIVE':input.publish?'PUBLISH':'SAVE',input.reason,old,row);return row;
- });if(input.publish&&!input.archive)await notify(ctx,saved.title,saved.body.slice(0,1000),saved.audience);return saved;
-}
+export { saveAcademicAnnouncement as saveAnnouncement } from "./announcements";
 export async function saveSchedule(ctx:AcademicContext,input:{id?:string;sessionId:string;semesterId:string;courseId:string;dayOfWeek:DayOfWeek;startTime:string;endTime:string;venue:string;kind:string;examinationDate?:string;publish:boolean;reason:string;expectedUpdatedAt?:string}){
  assertDapu(ctx);assertDapuCapability(ctx,input.publish?'PUBLISH_OPERATIONS':'EDIT_OPERATIONS');if(!['LECTURE','EXAMINATION'].includes(input.kind)||!['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'].includes(input.dayOfWeek))throw badRequest('Invalid timetable type or day.');
  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.startTime)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.endTime)||input.endTime<=input.startTime)throw badRequest('Use valid ordered 24-hour times.');
@@ -126,13 +115,13 @@ export async function saveSchedule(ctx:AcademicContext,input:{id?:string;session
   await change(tx,ctx,input.sessionId,input.semesterId,'TIMETABLE',row.id,input.publish?'PUBLISH':'SAVE',input.reason,old,row);return row;
  });if(input.publish)await notify(ctx,'Timetable published','An academic timetable entry has been published.');return result;
 }
-export async function publicAcademicUpdates(scope:AcademicScope,role:string,sessionId?:string,semesterId?:string){
+export async function publicAcademicUpdates(scope:AcademicContext,role:string,sessionId?:string,semesterId?:string){
  const session=sessionId?await scope.db.academicSession.findUnique({where:{id:sessionId}}):await scope.db.academicSession.findFirst({where:{isCurrent:true,isActive:true,completedAt:null}});
  if(!session)return {session:null,calendar:null,announcements:[]};
  const semester=await scope.db.semester.findFirst({where:{academicSessionId:session.id,...(semesterId?{id:semesterId}:sessionId?{}:{isCurrent:true,isActive:true,completedAt:null})},orderBy:[{isCurrent:'desc'},{sequence:'asc'}]});
  const [calendar,announcements]=await Promise.all([
   scope.db.academicCalendar.findFirst({where:{academicSessionId:session.id,OR:[{semesterId:semester?.id??'__none__'},{semesterId:null}]},orderBy:{semesterId:{sort:'desc',nulls:'last'}}}),
-  scope.db.academicAnnouncement.findMany({where:{academicSessionId:session.id,status:sessionId?{in:['PUBLISHED','ARCHIVED']}:'PUBLISHED',publishedAt:{not:null},audience:{in:['ALL',role.toUpperCase(),...(role==='hod'?['FACULTY']:[])]},AND:[...(sessionId?[]:[{OR:[{expiresAt:null},{expiresAt:{gt:new Date()}}]},{OR:[{semesterId:null},...(semester?[{semesterId:semester.id}]:[])]}])]},orderBy:{publishedAt:'desc'},take:100})
+  import('./announcements').then(({listAcademicAnnouncements})=>listAcademicAnnouncements(scope,{sessionId:session.id})).then(result=>result.announcements)
  ]);
  let visible=calendar;
  if(calendar?.status==='DRAFT'){

@@ -3,14 +3,15 @@
 // Read model for the Study Zone: a registered course as a sequence of weeks, each with the documents a lecturer
 // uploaded for it. The UI only ever sees the plain types below, so this file is the single boundary to swap when
 // course/week/document data moves behind a dedicated API. Built on the same queries as My Learning: a course must be
-// in the student's APPROVED registration for the current session/semester (getRegisteredCourses enforces it), and
+// in the student's eligible allocation for the current active session/semester (getStudentEligibleCourses enforces it), and
 // documents come from that course's own offering. Opening a file still goes through
 // /api/e-learning/documents/[id]/access, which re-authorizes every request.
 
 import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import type { AcademicScope } from "@/services/e-learning/tenancy/context";
 import { getOfferingDetail } from "@/services/e-learning/shared/offering-detail";
-import { getRegisteredCourses, type RegisteredCourse } from "@/services/e-learning/courses/registered-courses.service";
+import type { RegisteredCourse } from "@/services/e-learning/courses/registered-courses.service";
+import { getStudentEligibleCourses } from "@/services/e-learning/courses/eligible-courses.service";
 import { CANONICAL_MIME, MATERIAL_LABELS, MATERIAL_TYPES, weekRangeLabel } from "@/lib/course-materials/config";
 
 // How the viewer displays a file. Anything that isn't PDF / PowerPoint / Word (today: ZIP) is "other".
@@ -75,18 +76,18 @@ const toStudyCourse = (c: RegisteredCourse): StudyCourse => ({
 });
 
 export async function getStudyCourses(scope: AcademicScope, studentUserId: string, ctx: CurrentAcademicContext): Promise<StudyCourse[]> {
-  return (await getRegisteredCourses(scope, studentUserId, ctx)).map(toStudyCourse);
+  return (await getStudentEligibleCourses(scope, studentUserId, ctx)).map(toStudyCourse);
 }
 
-// null when the course isn't one of this student's approved courses (the caller renders a 404).
+// Ineligible courses return null; registration approval is not a learning-access gate.
 export async function getStudyWorkspace(scope: AcademicScope, studentUserId: string, ctx: CurrentAcademicContext, courseId: string, options: { includeLecturerNames?: boolean } = {}): Promise<StudyWorkspaceData | null> {
-  const registered = (await getRegisteredCourses(scope, studentUserId, ctx, options)).find((c) => c.id === courseId);
-  if (!registered) return null;
-  const course = toStudyCourse(registered);
-  if (!registered.offeringId) return { course, weeks: [] };
+  const eligible = (await getStudentEligibleCourses(scope, studentUserId, ctx, options)).find((c) => c.id === courseId);
+  if (!eligible) return null;
+  const course = toStudyCourse(eligible);
+  if (!eligible.offeringId) return { course, weeks: [] };
 
   // Course display names already came from registration; the workspace only needs materials and weeks.
-  const detail = await getOfferingDetail(scope, registered.offeringId, { includeLecturerNames: false });
+  const detail = await getOfferingDetail(scope, eligible.offeringId, { includeLecturerNames: false });
   const typeOrder = (t: string) => MATERIAL_TYPES.indexOf(t as (typeof MATERIAL_TYPES)[number]);
   const weeks = Array.from({ length: detail.totalWeeks }, (_, i): StudyWeek => {
     const weekNumber = i + 1;
@@ -105,5 +106,5 @@ export async function getStudyWorkspace(scope: AcademicScope, studentUserId: str
       }));
     return { weekNumber, topic: documents[0]?.title ?? null, documents };
   });
-  return { course, weeks, offeringId: registered.offeringId };
+  return { course, weeks, offeringId: eligible.offeringId };
 }

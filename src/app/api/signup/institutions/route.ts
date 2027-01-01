@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { runController } from "@/lib/controller-helpers";
 import { institutionRole } from "@/services/institutions/policy";
-import { getCachedInstitutionConfiguration, getCachedInstitutionListPage } from "@/lib/cache/institutions/server";
+import { getCurrentInstitutionConfiguration, getCachedInstitutionListPage } from "@/lib/cache/institutions/server";
 
 export async function GET(request: Request) {
   return runController(async () => {
@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     const id = params.get("id");
     const headers = { "Cache-Control": "no-store" };
     if (id) {
-      const configuration = await getCachedInstitutionConfiguration(id);
+      const configuration = await getCurrentInstitutionConfiguration(id);
       // Compatibility for older callers; current clients resolve all role domains locally.
       const role = params.has("role") ? institutionRole(params.get("role")) : null;
       return NextResponse.json({ ...configuration, ...(role ? { domain: configuration.roleDomains[role] ?? configuration.defaultDomain } : {}) }, { headers });

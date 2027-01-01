@@ -2,6 +2,10 @@
 
 AkadVerse is deployed on Vercel, from the Vercel project `akadverse`. The Productivity Assistant (`akadverse-productivity-ai/`) is deployed separately.
 
+## Student and lecturer academic operations update
+
+Apply `prisma/elearning/patches/20270101_student_lecturer_operations.sql` to the target E-Learning database before deploying the student/lecturer academic operations changes. It adds announcement author/audience metadata and an independent message-read table without changing existing registrations or learning progress. Regenerate the E-Learning Prisma client with the application build. The patch is additive and safe to apply twice; use the target environment's direct database connection.
+
 ## Environments
 
 | Environment | Branch | URL |

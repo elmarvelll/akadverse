@@ -4,6 +4,14 @@ All E-Learning business logic lives in **`src/services/e-learning/`** (imported 
 
 > The code used to live in `src/modules/elearning/`. That folder no longer exists. Old comments/docs that mention it were updated to the paths below.
 
+## Academic operations and learning access
+
+`courses/eligible-courses.service.ts` resolves active assigned curriculum courses for learning, independently of formal registration approval. My Learning, Study Zone, material downloads, Stuwart/learning AI, revision and classrooms share this authorization. Elective and optional courses require an existing explicit selection; published passes are excluded and failed courses require an applicable current allocation. Unambiguous legacy session-bound curricula remain readable. `courses/registered-courses.service.ts` continues to represent officially approved registration for administrative uses.
+
+`academic-operations/announcements.ts` stores durable DAPU and lecturer messages in the existing announcement table with validated audience filters. Lecturers publish only to their current assigned allocations. `AcademicAnnouncementRead` tracks message read state independently of notifications; publication does not call the notification system. Previously delivered messages and authorized academic history remain accessible after semester changes. Student and faculty timetable filters fetch only the timetable result region through an authenticated server function, retaining the surrounding page. Announcement author filters (Staff/DAPU, Lecturer, HOD) combine with All/Unread and existing audience authorization; HOD publishing remains unavailable. Timetables use eligible student allocations and current lecturer assignments, including shared physical meetings, while showing only the viewer's authorized audiences.
+
+Student My Courses links to the standalone course-registration page and the existing add/drop, status and history services. The registration page retains its central deadline/countdown and the student → level adviser → HOD approval chain. The previous Applications URL redirects to My Courses. Existing backend windows and database enforcement remain authoritative. Dashboard countdowns use shared DAPU timelines, absolute timestamps and the configured institutional timezone; they refresh on focus and once per minute rather than polling every second.
+
 ## Layout
 
 ```text
@@ -28,7 +36,7 @@ src/services/e-learning/
 Rules that hold across tiers:
 
 1. **One capability per file.** A file is named for what it does (`save-course-selection.ts`, `upload-material.ts`). Small closely-related functions that share private helpers stay together (e.g. `student/registration.ts`); a file that grew several unrelated capabilities is split (this is how `curriculum.ts` and `materials.ts` were broken up).
-2. **Authorization lives in the service, never in the caller.** Every function that reads or writes scoped data re-checks scope itself (department, assigned offering, approved registration). An id from a form or URL is routing only.
+2. **Authorization lives in the service, never in the caller.** Every function that reads or writes scoped data re-checks scope itself (department, assigned offering, academic learning eligibility or official registration as appropriate). An id from a form or URL is routing only.
 3. **`shared/identity.ts` is the only file allowed to import the Core Prisma client** (see [`architecture.md`](architecture.md)). Everything else reaches names/emails/notifications through it.
 4. **Services throw `ServiceError`** (`@/lib/service-error`); route handlers/actions turn it into a status/message. Nothing here returns HTTP objects.
 5. **No role tier imports another role tier.** If two tiers need the same piece (e.g. the Level Adviser checklist, used by DAPU publish and HOD approve), it moves to `shared/`. Checked by a grep over the imports when this layout was made: the only cross-folder imports are into `shared/`.

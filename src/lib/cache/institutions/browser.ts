@@ -5,7 +5,8 @@ import { BrowserCache } from "../browser-cache";
 import type { InstitutionConfiguration, InstitutionSignupOptions } from "./types";
 
 const TTL_MS = 30 * 60 * 1000;
-const configurations = new BrowserCache<InstitutionConfiguration>(TTL_MS);
+// Share in-flight requests, but reload settings on each selection/refresh.
+const configurations = new BrowserCache<InstitutionConfiguration>(0);
 const academicOptions = new BrowserCache<InstitutionSignupOptions>(TTL_MS);
 
 export function clearInstitutionBrowserCache(id: string) { configurations.clear(id); academicOptions.clear(id); }

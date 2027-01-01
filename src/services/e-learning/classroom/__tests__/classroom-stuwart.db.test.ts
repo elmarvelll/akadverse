@@ -36,10 +36,10 @@ it("requires an assigned lecturer, valid course week/material and optimistic les
   await select(); await assert.rejects(select(), { status: 409 });
   assert.equal((await studentLesson(school(), scenario.studentId, sessionId)).lesson?.topic, "Newton's laws");
 });
-it("does not call the provider without a lesson and rejects unregistered students and ended classes", async () => {
+it("does not call the provider without a lesson, allows eligible students before registration and rejects ended classes", async () => {
   await assert.rejects(ask(), { status: 409 }); assert.equal(calls.length, 0);
   const outsider = await scenario.makeStudent(null);
-  await assert.rejects(classroomHistory(school(), outsider, sessionId), { status: 403 });
+  assert.equal((await classroomHistory(school(), outsider, sessionId)).messages.length, 0);
   await elearningDb.classroomSession.update({ where: { id: sessionId }, data: { status: "ENDED" } });
   await assert.rejects(classroomHistory(school(), scenario.studentId, sessionId), { status: 403 });
 });

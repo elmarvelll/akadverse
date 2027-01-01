@@ -43,3 +43,10 @@ it("hides student results and CGPA navigation while exposing the portal return l
     assert.match(html, /Back to Home/);
   }
 });
+
+it("exposes My Courses while keeping learning as a separate destination", () => {
+  const nav = getStudentNav();
+  assert.equal(nav.find(item=>item.label==="My Courses")?.href,"/student/e-learning/my-courses");
+  assert.equal(nav.find(item=>item.label==="My Learning")?.href,"/student/e-learning/my-learning");
+  assert.equal(nav.some(item=>item.label==="Applications"),false);
+});

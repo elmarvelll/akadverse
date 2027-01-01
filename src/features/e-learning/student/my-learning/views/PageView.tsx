@@ -1,14 +1,13 @@
 // src/features/e-learning/student/my-learning/views/PageView.tsx
 //
-// My Learning — the student's ACTUAL approved/registered courses (an APPROVED registration's items) as
-// cards. Not the curriculum: courses that were only available, selected, pending or rejected never appear.
+// My Learning shows academically eligible semester courses, independently of formal registration approval.
 
 import Link from "next/link";
 import CourseMeta from "@/features/e-learning/shared/components/CourseMeta";
 import { requireElearningRole, requireStudentProfile } from "@/services/e-learning/shared/auth";
 import { getCurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
 import { requireAcademicContext } from "@/services/e-learning/tenancy/context";
-import { getRegisteredCourses } from "@/services/e-learning/courses/registered-courses.service";
+import { getStudentEligibleCourses } from "@/services/e-learning/courses/eligible-courses.service";
 
 export default async function MyLearningPage() {
   const session = await requireElearningRole(["student"]);
@@ -18,7 +17,7 @@ export default async function MyLearningPage() {
   if (!academicContext?.session || !academicContext.semester) {
     return <EmptyState message="Your academic information is not available yet." />;
   }
-  const courses = await getRegisteredCourses(await requireAcademicContext(), session.user.id, academicContext);
+  const courses = await getStudentEligibleCourses(await requireAcademicContext(), session.user.id, academicContext);
 
   return (
     <div className="space-y-6">
@@ -27,8 +26,8 @@ export default async function MyLearningPage() {
         <p className="text-gray-800 text-sm mt-1">{academicContext.session.name} · {academicContext.semester.name} · {courses.length} course{courses.length === 1 ? "" : "s"}</p>
       </div>
       {courses.length === 0 ? (
-        <EmptyState message="You don't have any registered courses yet.">
-          <Link href="/student/e-learning/course-control/registration" className="text-blue-800 text-sm font-semibold underline">Go to Course Registration →</Link>
+        <EmptyState message="No eligible learning courses are available for this semester yet.">
+          <Link href="/student/e-learning/applications" className="text-blue-800 text-sm font-semibold underline">View Applications →</Link>
         </EmptyState>
       ) : (
         <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">

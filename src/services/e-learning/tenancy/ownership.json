@@ -3623,7 +3623,9 @@
         "expiresAt": "expiresAt",
         "createdByUserId": "createdByUserId",
         "createdAt": "createdAt",
-        "updatedAt": "updatedAt"
+        "updatedAt": "updatedAt",
+        "authorRole": "authorRole",
+        "targeting": "targeting"
       },
       "ownerRequired": true,
       "relations": [
@@ -3650,6 +3652,14 @@
           "to": [
             "id"
           ]
+        },
+        {
+          "name": "reads",
+          "type": "AcademicAnnouncementRead",
+          "list": true,
+          "required": true,
+          "from": [],
+          "to": []
         }
       ]
     },
@@ -3796,6 +3806,37 @@
             "curriculumCourseId"
           ],
           "to": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "AcademicAnnouncementRead": {
+      "group": "academic",
+      "table": "AcademicAnnouncementRead",
+      "keys": [
+        "id"
+      ],
+      "columns": {
+        "id": "id",
+        "institutionId": "institutionId",
+        "announcementId": "announcementId",
+        "userId": "userId",
+        "readAt": "readAt"
+      },
+      "ownerRequired": true,
+      "relations": [
+        {
+          "name": "announcement",
+          "type": "AcademicAnnouncement",
+          "list": false,
+          "required": true,
+          "from": [
+            "institutionId",
+            "announcementId"
+          ],
+          "to": [
+            "institutionId",
             "id"
           ]
         }
@@ -4712,6 +4753,20 @@
       "target": "CurriculumCourse",
       "targetTable": "CurriculumCourse",
       "references": [
+        "id"
+      ]
+    },
+    {
+      "model": "AcademicAnnouncementRead",
+      "table": "AcademicAnnouncementRead",
+      "fields": [
+        "institutionId",
+        "announcementId"
+      ],
+      "target": "AcademicAnnouncement",
+      "targetTable": "AcademicAnnouncement",
+      "references": [
+        "institutionId",
         "id"
       ]
     }

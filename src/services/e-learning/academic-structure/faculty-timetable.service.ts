@@ -7,29 +7,10 @@
 // approves it; that approval screen is Phase 6, so for now an entry has to
 // be marked approved directly, e.g. by the seed script).
 
-import type { AcademicScope } from "@/services/e-learning/tenancy/context";
-import { getAssignedCourses } from "@/services/e-learning/courses/assigned-courses.service";
-import type { CurrentAcademicContext } from "@/services/e-learning/shared/academic-calendar";
-
-const DAY_ORDER = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
-
+import type { AcademicScope } from "../tenancy/context";
+import type { CurrentAcademicContext } from "../shared/academic-calendar";
+import { publishedTimetable } from "../academic-operations/published-timetable";
 export async function getFacultyTimetable(scope: AcademicScope, facultyUserId: string, academicContext: CurrentAcademicContext | null) {
   if (!academicContext?.session || !academicContext.semester) return [];
-
-  const courses = await getAssignedCourses(scope, facultyUserId, academicContext);
-  if (courses.length === 0) return [];
-
-  const entries = await scope.db.timetableEntry.findMany({
-    where: {
-      courseId: { in: courses.map((c) => c.id) },
-      academicSessionId: academicContext.session.id,
-      semesterId: academicContext.semester.id,
-      isApproved: true,
-    },
-    include: { course: { include: { department: true } } },
-  });
-
-  return entries.sort(
-    (a, b) => DAY_ORDER.indexOf(a.dayOfWeek) - DAY_ORDER.indexOf(b.dayOfWeek) || a.startTime.localeCompare(b.startTime)
-  );
+  return publishedTimetable({...scope,userId:facultyUserId,role:"faculty"},academicContext.session.id,academicContext.semester.id);
 }

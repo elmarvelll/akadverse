@@ -83,15 +83,15 @@ describe("several documents in the same course week", () => {
     }
   });
 
-  it("only assigned lecturers upload; only registered students read", async () => {
+  it("only assigned lecturers upload; eligible students read before registration approval", async () => {
     const s = await courseScenario();
     await assert.rejects(upload(s, { lecturer: s.otherLecturerId }), status(403));
     const doc = await upload(s);
     const pending = await s.makeStudent("PENDING_HOD");
     const unregistered = await s.makeStudent(null);
     for (const studentId of [pending, unregistered]) {
-      await assert.rejects(resolveDownload(scopeOf(s.institutionId), { id: studentId, role: "student" }, doc.id), status(403));
-      assert.equal(await getStudyWorkspace({ institutionId: s.institutionId, db: scopeAcademicDatabase(s.institutionId) }, studentId, s.ctx, s.course.id), null, "the workspace doesn't exist for them");
+      assert.ok((await resolveDownload(scopeOf(s.institutionId), { id: studentId, role: "student" }, doc.id)).url);
+      assert.ok(await getStudyWorkspace({ institutionId: s.institutionId, db: scopeAcademicDatabase(s.institutionId) }, studentId, s.ctx, s.course.id), "eligible students can study before approval");
     }
     await assert.rejects(resolveDownload(scopeOf(s.institutionId), { id: s.otherLecturerId, role: "faculty" }, doc.id), status(403));
     await assert.rejects(resolveDownload(scopeOf(s.institutionId), { id: s.studentId, role: "student" }, "no-such-document"), status(404));

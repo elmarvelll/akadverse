@@ -69,3 +69,9 @@ Without them those specs are reported as **skipped**: they didn't run, which isn
 ## Other suites
 
 Feature-specific scripts such as `npm run test:marketplace`, `npm run test:productivity` and `npm run test:learning-ai` are listed in `package.json`. Tests never make live payment, email, AI or OAuth calls.
+
+### Student and lecturer academic operations
+
+After `npm run test:db:setup`, run `npm run test:e2e:academic-operations`. This suite creates its own local-only student/lecturer fixtures and starts an isolated server on port 3112. It checks learning before registration, Applications, independent announcements/read state, timetables, calendars, profile appearance persistence and mobile navigation. Like the onboarding suite, it uses installed Chrome by default (`E2E_CHANNEL` selects another installed channel), dummy providers and the validated throwaway databases; it never reuses a staging-connected server.
+
+Service-level database coverage lives in `src/services/e-learning/academic-operations/__tests__/student-lecturer-operations.db.test.ts`. Run it with `node scripts/run-tests.mjs db src/services/e-learning/academic-operations/__tests__/student-lecturer-operations.db.test.ts`.
